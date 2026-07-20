@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
-  "as_of": "2026-07-16",
-  "generated_at": "2026-07-17T11:46:42+00:00",
+  "as_of": "2026-07-20",
+  "generated_at": "2026-07-20T12:22:46+00:00",
   "headline_strategy": "U_chandelier_scaleout",
   "disclaimer": "These are backtested signals for research purposes only. They do NOT constitute investment advice. Past performance does not guarantee future results. All trading decisions and their consequences are solely your responsibility.",
   "disclaimer_ko": "이 데이터는 백테스트 시뮬레이션 결과이며 연구 목적으로만 제공됩니다. 투자 권유가 아닙니다. 과거 성과가 미래 수익을 보장하지 않습니다. 실매매로 인한 모든 손익의 책임은 전적으로 사용자에게 있습니다.",
   "regime": {
     "kospi_above_200ma": true,
     "state": "ON",
-    "kospi_close": 7284.41,
-    "kospi_ma200": 5567.29,
+    "kospi_close": 6516.27,
+    "kospi_ma200": 5599.6,
     "parking": "kospi",
     "applies": true
   },
@@ -20,35 +20,15 @@
   },
   "open_positions": [
     {
-      "ticker": "FIX",
-      "market": "US",
-      "name": "FIX",
-      "entry_date": "2026-06-01",
-      "entry_price": 1765.75,
-      "current_price": 1680.6,
-      "stop_level": 1635.29,
-      "unrealized_pct": -4.82,
-      "days_held": 45,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: smic 2026-05-29)",
-      "trigger_reports": [
-        {
-          "school": "smic",
-          "report_date": "2026-05-29",
-          "target_price": 5326.0,
-          "stated_upside_pct": 191.3232
-        }
-      ]
-    },
-    {
       "ticker": "120110",
       "market": "KR",
       "name": "코오롱인더",
       "entry_date": "2026-06-11",
       "entry_price": 68600.0,
-      "current_price": 53600.0,
-      "stop_level": 51700,
-      "unrealized_pct": -21.87,
-      "days_held": 35,
+      "current_price": 51600.0,
+      "stop_level": 52100,
+      "unrealized_pct": -24.78,
+      "days_held": 39,
       "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: smic 2026-06-10, star 2026-05-04, ewha 2021-08-21)",
       "trigger_reports": [
         {
@@ -77,10 +57,10 @@
       "name": "F&F홀딩스",
       "entry_date": "2026-06-11",
       "entry_price": 16590.0,
-      "current_price": 14800.0,
+      "current_price": 14000.0,
       "stop_level": 14050,
-      "unrealized_pct": -10.79,
-      "days_held": 35,
+      "unrealized_pct": -15.61,
+      "days_held": 39,
       "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: smic 2026-06-10)",
       "trigger_reports": [
         {
@@ -92,15 +72,35 @@
       ]
     },
     {
+      "ticker": "FIX",
+      "market": "US",
+      "name": "FIX",
+      "entry_date": "2026-06-01",
+      "entry_price": 1765.75,
+      "current_price": 1674.0601,
+      "stop_level": 1635.29,
+      "unrealized_pct": -5.19,
+      "days_held": 49,
+      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: smic 2026-05-29)",
+      "trigger_reports": [
+        {
+          "school": "smic",
+          "report_date": "2026-05-29",
+          "target_price": 5326.0,
+          "stated_upside_pct": 191.3232
+        }
+      ]
+    },
+    {
       "ticker": "010060",
       "market": "KR",
       "name": "OCI홀딩스",
       "entry_date": "2026-06-15",
       "entry_price": 304000.0,
-      "current_price": 194300.0,
-      "stop_level": 183100,
-      "unrealized_pct": -36.09,
-      "days_held": 31,
+      "current_price": 199700.0,
+      "stop_level": 183500,
+      "unrealized_pct": -34.31,
+      "days_held": 35,
       "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: star 2026-06-13, yig 2026-01-01, ewha 2021-08-21)",
       "trigger_reports": [
         {
@@ -130,35 +130,15 @@
       ]
     },
     {
-      "ticker": "036190",
-      "market": "KR",
-      "name": "금화피에스시",
-      "entry_date": "2026-06-11",
-      "entry_price": 32700.0,
-      "current_price": 32100.0,
-      "stop_level": 27400,
-      "unrealized_pct": -1.83,
-      "days_held": 35,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: smic 2026-06-10)",
-      "trigger_reports": [
-        {
-          "school": "smic",
-          "report_date": "2026-06-10",
-          "target_price": 36700.0,
-          "stated_upside_pct": 12.2324
-        }
-      ]
-    },
-    {
       "ticker": "021240",
       "market": "KR",
       "name": "코웨이",
       "entry_date": "2026-03-26",
       "entry_price": 74100.0,
-      "current_price": 96700.0,
+      "current_price": 92400.0,
       "stop_level": 81100,
-      "unrealized_pct": 30.5,
-      "days_held": 112,
+      "unrealized_pct": 24.7,
+      "days_held": 116,
       "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: star 2026-03-25)",
       "trigger_reports": [
         {
@@ -174,6 +154,26 @@
           "stated_upside_pct": 75.9398
         }
       ]
+    },
+    {
+      "ticker": "036190",
+      "market": "KR",
+      "name": "금화피에스시",
+      "entry_date": "2026-06-11",
+      "entry_price": 32700.0,
+      "current_price": 31600.0,
+      "stop_level": 27400,
+      "unrealized_pct": -3.36,
+      "days_held": 39,
+      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: smic 2026-06-10)",
+      "trigger_reports": [
+        {
+          "school": "smic",
+          "report_date": "2026-06-10",
+          "target_price": 36700.0,
+          "stated_upside_pct": 12.2324
+        }
+      ]
     }
   ],
   "buy_signals": [],
@@ -184,12 +184,28 @@
       "name": "FIX",
       "reason": "approaching_stop",
       "stop_level": 1635.29,
-      "dist_to_stop_pct": 2.7
+      "dist_to_stop_pct": 2.32
+    },
+    {
+      "ticker": "007700",
+      "market": "KR",
+      "name": "F&F홀딩스",
+      "reason": "stop_hit",
+      "stop_level": 14050,
+      "dist_to_stop_pct": -0.36
+    },
+    {
+      "ticker": "120110",
+      "market": "KR",
+      "name": "코오롱인더",
+      "reason": "stop_hit",
+      "stop_level": 52100,
+      "dist_to_stop_pct": -0.97
     }
   ],
   "counts": {
     "open_positions": 6,
     "buy_signals": 0,
-    "sell_signals": 1
+    "sell_signals": 3
   }
 }
