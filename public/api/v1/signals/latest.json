@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "as_of": "2026-08-11",
-  "generated_at": "2026-08-11T10:54:22+00:00",
+  "as_of": "2026-08-12",
+  "generated_at": "2026-08-12T11:01:42+00:00",
   "headline_strategy": "U_chandelier_scaleout",
   "disclaimer": "These are backtested signals for research purposes only. They do NOT constitute investment advice. Past performance does not guarantee future results. All trading decisions and their consequences are solely your responsibility.",
   "disclaimer_ko": "이 데이터는 백테스트 시뮬레이션 결과이며 연구 목적으로만 제공됩니다. 투자 권유가 아닙니다. 과거 성과가 미래 수익을 보장하지 않습니다. 실매매로 인한 모든 손익의 책임은 전적으로 사용자에게 있습니다.",
@@ -25,10 +25,10 @@
       "name": "금화피에스시",
       "entry_date": "2026-06-11",
       "entry_price": 32700.0,
-      "current_price": 33150.0,
-      "stop_level": 28350,
-      "unrealized_pct": 1.38,
-      "days_held": 61,
+      "current_price": 33300.0,
+      "stop_level": 28500,
+      "unrealized_pct": 1.83,
+      "days_held": 62,
       "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: smic 2026-06-10)",
       "trigger_reports": [
         {
@@ -45,10 +45,10 @@
       "name": "코웨이",
       "entry_date": "2026-03-26",
       "entry_price": 74100.0,
-      "current_price": 97600.0,
+      "current_price": 95800.0,
       "stop_level": 81100,
-      "unrealized_pct": 31.71,
-      "days_held": 138,
+      "unrealized_pct": 29.28,
+      "days_held": 139,
       "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: star 2026-03-25)",
       "trigger_reports": [
         {
