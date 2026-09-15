@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
-  "as_of": "2026-09-11",
-  "generated_at": "2026-09-11T14:06:32+00:00",
+  "as_of": "2026-09-15",
+  "generated_at": "2026-09-15T14:49:16+00:00",
   "headline_strategy": "U_chandelier_scaleout",
   "disclaimer": "These are backtested signals for research purposes only. They do NOT constitute investment advice. Past performance does not guarantee future results. All trading decisions and their consequences are solely your responsibility.",
   "disclaimer_ko": "이 데이터는 백테스트 시뮬레이션 결과이며 연구 목적으로만 제공됩니다. 투자 권유가 아닙니다. 과거 성과가 미래 수익을 보장하지 않습니다. 실매매로 인한 모든 손익의 책임은 전적으로 사용자에게 있습니다.",
   "regime": {
     "kospi_above_200ma": true,
     "state": "ON",
-    "kospi_close": 6909.91,
-    "kospi_ma200": 6135.67,
+    "kospi_close": 6627.26,
+    "kospi_ma200": 6162.55,
     "parking": "kospi",
     "applies": true
   },
@@ -20,28 +20,46 @@
   },
   "open_positions": [
     {
-      "ticker": "021240",
+      "ticker": "257720",
       "market": "KR",
-      "name": "코웨이",
-      "entry_date": "2026-03-26",
-      "entry_price": 74100.0,
-      "current_price": 95200.0,
-      "stop_level": 82700,
-      "unrealized_pct": 28.48,
-      "days_held": 169,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: star 2026-03-25)",
+      "name": "실리콘투",
+      "entry_date": "2026-08-24",
+      "entry_price": 47000.0,
+      "current_price": 43650.0,
+      "stop_level": 40750,
+      "unrealized_pct": -7.13,
+      "days_held": 22,
+      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: ewha 2026-08-22, star 2026-03-14, kuvic 2025-05-15, yig 2024-11-20)",
       "trigger_reports": [
         {
-          "school": "star",
-          "report_date": "2026-03-25",
-          "target_price": 140000.0,
-          "stated_upside_pct": 88.9339
+          "school": "ewha",
+          "report_date": "2026-08-22",
+          "target_price": 68600.0,
+          "stated_upside_pct": 43.9664
         },
         {
           "school": "star",
-          "report_date": "2024-01-06",
-          "target_price": 93600.0,
-          "stated_upside_pct": 75.9398
+          "report_date": "2026-03-14",
+          "target_price": 64500.0,
+          "stated_upside_pct": 76.7123
+        },
+        {
+          "school": "kuvic",
+          "report_date": "2025-05-15",
+          "target_price": 59000.0,
+          "stated_upside_pct": 57.1238
+        },
+        {
+          "school": "yig",
+          "report_date": "2024-11-20",
+          "target_price": 60000.0,
+          "stated_upside_pct": 118.9781
+        },
+        {
+          "school": "kuvic",
+          "report_date": "2023-10-12",
+          "target_price": 17602.0,
+          "stated_upside_pct": 70.7274
         }
       ]
     },
@@ -51,10 +69,10 @@
       "name": "금화피에스시",
       "entry_date": "2026-06-11",
       "entry_price": 32700.0,
-      "current_price": 34750.0,
-      "stop_level": 30050,
-      "unrealized_pct": 6.27,
-      "days_held": 92,
+      "current_price": 34500.0,
+      "stop_level": 30100,
+      "unrealized_pct": 5.5,
+      "days_held": 96,
       "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: smic 2026-06-10)",
       "trigger_reports": [
         {
@@ -66,74 +84,72 @@
       ]
     },
     {
-      "ticker": "033780",
+      "ticker": "195870",
       "market": "KR",
-      "name": "KT&G",
-      "entry_date": "2026-09-09",
-      "entry_price": 169900.0,
-      "current_price": 171800.0,
-      "stop_level": 148100,
-      "unrealized_pct": 1.12,
-      "days_held": 2,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: star 2026-09-08, ewha 2021-03-13)",
+      "name": "해성디에스",
+      "entry_date": "2026-07-27",
+      "entry_price": 50200.0,
+      "current_price": 48650.0,
+      "stop_level": 41300,
+      "unrealized_pct": -3.09,
+      "days_held": 50,
+      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: ewha 2026-07-25, star 2022-03-15)",
       "trigger_reports": [
         {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 263000.0,
-          "stated_upside_pct": 54.8881
+          "school": "ewha",
+          "report_date": "2026-07-25",
+          "target_price": 75200.0,
+          "stated_upside_pct": 51.9192
         },
         {
           "school": "ewha",
-          "report_date": "2021-03-13",
-          "target_price": 110136.0,
-          "stated_upside_pct": 36.9851
-        }
-      ]
-    },
-    {
-      "ticker": "008770",
-      "market": "KR",
-      "name": "호텔신라",
-      "entry_date": "2026-09-09",
-      "entry_price": 42000.0,
-      "current_price": 41100.0,
-      "stop_level": 34100,
-      "unrealized_pct": -2.14,
-      "days_held": 2,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 68000.0,
-          "stated_upside_pct": 61.5202
-        }
-      ]
-    },
-    {
-      "ticker": "020000",
-      "market": "KR",
-      "name": "한섬",
-      "entry_date": "2026-09-09",
-      "entry_price": 15680.0,
-      "current_price": 15310.0,
-      "stop_level": 12500,
-      "unrealized_pct": -2.36,
-      "days_held": 2,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: star 2026-09-08, voera 2021-09-17)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 45000.0,
-          "stated_upside_pct": 189.7618
+          "report_date": "2024-01-20",
+          "target_price": null,
+          "stated_upside_pct": 56.35
         },
         {
-          "school": "voera",
-          "report_date": "2021-09-17",
-          "target_price": null,
-          "stated_upside_pct": null
+          "school": "star",
+          "report_date": "2022-03-15",
+          "target_price": 67300.0,
+          "stated_upside_pct": 47.5877
+        },
+        {
+          "school": "ewha",
+          "report_date": "2021-03-10",
+          "target_price": 53700.0,
+          "stated_upside_pct": 79.0
+        }
+      ]
+    },
+    {
+      "ticker": "348210",
+      "market": "KR",
+      "name": "넥스틴",
+      "entry_date": "2026-07-27",
+      "entry_price": 34350.0,
+      "current_price": 30900.0,
+      "stop_level": 25900,
+      "unrealized_pct": -10.04,
+      "days_held": 50,
+      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: ewha 2026-07-25, smic 2021-11-03)",
+      "trigger_reports": [
+        {
+          "school": "ewha",
+          "report_date": "2026-07-25",
+          "target_price": 49800.0,
+          "stated_upside_pct": 50.6808
+        },
+        {
+          "school": "ewha",
+          "report_date": "2025-01-24",
+          "target_price": 90750.0,
+          "stated_upside_pct": 43.8193
+        },
+        {
+          "school": "smic",
+          "report_date": "2021-11-03",
+          "target_price": 72400.0,
+          "stated_upside_pct": 41.4062
         }
       ]
     },
@@ -143,10 +159,10 @@
       "name": "효성중공업",
       "entry_date": "2026-08-03",
       "entry_price": 2585000.0,
-      "current_price": 2854000.0,
-      "stop_level": 2265000,
-      "unrealized_pct": 10.41,
-      "days_held": 39,
+      "current_price": 2725000.0,
+      "stop_level": 2283000,
+      "unrealized_pct": 5.42,
+      "days_held": 43,
       "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: voera 2026-07-31, kuvic 2023-10-11, star 2023-03-01)",
       "trigger_reports": [
         {
@@ -176,34 +192,48 @@
       ]
     },
     {
-      "ticker": "290650",
+      "ticker": "021240",
       "market": "KR",
-      "name": "엘앤씨바이오",
-      "entry_date": "2026-08-24",
-      "entry_price": 51400.0,
-      "current_price": 47450.0,
-      "stop_level": 33650,
-      "unrealized_pct": -7.68,
-      "days_held": 18,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: voera 2026-08-21, ewha 2025-11-25)",
+      "name": "코웨이",
+      "entry_date": "2026-03-26",
+      "entry_price": 74100.0,
+      "current_price": 100900.0,
+      "stop_level": 82700,
+      "unrealized_pct": 36.17,
+      "days_held": 173,
+      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: star 2026-03-25)",
       "trigger_reports": [
         {
-          "school": "voera",
-          "report_date": "2026-08-21",
-          "target_price": 74700.0,
-          "stated_upside_pct": 46.4706
+          "school": "star",
+          "report_date": "2026-03-25",
+          "target_price": 140000.0,
+          "stated_upside_pct": 88.9339
         },
         {
-          "school": "ewha",
-          "report_date": "2025-11-25",
-          "target_price": 82900.0,
-          "stated_upside_pct": 54.9533
-        },
+          "school": "star",
+          "report_date": "2024-01-06",
+          "target_price": 93600.0,
+          "stated_upside_pct": 75.9398
+        }
+      ]
+    },
+    {
+      "ticker": "091580",
+      "market": "KR",
+      "name": "상신이디피",
+      "entry_date": "2026-08-24",
+      "entry_price": 17060.0,
+      "current_price": 22100.0,
+      "stop_level": 16830,
+      "unrealized_pct": 29.54,
+      "days_held": 22,
+      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: ewha 2026-08-22)",
+      "trigger_reports": [
         {
           "school": "ewha",
-          "report_date": "2022-08-13",
-          "target_price": 38250.0,
-          "stated_upside_pct": 35.159
+          "report_date": "2026-08-22",
+          "target_price": 24170.0,
+          "stated_upside_pct": 41.7595
         }
       ]
     },
@@ -213,10 +243,10 @@
       "name": "ISC",
       "entry_date": "2026-08-07",
       "entry_price": 138300.0,
-      "current_price": 190200.0,
+      "current_price": 183700.0,
       "stop_level": 133900,
-      "unrealized_pct": 37.53,
-      "days_held": 35,
+      "unrealized_pct": 32.83,
+      "days_held": 39,
       "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: kuvic 2026-08-06, star 2024-06-30, voera 2023-05-22)",
       "trigger_reports": [
         {
@@ -251,10 +281,10 @@
       "name": "지엔씨에너지",
       "entry_date": "2026-08-07",
       "entry_price": 53400.0,
-      "current_price": 50600.0,
+      "current_price": 49050.0,
       "stop_level": 35450,
-      "unrealized_pct": -5.24,
-      "days_held": 35,
+      "unrealized_pct": -8.15,
+      "days_held": 39,
       "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: kuvic 2026-08-06, yig 2025-08-01, smic 2025-04-19, star 2025-03-10)",
       "trigger_reports": [
         {
@@ -290,28 +320,34 @@
       ]
     },
     {
-      "ticker": "064290",
+      "ticker": "290650",
       "market": "KR",
-      "name": "인텍플러스",
-      "entry_date": "2026-08-31",
-      "entry_price": 31100.0,
-      "current_price": 48850.0,
-      "stop_level": 31600,
-      "unrealized_pct": 57.07,
-      "days_held": 11,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: voera 2026-08-28, smic 2020-05-06)",
+      "name": "엘앤씨바이오",
+      "entry_date": "2026-08-24",
+      "entry_price": 51400.0,
+      "current_price": 47700.0,
+      "stop_level": 34250,
+      "unrealized_pct": -7.2,
+      "days_held": 22,
+      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (KOSPI 파킹 매도 후 전환, 과열 스케일아웃 규칙) (트리거: voera 2026-08-21, ewha 2025-11-25)",
       "trigger_reports": [
         {
           "school": "voera",
-          "report_date": "2026-08-28",
-          "target_price": 44300.0,
-          "stated_upside_pct": 36.3077
+          "report_date": "2026-08-21",
+          "target_price": 74700.0,
+          "stated_upside_pct": 46.4706
         },
         {
-          "school": "smic",
-          "report_date": "2020-05-06",
-          "target_price": 12534.0,
-          "stated_upside_pct": 40.5157
+          "school": "ewha",
+          "report_date": "2025-11-25",
+          "target_price": 82900.0,
+          "stated_upside_pct": 54.9533
+        },
+        {
+          "school": "ewha",
+          "report_date": "2022-08-13",
+          "target_price": 38250.0,
+          "stated_upside_pct": 35.159
         }
       ]
     }
@@ -332,252 +368,12 @@
           "stated_upside_pct": 36.5231
         }
       ]
-    },
-    {
-      "ticker": "041830",
-      "market": "KR",
-      "name": "인바디",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 58100.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 91069.0,
-          "stated_upside_pct": 55.9401
-        }
-      ]
-    },
-    {
-      "ticker": "042520",
-      "market": "KR",
-      "name": "한스바이오메드",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 20900.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 54200.0,
-          "stated_upside_pct": 155.6604
-        }
-      ]
-    },
-    {
-      "ticker": "044490",
-      "market": "KR",
-      "name": "태웅",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 36350.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 36850.0,
-          "stated_upside_pct": 5.7389
-        }
-      ]
-    },
-    {
-      "ticker": "077970",
-      "market": "KR",
-      "name": "STX엔진",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 23750.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 38600.0,
-          "stated_upside_pct": 64.6055
-        }
-      ]
-    },
-    {
-      "ticker": "082920",
-      "market": "KR",
-      "name": "비츠로셀",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 27850.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 38500.0,
-          "stated_upside_pct": 38.4892
-        }
-      ]
-    },
-    {
-      "ticker": "108490",
-      "market": "KR",
-      "name": "로보티즈",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 283500.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": null,
-          "stated_upside_pct": null
-        }
-      ]
-    },
-    {
-      "ticker": "131290",
-      "market": "KR",
-      "name": "티에스이",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 258000.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 376000.0,
-          "stated_upside_pct": 46.875
-        }
-      ]
-    },
-    {
-      "ticker": "161390",
-      "market": "KR",
-      "name": "한국타이어앤테크놀로지",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 64100.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 121000.0,
-          "stated_upside_pct": 88.4735
-        }
-      ]
-    },
-    {
-      "ticker": "170790",
-      "market": "KR",
-      "name": "파이오링크",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 8230.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 25100.0,
-          "stated_upside_pct": 204.9818
-        }
-      ]
-    },
-    {
-      "ticker": "222800",
-      "market": "KR",
-      "name": "심텍",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 122700.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 206900.0,
-          "stated_upside_pct": 69.8686
-        }
-      ]
-    },
-    {
-      "ticker": "226950",
-      "market": "KR",
-      "name": "올릭스",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 98500.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 99100.0,
-          "stated_upside_pct": 0.0
-        }
-      ]
-    },
-    {
-      "ticker": "260970",
-      "market": "KR",
-      "name": "에스앤디",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 53200.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 96300.0,
-          "stated_upside_pct": 81.015
-        }
-      ]
-    },
-    {
-      "ticker": "263860",
-      "market": "KR",
-      "name": "지니언스",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 15380.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 31200.0,
-          "stated_upside_pct": 102.8609
-        }
-      ]
-    },
-    {
-      "ticker": "281820",
-      "market": "KR",
-      "name": "케이씨텍",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 67900.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 104000.0,
-          "stated_upside_pct": 54.5319
-        }
-      ]
-    },
-    {
-      "ticker": "419530",
-      "market": "KR",
-      "name": "SAMG엔터",
-      "signal_date": "2026-09-09",
-      "entry_basis_price": 18300.0,
-      "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-09-08)",
-      "trigger_reports": [
-        {
-          "school": "star",
-          "report_date": "2026-09-08",
-          "target_price": 33650.0,
-          "stated_upside_pct": 82.6819
-        }
-      ]
     }
   ],
   "sell_signals": [],
   "counts": {
     "open_positions": 10,
-    "buy_signals": 16,
+    "buy_signals": 1,
     "sell_signals": 0
   }
 }
