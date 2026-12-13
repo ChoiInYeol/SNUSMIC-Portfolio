@@ -362,7 +362,9 @@ def _kuvic_parse_item(item) -> dict | None:
     }
 
 
-def collect_kuvic(limit: int | None) -> list[dict]:
+def collect_kuvic(limit: int | None, known_urls: set[str] | None = None) -> list[dict]:
+    """known_urls: PDFs already collected and transcribed. The listing is newest first, so an incremental
+    run stops after a page that holds nothing else (the next page cost a 2.5s pause every day)."""
     from bs4 import BeautifulSoup
 
     entries: list[dict] = []
@@ -378,8 +380,11 @@ def collect_kuvic(limit: int | None) -> list[dict]:
             break
         soup = BeautifulSoup(resp.text, "html.parser")
         fresh = 0
+        on_page: set[str] = set()
         for item in soup.select('div[role="listitem"]'):
             parsed = _kuvic_parse_item(item)
+            if parsed:
+                on_page.add(parsed["pdf_url"])
             if not parsed or parsed["pdf_url"] in seen:
                 continue
             seen.add(parsed["pdf_url"])
@@ -389,6 +394,9 @@ def collect_kuvic(limit: int | None) -> list[dict]:
         if fresh == 0:
             break
         print(f"  kuvic page {page}: +{fresh} reports", flush=True)
+        if known_urls is not None and on_page <= known_urls:
+            print(f"  page {page}: all entries already transcribed — stopping early (use --full to walk all pages)", flush=True)
+            break
     return entries[:limit] if limit else entries
 
 
@@ -445,6 +453,9 @@ def main() -> int:
         print(f"== collecting {source} ==", flush=True)
         if source in ("yig", "star"):
             entries = COLLECTORS[source](args.limit, known_ids=known_ids)
+        elif source == "kuvic":
+            done = None if args.full else {e["pdf_url"] for e in manifest if e.get("pdf_url") and transcription_complete(e)}
+            entries = COLLECTORS[source](args.limit, known_urls=done)
         else:
             entries = COLLECTORS[source](args.limit)
         print(f"== {source}: {len(entries)} reports discovered ==", flush=True)
