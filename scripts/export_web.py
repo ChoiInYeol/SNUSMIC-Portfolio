@@ -53,6 +53,9 @@ def _pct(part, whole):
 
 # ── reports ──────────────────────────────────────────────────────────────────
 
+SCORE_ONLY = ("return_1y_pct",)
+
+
 def report_row(r: dict) -> dict:
     return {
         "id": hashlib.sha1(r["source_file"].encode("utf-8")).hexdigest()[:12],
@@ -62,13 +65,11 @@ def report_row(r: dict) -> dict:
         "name": r["display_name"] or r["company"] or r["ticker"],
         "ticker": r["ticker"],
         "market": r["market"],
-        "rating": r["rating"],
         "stance": r["rating_class"],
         "target": _r(r["target_price"]),
-        "price": _r(r["report_current_price"]),
         "upside_pct": _r(r["stated_upside_pct"], 1),
         "return_pct": _r(r["return_latest_pct"], 1),
-        "return_1y_pct": _r(r["return_365d_pct"], 1),
+        "return_1y_pct": _r(r["return_365d_pct"], 1),  # scorecards only; not shipped (SCORE_ONLY)
         "alpha_pct": _r(r["alpha_latest_pct"], 1),
         "peak_pct": _r(r["peak_return_24m_pct"], 1),
         "target_hit": r["target_hit_until_latest"] if r["target_price"] is not None and r["return_latest_pct"] is not None else None,
@@ -107,7 +108,8 @@ def build_reports(dataset: dict) -> tuple[dict, dict]:
     if len({r["id"] for r in rows}) != len(rows):
         raise ValueError("report ids collide")
     as_of = max(r["latest_trade_date"] for r in dataset["records"] if r["latest_trade_date"])  # last priced session, not the run date
-    reports = {"schema_version": SCHEMA_VERSION, "as_of": as_of, "modern_start": MODERN_START, "reports": rows}
+    shipped = [{k: v for k, v in r.items() if k not in SCORE_ONLY} for r in rows]
+    reports = {"schema_version": SCHEMA_VERSION, "as_of": as_of, "modern_start": MODERN_START, "reports": shipped}
 
     clubs = []
     for key, label in CLUBS.items():
@@ -205,6 +207,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict) -> 
             "price": f["price"], "entry_date": f["entry_date"], "entry_price": f["entry_price"],
             "return_pct": _r(f["return_pct"]), "pnl_krw": None if f["pnl_krw"] is None else round(f["pnl_krw"]), "reason": f["reason"],
         } for f in book["fills"][-RECENT_FILLS:][::-1]],
+        "fills_available": book["fills_available"],
     }
 
     head = next(s for s in model["multi_strategy"]["strategies"] if s["key"] == headline)

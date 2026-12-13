@@ -6,6 +6,8 @@ node_modules
 .next
 out
 .vercel
+.turbo
+next-env.d.ts
 
 # python
 __pycache__/

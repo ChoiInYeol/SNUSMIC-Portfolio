@@ -1,0 +1,207 @@
+import { z } from "zod"
+
+// Mirrors scripts/export_web.py. A field change there bumps SCHEMA_VERSION and changes this file in the same commit.
+const SCHEMA = z.literal("1")
+const day = z.iso.date()
+const num = z.number().finite()
+const maybe = num.nullable()
+const market = z.enum(["KR", "US"])
+const envelope = { schema_version: SCHEMA, as_of: day, generated_at: z.iso.datetime({ offset: true }) }
+
+export const ReportSchema = z.object({
+  id: z.string().regex(/^[0-9a-f]{12}$/),
+  club: z.string(),
+  date: day.nullable(),
+  modern: z.boolean(),
+  name: z.string(),
+  ticker: z.string(),
+  market: z.string().nullable(),
+  stance: z.enum(["buy", "soft_buy", "sell"]),
+  target: maybe,
+  upside_pct: maybe,
+  return_pct: maybe,
+  alpha_pct: maybe,
+  peak_pct: maybe,
+  target_hit: z.boolean().nullable(),
+  days_to_target: z.number().int().nullable(),
+  issue: z.string().nullable(),
+  pdf_url: z.string().nullable(),
+  text_path: z.string(),
+})
+export type Report = z.infer<typeof ReportSchema>
+
+export const ReportsSchema = z.object({ ...envelope, modern_start: day, reports: z.array(ReportSchema) })
+
+export const ScoreSchema = z.object({
+  reports: z.number().int(),
+  priced: z.number().int(),
+  with_target: z.number().int(),
+  target_hits: z.number().int(),
+  hit_rate_pct: maybe,
+  win_rate_pct: maybe,
+  median_return_pct: maybe,
+  median_alpha_pct: maybe,
+  median_return_1y_pct: maybe,
+  matured_1y: z.number().int(),
+})
+export type Score = z.infer<typeof ScoreSchema>
+
+export const ClubSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  first_date: day.nullable(),
+  last_date: day.nullable(),
+  total_reports: z.number().int(),
+  archive_reports: z.number().int(),
+  score: ScoreSchema,
+  yearly: z.array(ScoreSchema.extend({ year: z.number().int() })),
+})
+export type Club = z.infer<typeof ClubSchema>
+
+export const ClubsSchema = z.object({ ...envelope, modern_start: day, all: ScoreSchema, clubs: z.array(ClubSchema) })
+
+const Bin = z.object({ label: z.string(), lo: maybe, hi: maybe, n: z.number().int(), success: z.number().int(), p_pct: num, lift: num })
+const Spread = z.object({ n: z.number().int(), median: maybe, q1: maybe, q3: maybe, p10: maybe, p90: maybe })
+
+export const StatsSchema = z.object({
+  ...envelope,
+  universe: z.object({
+    n_reports: z.number().int(),
+    n_by_tier: z.record(z.string(), z.number().int()),
+    base_rate_pct: num,
+    success_def: z.string(),
+    criteria: z.string(),
+    skipped_no_price: z.number().int(),
+    coverage_caveat: z.string(),
+  }),
+  features: z.array(z.object({
+    key: z.string(), label: z.string(), unit: z.string(), desc: z.string(), n: z.number().int(),
+    monotone: z.boolean(), direction: z.number().int(), lift_spread: num, best_bin_lift: num, is_top: z.boolean(),
+  })),
+  tier_order: z.array(z.string()),
+  tier_stats: z.record(z.string(), z.record(z.string(), Spread)),
+  lift: z.record(z.string(), z.object({ n: z.number().int(), bins: z.array(Bin) })),
+  top_factors: z.array(z.object({
+    key: z.string(), label: z.string(), unit: z.string(), direction: z.number().int(), monotone: z.boolean(),
+    threshold: num, cond: z.enum([">=", "<="]), lift_spread: num, best_bin_lift: num,
+  })),
+  logit: z.object({
+    n: z.number().int(), auc_in_sample: num, note: z.string(),
+    coefs: z.array(z.object({ key: z.string(), label: z.string(), coef: num })),
+  }),
+  candidates: z.array(z.object({
+    ticker: z.string(), market, name: z.string(), school: z.string(), schools: z.array(z.string()),
+    report_date: day, age_days: z.number().int(), tier_now: z.string(), stated_upside_pct: maybe,
+    return_since_pct: maybe, score: z.number().int(),
+    checks: z.array(z.object({ key: z.string(), value: maybe, pass: z.boolean() })),
+    price_as_of: day, stale_price: z.boolean(),
+  })),
+  consensus: z.object({
+    window_days: z.number().int(), base_rate_pct: num, n_reports: z.number().int(), note: z.string(),
+    groups: z.array(z.object({
+      label: z.string(), n: z.number().int(), success_pct: num, lift: num, median_peak_pct: maybe, median_latest_pct: maybe,
+    })),
+    episodes: z.array(z.object({
+      ticker: z.string(), name: z.string(), report_date: day, school: z.string(), n_schools: z.number().int(),
+      tier: z.string(), peak_pct: maybe, latest_pct: maybe,
+    })),
+  }),
+})
+export type Stats = z.infer<typeof StatsSchema>
+
+const Period = z.object({ start: day, end: day, total_return_pct: num, cagr_pct: num, sharpe: num, mdd_pct: num })
+const Verdict = z.enum(["SOTA", "채택", "연구용", "기각"])
+
+export const StrategySchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  family: z.string(),
+  rule: z.string(),
+  verdict: Verdict,
+  verdict_reason: z.string(),
+  curated: z.boolean(),
+  full: Period.extend({ trades: z.number().int(), win_rate_pct: maybe, avg_hold_days: maybe }),
+  in_sample: Period,
+  out_of_sample: Period,
+  vs_kospi_dca: num,
+  vs_allweather_dca: num,
+  top_decile_pnl_share_pct: num,
+  best_trade: z.object({ name: z.string().nullable(), return_pct: maybe }),
+  dsr: num,
+  deflated_significant: z.boolean(),
+  walkforward: z.object({
+    windows: z.number().int(), positive_pct: num, beat_kospi_pct: num, median_sharpe: num, worst_return_pct: num,
+  }).nullable(),
+})
+export type Strategy = z.infer<typeof StrategySchema>
+
+const Position = z.object({
+  ticker: z.string(), market, name: z.string(), entry_date: day, entry_price: num, price: num, quote_date: day,
+  weight_pct: num, return_pct: num, pnl_krw: num, stop: maybe, to_stop_pct: maybe, exit_pending: z.boolean(),
+})
+const Fill = z.object({
+  date: day, side: z.enum(["buy", "sell"]), ticker: z.string(), market, name: z.string(), price: num,
+  entry_date: day, entry_price: num, return_pct: maybe, pnl_krw: maybe, reason: z.string(),
+})
+
+export const StrategyPageSchema = z.object({
+  ...envelope,
+  headline: z.string(),
+  periods: z.object({ in_sample: z.string(), out_of_sample: z.string() }),
+  families: z.array(z.string()),
+  strategies: z.array(StrategySchema).min(1),
+  equity: z.object({ dates: z.array(day), nav: z.record(z.string(), z.array(num)) }),
+  wealth: z.object({
+    dates: z.array(day),
+    contributed: z.array(num),
+    benchmarks: z.record(z.string(), z.object({ label: z.string(), values: z.array(num) })),
+    strategies: z.record(z.string(), z.array(num)),
+    schedule: z.string(),
+  }),
+  yearly: z.object({ years: z.array(z.number().int()), returns: z.record(z.string(), z.record(z.string(), num)) }),
+  walkforward: z.array(z.object({ start: day, end: day, return_pct: num, kospi_return_pct: num, sharpe: num, oos: z.boolean() })),
+  portfolio: z.object({
+    as_of: day, start: day, initial_krw: num, nav_krw: num, return_pct: num,
+    stocks_weight_pct: num, parked_weight_pct: num, parking_name: z.string(), cash_weight_pct: num,
+    slots: z.object({ max_positions: z.number().int(), open: z.number().int(), available: z.number().int() }),
+    regime: z.object({ applies: z.boolean(), state: z.enum(["ON", "OFF"]), kospi_close: num, kospi_ma200: num, note: z.string() }).nullable(),
+    positions: z.array(Position),
+    buy_candidates: z.array(z.object({ ticker: z.string(), market, name: z.string(), basis_date: day.nullable(), reason: z.string() })),
+    fills: z.array(Fill),
+    fills_available: z.boolean(),
+  }),
+  forward: z.object({
+    method: z.string(),
+    summary: z.object({
+      n_signals: z.number().int(), n_tracking: z.number().int(), n_unavailable: z.number().int(), n_pending: z.number().int(),
+      coverage_pct: maybe, avg_return_pct: maybe, win_rate_pct: maybe, best_pct: maybe, worst_pct: maybe,
+      first_snapshot: day, last_snapshot: day, n_snapshots: z.number().int(),
+    }),
+    entries: z.array(z.object({
+      signal_date: day, ticker: z.string(), market, name: z.string(), entry_date: day.nullable(), entry_price: maybe,
+      current_price: maybe, return_pct: maybe, peak_pct: maybe, days: z.number().int(),
+      status: z.enum(["tracking", "pending", "unavailable"]), trigger_schools: z.array(z.string()), headline_strategy: z.string(),
+    })),
+  }),
+  robustness: z.object({
+    as_of: day, strategy: z.string(), method: z.string(), top5_positive_pnl_share_pct: num,
+    scenarios: z.array(z.object({
+      id: z.string(), kind: z.string(), excluded: z.array(z.string()), delay_sessions: z.number().int(),
+      cagr_pct: num, sharpe: num, mdd_pct: num, oos_sharpe: num,
+    })),
+  }),
+  notes: z.object({
+    sharpe: z.string(), verdict_rules: z.string(), deflated_sharpe: z.string(), overfitting: z.string(), costs: z.string(), fx: z.string(),
+  }),
+}).superRefine((doc, ctx) => {
+  const issue = (message: string) => ctx.addIssue({ code: "custom", message })
+  const keys = new Set(doc.strategies.map((s) => s.key))
+  if (!keys.has(doc.headline)) issue("headline is not among the strategies")
+  for (const key of keys) {
+    if (doc.equity.nav[key]?.length !== doc.equity.dates.length) issue(`equity length differs for ${key}`)
+    if (doc.wealth.strategies[key]?.length !== doc.wealth.dates.length) issue(`wealth length differs for ${key}`)
+  }
+  for (const b of Object.values(doc.wealth.benchmarks)) if (b.values.length !== doc.wealth.dates.length) issue("benchmark length differs")
+  if (doc.portfolio.as_of !== doc.as_of) issue("portfolio and signals have different dates")
+})
+export type StrategyPage = z.infer<typeof StrategyPageSchema>
