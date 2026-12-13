@@ -41,6 +41,10 @@ def _compute_result(
 
     closed_trades = [t for t in trades if not t.get("exit_reason", "").endswith("미청산")]
     wins = [t for t in closed_trades if t["return_pct"] > 0]
+    # Every engine exposes its fills, so any strategy can become the published model book.
+    lots = [(t.pop("_fills", None), not t.get("exit_reason", "").endswith("미청산")) for t in trades]
+    fills = [f for pair, closed in lots if pair for f in (pair if closed else pair[:1])]
+    fills.sort(key=lambda f: (f["date"], f["side"] == "buy"))  # same-day exits precede entries
 
     is_mask = nav_df.index.date <= IS_END
     oos_mask = nav_df.index.date >= OOS_START
@@ -109,6 +113,7 @@ def _compute_result(
         },
         "in_sample": period_metrics(is_mask),
         "out_of_sample": period_metrics(oos_mask),
+        **({"execution": {"fills": fills}} if all(pair for pair, _ in lots) else {}),
         "yearly": [{"year": ts.year, "return_pct": float(v) if not math.isnan(v) else None} for ts, v in yearly.items()],
         "equity": equity_weekly,
         "trades": trades,

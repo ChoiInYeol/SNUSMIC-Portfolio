@@ -317,6 +317,15 @@ def _close_trade(
         "exit_reason": exit_reason,
         "entry_reason": pos.get("entry_reason", ""),
     }
+    # Actual fills of this lot, unrounded; _compute_result moves them to result["execution"]["fills"].
+    market, entry_fx = trade["market"], _fx(pos.get("market", "KR"), pos["entry_date"])
+    bought, sold = shares * pos["entry_price"] * entry_fx, shares * exit_price_krw
+    lot = {"ticker": ticker, "market": market, "shares": shares}
+    trade["_fills"] = (
+        {**lot, "date": trade["entry_date"], "side": "buy", "price": pos["entry_price"], "fx": entry_fx,
+         "gross_krw": bought, "cash_flow_krw": -cost, "fees_krw": cost - bought, "reason": str(pos["source"])},
+        {**lot, "date": trade["exit_date"], "side": "sell", "price": exit_price, "fx": fx_rate,
+         "gross_krw": sold, "cash_flow_krw": proceeds, "fees_krw": sold - proceeds, "reason": exit_reason})
     if record_full_trades and ticker_reports is not None:
         triggers = find_trigger_reports(ticker, pos["entry_date"], ticker_reports, consensus_window)
         trade["trigger_reports"] = [
