@@ -358,10 +358,13 @@ def _close_trade(
         "entry_reason": pos.get("entry_reason", ""),
     }
     # Actual fills of this lot, unrounded; _compute_result moves them to result["execution"]["fills"].
+    # A partial exit or a resized position (top-ups at other prices, averaged cost) is not one buy and one
+    # sell: rebuilding its fills from the first entry price would invent executions, so it has none.
     market, entry_fx = trade["market"], _fx(pos.get("market", "KR"), pos["entry_date"])
     bought, sold = shares * pos["entry_price"] * entry_fx, shares * exit_price_krw
     lot = {"ticker": ticker, "market": market, "shares": shares}
-    trade["_fills"] = (
+    partial = shares_override is not None or cost_override is not None or pos.get("resized", False)
+    trade["_fills"] = None if partial else (
         {**lot, "date": trade["entry_date"], "side": "buy", "price": pos["entry_price"], "fx": entry_fx,
          "gross_krw": bought, "cash_flow_krw": -cost, "fees_krw": cost - bought, "reason": str(pos["source"])},
         {**lot, "date": trade["exit_date"], "side": "sell", "price": exit_price, "fx": fx_rate,

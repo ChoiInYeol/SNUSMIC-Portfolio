@@ -19,7 +19,7 @@ import lake
 from lake_prices import replace_atomic
 
 
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "2.1"
 RECENT_SESSIONS = 20
 
 
@@ -50,6 +50,7 @@ def json_schema() -> dict:
                 "schema_version": {"type": "string", "const": SCHEMA_VERSION}, "mode": {"type": "string", "const": "sota_backtest"},
                 "quantity_basis": {"type": "string", "const": "fractional_model_shares"},
                 "positions": {"type": "array", "items": holding}, "fills": {"type": "array", "items": fill},
+                "fills_available": {"type": "boolean"},
                 "regime": {"anyOf": [obj({**fields("state note", "kospi_close kospi_ma200"), "applies": {"type": "boolean"}}), {"type": "null"}]},
                 "slots": obj(fields(numbers="max_positions open available")),
                 "buy_candidates": {"type": "array", "items": obj({**fields("ticker market display_name entry_reason"), "entry_pending": {"type": "boolean", "const": True}, "entry_basis_date": {"type": ["string", "null"], "format": "date"}})}})
@@ -101,9 +102,10 @@ def build(model: dict, result: dict, *, prices: dict, calendar: list) -> dict:
     inventory = {}
     names = {(t["market"], t["ticker"]): t.get("display_name", t["ticker"]) for t in result["trades"]}
     names.update({(p["market"], p["ticker"]): p["name"] for p in rows})
-    if "fills" not in execution:
-        raise ValueError("headline engine must expose actual execution fills")
-    for raw in execution["fills"]:
+    # Engines that resize positions (monthly rebalancing, partial exits) have no per-lot fills: publish the
+    # holdings, which the engine marks directly, and say that the fill ledger is unavailable.
+    fills_available = "fills" in execution
+    for raw in execution.get("fills", []):
         item = dict(raw)
         key = (item["market"], item["ticker"])
         if item["side"] == "buy":
@@ -125,7 +127,7 @@ def build(model: dict, result: dict, *, prices: dict, calendar: list) -> dict:
                 raise ValueError("SOTA fill P&L differs from the published engine trade")
             del inventory[key]
         fills.append(item)
-    if set(inventory) != {(p["market"], p["ticker"]) for p in rows}:
+    if fills_available and set(inventory) != {(p["market"], p["ticker"]) for p in rows}:
         raise ValueError("SOTA fill inventory differs from holdings")
     doc = {"schema_version": SCHEMA_VERSION, "mode": "sota_backtest", "strategy": strategy,
            "as_of": as_of, "generated_at": model["generated_at"], "source_sha256": fingerprint(model),
@@ -137,7 +139,8 @@ def build(model: dict, result: dict, *, prices: dict, calendar: list) -> dict:
            "cash_krw": cash, "cash_weight_pct": cash / nav * 100,
            "regime": signals["regime"], "slots": signals["slots"],
            "buy_candidates": [b for b in signals["imminent_buys"] if b["entry_pending"]],
-           "recent_window_start": cutoff, "recent_closed_count": len(closed), "fills": fills}
+           "recent_window_start": cutoff, "recent_closed_count": len(closed), "fills": fills,
+           "fills_available": fills_available}
     validate(doc, model)
     return doc
 
@@ -186,6 +189,11 @@ def validate(doc: dict, model: dict | None = None) -> None:
         ma = number(regime["kospi_ma200"], "200MA", positive=True)
         if regime["state"] != ("ON" if close >= ma else "OFF") or not isinstance(regime["applies"], bool):
             raise ValueError("invalid SOTA regime")
+    if not doc["fills_available"]:
+        if doc["fills"]:
+            raise ValueError("SOTA fills published without a fill ledger")
+        check_source(doc, model)
+        return
     inventory = {}
     previous = ""
     for fill in doc["fills"]:
@@ -221,6 +229,11 @@ def validate(doc: dict, model: dict | None = None) -> None:
         entry = inventory[(p["market"], p["ticker"])]
         if abs(entry["shares"] - p["shares"]) > 1e-7 or entry["date"] != p["entry_date"] or abs(-entry["cash_flow_krw"] - p["cost_krw"]) > .02:
             raise ValueError("SOTA holding differs from entry fill")
+    check_source(doc, model)
+
+
+def check_source(doc: dict, model: dict | None) -> None:
+    symbols = {p["ticker"] for p in doc["positions"]}
     for candidate in doc["buy_candidates"]:
         if candidate["ticker"] in symbols or candidate["entry_pending"] is not True:
             raise ValueError("executed/held SOTA buy candidate")

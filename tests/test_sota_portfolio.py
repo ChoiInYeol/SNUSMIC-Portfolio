@@ -106,6 +106,17 @@ def test_empty_book_and_no_signals_are_explicit(inputs):
     assert "보유 0종목" in text
 
 
+def test_rebalancing_headline_publishes_holdings_without_a_fill_ledger(inputs):
+    model, result, _, _ = inputs
+    del result["execution"]["fills"]
+    doc = build(inputs)
+    assert doc["fills_available"] is False and doc["fills"] == []
+    assert {p["ticker"] for p in doc["positions"]} == {"005930", "MSFT"}
+    sota.validate(doc, model)
+    with pytest.raises(ValueError, match="without a fill ledger"):
+        sota.validate({**doc, "fills": [{"side": "buy"}]}, model)
+
+
 def test_a_new_headline_is_selected_from_source_and_not_hardcoded_to_w(inputs):
     model, result, _, _ = inputs
     model["multi_strategy"]["headline_key"] = result["label"] = model["signals"]["headline_strategy"] = "T-_kospi_core_regime"
