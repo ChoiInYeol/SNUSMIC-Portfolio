@@ -13,6 +13,7 @@ dependencies = [
     "scipy>=1.11",
     "scikit-learn>=1.4",
     "playwright>=1.40",
+    "typer>=0.15",
 ]
 # PDF→markdown + OCR: kordoc (Node), pinned in tools/kordoc — see scripts/transcribe_pdfs.py
 
