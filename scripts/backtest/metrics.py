@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .config import CASH_YIELD_DAILY, IS_END, OOS_START
-from .warehouse import _fast_asof_raw, asof_value
+from .warehouse import _fast_asof_raw, asof_col, asof_value
 
 
 def excess_sharpe_daily(nav: pd.Series) -> float | None:
@@ -290,13 +290,13 @@ def compute_extension(df: pd.DataFrame, day: dt.date) -> float | None:
     양수 = 50SMA 위 과열; 음수 = 50SMA 아래.
     None = 데이터 불충분.
     """
-    price = asof_value(df["close"], day)
+    price = asof_col(df, "close", day)
     if price <= 0:
         return None
-    atr14 = asof_value(df["atr14"], day)
+    atr14 = asof_col(df, "atr14", day)
     if not atr14 or atr14 <= 0:
         return None
-    ma50 = asof_value(df["ma50"], day)
+    ma50 = asof_col(df, "ma50", day)
     if not ma50 or ma50 <= 0:
         return None
     A = atr14 / price          # ATR%

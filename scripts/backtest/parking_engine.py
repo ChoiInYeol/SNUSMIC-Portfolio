@@ -18,7 +18,7 @@ from .accounting import (UNQUOTED_EXIT_REASON, build_pending_entries, _close_tra
 from .config import CASH_YIELD_DAILY, COST_PER_SIDE, KOSPI_PARK_COST, POSITION_WEIGHT
 from .fx import _fx
 from .metrics import _compute_result
-from .warehouse import _has_day, _px, asof_value
+from .warehouse import _has_day, _px, asof_col, asof_value
 
 ENGINE_VERSION = "parking-open-v2"
 
@@ -116,7 +116,7 @@ def simulate(prices, reports, calendar, label, parking, atr_period, atr_mult, ma
                 fees += fee
                 if atr_column not in df.columns:
                     raise ValueError(f"missing ATR({atr_period}) for {ticker}")
-                atr = asof_value(df[atr_column], prior)
+                atr = asof_col(df, atr_column, prior)
                 stop = price - atr_mult * atr if atr > 0 else price * 0.75
                 positions[ticker] = {"shares": shares, "entry_price": price, "entry_date": day,
                                      "cost": budget, "last_close": price, "highest": price, "stop": stop,
@@ -144,7 +144,7 @@ def simulate(prices, reports, calendar, label, parking, atr_period, atr_mult, ma
                 raise ValueError("invalid closing mark")
             pos["last_close"] = close; pos["fx"] = _fx(pos["market"], day)
             pos["highest"] = max(pos["highest"], close)
-            atr = asof_value(df[atr_column], day)
+            atr = asof_col(df, atr_column, day)
             if atr > 0:
                 pos["stop"] = max(pos["stop"], pos["highest"] - atr_mult * atr)
             if close < pos["stop"]:

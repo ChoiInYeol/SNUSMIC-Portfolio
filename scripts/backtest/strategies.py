@@ -18,16 +18,16 @@ from .config import (ROOT, ATR_PERIOD, MAX_POSITIONS, POSITION_WEIGHT,
     COST_PER_SIDE, REGIME_MA, CHANDELIER_ATR_MULT, MA200_MONTHLY_CHECK,
     CASH_YIELD_DAILY, IS_END, OOS_START, PRICE_DIR, GOLD_CACHE)
 from .fx import _fx, set_usdkrw
-from .warehouse import (load_prices, load_kospi, _fast_asof_raw, asof_value,
+from .warehouse import (load_prices, load_kospi, _fast_asof_raw, asof_value, asof_col,
     _px, _has_day, _fast_frame, frame_dates)
 
 
-def _atr_column(df: pd.DataFrame, period: int) -> pd.Series:
-    """Return the exact precomputed ATR series; missing periods are invalid."""
+def _atr_name(df: pd.DataFrame, period: int) -> str:
+    """The precomputed ATR column for this period; missing periods are invalid."""
     column = {20: "atr20", 42: "atr", 63: "atr63"}.get(period)
     if column is None or column not in df.columns:
         raise ValueError(f"ATR({period}) is unavailable; refusing period fallback")
-    return df[column]
+    return column
 
 
 def _regime_risk_on(index: pd.Series, ma200: pd.Series, day: dt.date) -> bool:
@@ -205,7 +205,7 @@ def run_narrative_hold(
                     continue
                 close = pos["last_close"]
                 entry_p = pos["entry_price"]
-                ma200_val = asof_value(df["ma200"], day)
+                ma200_val = asof_col(df, "ma200", day)
                 # Thesis break: close below 200MA AND below entry price
                 if ma200_val > 0 and close < ma200_val and close < entry_p:
                     pending_exits.add(ticker)
@@ -277,7 +277,7 @@ def run_chandelier(
             for ticker, source, n_clubs in candidates[:slots]:
                 pos, cash = _try_enter(ticker, source, n_clubs, day, prices, positions, cash, nav_now, ticker_reports)
                 if pos is not None:
-                    atr_val = asof_value(prices[ticker]["atr"], day - dt.timedelta(days=1))
+                    atr_val = asof_col(prices[ticker], "atr", day - dt.timedelta(days=1))
                     stop = pos["entry_price"] - CHANDELIER_ATR_MULT * atr_val if atr_val else pos["entry_price"] * 0.75
                     pos["stop"] = stop
                     positions[ticker] = pos
@@ -291,7 +291,7 @@ def run_chandelier(
             pos["last_close"] = close
             pos["fx"] = _fx(pos.get("market", "KR"), day)
             pos["highest"] = max(pos.get("highest", close), close)
-            atr_val = asof_value(df["atr"], day)
+            atr_val = asof_col(df, "atr", day)
             if atr_val:
                 new_stop = pos["highest"] - CHANDELIER_ATR_MULT * atr_val
                 pos["stop"] = max(pos.get("stop", 0.0), new_stop)
@@ -361,7 +361,7 @@ def run_chandelier_parametric(
                 pos, cash = _try_enter(ticker, source, n_clubs, day, prices, positions, cash, nav_now, ticker_reports)
                 if pos is not None:
                     df = prices[ticker]
-                    atr_val = asof_value(_atr_column(df, atr_period), day - dt.timedelta(days=1))
+                    atr_val = asof_col(df, _atr_name(df, atr_period), day - dt.timedelta(days=1))
 
                     stop = pos["entry_price"] - atr_mult * atr_val if atr_val else pos["entry_price"] * 0.75
                     pos["stop"] = stop
@@ -375,7 +375,7 @@ def run_chandelier_parametric(
             pos["last_close"] = close
             pos["fx"] = _fx(pos.get("market", "KR"), day)
             pos["highest"] = max(pos.get("highest", close), close)
-            atr_val = asof_value(_atr_column(df, atr_period), day)
+            atr_val = asof_col(df, _atr_name(df, atr_period), day)
 
             if atr_val:
                 new_stop = pos["highest"] - atr_mult * atr_val
@@ -456,11 +456,14 @@ def _dataset_fingerprint(
 
 
 def _research_code_fingerprint() -> str:
-    """Invalidate numerical caches when implementation or dependency versions change."""
+    """What a cached monthly weight depends on besides its returns matrix (whose hash keys each month):
+    the optimiser's code, its bounds and the numerical libraries. Editing anything else in the engine no
+    longer recomputes every month (48s)."""
+    import inspect
     h = hashlib.sha256(S_WEIGHTS_CODE_TAG.encode())
-    for name in ("strategies.py", "config.py", "accounting.py", "warehouse.py", "fx.py", "metrics.py"):
-        h.update(Path(__file__).with_name(name).read_bytes())
-    for package in ("numpy", "pandas", "scipy", "optuna"):
+    h.update(inspect.getsource(_msharpe_weights).encode())
+    h.update(repr((S_MAX_WEIGHT, S_SHRINK_LAMBDA)).encode())
+    for package in ("numpy", "pandas", "scipy", "scikit-learn"):
         h.update(f"{package}:{version(package)}".encode())
     return h.hexdigest()
 
@@ -621,7 +624,7 @@ def run_deepbuy_chandelier(
         df = prices.get(ticker)
         if df is None:
             continue
-        pub_close = asof_value(df["close"], rdate)
+        pub_close = asof_col(df, "close", rdate)
         if pub_close <= 0:
             continue
         tr_list = (ticker_reports or {}).get(ticker, [])
@@ -703,7 +706,7 @@ def run_deepbuy_chandelier(
                 pos["cost"]        = new_cost
                 pos["entry_price"] = avg_entry   # blended avg for P&L tracking
                 # Stop is reset from combined highest-high (already tracked)
-                atr_val = asof_value(df["atr"], day - dt.timedelta(days=1))
+                atr_val = asof_col(df, "atr", day - dt.timedelta(days=1))
                 if atr_val:
                     new_stop = pos["highest"] - atr_mult * atr_val
                     pos["stop"] = max(pos.get("stop", 0.0), new_stop)
@@ -727,7 +730,7 @@ def run_deepbuy_chandelier(
                     continue
                 shares = budget * (1 - COST_PER_SIDE) / (entry_price * _fx(watch["market"], day))
                 cash -= budget
-                atr_val = asof_value(df["atr"], day - dt.timedelta(days=1))
+                atr_val = asof_col(df, "atr", day - dt.timedelta(days=1))
                 stop = entry_price - atr_mult * atr_val if atr_val else entry_price * 0.75
                 positions[ticker] = {
                     "shares": shares,
@@ -795,7 +798,7 @@ def run_deepbuy_chandelier(
             pos["highest"] = max(pos.get("highest", close), close)
 
             # Ratchet chandelier stop from highest-high
-            atr_val = asof_value(df["atr"], day)
+            atr_val = asof_col(df, "atr", day)
             if atr_val:
                 new_stop = pos["highest"] - atr_mult * atr_val
                 pos["stop"] = max(pos.get("stop", 0.0), new_stop)
