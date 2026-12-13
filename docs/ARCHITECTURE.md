@@ -66,8 +66,8 @@ flowchart TD
 `refresh-daily.yml`의 스텝 순서가 의존 순서다.
 
 1. 캐시 복원(시세, 연구) → uv → Playwright(실패해도 계속)
-2. 수집기 5개(실패는 경고) → `transcribe_pdfs.py` → `build_report_performance.py`(1회 재시도) → `build_report_first_seen.py`
-3. `backtest_momentum.py`: 내부에서 `sota_portfolio.write` → JSON 기록 → `paper_portfolio.capture`(페이퍼·펀디드 관측) 순으로 호출한다.
+2. 수집기 5개(실패는 경고) → `transcribe_pdfs.py` → `build_report_performance.py`(1회 재시도) → `build_report_first_seen.py` → `build_benchmarks.py`(적립식 비교 지수, 월말 상위 10 구성)
+3. `backtest_momentum.py`: `backtest.json`을 먼저 쓰고 `sota_portfolio.write`(모델 장부) → `paper_portfolio.capture`(페이퍼·펀디드 관측)를 부른다. 장부나 계좌가 실패하면 어제 파일이 남고 `export_web`이 장부를 stale로 표시하며 헬스가 경고한다. 게시는 멈추지 않는다.
 4. `build_strategy_robustness.py` → `snapshot_signals.py` → `build_forward_record.py` → `build_stats.py` → `export_web.py`
 5. `pipeline_health.py`(차단) → `npm run build`(차단) → `git add data apps/web/data` 커밋·푸시 → 캐시 저장(`if: always()`)
 
