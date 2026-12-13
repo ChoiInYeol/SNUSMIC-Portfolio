@@ -10,6 +10,7 @@ import bisect
 import datetime as dt
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import lake
@@ -45,28 +46,54 @@ def delayed_schedule(reports, calendar, prices, extra_sessions):
     return result
 
 
+_INPUTS: dict = {}
+
+
+def _simulate(reports, delay=0):
+    inputs = _INPUTS
+    schedule = delayed_schedule(reports, inputs["calendar"], inputs["prices"], delay) if delay else None
+    return run_parking_core_chandelier(inputs["prices"], reports, inputs["calendar"], "W_allweather_chandelier",
+        inputs["parking"], **inputs["policy"], ticker_reports=inputs["metadata"], parking_name="올웨더", entry_schedule=schedule)
+
+
+def _summary(job):
+    """One scenario's published numbers (a child process returns only these)."""
+    result = _simulate(*job)
+    return {"metrics": result["metrics"], "in_sample": result["in_sample"], "out_of_sample": result["out_of_sample"],
+            "fees_krw": result["execution"]["fees_krw"]}
+
+
+def _map(jobs):
+    """The scenarios side by side where processes can start as copies of this one (fork: Linux CI); one after
+    another elsewhere. Each is a pure function of the inputs, so the order of completion changes nothing."""
+    import multiprocessing as mp
+    if "fork" not in mp.get_all_start_methods() or len(jobs) < 2:
+        return [_summary(job) for job in jobs]
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(min(len(jobs), os.cpu_count() or 1), mp_context=mp.get_context("fork")) as pool:
+        return list(pool.map(_summary, jobs))
+
+
 def run(inputs, *, reference_before=None):
     policy = inputs["policy"]
-    def simulate(reports, delay=0):
-        schedule = delayed_schedule(reports, inputs["calendar"], inputs["prices"], delay) if delay else None
-        return run_parking_core_chandelier(inputs["prices"], reports, inputs["calendar"], "W_allweather_chandelier",
-            inputs["parking"], **policy, ticker_reports=inputs["metadata"], parking_name="올웨더", entry_schedule=schedule)
-    baseline = simulate(inputs["reports"])
+    _INPUTS.clear()
+    _INPUTS.update(inputs)
+    baseline = _simulate(inputs["reports"])
     ranking = ticker_contributions(baseline)
     winners = [r["ticker"] for r in ranking if r["pnl_krw"] > 0]
-    rows = []
-    for count in (0, 1, 3, 5):
-        removed = winners[:count]
-        result = baseline if count == 0 else simulate([r for r in inputs["reports"] if r[1] not in removed])
-        rows.append({"id": "baseline" if count == 0 else f"exclude_top_{count}", "kind": "baseline" if count == 0 else "winner_exclusion",
-                     "excluded_tickers": removed, "extra_entry_sessions": 0, "metrics": result["metrics"],
-                     "in_sample": result["in_sample"], "out_of_sample": result["out_of_sample"],
-                     "fees_krw": result["execution"]["fees_krw"]})
-    for delay in (1, 3, 5):
-        result = simulate(inputs["reports"], delay)
+    exclusions = {count: winners[:count] for count in (1, 3, 5)}
+    jobs = [([r for r in inputs["reports"] if r[1] not in removed], 0) for removed in exclusions.values()]
+    jobs += [(inputs["reports"], delay) for delay in (1, 3, 5)]
+    results = _map(jobs)
+    rows = [{"id": "baseline", "kind": "baseline", "excluded_tickers": [], "extra_entry_sessions": 0,
+             "metrics": baseline["metrics"], "in_sample": baseline["in_sample"], "out_of_sample": baseline["out_of_sample"],
+             "fees_krw": baseline["execution"]["fees_krw"]}]
+    for (count, removed), result in zip(exclusions.items(), results[:3]):
+        rows.append({"id": f"exclude_top_{count}", "kind": "winner_exclusion", "excluded_tickers": removed,
+                     "extra_entry_sessions": 0, **result})
+    for delay, result in zip((1, 3, 5), results[3:]):
         rows.append({"id": f"delay_{delay}", "kind": "entry_delay", "excluded_tickers": [], "extra_entry_sessions": delay,
-                     "metrics": result["metrics"], "in_sample": result["in_sample"], "out_of_sample": result["out_of_sample"],
-                     "fees_krw": result["execution"]["fees_krw"]})
+                     **result})
     positive = sum(max(0, r["pnl_krw"]) for r in ranking)
     return {"schema_version": "1.0", "as_of": inputs["as_of"], "strategy": "W_allweather_chandelier", "engine_version": ENGINE_VERSION,
             "policy": policy, "input_fingerprint": inputs["fingerprint"], "reoptimized": False,

@@ -23,7 +23,6 @@ import argparse
 import hashlib
 import html
 import json
-import os
 import re
 import sys
 import time
@@ -157,7 +156,7 @@ def establish_browser_session(url: str) -> None:
     """Let the source's normal JavaScript page establish its cookies, then reuse that session."""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, channel=os.environ.get("PLAYWRIGHT_CHANNEL") or None)
+        browser = p.chromium.launch(headless=True)
         context = browser.new_context(user_agent=USER_AGENT)
         page = context.new_page()
         page.goto(url, wait_until="networkidle", timeout=60_000)
