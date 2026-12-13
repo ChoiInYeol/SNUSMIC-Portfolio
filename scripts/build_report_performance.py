@@ -432,7 +432,7 @@ def resolve_report_date(path: Path, lines: list[str], school: str, hint: dict | 
             authored_date = published
 
     # SMIC bulk-import 아티팩트: filename_date == "2013-09-18"이면 pdf_url 접두사로 복구
-    if school == "smic" and filename_date == "2013-09-18":
+    if school == "smic" and filename_date in SMIC_BULK_IMPORT_DATES:
         recovered = _smic_pdf_prefix_date(hint)
         if recovered:
             # pdf_url 접두사가 실제 발간일에 가장 가까운 날짜. authored_date(표지)가 없으면 채운다.
@@ -960,11 +960,11 @@ def parse_report(path: Path, school: str = "smic", hint: dict | None = None, *, 
             if bracket and bracket == report_date:
                 qa_flags.append("report_date_estimated")
     # smic bulk-date 복구 → qa_flag
-    if school == "smic" and filename_date == "2013-09-18" and report_date and report_date != "2013-09-18":
+    if school == "smic" and filename_date in SMIC_BULK_IMPORT_DATES and report_date and report_date not in SMIC_BULK_IMPORT_DATES:
         qa_flags.append("report_date_from_filename")
     # date_cover_only: 업로드일 불명 → 표지 날짜만 사용 (PIT 주의)
     hint_date = (hint or {}).get("published_hint")
-    has_upload_date = bool(hint_date or (filename_date and school not in ("voera",) and filename_date != "2013-09-18"))
+    has_upload_date = bool(hint_date or (filename_date and school not in ("voera",) and filename_date not in SMIC_BULK_IMPORT_DATES))
     if authored_date and not has_upload_date:
         qa_flags.append("date_cover_only")
 
@@ -1073,8 +1073,9 @@ def resolve_missing_tickers(parsed: list[ParsedReport]) -> None:
             try:
                 resp = session.get("https://ac.stock.naver.com/ac", params={"q": name, "target": "stock"}, timeout=15)
                 items = resp.json().get("items", [])
-            except Exception as exc:  # noqa: BLE001 - 조회 실패는 건너뛴다
+            except Exception as exc:  # noqa: BLE001 - 조회 실패는 캐시에 남기지 않고 다음 실행에서 재시도
                 print(f"  ticker lookup failed for {name}: {exc}", file=sys.stderr)
+                continue
             hit = next(
                 (i for i in items if i.get("name", "").replace(" ", "") == name and re.fullmatch(r"\d{6}", i.get("code", ""))),
                 None,
@@ -1184,6 +1185,10 @@ def build_display_name(market: str | None, company: str | None, ticker: str | No
     return company or ticker
 
 
+SMIC_BULK_IMPORT_DATES = ("2013-09-18", "2013-09-19")  # site migration upload dates, not publication dates
+MAX_START_GAP_DAYS = 14  # longest holiday run plus a short halt; beyond it the entry price is not the report's
+
+
 def fetch_kr_prices(ticker: str, start: dt.date, end: dt.date) -> pd.DataFrame:
     end = closed_bar_end("KR", end)
     if start > end:
@@ -1233,7 +1238,7 @@ def _history_requested(symbol: str, start: dt.date, cached: pd.DataFrame) -> boo
 
 
 def _remember_history(symbol: str, start: dt.date, frame: pd.DataFrame) -> None:
-    if not frame.empty:
+    if len(frame) >= 20:  # a 1-row response is a vendor hiccup, not a listing date
         doc = {"schema_version": "1.0", "requested_start": start.isoformat(),
                "first_quote": frame.index[0].date().isoformat()}
         try:
@@ -1314,8 +1319,9 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
                 abs(float(tail["close"].iloc[0]) / float(cached["close"].iloc[-1]) - 1) > 0.001:
             full = fetch_prices(market, ticker, min(start, cached.index[0].date()), as_of)
             time.sleep(sleep)
-            if not full.empty:
-                return write_silver_prices(f"{market}_{ticker}", full, out_dir=PRICE_CACHE_DIR)
+            if full.empty:
+                return cached  # retry tomorrow; splicing would store a fake jump for good
+            return write_silver_prices(f"{market}_{ticker}", full, out_dir=PRICE_CACHE_DIR)
         if not tail.empty:
             cached = pd.concat([cached, tail[tail.index > cached.index[-1]]])
             cached = write_silver_prices(f"{market}_{ticker}", cached, out_dir=PRICE_CACHE_DIR)
@@ -1400,6 +1406,8 @@ def evaluate_report(parsed: ParsedReport, prices: pd.DataFrame, as_of: dt.date, 
 
     start_row = available.iloc[0]
     start_date = available.index[0].date()
+    if (start_date - report_dt).days > MAX_START_GAP_DAYS:
+        return empty_performance(parsed, "no_price_on_or_after_report_date", age_days, maturity, display_name, rating_class)
     start_close = float(start_row["close"])
     latest_row = prices[prices.index <= pd.Timestamp(as_of)].iloc[-1]
     latest_date = prices[prices.index <= pd.Timestamp(as_of)].index[-1].date()
@@ -1408,7 +1416,8 @@ def evaluate_report(parsed: ParsedReport, prices: pd.DataFrame, as_of: dt.date, 
     returns: dict[int, float | None] = {}
     for days in (30, 90, 180, 365):
         horizon = prices[(prices.index >= pd.Timestamp(start_date)) & (prices.index <= pd.Timestamp(report_dt + dt.timedelta(days=days)))]
-        returns[days] = safe_pct(float(horizon.iloc[-1]["close"]), start_close) if not horizon.empty else None
+        matured = report_dt + dt.timedelta(days=days) <= latest_date
+        returns[days] = safe_pct(float(horizon.iloc[-1]["close"]), start_close) if matured and not horizon.empty else None
 
     # YTD: 전년도 마지막 종가 → 최신 종가 (종목 자체의 연초 이후 수익률)
     prior_year = prices[prices.index < pd.Timestamp(dt.date(as_of.year, 1, 1))]
@@ -2071,7 +2080,7 @@ def main() -> int:
         # STAR: 표지 날짜와 업로드일이 크게 어긋나면 발간일 신뢰도 플래그
         if r.school == "star" and r.report_date:
             hint_date = (hints.get(Path(r.source_file).stem) or {}).get("published_hint")
-            parsed_date = date_from_string(r.report_date)
+            parsed_date = date_from_string(r.authored_date) if r.authored_date else None
             uploaded = date_from_string(hint_date) if hint_date else None
             if parsed_date and uploaded and abs((parsed_date - uploaded).days) > 90:
                 add_qa_flag(r, "report_date_far_from_upload")
