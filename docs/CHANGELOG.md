@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-13 — 웹사이트 재구축 · 서빙 데이터 정리
+
+- **페이지 네 개만 남김**: `/` 개요, `/clubs`(+ 학회 6곳 상세), `/stats`, `/strategy`. `/today`, `/track`, `/portfolio`,
+  `/stocks`, `/search`, `/developers` 등은 삭제했다. 모델 포트폴리오와 전진 기록은 `/strategy`에 합쳤다.
+- **공개 REST API 삭제**: `/api/v1`, `/api/v2`, OpenAPI, 메타데이터 서비스(FastAPI), 데이터 카탈로그, 검색 색인.
+- **데이터 계층 정리**: `src/data`, `public/**`에 흩어져 있던 산출물을 `data/gold/{reports,strategy,signals,portfolio}`로 옮겼다.
+  웹은 `scripts/export_web.py`가 만든 페이지 모델 네 개(`apps/web/data/*.json`)만 읽고, 빌드가 zod로 검증한다.
+- **모노레포**: `apps/web`(Next.js 16), `packages/ui`(shadcn · ui-sdk 컴포넌트, 테마). 색: 청록 기본색, 황토 강조,
+  상승 빨강·하락 파랑, 색각 이상 검증을 거친 차트 팔레트. 다크 모드 지원.
+- 백테스트: S·V 리밸런싱을 두 시장 공통 거래일로, E·K 부분 청산 뒤 원가 계산 수정, 쓰이지 않는 엔진 6개 삭제.
+  채점: 무상증자 목표가 보정이 상승여력 관문에 막히던 문제 수정. 헬스: 한 시장 정지와 시세 행 감소를 차단.
+
 ## 2026-12-13 — 갱신 장애 복구 · 전체 감사 · 지표 정의 변경
 
 4주간 멈췄던 일일 갱신을 복구하고 전체 감사를 수행했다. 항목별 근거와 상태는 [AUDIT-2026-12.md](AUDIT-2026-12.md).

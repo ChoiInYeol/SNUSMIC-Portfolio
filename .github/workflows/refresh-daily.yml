@@ -145,20 +145,8 @@ jobs:
           echo "::warning::build_report_performance failed; retrying once in 60s"; sleep 60
           uv run python scripts/build_report_performance.py --sleep 0.3
 
-      - name: Rebuild research review
-        run: uv run python scripts/build_research_review.py
-
-      - name: Rebuild report list index
-        run: uv run python scripts/build_search_index.py
-
       - name: Rebuild first-seen dates
         run: uv run python scripts/build_report_first_seen.py
-
-      - name: Rebuild full-text index
-        run: uv run python scripts/build_fulltext_index.py
-
-      - name: Export price charts
-        run: uv run python scripts/export_stock_charts.py
 
       - name: Rebuild strategy research and accounts
         run: uv run python scripts/backtest_momentum.py
@@ -166,17 +154,17 @@ jobs:
       - name: Rebuild strategy robustness
         run: uv run python scripts/build_strategy_robustness.py
 
-      - name: Export legacy signals
-        run: uv run python scripts/export_signals_api.py
+      - name: Freeze today's signals
+        run: uv run python scripts/snapshot_signals.py
 
       - name: Rebuild forward record
         run: uv run python scripts/build_forward_record.py
 
-      - name: Export API v2
-        run: uv run python scripts/export_api_v2.py
-
       - name: Rebuild report statistics
         run: uv run python scripts/build_stats.py
+
+      - name: Export website data
+        run: uv run python scripts/export_web.py
 
       # Blocking: invalid artifacts, shrinking counts, stale prices. Warnings (collectors, parse issues) go to Telegram.
       - name: Pipeline health check
@@ -186,38 +174,22 @@ jobs:
         run: |
           uv run python scripts/pipeline_health.py
 
-      # Lineage catalog last: it records every committed artifact above, including health.json.
-      - name: Build metadata and data catalog
-        run: |
-          uv run python scripts/schema_metadata.py
-          uv run python scripts/build_catalog.py
-
-      # The build zod-checks every generated input, so a broken artifact never reaches main or Vercel.
+      # The build zod-parses apps/web/data, so a broken export never reaches main or Vercel.
       - run: npm ci
 
       - name: Production build
         run: npm run build
 
-
       - name: Commit refreshed artifacts
         run: |
           git config user.name "verdict-archive-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add src/data/report-performance.json src/data/strategy-backtest.json \
-            src/data/forward-record.json src/data/stats.json src/data/report-first-seen.json \
-            src/data/api-v2-resources.json public/api public/metadata \
-            'public/strategy-trades*.csv' \
-            data/gold/reports data/gold/portfolio data/silver/reports/parsed.csv data/silver/reports/parse_issues.csv \
-            data/bronze/reports/manifest.json data/bronze/reports/kuvic_items.json \
-            data/silver/reports/markdown data/gold/ops/health.json \
-            data/silver/reference data/bronze/reference data/catalog.json \
-            data/bronze/portfolio data/silver/portfolio public/research
-          # Git-ignored paths (PDFs, prices, caches) must not be listed: `git add` fails on them.
+          # Git-ignored paths (PDFs, prices, caches) are skipped by `git add data`.
+          git add data apps/web/data
           git diff --cached --quiet && echo "no changes" && exit 0
           git commit -m "chore: daily refresh ($(date -u +%F))"
           git pull --rebase  # main may have moved during the 20-50 minute run
           git push
-
 
       # Retain validated price fetches and deterministic work even if a later publication gate fails.
       - name: Save price cache

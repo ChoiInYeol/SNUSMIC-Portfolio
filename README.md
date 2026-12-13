@@ -8,9 +8,6 @@
 
 **Live: [verdict-archive.vercel.app](https://verdict-archive.vercel.app)** — 건수와 수익률은 매일 바뀌므로 이 문서에 적지 않는다. 현재 값은 사이트와 [`data/gold/ops/health.json`](data/gold/ops/health.json)에 있다.
 
-![홈](docs/screenshots/home.png)
-*스크린샷은 과거 시점의 화면이다. 숫자는 현재와 다르다.*
-
 ## 읽는 법과 한계
 
 투자 권유가 아니다. 백테스트는 과거 데이터 시뮬레이션이다.
@@ -34,7 +31,7 @@ flowchart LR
     B --> C[파싱 · 시세 결합 · 채점]
     P[pykrx · yfinance] --> C
     C --> D[전략 백테스트 · 선정]
-    D --> E[정적 JSON · API v2]
+    D --> E[gold 집계 → export_web.py]
     E --> F[Next.js 정적 사이트 · Vercel]
     D --> G[Telegram 포트폴리오 · 주문 계획]
 ```
@@ -43,8 +40,9 @@ flowchart LR
 |---|---|
 | 파이프라인 (Python 3.12, `uv`) | `scripts/` |
 | 데이터 (bronze 원천 / silver 정제 / gold 집계) | `data/`, 경로 정의는 `scripts/lake.py` |
-| 웹이 읽는 산출물 | `src/data/*.json`, `public/api/v2/**`, `public/research/**` |
-| 웹 (Next.js 16, React 19, Tailwind v4, shadcn/ui) | `src/` |
+| 웹이 읽는 페이지 모델 | `apps/web/data/*.json` (`scripts/export_web.py`가 gold에서 만든다) |
+| 웹 (Next.js 16, React 19, Tailwind v4) | `apps/web` |
+| UI 컴포넌트와 테마 (shadcn, ui-sdk) | `packages/ui` |
 | 자동화 | `.github/workflows/refresh-daily.yml` |
 
 노드별 생산자·소비자·복구 방법과 다이어그램은 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)에 있다.
@@ -52,11 +50,11 @@ flowchart LR
 ## 로컬 실행
 
 ```bash
-npm install && npm run dev                      # http://localhost:3000 — 커밋된 산출물로 바로 뜬다
+npm install && npm run dev                      # http://localhost:3000, 커밋된 데이터로 바로 뜬다
 
 uv sync
 uv run pytest                                   # 파이프라인·회계 테스트
-node --test tests/*.test.cjs                    # 스키마·API 계약 테스트
+npm test && npm run lint && npm run typecheck   # 웹
 ```
 
 파이프라인을 직접 돌리려면 `.env`에 `KRX_ID`, `KRX_PW`(KRX 데이터 포털 계정)가 필요하다. 국내 시세와 지수를 받는 `pykrx`가 로그인을 요구한다.
@@ -65,39 +63,32 @@ node --test tests/*.test.cjs                    # 스키마·API 계약 테스�
 uv run python scripts/collect_smic.py                         # 수집 (학회별 collect_*.py, 요청 간 2.5초 지연)
 npm ci --prefix tools/kordoc && uv run python scripts/transcribe_pdfs.py
 uv run python scripts/build_report_performance.py             # 파싱 + 시세 + 채점 (첫 실행은 약 20분)
-uv run python scripts/export_stock_charts.py
+uv run python scripts/build_report_first_seen.py
 uv run python scripts/backtest_momentum.py                    # 전략 백테스트 (약 10분)
-uv run python scripts/export_signals_api.py && uv run python scripts/build_forward_record.py
-uv run python scripts/export_api_v2.py && uv run python scripts/build_stats.py
-npm run build                                                 # 생성 JSON을 zod로 검증한 뒤 빌드
+uv run python scripts/build_strategy_robustness.py
+uv run python scripts/snapshot_signals.py && uv run python scripts/build_forward_record.py
+uv run python scripts/build_stats.py
+uv run python scripts/export_web.py                           # gold → apps/web/data
+npm run build                                                 # 페이지 모델을 zod로 검증한 뒤 빌드
 ```
 
 전체 순서는 `refresh-daily.yml`의 스텝과 같다.
 
 ## 자동 갱신
 
-`refresh-daily`가 평일 장 마감 후 위 순서를 실행하고 결과를 `main`에 커밋하면 Vercel이 배포한다. 시작은 Vercel Cron이 18:30 KST 무렵에 걸고, GitHub의 예약 실행(몇 시간씩 늦게 시작한다)은 예비로 남아 있다. 기준일이 5일 넘게 지나면 사이트 모든 페이지 상단에 경고가 뜬다.
+`refresh-daily`가 평일 장 마감 후 위 순서를 실행하고 결과를 `main`에 커밋하면 Vercel이 배포한다. 시작은 Vercel Cron이 18:30 KST 무렵에 걸고, GitHub의 예약 실행(몇 시간씩 늦게 시작한다)은 예비로 남아 있다.
 
 운영 절차, Secrets, 장애 대응은 [`docs/OPS.md`](docs/OPS.md).
-
-## API
-
-정적 JSON REST API를 `/api/v2/`로 제공한다(CORS 허용, 명세 [`/api/v2/openapi.json`](https://verdict-archive.vercel.app/api/v2/openapi.json), 문서 [`docs/API.md`](docs/API.md)). `/api/v1/`은 동결된 구버전이다.
-
-```bash
-curl https://verdict-archive.vercel.app/api/v2/signals/latest
-```
 
 ## 문서
 
 | 문서 | 내용 |
 |---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 구조, 데이터 계보, 배치 순서, 장애 전파 |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 구조, 데이터 계보, 배치 순서, 웹 |
 | [`docs/AUDIT-2026-12.md`](docs/AUDIT-2026-12.md) | 2026-12 전체 감사: 발견 항목과 상태 |
 | [`docs/OPS.md`](docs/OPS.md) | 워크플로, 게시 전 관문, 장애 대응 |
 | [`docs/DATA-LAYERS.md`](docs/DATA-LAYERS.md) | bronze/silver/gold 레이아웃 |
-| [`docs/API.md`](docs/API.md) | API v2 계약 |
-| [`docs/PORTFOLIO.md`](docs/PORTFOLIO.md), [`docs/FUNDED-ACCOUNT.md`](docs/FUNDED-ACCOUNT.md) | 모델 포트폴리오, 펀디드 계좌 |
+| [`docs/PORTFOLIO.md`](docs/PORTFOLIO.md), [`docs/FUNDED-ACCOUNT.md`](docs/FUNDED-ACCOUNT.md), [`docs/TELEGRAM-COMMANDS.md`](docs/TELEGRAM-COMMANDS.md) | 모델 포트폴리오, 펀디드 계좌, 봇 |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | 변경 이력 |
 
 수집 원칙: 각 PDF는 한 번만 내려받아 SHA256 manifest로 관리하고, 공개 게시물만 수집한다.

@@ -5,10 +5,8 @@
 버전이 다르거나 전사본이 없으면 복구 다운로드를 수행한다. KUVIC 목록 수집은 다운로드보다 먼저 실행하며,
 완료된 첫 페이지에서 종료한다. 수동 전체 스윕(`refresh-daily`의 `full=true`, `--full`)은 모든 목록 페이지를 확인하고 기존 Bronze 항목을 보존한다.
 
-스키마·계보 탐색: `/developers/architecture` — [FastAPI 메타데이터 서비스와 로컬 실행](METADATA.md).
-
-결정 근거: [ADR 0001](adr/0001-api-v2-and-medallion.md) Decision 2. 모든 경로는 `scripts/lake.py` 한 곳에서 정의하고,
-스크립트는 `data/...` 문자열 대신 그 상수를 import 한다.
+모든 경로는 `scripts/lake.py` 한 곳에서 정의하고, 스크립트는 `data/...` 문자열 대신 그 상수를 import 한다.
+분석 스크립트는 `data/` 안에만 쓴다. 웹사이트가 읽는 파일은 `scripts/export_web.py` 하나가 gold에서 만들어 `apps/web/data/`에 쓴다.
 
 ## 세 레이어
 
@@ -16,7 +14,8 @@
 |---|---|---|
 | **Bronze** | API·DB·파일 원천 데이터를 가공 없이 수집·저장. 수집 시각·출처·버전 정보를 보존하고 재처리 가능 | append-only. 덮어쓰기·제자리 수정 금지. 교정은 silver에서(`corrections.json`) |
 | **Silver** | Bronze를 검증·정제·중복 제거·스키마 표준화해 정합성·일관성 보장 | 쓰기 전에 검증, 위반 시 실패 또는 격리(조용히 버리지 않음) |
-| **Gold** | Silver를 비즈니스 목적에 맞게 집계·가공해 REST API·대시보드·분석·트레이딩 알고리즘에서 즉시 활용 | silver만 읽는다. 웹이 읽는 산출물은 `schema_version` 을 가진다 |
+| **Gold** | Silver를 목적에 맞게 집계한 결과: 리포트 성적, 백테스트, 신호 스냅샷, 계좌, 헬스 | silver(와 다른 gold)만 읽는다 |
+| **Serving** | `apps/web/data/*.json`: 페이지 하나에 맞춘 모델 | `export_web.py`만 쓴다. `schema_version`을 갖고 웹 빌드가 zod로 검증한다 |
 
 ## 디렉터리
 
@@ -36,16 +35,21 @@ data/
     reports/parsed.csv, parse_issues.csv    리포트 1건당 1행 / 파싱 이슈
     reference/kr_name_ticker.json           이름→티커 (네이버 자동완성 캐시)
     reference/corrections.json              사람이 검증한 교정값
-    reference/search_synonyms.json          본문 검색 동의어·종목 별칭 (사람이 관리, docs/SEARCH.md)
     prices/{KR|US|IDX}_{symbol}.csv         정제 OHLCV (git 제외, bronze로 재생성 가능)
     _rejects/{symbol}.jsonl                 검증에 걸린 시세 행 + 사유 (git 제외)
+    reports/first_seen.json                 리포트를 처음 확보한 날 (point-in-time 기준)
   gold/                                     목적별 집계
-    reports/performance.csv                 리포트 성과
-    reports/performance_summary.csv         (현재 생성 스크립트 없음 — 과거 산출물)
+    reports/performance.csv, performance.json   리포트 1건당 1행 성과 (build_report_performance.py)
+    reports/stats.json                      발간 시점 요인 통계 (build_stats.py)
+    strategy/backtest.json                  전략 전체 결과·대표 전략·오늘 신호 (backtest_momentum.py)
+    strategy/trades/{key}.csv               전략별 거래 내역
+    strategy/robustness.json                대표 전략 견고성 점검 (build_strategy_robustness.py)
+    strategy/forward-record.json            공개 신호의 전진 채점 (build_forward_record.py)
+    signals/{YYYY-MM-DD}.json, latest.json  그날의 신호, append-only (snapshot_signals.py)
+    portfolio/sota.json, paper.json, funded.json   모델 장부·전진 모의 계좌·납입식 계좌
     ops/health.json                         파이프라인 헬스 기준값
     _cache/                                 백테스트 단계 캐시·시세 프레임 캐시 (git 제외)
-  catalog.json                              데이터셋 계보 (아래)
-src/data/*.json, public/api/**, public/strategy-trades*.csv   gold 서빙 산출물 (Next.js·공개 API)
+apps/web/data/{reports,clubs,stats,strategy}.json   서빙: 페이지 모델 (export_web.py)
 ```
 
 ## 생산자와 소비자
@@ -55,14 +59,16 @@ src/data/*.json, public/api/**, public/strategy-trades*.csv   gold 서빙 산출
 | bronze PDF · manifest | `collect_smic/ewha/voera/reports.py`, `collect_kuvic_browser.py`(kuvic_items) | `transcribe_pdfs.py`, `build_report_performance.py`(힌트), `pipeline_health.py` |
 | bronze 시세 | `lake_prices.record_raw_prices` (← `build_report_performance.py` pykrx·yfinance, `backtest/warehouse.py` yfinance) | `rebuild_silver_prices.py` |
 | bronze krx_names | `build_report_performance.py` | `build_report_performance.py` |
-| silver markdown | `transcribe_pdfs.py` | `build_report_performance.py`, `eval_extraction.py`, `build_fulltext_index.py`, 웹 원문 뷰어(GitHub 링크) |
-| 본문 검색 색인 `public/research/fulltext/` | `build_fulltext_index.py` (silver markdown·parsed·synonyms + 서빙 report-performance·first-seen) | `/search`, 커맨드 팔레트 링크 — [SEARCH.md](SEARCH.md) |
+| silver markdown | `transcribe_pdfs.py` | `build_report_performance.py`, `eval_extraction.py`, 웹의 전사본 링크(GitHub) |
 | silver parsed · issues | `build_report_performance.py` | `pipeline_health.py` |
 | silver reference | `build_report_performance.py`(name_ticker), 사람(corrections) | `build_report_performance.py` |
-| silver 시세 | `lake_prices.write_silver_prices` (← 위 두 수집 경로, `rebuild_silver_prices.py`) | `build_report_performance.py`, 백테스트, `build_stats.py`, `build_forward_record.py`, `export_stock_charts.py` |
-| gold performance | `build_report_performance.py` | `backtest_momentum.py`, `spo_portfolio.py` |
+| silver 시세 | `lake_prices.write_silver_prices` (← 위 두 수집 경로, `rebuild_silver_prices.py`) | `build_report_performance.py`, 백테스트, `build_stats.py`, `build_forward_record.py` |
+| gold performance | `build_report_performance.py` | `backtest_momentum.py`, `build_stats.py`, `build_report_first_seen.py`, `export_web.py` |
+| gold backtest · trades | `backtest_momentum.py` | `snapshot_signals.py`, `build_strategy_robustness.py`, `sota_portfolio.py`, `funded_account.py`, Telegram 스크립트, `export_web.py` |
+| gold signals | `snapshot_signals.py` | `build_forward_record.py`, `pipeline_health.py` |
+| gold portfolio | `sota_portfolio.py`, `paper_portfolio.py`, `funded_account.py` | `export_web.py`(sota), Telegram 스크립트 |
 | gold health | `pipeline_health.py` | `pipeline_health.py`(직전 실행 비교) |
-| 서빙 | `build_report_performance.py`, `backtest_momentum.py`, `export_signals_api.py`, `export_api_v2.py`, `export_stock_charts.py`, `build_stats.py`, `build_forward_record.py` | Next.js 빌드, `/api/v1`, `/api/v2` |
+| 서빙 `apps/web/data` | `export_web.py` | Next.js 빌드(zod), Telegram 웹훅 |
 
 ## 시세: bronze 기록 → silver 표준화
 
@@ -128,16 +134,6 @@ uv run python scripts/build_report_performance.py
 bronze 는 다시 쓰지 않으므로 manifest 의 `file` 은 구 경로(`data/pdfs/...`)를 그대로 가진다. 정답셋 픽스처의 `source_pdf`,
 이전에 생성된 `source_file`(`data/markdown/...`)도 같다. 읽는 쪽은 `lake.current_rel()` / `lake.resolve_data_path()` 로
 구 경로와 새 경로를 모두 받는다. 새로 쓰는 행은 새 경로(`data/bronze/reports/pdfs/...`, `data/silver/reports/markdown/...`)다.
-
-## 카탈로그 (`data/catalog.json`)
-
-`scripts/build_catalog.py` 가 데이터셋마다 `{id, layer, path(glob), format, producer, inputs, schema_version, rows, files,
-bytes, updated_at, tracked_in_git}` 를 쓴다. `inputs` 를 따라가면 gold·서빙 파일을 silver·bronze 원천까지 추적할 수 있다.
-
-- 결정적 출력: 정렬된 키·항목, 텍스트 파일 `bytes` 는 LF 기준, `updated_at` 은 파일 안의 `generated_at`/`as_of`/`checked_at`
-  (manifest 는 최신 `downloaded_at`)만 쓰고 mtime 은 쓰지 않는다.
-- git 제외 데이터셋(PDF, 시세, 캐시)은 기기마다 달라 통계가 `null` 이다. PDF 수는 `bronze.report_manifest.rows` 로 본다.
-- CI: refresh-daily 가 헬스 체크 뒤에 생성하고 커밋한다. CI는 카탈로그를 `--check` 하지 않는다. 산출물을 손으로 재생성했다면 `uv run python scripts/build_catalog.py` 도 함께 돌린다.
 
 ## 시세 레이크는 캐시다
 

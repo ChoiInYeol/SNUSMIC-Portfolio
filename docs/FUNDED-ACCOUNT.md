@@ -39,7 +39,7 @@ uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
 
 `proposed`면 모든 표시(Gold·텔레그램·웹)에 `제안값(미확정)`, `confirmed`면 `사용자 확정`이 붙는다. genesis는
 다시 쓸 수 없으므로 규칙을 바꾸려면 새 계정 ID/epoch가 필요하다. 개시 후 genesis·납입·세션·계획 파일은
-`refresh-daily`의 `git add data/bronze/portfolio`로 커밋된다(로컬에서 개시했다면 해당 파일을 커밋해야 CI가 같은 계정을 이어 간다).
+`refresh-daily`의 `git add data`로 커밋된다(로컬에서 개시했다면 해당 파일을 커밋해야 CI가 같은 계정을 이어 간다).
 초기 매수 후보는 개시 시점에 공표된 W 보유 종목이며(과거 수량·수익은 승계하지 않음), 이후에는 개시 후
 처음 관측한 학회 매수 리포트만 신호가 된다.
 
@@ -53,7 +53,7 @@ uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
 | Bronze | `BRONZE_FUNDED/sessions/{KR\|US}/{date}.json` (+`~NN` 추가분) | 완료된 세션의 시가·종가·ATR·관측 환율 |
 | Bronze | `BRONZE_FUNDED/plans/{KR\|US}/{date}/{정책버전}/rNN.json` | 동결된 주문 계획. account+시장+거래일+정책버전 디렉터리, 개정은 rNN |
 | Silver | `SILVER_FUNDED_LEDGER` | Bronze 재생 원장 |
-| Gold | `FUNDED_ACCOUNT` = `public/research/funded-account.json` | 웹 경계 `src/lib/funded-account.ts`(zod), 로더 `src/lib/funded-account-data.ts` |
+| Gold | `GOLD_FUNDED_ACCOUNT` = `data/gold/portfolio/funded.json` | 주문 계획 Telegram(`send_telegram_orders.py`). 웹에는 싣지 않는다 |
 
 - **계획(plan)**: 시장별 마지막 완료 종가로 만든 다음 실제 거래일 시가 주문. KRW 예산과 종가 기준 **추정** 수량,
   현재→계획 비중, 사유, 조건, 납입·선행 계획 예약을 담는다. 대상 시가를 보지 않는다.

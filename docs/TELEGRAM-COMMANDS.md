@@ -77,24 +77,16 @@ gh workflow run telegram-webhook-setup.yml --ref main
 원문 파싱을 고친 뒤 이미 확보한 시세로 재현할 때는
 `uv run python scripts/build_report_performance.py --cached-prices-only --as-of YYYY-MM-DD`를 사용할 수 있다.
 이 모드는 시세를 새로 조회하지 않으며 손상된 캐시는 실패시킨다. 없는 시세는 명시적인 `No quote`로 남긴다.
-이후 백테스트·API·색인·메타데이터도 기존 작성기로 재생성하고 전체 발행 검사를 실행한다.
+이후 백테스트와 `export_web.py`를 다시 돌리고 `npm run build`로 검증한다.
 
 Python: `configure_telegram_webhook.py`, `notify_telegram_refresh.py`.
-웹: `src/app/api/telegram/webhook/route.ts`, `src/lib/telegram-bot.ts`, `src/lib/sota-portfolio.ts`.
-이미지 양식: `src/lib/telegram-image.tsx`. `node scripts/render_telegram_ledger.cjs <SOTA JSON 경로>`로
-실제 전송 없이 `artifacts/telegram/ledger/`에 모든 명령의 미리보기를 렌더링할 수 있다.
+웹: `apps/web/app/api/telegram/webhook/route.ts`, `apps/web/lib/telegram/{bot,ledger,image}`. 테스트는 `apps/web/tests/telegram.test.ts`.
 공유 데이터·일일 발송의 의미는 [PORTFOLIO.md](PORTFOLIO.md)를 따른다.
 
-## 공유 원장과 URI
+## 공유 원장
 
-`src/lib/portfolio-data.ts`는 `/api/v2/portfolio` 공표물을 zod로 검증한다. 웹과 봇은 같은
-`portfolio-ledger.ts`의 열 정의와 행을 사용한다. 별도 카드용 계산과 종목별 텍스트 포맷터는 없다.
-
-- `/portfolio#positions`: 보유 진입일, 수량, 현재 비중, 평가손익.
-- `/portfolio#orders`: 매수 대기와 스탑 근접, 청산 대기. 후보를 체결로 표시하지 않는다.
-- `/portfolio/trades?from=2026-10-01&to=2026-10-26&side=buy&q=NBIS`: 기간, 매매 구분, 종목 필터.
-  주소를 공유하거나 다시 열어도 같은 조회 조건을 유지한다. 모든 실제 매수와 매도 체결을 조회할 수 있다.
-- 이미지 캡션은 해당 원장 URI를 제공한다. 이미지는 표의 요약이고 전체 기간 조회는 웹에서 한다.
+봇은 웹과 같은 `apps/web/data/strategy.json`의 `portfolio`(zod 검증)를 읽고, `lib/telegram/ledger.ts`의 열 정의로
+텍스트와 이미지를 만든다. 체결은 최근 20건만 보낸다. 모든 링크는 `/strategy#portfolio`를 가리킨다.
 
 매도 행의 손익은 매수와 매도의 비용 및 환율을 반영한다. 매수 행의 실현손익은 공란이다.
 일일 알림은 평가액과 수익률, 원장 링크만 보낸다.
