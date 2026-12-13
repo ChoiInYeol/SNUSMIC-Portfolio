@@ -1048,6 +1048,17 @@ def compute_issues(r: ParsedReport) -> None:
     r.parse_issue = ";".join(issues) if issues else None
 
 
+# Companies the autocomplete no longer finds under the name the report used: renamed, or delisted after a
+# merger (pykrx still serves the delisted code's history, and scoring stops at its last close).
+KR_RENAMED = {
+    "백광산업": ("014580", "KOSPI"),             # now 태경비케이
+    "브랜드엑스코퍼레이션": ("337930", "KOSDAQ"),  # now 젝시믹스
+    "동화약품공업": ("000020", "KOSPI"),          # now 동화약품
+    "HD현대건설기계": ("267270", "KOSPI"),        # now HD건설기계
+    "HD현대미포": ("010620", "KOSPI"),           # merged into HD현대중공업, delisted 2025-12
+}
+
+
 def resolve_missing_tickers(parsed: list[ParsedReport]) -> None:
     """티커 미식별 + 회사명 보유 레코드를 네이버 증권 자동완성으로 복구한다.
 
@@ -1064,6 +1075,9 @@ def resolve_missing_tickers(parsed: list[ParsedReport]) -> None:
         name = re.sub(r"\s+", "", r.company)
         if not (2 <= len(name) <= 20):
             continue
+        if name in KR_RENAMED:
+            code, market = KR_RENAMED[name]
+            cache[name], changed = {"code": code, "market": market}, changed or cache.get(name, {}) != {"code": code, "market": market}
         if name not in cache:
             import requests
 
@@ -1077,7 +1091,8 @@ def resolve_missing_tickers(parsed: list[ParsedReport]) -> None:
                 print(f"  ticker lookup failed for {name}: {exc}", file=sys.stderr)
                 continue
             hit = next(
-                (i for i in items if i.get("name", "").replace(" ", "") == name and re.fullmatch(r"\d{6}", i.get("code", ""))),
+                # A report may print the code where the name goes ("000720"); accept that too.
+                (i for i in items if name in (i.get("name", "").replace(" ", ""), i.get("code")) and re.fullmatch(r"\d{6}", i.get("code", ""))),
                 None,
             )
             cache[name] = {"code": hit["code"], "market": hit.get("typeCode")} if hit else None
@@ -1634,7 +1649,9 @@ def quality_score(r: ParsedReport) -> int:
 
 
 def dedup_reports(parsed: list[ParsedReport]) -> list[ParsedReport]:
-    """같은 학교·종목·발간일 중복(재업로드 등)은 품질 점수가 높은 한 건만 남긴다."""
+    """One row per report. A re-upload repeats school, ticker and cover date (authored_date) under a later
+    upload date, so the cover date is the key when present. The better-parsed copy wins; on a tie, the
+    earlier upload, which is when the report first became available."""
     best: dict[tuple[str, str, str], ParsedReport] = {}
     unkeyed: list[ParsedReport] = []
     order: list[tuple[str, str, str]] = []
@@ -1642,11 +1659,11 @@ def dedup_reports(parsed: list[ParsedReport]) -> list[ParsedReport]:
         if not r.ticker or not r.report_date:
             unkeyed.append(r)
             continue
-        key = (r.school, r.ticker, r.report_date)
+        key = (r.school, r.ticker, r.authored_date or r.report_date)
         if key not in best:
             best[key] = r
             order.append(key)
-        elif quality_score(r) > quality_score(best[key]):
+        elif (-quality_score(r), r.report_date) < (-quality_score(best[key]), best[key].report_date):
             best[key] = r
     return [best[k] for k in order] + unkeyed
 
