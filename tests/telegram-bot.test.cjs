@@ -170,3 +170,19 @@ test('old refresh commands cannot run; current admin request dispatches and repl
   assert.equal(calls.length, 3); assert.ok(calls[1].url.endsWith('/dispatches'));
   assert.ok(!JSON.parse(calls[2].init.body).text.includes(config.githubToken));
 });
+
+test('scheduled refresh dispatches main without inputs and never behind a live run', async () => {
+  const calls = [];
+  const idle = async (url, init) => {
+    calls.push({ url, init });
+    return url.includes('/runs?') ? response({ workflow_runs: [{ id: 1, display_title: 'refresh-daily', status: 'completed', html_url: 'https://github.com/owner/repo/actions/runs/1' }] }) : new Response(null, { status: 204 });
+  };
+  assert.equal(await bot.requestScheduledRefresh(config, idle), 'dispatched');
+  assert.deepEqual(JSON.parse(calls[1].init.body), { ref: 'main' });
+  let count = 0;
+  const busy = async () => { count++; return response({ workflow_runs: [{ id: 2, display_title: 'refresh-daily', status: 'queued', html_url: 'https://github.com/owner/repo/actions/runs/2' }] }); };
+  assert.equal(await bot.requestScheduledRefresh(config, busy), 'active');
+  assert.equal(count, 1);
+  assert.equal(await bot.requestScheduledRefresh({ repository: 'owner/repo' }, busy), 'unconfigured');
+  assert.equal(count, 1);
+});

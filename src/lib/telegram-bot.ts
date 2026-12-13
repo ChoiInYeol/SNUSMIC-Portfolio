@@ -64,6 +64,23 @@ const RunsSchema = z.object({ workflow_runs: z.array(z.object({
   id: z.number().int(), display_title: z.string(), status: z.string(), html_url: z.url(),
 })) });
 
+// The scheduler's own trigger (Vercel Cron): GitHub's schedule starts hours late. Never queues behind a live run.
+export async function requestScheduledRefresh(config: Pick<BotConfig, "githubToken" | "repository">,
+  request: GithubFetch = fetch): Promise<"dispatched" | "active" | "unconfigured"> {
+  if (!config.githubToken) return "unconfigured";
+  if (!/^[\w.-]+\/[\w.-]+$/.test(config.repository)) throw new Error("Invalid repository");
+  const base = `https://api.github.com/repos/${config.repository}/actions/workflows/refresh-daily.yml`;
+  const headers = { Authorization: `Bearer ${config.githubToken}`, Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" };
+  const existing = await request(`${base}/runs?per_page=30`, { headers, cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (!existing.ok) throw new Error("GitHub workflow lookup failed");
+  if (RunsSchema.parse(await existing.json()).workflow_runs.some((r) => r.status !== "completed")) return "active";
+  const response = await request(`${base}/dispatches`, { method: "POST", headers,
+    body: JSON.stringify({ ref: "main" }), signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error("GitHub workflow dispatch failed");
+  return "dispatched";
+}
+
 export async function requestRefresh(update: TelegramUpdate, config: BotConfig, request: GithubFetch = fetch): Promise<string> {
   if (!config.githubToken) return "⚠️ 갱신 연결 필요\n\n관리자의 갱신 실행 토큰이 아직 설정되지 않았습니다.";
   if (!/^[\w.-]+\/[\w.-]+$/.test(config.repository)) throw new Error("Invalid repository");
