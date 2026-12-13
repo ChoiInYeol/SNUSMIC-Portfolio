@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import math
 import re
+import os
 import sys
 import time
 from dataclasses import asdict, dataclass
@@ -912,6 +913,21 @@ def parse_prices(lines: list[str], market: str | None) -> tuple[float | None, st
     return target, target_raw, current, current_raw, upside
 
 
+def _parse_one(job: tuple[Path, str, dict | None]) -> ParsedReport:
+    return parse_report(*job)
+
+
+def parse_all(md_paths: list[tuple[Path, str]], hints: dict[str, dict], workers: int = 4) -> list[ParsedReport]:
+    """parse_report over every transcript, split across processes. It is a pure function of the file, the
+    school and the hint, so the result (in input order) equals the serial loop; it took 10s serially."""
+    jobs = [(path, school, hints.get(path.stem)) for path, school in md_paths]
+    if len(jobs) < 200 or workers < 2:
+        return [_parse_one(job) for job in jobs]
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(min(workers, os.cpu_count() or 1)) as pool:
+        return list(pool.map(_parse_one, jobs, chunksize=max(1, len(jobs) // (workers * 8))))
+
+
 def parse_report(path: Path, school: str = "smic", hint: dict | None = None, *, extractor: str = "candidate") -> ParsedReport:
     text = path.read_text(encoding="utf-8", errors="ignore")
     if extractor == "candidate":
@@ -1292,8 +1308,9 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
                         *, cache_only: bool = False) -> pd.DataFrame:
     """일별 시세를 silver 시세(data/silver/prices/)에 캐시하고 누락 구간만 증분 조회한다."""
     as_of = closed_bar_end(market, as_of)
-    # Korean quotes are read from the local marcap archive; only network vendors need a pause between calls.
-    if market == "KR":
+    # Korean quotes are read from the local marcap archive and US windows were batch-downloaded beforehand;
+    # only the odd single download (a restated history) is left, so no pause between calls.
+    if market == "KR" or (market == "US" and _US_PREFETCH):
         sleep = 0.0
     cache_path = PRICE_CACHE_DIR / f"{market}_{ticker}.csv"
     cached: pd.DataFrame | None = None
@@ -1349,13 +1366,65 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
     return df
 
 
+# US windows downloaded together before the per-ticker loop: {(ticker, start, end): raw vendor frame}.
+_US_PREFETCH: dict[tuple[str, dt.date, dt.date], pd.DataFrame] = {}
+
+
+def _cached_span(path: Path, as_of: dt.date) -> tuple[dt.date, dt.date] | None:
+    """First and last cached dates on or before as_of, read from the file's ends."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        dates = [dt.date.fromisoformat(line.split(",", 1)[0][:10]) for line in lines[1:] if line]
+    except (OSError, ValueError):
+        return None
+    dates = [d for d in dates if d <= as_of]
+    return (dates[0], dates[-1]) if dates else None
+
+
+def prefetch_us_prices(starts: dict[str, dt.date], as_of: dt.date) -> None:
+    """Download every US ticker's missing window in one batched call per window.
+
+    fetch_prices_cached asks for the same windows one ticker at a time; it now finds them here. The batch
+    returns the same rows and values as single downloads (yfinance runs the same per-ticker request), and
+    anything not prefetched (a restated history, a failed batch) still downloads on its own.
+    """
+    end = closed_bar_end("US", as_of)
+    windows: dict[tuple[dt.date, dt.date], list[str]] = {}
+    for ticker, start in starts.items():
+        span = _cached_span(PRICE_CACHE_DIR / f"US_{ticker}.csv", end)
+        if span is None:
+            window = (start, end)
+        elif span[0] <= start + dt.timedelta(days=12) or _history_requested(f"US_{ticker}", start, pd.DataFrame(index=pd.to_datetime([span[0]]))):
+            if span[1] >= end:
+                continue
+            window = (span[1], end)
+        else:
+            window = (start, end)
+        windows.setdefault(window, []).append(ticker)
+    for (start, stop), tickers in windows.items():
+        try:
+            df = yf.download(tickers, start=start.isoformat(), end=(stop + dt.timedelta(days=1)).isoformat(), group_by="ticker",
+                             progress=False, auto_adjust=True, threads=True)
+        except Exception as exc:  # noqa: BLE001 - each ticker falls back to its own download
+            print(f"US batch download failed ({len(tickers)} tickers from {start}): {exc}", file=sys.stderr)
+            continue
+        for ticker in tickers:
+            if isinstance(df.columns, pd.MultiIndex) and ticker in df.columns.get_level_values(0):
+                frame = df[ticker].dropna(how="all")
+                if not frame.empty:
+                    _US_PREFETCH[(ticker, start, stop)] = frame
+    print(f"US prices: {len(_US_PREFETCH)} windows prefetched in {len(windows)} batches", flush=True)
+
+
 def fetch_us_prices(ticker: str, start: dt.date, end: dt.date, symbol: str | None = None,
                     market: str = "US") -> pd.DataFrame:
     end = closed_bar_end(market, end)
     if start > end:
         return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
-    # yfinance end is exclusive; add one day at call site if an inclusive as-of is desired.
-    df = yf.download(ticker, start=start.isoformat(), end=(end + dt.timedelta(days=1)).isoformat(), progress=False, auto_adjust=True, threads=False)
+    df = _US_PREFETCH.pop((ticker, start, end), None) if symbol is None and market == "US" else None
+    if df is None:
+        # yfinance end is exclusive; add one day at call site if an inclusive as-of is desired.
+        df = yf.download(ticker, start=start.isoformat(), end=(end + dt.timedelta(days=1)).isoformat(), progress=False, auto_adjust=True, threads=False)
     record_raw_prices("yfinance", symbol or f"US_{ticker}", df, library="yfinance",
                       request={"ticker": ticker, "start": start.isoformat(), "end": end.isoformat(), "adjusted": True})
     if df.empty:
@@ -2078,7 +2147,7 @@ def main() -> int:
     md_paths = [(p, s) for p, s in md_paths if s in set(args.schools)]
 
     hints = load_hints()
-    parsed_all_raw = [parse_report(path, school, hints.get(path.stem)) for path, school in md_paths]
+    parsed_all_raw = parse_all(md_paths, hints)
     apply_corrections(parsed_all_raw, load_corrections())
     resolve_missing_tickers(parsed_all_raw)
     canonicalize_kr_names(parsed_all_raw)
@@ -2138,12 +2207,18 @@ def main() -> int:
 
     year_start = dt.date(as_of.year, 1, 1)
     price_cache: dict[tuple[str, str], pd.DataFrame] = {}
-    for i, ((market, ticker), reports) in enumerate(groups.items()):
+
+    def price_start(reports: list[ParsedReport]) -> dt.date:
         min_date = min(date_from_string(r.report_date) for r in reports if date_from_string(r.report_date))
         assert min_date is not None
         # YTD needs the prior year end; the backtest needs ATR(63)/MA200 to exist on the first entry day,
         # otherwise every early position silently falls back to a fixed -25% stop.
-        start = min(min_date, year_start) - dt.timedelta(days=INDICATOR_WARMUP_DAYS)
+        return min(min_date, year_start) - dt.timedelta(days=INDICATOR_WARMUP_DAYS)
+
+    if not args.cached_prices_only:
+        prefetch_us_prices({ticker: price_start(reports) for (market, ticker), reports in groups.items() if market == "US"}, as_of)
+    for i, ((market, ticker), reports) in enumerate(groups.items()):
+        start = price_start(reports)
         try:
             price_cache[(market, ticker)] = fetch_prices_cached(market, ticker, start, as_of, args.sleep,
                                                                **({"cache_only": True} if args.cached_prices_only else {}))
