@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/",
+    "test": "node --experimental-strip-types --test \"tests/**/*.test.ts\"",
     "check:data": "node --experimental-strip-types scripts/check-data.ts",
     "format": "prettier --write \"**/*.{ts,tsx}\""
   },
