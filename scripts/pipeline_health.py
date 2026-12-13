@@ -8,9 +8,10 @@ Telegram으로 운영 알림을 보낸다. "조용한 데이터 부패" 방지�
 점검 항목:
   * 카운트 감소 — manifest PDF / 전사 markdown / 파싱 행 / 성과 행이 줄면
     데이터 손실 (append-only 파이프라인에서 감소는 버그).
-  * 파싱 이슈 급증 — data/silver/reports/parse_issues.csv +15행 이상이면 소스 포맷 변경 의심.
+  * 파싱 이슈 급증 (경고, 비차단) — data/silver/reports/parse_issues.csv +15행 이상이면 소스 포맷 변경 의심.
   * 백테스트 신선도 — 시장별 완료 거래일 기준으로 2세션 넘게 누락되면 갱신 실패.
-  * 전략 수 변동 — multi_strategy.strategies 수가 바뀌면 의도 여부 확인 필요.
+  * 전략 수 변동 (경고, 비차단) — multi_strategy.strategies 수가 바뀌면 의도 여부 확인 필요.
+  * 수집기 실패 (경고, 비차단) — 워크플로가 FAILED_COLLECTORS 로 넘긴 학회 이름.
 
 Behavior contract: quality failures return nonzero and block publication; Telegram notification is best-effort and independent. Dry-run is strictly read-only.
 
@@ -176,13 +177,8 @@ def collect_metrics() -> dict:
     metrics["signals_json_valid"] = _strict_json(SIGNALS_LATEST)
     metrics["aux_json_invalid"] = [p.name for p in REPORT_STATS_PATHS if _load_strict(p) is None]
     metrics["shape_issues"] = _shape_issues()
-    metrics["source_status_failures"] = []
-    status_dir = lake.SOURCE_STATUS
-    if status_dir.exists():
-        for status_path in sorted(status_dir.glob("*.json")):
-            status = _load_strict(status_path)
-            if (not isinstance(status, dict) or status.get("source") != status_path.stem or status.get("attempted") is not True or type(status.get("exit_code")) is not int or status.get("exit_code") != 0 or status.get("collector_success") is not True):
-                metrics["source_status_failures"].append(status_path.stem)
+    # Collectors are non-fatal; the workflow passes the names that failed so they still reach Telegram.
+    metrics["source_status_failures"] = sorted(n for n in os.environ.get("FAILED_COLLECTORS", "").split() if n)
 
     metrics["backtest_as_of"] = None
     metrics["strategy_count"] = None
@@ -232,8 +228,6 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
         issues.append("report-performance.json invalid JSON or non-finite value")
     if metrics.get("shape_issues"):
         issues.extend(metrics["shape_issues"])
-    if metrics.get("source_status_failures"):
-        issues.append("collector source failure: " + ",".join(metrics["source_status_failures"]))
     if metrics.get("aux_json_invalid"):
         issues.append("auxiliary JSON invalid: " + ",".join(metrics["aux_json_invalid"]))
 
@@ -262,21 +256,31 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
             if cur is not None and old is not None and cur < old:
                 issues.append(f"{_LABELS[key]} 감소: {old} → {cur} — append-only 위반(데이터 손실)")
 
-        cur_iss, old_iss = metrics.get("parse_issue_rows"), prev.get("parse_issue_rows")
-        if cur_iss is not None and old_iss is not None and cur_iss - old_iss >= PARSE_ISSUE_SPIKE:
-            issues.append(f"파싱 이슈 급증: {old_iss} → {cur_iss} (+{cur_iss - old_iss}) — 소스 포맷 변경 의심")
-
-        cur_sc, old_sc = metrics.get("strategy_count"), prev.get("strategy_count")
-        if cur_sc is not None and old_sc is not None and cur_sc != old_sc:
-            issues.append(f"전략 수 변동: {old_sc} → {cur_sc} — 의도된 변경인지 확인")
-
     return issues
 
 
-def compose_message(metrics: dict, issues: list[str]) -> str:
+def warnings_for(metrics: dict, prev: dict | None) -> list[str]:
+    """Worth a look but not a reason to keep stale prices online: reported, never blocking.
+
+    These compare against the last *published* baseline, so blocking on them deadlocks the pipeline
+    until someone commits artifacts by hand (e.g. after adding a strategy or a long outage)."""
+    notes: list[str] = []
+    if metrics.get("source_status_failures"):
+        notes.append("수집기 실패(오늘 해당 학회 신규 리포트 없음): " + ",".join(metrics["source_status_failures"]))
+    if prev:
+        cur_iss, old_iss = metrics.get("parse_issue_rows"), prev.get("parse_issue_rows")
+        if cur_iss is not None and old_iss is not None and cur_iss - old_iss >= PARSE_ISSUE_SPIKE:
+            notes.append(f"파싱 이슈 급증: {old_iss} → {cur_iss} (+{cur_iss - old_iss}) — 소스 포맷 변경 의심")
+        cur_sc, old_sc = metrics.get("strategy_count"), prev.get("strategy_count")
+        if cur_sc is not None and old_sc is not None and cur_sc != old_sc:
+            notes.append(f"전략 수 변동: {old_sc} → {cur_sc} — 의도된 변경인지 확인")
+    return notes
+
+
+def compose_message(metrics: dict, issues: list[str], blocking: bool = True) -> str:
     from send_telegram_signals import esc
 
-    lines = [f"*{esc('⚠️ 판결 아카이브 파이프라인 이상 감지')}*", ""]
+    lines = [f"*{esc('⚠️ 판결 아카이브 파이프라인 ' + ('이상 감지 — 게시 중단' if blocking else '경고 (게시는 진행)'))}*", ""]
     for issue in issues:
         lines.append(esc(f"• {issue}"))
     lines.append("")
@@ -303,6 +307,7 @@ def main(argv: list[str] | None = None) -> int:
 
     metrics = collect_metrics()
     issues = diagnose(metrics, prev)
+    notes = warnings_for(metrics, prev)
 
     print("pipeline health:")
     for k, v in metrics.items():
@@ -314,27 +319,31 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(metrics, ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8"
         )
 
-    if not issues:
+    if not issues and not notes:
         print("OK — no anomalies.")
         return 0
 
-    print(f"{len(issues)} issue(s):")
-    for issue in issues:
-        print(f"  ! {issue}")
+    print(f"{len(issues)} issue(s), {len(notes)} warning(s):")
+    for line in issues:
+        print(f"  ! {line}")
+    for line in notes:
+        print(f"  ? {line}")
+    status = 1 if issues else 0
+    message = compose_message(metrics, issues + notes, blocking=bool(issues))
 
     if args.dry_run:
         print("--- message (MarkdownV2) ---")
-        print(compose_message(metrics, issues))
-        return 1
+        print(message)
+        return status
 
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if token and chat_id:
         from send_telegram_signals import send_message
-        send_message(token, chat_id, compose_message(metrics, issues))
+        send_message(token, chat_id, message)
     else:
         print("TELEGRAM secrets not set — console report only.")
-    return 1
+    return status
 
 
 
