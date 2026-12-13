@@ -149,6 +149,19 @@ def test_close_trade_kr_no_fx():
     assert trade["return_pct"] == round((proceeds / 1_000_000.0 - 1) * 100, 2)
 
 
+def test_only_whole_unresized_lots_expose_fills():
+    """A fill pair rebuilt from the first entry price is real only for one buy and one full sell."""
+    def close(pos, **kw):
+        return bt._close_trade("KR0001", pos, dt.date(2024, 6, 3), 11_000.0, "unit_exit",
+                               ticker_reports=None, record_full_trades=False, consensus_window=None, **kw)
+    pos = _us_position(100.0, 10_000.0, 1_000_000.0)
+    pos["market"] = "KR"
+    buy, sell = close(pos)["_fills"]
+    assert (buy["side"], buy["cash_flow_krw"], sell["shares"]) == ("buy", -1_000_000.0, 100.0)
+    assert close(pos, shares_override=50.0, cost_override=500_000.0)["_fills"] is None
+    assert close({**pos, "resized": True})["_fills"] is None
+
+
 # ── _try_enter: FX 주수 계산 / 예산 가드 ─────────────────────────────────────
 
 def _entry_env(tmp_path, market: str = "US"):

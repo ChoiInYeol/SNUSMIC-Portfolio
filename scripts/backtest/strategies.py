@@ -3089,6 +3089,7 @@ def run_portfolio_opt(
                     if new_shares <= 0:
                         continue
                     new_positions[ticker] = {
+                        "resized": True,
                         "shares": new_shares,
                         "entry_price": cur_pos["entry_price"],
                         "entry_date": cur_pos["entry_date"],

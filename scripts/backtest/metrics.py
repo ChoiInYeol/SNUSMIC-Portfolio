@@ -57,7 +57,7 @@ def _compute_result(
 
     closed_trades = [t for t in trades if not t.get("exit_reason", "").endswith("미청산")]
     wins = [t for t in closed_trades if t["return_pct"] > 0]
-    # Every engine exposes its fills, so any strategy can become the published model book.
+    # Fills exist only when every lot is one buy and one sell (see _close_trade); otherwise the book has holdings only.
     lots = [(t.pop("_fills", None), not t.get("exit_reason", "").endswith("미청산")) for t in trades]
     fills = [f for pair, closed in lots if pair for f in (pair if closed else pair[:1])]
     fills.sort(key=lambda f: (f["date"], f["side"] == "buy"))  # same-day exits precede entries
