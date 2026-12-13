@@ -1,0 +1,547 @@
+{
+ "schema_version": "1.0",
+ "account_id": "funded-w50-v1",
+ "policy_version": "w-open-plan-v1",
+ "market": "KR",
+ "trading_day": "2026-12-14",
+ "open_at": "2026-12-14T00:00:00+00:00",
+ "basis_session": "2026-12-11",
+ "basis_observed_at": "2026-12-13T12:13:50.501577+00:00",
+ "skipped_closures": [],
+ "quantity_basis": "estimate_from_close",
+ "account_snapshot": {
+  "nav_est_krw": 262718347.35,
+  "cash_krw": 15644632.11,
+  "incoming_contributions_krw": 0,
+  "reserved_for_earlier_plans_krw": 0,
+  "est_sell_proceeds_krw": 47156604.5,
+  "cash_after_plan_est_krw": 0.0,
+  "target_budget_krw": 13135917.37,
+  "position_count": 17,
+  "slots_free": 11,
+  "marks": {
+   "KR": "2026-12-11",
+   "US": "2026-12-11"
+  },
+  "principal_krw": 152000000.0
+ },
+ "contributions": [],
+ "orders": [
+  {
+   "side": "sell",
+   "ticker": "033780",
+   "market": "KR",
+   "name": "KT&G",
+   "instrument": {
+    "symbol": "KRX:033780",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": null,
+   "reason_code": "chandelier_stop",
+   "reason": "샹들리에 스탑: 2026-12-11 종가 167,000.00 < 스탑 171,375.00",
+   "budget_krw": null,
+   "est_price": 167000.0,
+   "est_fx": 1.0,
+   "est_shares": 80,
+   "est_gross_krw": 13360000.0,
+   "est_cost_krw": 40080.0,
+   "est_cash_flow_krw": 13319920.0,
+   "current_weight_pct": 5.085293865053132,
+   "planned_weight_pct": 0.0,
+   "atr_prior": null,
+   "conditions": [
+    "보유 전량을 시가에 매도(수량 확정, 금액은 종가 기준 추정)",
+    "시가 없음·거래정지 시 미체결, 다음 거래일 계획에서 재시도"
+   ],
+   "seq": 1,
+   "order_id": "73987249bceb215c-01"
+  },
+  {
+   "side": "sell",
+   "ticker": "064290",
+   "market": "KR",
+   "name": "인텍플러스",
+   "instrument": {
+    "symbol": "KRX:064290",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": null,
+   "reason_code": "chandelier_stop",
+   "reason": "샹들리에 스탑: 2026-12-11 종가 39,850.00 < 스탑 36,154.17",
+   "budget_krw": null,
+   "est_price": 39850.0,
+   "est_fx": 1.0,
+   "est_shares": 440,
+   "est_gross_krw": 17534000.0,
+   "est_cost_krw": 52602.0,
+   "est_cash_flow_krw": 17481398.0,
+   "current_weight_pct": 6.674067562113894,
+   "planned_weight_pct": 0.0,
+   "atr_prior": null,
+   "conditions": [
+    "보유 전량을 시가에 매도(수량 확정, 금액은 종가 기준 추정)",
+    "시가 없음·거래정지 시 미체결, 다음 거래일 계획에서 재시도"
+   ],
+   "seq": 2,
+   "order_id": "73987249bceb215c-02"
+  },
+  {
+   "side": "sell",
+   "ticker": "091580",
+   "market": "KR",
+   "name": "상신이디피",
+   "instrument": {
+    "symbol": "KRX:091580",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": null,
+   "reason_code": "chandelier_stop",
+   "reason": "샹들리에 스탑: 2026-12-11 종가 21,500.00 < 스탑 16,729.82",
+   "budget_krw": null,
+   "est_price": 21500.0,
+   "est_fx": 1.0,
+   "est_shares": 763,
+   "est_gross_krw": 16404500.0,
+   "est_cost_krw": 49213.5,
+   "est_cash_flow_krw": 16355286.5,
+   "current_weight_pct": 6.244139461771265,
+   "planned_weight_pct": 0.0,
+   "atr_prior": null,
+   "conditions": [
+    "보유 전량을 시가에 매도(수량 확정, 금액은 종가 기준 추정)",
+    "시가 없음·거래정지 시 미체결, 다음 거래일 계획에서 재시도"
+   ],
+   "seq": 3,
+   "order_id": "73987249bceb215c-03"
+  },
+  {
+   "side": "buy",
+   "ticker": "014580",
+   "market": "KR",
+   "name": "태경비케이",
+   "instrument": {
+    "symbol": "KRX:014580",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": "b3a1c4c5f763baa1389d051cac72896909dc2a3bdcdce0889c4a72c3bb5add41",
+   "reason_code": "new_report",
+   "reason": "학회 매수 리포트 2023-02-16 (1개 학회) · 최초 관측 2026-12-14 00:04 KST",
+   "budget_krw": 13135917.37,
+   "est_price": 3365.0,
+   "est_fx": 1.0,
+   "est_shares": 3892,
+   "est_gross_krw": 13096580.0,
+   "est_cost_krw": 39289.74,
+   "est_cash_flow_krw": -13135869.74,
+   "current_weight_pct": 0.0,
+   "planned_weight_pct": 4.985026790956404,
+   "atr_prior": 100.28571428571429,
+   "conditions": [
+    "수량은 2026-12-11 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
+    "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
+    "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
+    "실행 시 현금이 예산의 50% 미만이면 매수 생략"
+   ],
+   "seq": 4,
+   "order_id": "73987249bceb215c-04"
+  },
+  {
+   "side": "buy",
+   "ticker": "326030",
+   "market": "KR",
+   "name": "SK바이오팜",
+   "instrument": {
+    "symbol": "KRX:326030",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": "5f6054ed773257d184e2bbe81cb4e9db7937bee131466b409426df38e432c8c1",
+   "reason_code": "new_report",
+   "reason": "학회 매수 리포트 2025-01-09 (1개 학회) · 최초 관측 2026-12-14 00:04 KST",
+   "budget_krw": 13135917.37,
+   "est_price": 87800.0,
+   "est_fx": 1.0,
+   "est_shares": 149,
+   "est_gross_krw": 13082200.0,
+   "est_cost_krw": 39246.6,
+   "est_cash_flow_krw": -13121446.6,
+   "current_weight_pct": 0.0,
+   "planned_weight_pct": 4.979553248607641,
+   "atr_prior": 4211.9047619047615,
+   "conditions": [
+    "수량은 2026-12-11 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
+    "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
+    "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
+    "실행 시 현금이 예산의 50% 미만이면 매수 생략"
+   ],
+   "seq": 5,
+   "order_id": "73987249bceb215c-05"
+  },
+  {
+   "side": "buy",
+   "ticker": "204620",
+   "market": "KR",
+   "name": "글로벌텍스프리",
+   "instrument": {
+    "symbol": "KRX:204620",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": "aa2ce7900caca84ad37dd11dd1658152b8cc2211245984f6c16074fa73fddf2e",
+   "reason_code": "new_report",
+   "reason": "학회 매수 리포트 2025-06-19 (3개 학회) · 최초 관측 2026-12-14 00:04 KST",
+   "budget_krw": 13135917.37,
+   "est_price": 6520.0,
+   "est_fx": 1.0,
+   "est_shares": 2008,
+   "est_gross_krw": 13092160.0,
+   "est_cost_krw": 39276.48,
+   "est_cash_flow_krw": -13131436.48,
+   "current_weight_pct": 0.0,
+   "planned_weight_pct": 4.983344380860331,
+   "atr_prior": 358.57142857142856,
+   "conditions": [
+    "수량은 2026-12-11 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
+    "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
+    "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
+    "실행 시 현금이 예산의 50% 미만이면 매수 생략"
+   ],
+   "seq": 6,
+   "order_id": "73987249bceb215c-06"
+  },
+  {
+   "side": "buy",
+   "ticker": "417840",
+   "market": "KR",
+   "name": "저스템",
+   "instrument": {
+    "symbol": "KRX:417840",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": "b986dd7c97413cbc565252a3f46c3268298648016b9373ed07d046b2b34a2d68",
+   "reason_code": "new_report",
+   "reason": "학회 매수 리포트 2026-08-13 (1개 학회) · 최초 관측 2026-12-14 00:04 KST",
+   "budget_krw": 13135917.37,
+   "est_price": 9450.0,
+   "est_fx": 1.0,
+   "est_shares": 1385,
+   "est_gross_krw": 13088250.0,
+   "est_cost_krw": 39264.75,
+   "est_cash_flow_krw": -13127514.75,
+   "current_weight_pct": 0.0,
+   "planned_weight_pct": 4.981856095006113,
+   "atr_prior": 1030.1190476190477,
+   "conditions": [
+    "수량은 2026-12-11 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
+    "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
+    "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
+    "실행 시 현금이 예산의 50% 미만이면 매수 생략"
+   ],
+   "seq": 7,
+   "order_id": "73987249bceb215c-07"
+  },
+  {
+   "side": "buy",
+   "ticker": "122640",
+   "market": "KR",
+   "name": "예스티",
+   "instrument": {
+    "symbol": "KRX:122640",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": "8d133ad87802d38f40114820c6daa6842713cde89f7616e649239a6634ec7eab",
+   "reason_code": "new_report",
+   "reason": "학회 매수 리포트 2026-08-19 (2개 학회) · 최초 관측 2026-12-14 00:04 KST",
+   "budget_krw": 10257567.15,
+   "est_price": 23200.0,
+   "est_fx": 1.0,
+   "est_shares": 440,
+   "est_gross_krw": 10208000.0,
+   "est_cost_krw": 30624.0,
+   "est_cash_flow_krw": -10238624.0,
+   "current_weight_pct": 0.0,
+   "planned_weight_pct": 3.885529923238202,
+   "atr_prior": 2654.0476190476193,
+   "conditions": [
+    "수량은 2026-12-11 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
+    "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
+    "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
+    "실행 시 현금이 예산의 50% 미만이면 매수 생략"
+   ],
+   "seq": 8,
+   "order_id": "73987249bceb215c-08"
+  }
+ ],
+ "excluded": [
+  {
+   "ticker": "230360",
+   "name": "에코마케팅",
+   "signal_id": "1617586559950b54b21207ac9cb514d1c571497da990ba04a4debe2fb5f0cb20",
+   "reason_code": "no_close",
+   "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+   "final": false
+  },
+  {
+   "ticker": "131390",
+   "name": "원익피앤이",
+   "signal_id": "7a56f8410081103dec5eef81970a5733e2620178508702c71bf9d959cdedf02d",
+   "reason_code": "no_close",
+   "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+   "final": false
+  },
+  {
+   "ticker": "048260",
+   "name": "오스템임플란트",
+   "signal_id": "fc09a2b2ee04091e77d203f3d8eaa3e97a9a3378c5b5556b6a8caf1bd37329df",
+   "reason_code": "no_close",
+   "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+   "final": false
+  },
+  {
+   "ticker": "230360",
+   "name": "에코마케팅",
+   "signal_id": "d6a82c4e2f23b92a86b0ed00f14df30ab35edccb541b4f5ea10880c57197ce62",
+   "reason_code": "no_close",
+   "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+   "final": false
+  },
+  {
+   "ticker": "010620",
+   "name": "HD현대미포",
+   "signal_id": "96def1ad5d37c7eb5e735a922a7dff2aaf207edc26476cfe567c30f246dcef02",
+   "reason_code": "no_close",
+   "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+   "final": false
+  },
+  {
+   "ticker": "115960",
+   "name": "연우",
+   "signal_id": "f6fcb8e7062056b72baaed8ee60f42cb9e2c9bacfb4d7c09b0f41db112c3a51b",
+   "reason_code": "no_close",
+   "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+   "final": false
+  },
+  {
+   "ticker": "003410",
+   "name": "쌍용C&E",
+   "signal_id": "c69d1cf25f049a1bbdb547f09612f51ce48de23bc1baf0ecd0d07ebad4854cac",
+   "reason_code": "no_close",
+   "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+   "final": false
+  },
+  {
+   "ticker": "003410",
+   "name": "쌍용C&E",
+   "signal_id": "210e1e9a709b92eb6aa6b8f3ac4553fe335184ebbfcfdc96fcc236a0d46df233",
+   "reason_code": "no_close",
+   "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+   "final": false
+  },
+  {
+   "ticker": "287410",
+   "name": "제이시스메디칼",
+   "signal_id": "55ce476f44c64c34dbdcbb30d0a771038508425e928a4431b6b598aa0911c825",
+   "reason_code": "no_close",
+   "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+   "final": false
+  },
+  {
+   "ticker": "085370",
+   "name": "루트로닉",
+   "signal_id": "973b4bb3575fb7dec54c3f850cd20574043e7b75f3a442a0ab005325c258139f",
+   "reason_code": "no_close",
+   "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+   "final": false
+  },
+  {
+   "ticker": "170920",
+   "name": "엘티씨",
+   "signal_id": "0e36b47f65f644033e8d90f545d773702b4a41ee82a1b78d6635d43c27986cdf",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "253590",
+   "name": "네오셈",
+   "signal_id": "9f8214db9b66a880df2ee71becf313287c852cfefe81d19a196217a0356dbe3e",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "064290",
+   "name": "인텍플러스",
+   "signal_id": "f1b1d81665bfa7ece2c1031dc9d6ce7e39034988118847328889290e7cf97080",
+   "reason_code": "already_held",
+   "reason": "이미 보유 중",
+   "final": true
+  },
+  {
+   "ticker": "353200",
+   "name": "대덕전자",
+   "signal_id": "0562401ecfd0578c3efe037447e3e5571018d5723d91eb70817d57274705464d",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "079550",
+   "name": "LIG디펜스앤에어로스페이스",
+   "signal_id": "8c71c62e941f5d433c6aafa0adc532a2aa938f87ca2a66f44915b9050e70ac66",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "445090",
+   "name": "에이직랜드",
+   "signal_id": "4bf4b8a96a1a46d51d240c443d9013962195232746dcd45bebb1a336e4caac67",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "068270",
+   "name": "셀트리온",
+   "signal_id": "e9eb945329419a05c45635a546911923f47482db08e0810fb97333a35b4ad48e",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "010950",
+   "name": "S-Oil",
+   "signal_id": "88fda75473722866b765a589ae307739ead13856080c46f0c78e56b2ac15e81b",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "036890",
+   "name": "진성티이씨",
+   "signal_id": "493d66b3eabc85356068d4a2662b1dc1ffdaf4e8e5ba188fd4136a7ee18b4d9d",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "033780",
+   "name": "KT&G",
+   "signal_id": "66f5f56c60e130306d2e88fef3468714d89e73d42152565d9838d092c34e2205",
+   "reason_code": "already_held",
+   "reason": "이미 보유 중",
+   "final": true
+  },
+  {
+   "ticker": "443060",
+   "name": "HD현대마린솔루션",
+   "signal_id": "646ab83f0ac002595e55f182357f5bf78eeeedb4eaf0918a30a3064931e92573",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "290550",
+   "name": "디케이티",
+   "signal_id": "4551e10aa49c8c89ecce88ebfb1bf90beddac31e9d7309e1739acf5aff54b041",
+   "reason_code": "already_held",
+   "reason": "이미 보유 중",
+   "final": true
+  },
+  {
+   "ticker": "327260",
+   "name": "RF머트리얼즈",
+   "signal_id": "75259afda9775e39043b858f4fed91e0bb6966bbcbc565022a2aed09ca3193f8",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "001430",
+   "name": "세아베스틸지주",
+   "signal_id": "e211a6965a50304c7f8bb2815d25eb3ea76b9b018d1d9f9d5d8ffc4dbf12a796",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "068270",
+   "name": "셀트리온",
+   "signal_id": "0d91b5faa91f7740492ea515f3ebda908c1fbc2dbffbdac480dd1024d1accbd7",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "000720",
+   "name": "현대건설",
+   "signal_id": "d7b947648c5d002729b66b0d7ad4d7651444050106b4467ffb9864e4839c0e81",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "067310",
+   "name": "하나마이크론",
+   "signal_id": "f7f43d789482d95ac6c1bd0b3d07658986705258748887fd8a91d3f2f1e11e25",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "322000",
+   "name": "HD현대에너지솔루션",
+   "signal_id": "90f848616f1c9c907089eb2e20e019bedf0aa88a486ff45286e4bab2570446c7",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "326030",
+   "name": "SK바이오팜",
+   "signal_id": "fe9e8a176492711cca06ee4af74bd33f7c6788ef24cfc15fa2b3f4b9534a2fc6",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "000990",
+   "name": "DB하이텍",
+   "signal_id": "92241e47b69eb8ad9da98072f7f8d182f11e60e50d07315ef70d3a43e48af25f",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "003160",
+   "name": "디아이",
+   "signal_id": "01883b3e83bde675eeb64d351dbc3a126696403738d1f2b29c5f5b0a2851449e",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  }
+ ],
+ "no_trade_reason": null,
+ "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
+ "status": "active",
+ "plan_id": "73987249bceb215c",
+ "revision": 2,
+ "frozen_at": "2026-12-13T15:04:47.107068+00:00",
+ "supersedes": "852209db1ea3d55f",
+ "revision_reason": "새 관측으로 결정이 바뀌어 개정"
+}
