@@ -15,32 +15,14 @@
   "code": "030210",
   "market": "KOSPI"
  },
- "백광산업": null,
- "자율주행자동차산업,살아남는자가강하다": null,
- "신흥시장투자전략": null,
- "조선산업": null,
  "기가비스": {
   "code": "420770",
   "market": "KOSDAQ"
  },
- "AI산업": null,
- "ESS산업": null,
- "바이오산업": null,
- "그리드산업": null,
- "로봇산업": null,
- "방위산업": null,
  "피에스케이홀딩스": {
   "code": "031980",
   "market": "KOSDAQ"
  },
- "원자력발전산업": null,
- "비만치료제산업": null,
- "25_매크로시황": null,
- "우주항공산업": null,
- "차이나테크산업": null,
- "PGY": null,
- "중국반도체굴기": null,
- "GaN반도체": null,
  "감성코퍼레이션": {
   "code": "036620",
   "market": "KOSDAQ"
@@ -109,7 +91,6 @@
   "code": "000120",
   "market": "KOSPI"
  },
- "HD현대건설기계": null,
  "이노션": {
   "code": "214320",
   "market": "KOSPI"
@@ -146,23 +127,18 @@
   "code": "178320",
   "market": "KOSDAQ"
  },
- "NovoNordisk": null,
  "한화솔루션": {
   "code": "009830",
   "market": "KOSPI"
  },
- "FirstSolar": null,
- "버튜버산업": null,
  "알테오젠": {
   "code": "196170",
   "market": "KOSDAQ"
  },
- "HD현대미포": null,
  "더존비즈온": {
   "code": "012510",
   "market": "KOSPI"
  },
- "브랜드엑스코퍼레이션": null,
  "경동나비엔": {
   "code": "009450",
   "market": "KOSPI"
@@ -199,7 +175,6 @@
   "code": "450080",
   "market": "KOSPI"
  },
- "RADNET": null,
  "리가켐바이오": {
   "code": "141080",
   "market": "KOSDAQ"
@@ -212,9 +187,6 @@
   "code": "352820",
   "market": "KOSPI"
  },
- "AdTech": null,
- "여행업/OTA": null,
- "패션/명품": null,
  "한국콜마": {
   "code": "161890",
   "market": "KOSPI"
@@ -239,12 +211,10 @@
   "code": "475150",
   "market": "KOSPI"
  },
- "SYM": null,
  "티씨케이": {
   "code": "064760",
   "market": "KOSDAQ"
  },
- "AVAV": null,
  "두산": {
   "code": "000150",
   "market": "KOSPI"
@@ -257,31 +227,14 @@
   "code": "062040",
   "market": "KOSPI"
  },
- "반도체소재/일본": null,
- "식음료/말차": null,
- "핀테크/스테이블코인": null,
  "제이에스링크": {
   "code": "127120",
   "market": "KOSDAQ"
  },
- "반도체": null,
- "우주": null,
- "게임": null,
- "호텔/레저": null,
- "BYD": null,
- "유틸리티": null,
- "CyberAgentInc.": null,
- "GEM": null,
- "187870": null,
- "078600": null,
- "전세계IPTV가입자전망": null,
- "이차전지": null,
  "셀트리온": {
   "code": "068270",
   "market": "KOSPI"
  },
- "동화약품공업": null,
- "배터리재활용산업": null,
  "레인보우로보틱스": {
   "code": "277810",
   "market": "KOSDAQ"
@@ -302,23 +255,10 @@
   "code": "425040",
   "market": "KOSDAQ"
  },
- "FANUC": null,
- "FIGR": null,
- "패권의시대_pdf": null,
- "하반기투자전략": null,
- "전략광물": null,
- "건강기능식품": null,
  "인카금융서비스": {
   "code": "211050",
   "market": "KOSDAQ"
  },
- "광통신": null,
- "방산": null,
- "화학": null,
- "로봇": null,
- "증권": null,
- "반도체와반도체장비": null,
- "은행": null,
  "심텍": {
   "code": "222800",
   "market": "KOSDAQ"
@@ -326,11 +266,5 @@
  "티씨머티리얼즈": {
   "code": "125020",
   "market": "KOSDAQ"
- },
- "000720": null,
- "의료기기/화장품": null,
- "MLCC": null,
- "반도체/반도체와장비": null,
- "우주/항공": null,
- "제약/바이오": null
+ }
 }
