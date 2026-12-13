@@ -8,7 +8,7 @@ name: funded-orders
 # sends nothing for that market and exits nonzero, so a stale plan is never re-sent as today's.
 on:
   workflow_run:
-    workflows: [refresh-daily, full-sweep-manual]
+    workflows: [refresh-daily]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -29,7 +29,7 @@ concurrency:
 jobs:
   notify:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       # refresh-daily pushes its artifacts to main after the run's own head SHA, so read main.

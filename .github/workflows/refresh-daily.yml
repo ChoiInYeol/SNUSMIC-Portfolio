@@ -14,11 +14,15 @@ on:
         description: Telegram update id (webhook deduplication and completion reply)
         type: string
         default: ""
+      full:
+        description: Full sweep of every source page (collector recovery, suspected gaps)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
-# Shared concurrency group prevents overlap with the weekly full-sweep workflow.
+# One refresh at a time (scheduled, manual, Telegram-requested or full sweep).
 concurrency:
   group: verdict-archive-refresh
   cancel-in-progress: false
@@ -26,29 +30,12 @@ concurrency:
 jobs:
   refresh-daily:
     runs-on: ubuntu-24.04  # playwright 1.60 has no chromium build for ubuntu-latest (26.04) — failed daily since 2026-11-17
-    timeout-minutes: 60  # +publication gate; 45 already timed out on 2026-10-14/15
+    timeout-minutes: ${{ inputs.full && 90 || 60 }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-
-      - run: uv python install 3.12
-
-      - run: uv sync --frozen
-
-      # Install Playwright browsers (needed for KUVIC and Voera collectors).
-      - name: Install Playwright + browsers
-        run: |
-          uv run python -m playwright install chromium
-          # GitHub's Ubuntu image already has Chromium libraries. Avoid upgrading system fonts/libs
-          # on every refresh (the Azure apt mirror took 11 minutes on 2026-10-26).
-          if ! uv run python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"; then
-            uv run python -m playwright install-deps chromium
-            uv run python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"
-          fi
-
+      # Restored before anything can fail: Actions evicts a cache untouched for 7 days, and these are the
+      # only copy of the git-ignored price lake (a 4-week outage in 2026-11 lost it).
       # Price lake (git-ignored): silver clean prices, bronze raw fetches, derived price-frame cache.
       - name: Restore price cache
         uses: actions/cache/restore@v4
@@ -74,15 +61,39 @@ jobs:
           restore-keys: |
             research-${{ runner.os }}-${{ hashFiles('uv.lock') }}-
 
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - run: uv python install 3.12
+
+      - run: uv sync --frozen
+
+      # Install Playwright browsers (needed for KUVIC and Voera collectors).
+      - name: Install Playwright + browsers
+        continue-on-error: true  # only KUVIC/VOERA collectors need it; prices must still refresh
+        run: |
+          uv run python -m playwright install chromium
+          # GitHub's Ubuntu image already has Chromium libraries. Avoid upgrading system fonts/libs
+          # on every refresh (the Azure apt mirror took 11 minutes on 2026-10-26).
+          if ! uv run python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"; then
+            uv run python -m playwright install-deps chromium
+            uv run python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"
+          fi
+
       # A failed collector only means no new reports from that club today; prices still refresh.
-      - name: Collect new reports (incremental)
+      - name: Collect new reports (incremental, or every page with full=true)
+        env:
+          FULL: ${{ inputs.full && '--full' || '' }}
         run: |
           set +e
+          failed=""
           for spec in "kuvic:uv run python scripts/collect_kuvic_browser.py" "reports:uv run python scripts/collect_reports.py --source all" "smic:uv run python scripts/collect_smic.py" "ewha:uv run python scripts/collect_ewha.py" "voera:uv run python scripts/collect_voera.py"; do
             name="${spec%%:*}"; cmd="${spec#*:}"
-            bash -lc "$cmd"; rc=$?
-            [ "$rc" -eq 0 ] || echo "::warning::collector $name failed (exit $rc)"
+            bash -lc "$cmd $FULL"; rc=$?
+            [ "$rc" -eq 0 ] || { echo "::warning::collector $name failed (exit $rc)"; failed="$failed $name"; }
           done
+          echo "FAILED_COLLECTORS=$failed" >> "$GITHUB_ENV"  # reported by the health check, not fatal
           exit 0
 
       - uses: actions/setup-node@v4
@@ -105,7 +116,12 @@ jobs:
         env:
           KRX_ID: ${{ secrets.KRX_ID }}
           KRX_PW: ${{ secrets.KRX_PW }}
-        run: uv run python scripts/build_report_performance.py --sleep 0.3
+        run: |
+          for attempt in 1 2 3; do
+            uv run python scripts/build_report_performance.py --sleep 0.3 && exit 0
+            echo "::warning::build_report_performance attempt $attempt failed"; sleep 60
+          done
+          exit 1
 
       - name: Rebuild research review
         run: uv run python scripts/build_research_review.py
@@ -155,14 +171,6 @@ jobs:
           uv run python scripts/schema_metadata.py
           uv run python scripts/build_catalog.py
 
-      - name: Send Telegram daily digest
-        if: vars.TELEGRAM_SIGNALS_ENABLED == 'true'
-        continue-on-error: true
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: uv run python scripts/send_telegram_signals.py
-
       # The build zod-checks every generated input, so a broken artifact never reaches main or Vercel.
       - run: npm ci
 
@@ -187,6 +195,7 @@ jobs:
           # "ignored paths" 에러로 커밋 스텝 전체가 죽는다 (역대 daily 커밋 0건의 공범)
           git diff --cached --quiet && echo "no changes" && exit 0
           git commit -m "chore: daily refresh ($(date -u +%F))"
+          git pull --rebase  # main may have moved during the 20-50 minute run
           git push
 
 
@@ -214,7 +223,7 @@ jobs:
   telegram-result:
     needs: refresh-daily
     if: always() && (needs.refresh-daily.result != 'success' || (github.event_name == 'workflow_dispatch' && inputs.telegram_request_id != ''))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read

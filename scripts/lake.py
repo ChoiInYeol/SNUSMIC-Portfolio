@@ -62,7 +62,6 @@ FULLTEXT_INDEX = PUBLIC / "research" / "fulltext"        # sharded report full-t
 PAPER_PORTFOLIO = PUBLIC / "research" / "portfolio.json"
 FUNDED_ACCOUNT = PUBLIC / "research" / "funded-account.json"
 STRATEGY_ROBUSTNESS = PUBLIC / "research" / "strategy-robustness.json"
-BRONZE_BACKUP = ROOT / "artifacts" / "bronze-backup"
 API_V1 = PUBLIC / "api" / "v1"                           # frozen, deprecated
 API_V2 = PUBLIC / "api" / "v2"                           # current public REST API
 
