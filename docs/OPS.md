@@ -76,6 +76,7 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 | 프로덕션 | https://verdict-archive.vercel.app |
 | Root Directory | `apps/web` (모노레포. 설치는 저장소 루트의 npm workspaces) |
 | 트리거 | `main` push마다. 단 마지막 배포 이후 `apps/web`·`packages`·루트 패키지 파일이 그대로면 `vercel.json`의 `ignoreCommand`가 빌드를 건너뛴다(문서·파이프라인만 바뀐 커밋). 비교 기준을 못 찾으면 빌드한다 |
+| 일일 갱신 배포 | `refresh-daily`가 CI에서 `vercel build`로 만든 결과를 `vercel deploy --prebuilt --prod`로 올리고 `prune_deployments.py`로 이전 배포를 지운다. 그 커밋은 메시지 끝에 `[prebuilt]`가 붙어 Vercel이 다시 빌드하지 않는다. CLI 빌드나 배포가 실패했거나 실행 중에 `main`이 움직였으면 표시를 붙이지 않아 Vercel이 평소대로 빌드한다 |
 
 네 페이지(`/`, `/clubs`, `/stats`, `/strategy`)와 학회 상세 6개는 빌드 때 정적으로 만든다. 리포트 목록(`/data/reports.json`)은 `public/`의 정적 파일로 나가고 리포트 벽은 브라우저가 그린다.
 

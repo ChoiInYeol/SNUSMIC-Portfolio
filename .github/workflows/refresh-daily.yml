@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: write
+  deployments: write  # prune_deployments.py after the prebuilt deploy
 
 # One refresh at a time (scheduled, manual, Telegram-requested or full sweep).
 concurrency:
@@ -187,19 +188,61 @@ jobs:
           key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.run_id }}
           restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
+      # The build Vercel would run, done here so the deploy below uploads it instead of Vercel building the
+      # pushed commit again (1.5-2 min). If the Vercel CLI itself fails, a plain build still gates the data
+      # and Vercel builds the pushed commit as before.
       - name: Production build
-        run: npm run build
+        id: build
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] \
+             && npx --yes vercel@69.1.0 pull --yes --environment=production --token="$VERCEL_TOKEN" \
+             && npx --yes vercel@69.1.0 build --prod --token="$VERCEL_TOKEN"; then
+            echo "prebuilt=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Vercel prebuilt build failed; Vercel will build the pushed commit instead"
+            npm run build
+          fi
 
-      - name: Commit refreshed artifacts
+      # Deploy the prebuilt output, then push. The commit is marked [prebuilt] (vercel.json's ignoreCommand
+      # skips building it) only when that deploy succeeded and main gained nothing else meanwhile;
+      # otherwise Vercel builds the pushed commit as before.
+      - name: Commit, deploy and push
+        env:
+          PREBUILT: ${{ steps.build.outputs.prebuilt }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           git config user.name "verdict-archive-bot"
           git config user.email "actions@users.noreply.github.com"
           # Git-ignored paths (PDFs, prices, caches) are skipped by `git add data`.
           git add data apps/web/data
           git diff --cached --quiet && echo "no changes" && exit 0
-          git commit -m "chore: daily refresh ($(date -u +%F))"
-          git pull --rebase  # main may have moved during the 20-50 minute run
+          message="chore: daily refresh ($(date -u +%F))"
+          git commit -m "$message"
+          deployed=false
+          if [ "$PREBUILT" = "true" ]; then
+            if npx --yes vercel@69.1.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"; then
+              deployed=true
+            else
+              echo "::warning::prebuilt deploy failed; Vercel will build the pushed commit instead"
+            fi
+          fi
+          base="$(git rev-parse HEAD^)"
+          git pull --rebase --autostash  # main may have moved during the run
+          if [ "$deployed" = true ] && [ "$(git rev-parse HEAD^)" = "$base" ]; then
+            git commit --amend -m "$message [prebuilt]"
+          fi
           git push
+          # A CLI deploy raises no GitHub deployment event, so prune-deployments.yml would not run.
+          if [ "$deployed" = true ]; then
+            uv run python scripts/prune_deployments.py || echo "::warning::pruning old deployments failed"
+          fi
 
       # Retain validated price fetches and deterministic work even if a later publication gate fails.
       - name: Save price cache
