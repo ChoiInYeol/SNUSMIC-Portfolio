@@ -1,3 +1,4 @@
 {
-  "crons": [{ "path": "/api/cron/refresh", "schedule": "30 9 * * 1-5" }]
+  "crons": [{ "path": "/api/cron/refresh", "schedule": "30 9 * * 1-5" }],
+  "ignoreCommand": "git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ../../packages ../../package.json ../../package-lock.json ../../turbo.json"
 }

@@ -75,9 +75,11 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 | 프로젝트 | `verdict-archive` |
 | 프로덕션 | https://verdict-archive.vercel.app |
 | Root Directory | `apps/web` (모노레포. 설치는 저장소 루트의 npm workspaces) |
-| 트리거 | `main` push마다 자동 빌드·배포 |
+| 트리거 | `main` push마다. 단 마지막 배포 이후 `apps/web`·`packages`·루트 패키지 파일이 그대로면 `vercel.json`의 `ignoreCommand`가 빌드를 건너뛴다(문서·파이프라인만 바뀐 커밋). 비교 기준을 못 찾으면 빌드한다 |
 
-네 페이지(`/`, `/clubs`, `/stats`, `/strategy`)와 학회 상세 6개는 빌드 때 정적으로 만든다. 요청 핸들러는 `/api/cron/refresh`와 `/api/telegram/webhook` 두 개뿐이다. 공개 REST API(`/api/v1`, `/api/v2`)는 2026-12 재구축 때 없앴다.
+네 페이지(`/`, `/clubs`, `/stats`, `/strategy`)와 학회 상세 6개는 빌드 때 정적으로 만든다. 리포트 목록(`/data/reports.json`)은 `public/`의 정적 파일로 나가고 리포트 벽은 브라우저가 그린다.
+
+배포 저장 용량(Deployment Storage)은 프로젝트에 남아 있는 배포의 빌드 산출물을 날마다 재서 누적한다. 지운 배포도 이미 잰 날의 기록은 그대로다. `prune-deployments`가 라이브 배포 하나만 남기므로 배포 한 개(정적 산출물 약 9MB)만 쌓인다. 요청 핸들러는 `/api/cron/refresh`와 `/api/telegram/webhook` 두 개뿐이다. 공개 REST API(`/api/v1`, `/api/v2`)는 2026-12 재구축 때 없앴다.
 
 ## 보안 이력
 
