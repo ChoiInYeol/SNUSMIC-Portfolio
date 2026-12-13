@@ -81,9 +81,8 @@ def test_strict_publication_json_rejects_nonfinite_and_malformed(tmp_path, text)
 
 @pytest.fixture(scope="module")
 def published_texts():
-    root = Path(__file__).resolve().parents[1]
-    return ((root / "src/data/strategy-backtest.json").read_text(encoding="utf-8"),
-            (root / "public/api/v1/signals/latest.json").read_text(encoding="utf-8"))
+    import lake
+    return (lake.GOLD_BACKTEST.read_text(encoding="utf-8"), (lake.GOLD_SIGNALS / "latest.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture

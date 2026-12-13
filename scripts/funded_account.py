@@ -981,7 +981,7 @@ def init(*, epoch: dt.datetime, contribution_day: str, status: str, now: dt.date
                              positions={}, reports=[], seed=seed,
                              policy={k: CONFIG[k] for k in ("atr_period", "atr_mult", "max_positions")})
     rule = contribution_day_rule(contribution_day, status)
-    published = json.loads((lake.WEB_DATA / "strategy-backtest.json").read_text(encoding="utf-8"))
+    published = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
     if _instant(published["generated_at"]) > epoch:
         raise ValueError("published W holdings are newer than the epoch; choose a later epoch")
     positions = {p["ticker"]: {"market": p["market"], "display_name": p["display_name"],
@@ -1006,7 +1006,7 @@ def init(*, epoch: dt.datetime, contribution_day: str, status: str, now: dt.date
 
 def write(check: bool = False) -> dict | None:
     bronze = load_bronze()
-    targets = (lake.SILVER_FUNDED_LEDGER, lake.FUNDED_ACCOUNT)
+    targets = (lake.SILVER_FUNDED_LEDGER, lake.GOLD_FUNDED_ACCOUNT)
     if bronze is None:
         if any(t.exists() for t in targets):
             raise ValueError("funded account artifacts exist without a genesis record")

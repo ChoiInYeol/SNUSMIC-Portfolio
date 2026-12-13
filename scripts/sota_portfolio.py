@@ -241,7 +241,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
-    model = json.loads((lake.WEB_DATA / "strategy-backtest.json").read_text(encoding="utf-8"))
+    model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
     if args.check:
         validate(json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8")), model)
         return 0

@@ -81,10 +81,10 @@ def main():
     p.add_argument("--as-of"); p.add_argument("--reference-before", type=Path)
     p.add_argument("--check", action="store_true"); args = p.parse_args()
     if args.check:
-        doc = json.loads(lake.STRATEGY_ROBUSTNESS.read_text(encoding="utf-8"))
+        doc = json.loads(lake.GOLD_ROBUSTNESS.read_text(encoding="utf-8"))
         if doc["schema_version"] != "1.0" or doc["engine_version"] != ENGINE_VERSION or doc["reoptimized"] or len(doc["scenarios"]) != 7:
             raise ValueError("invalid/stale strategy sensitivity artifact")
-        model = json.loads((lake.WEB_DATA / "strategy-backtest.json").read_text(encoding="utf-8"))
+        model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
         if doc["as_of"] != model["metrics"]["end"]:
             raise ValueError("research artifact date drift")
         expected_ids = {"baseline", "exclude_top_1", "exclude_top_3", "exclude_top_5", "delay_1", "delay_3", "delay_5"}
@@ -98,17 +98,17 @@ def main():
         if selected.get("adopted") and doc["policy"] != selected["best_params"]:
             raise ValueError("research mandate drift")
         return 0  # Full recompute requires the private, git-ignored frozen price inputs.
-    model = json.loads((lake.WEB_DATA / "strategy-backtest.json").read_text(encoding="utf-8"))
+    model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
     as_of = args.as_of or model["metrics"]["end"]
     reference = None
     if args.reference_before:
         content = args.reference_before.read_bytes(); old = json.loads(content)
         old_w = next(s for s in old["multi_strategy"]["strategies"] if s["key"] == "W_allweather_chandelier")
         reference = {"sha256": hashlib.sha256(content).hexdigest(), "as_of": old["metrics"]["end"], "metrics": old_w["metrics"]}
-    if reference is None and lake.STRATEGY_ROBUSTNESS.exists():
-        reference = json.loads(lake.STRATEGY_ROBUSTNESS.read_text(encoding="utf-8")).get("historical_reference")
+    if reference is None and lake.GOLD_ROBUSTNESS.exists():
+        reference = json.loads(lake.GOLD_ROBUSTNESS.read_text(encoding="utf-8")).get("historical_reference")
     result = run(load(as_of), reference_before=reference)
-    replace_atomic(lake.STRATEGY_ROBUSTNESS, lambda fh: json.dump(result, fh, ensure_ascii=False, indent=1, allow_nan=False))
+    replace_atomic(lake.GOLD_ROBUSTNESS, lambda fh: json.dump(result, fh, ensure_ascii=False, indent=1, allow_nan=False))
     print(json.dumps({"as_of": as_of, "scenarios": [{"id": r["id"], "cagr_pct": r["metrics"]["cagr_pct"], "mdd_pct": r["metrics"]["mdd_pct"]} for r in result["scenarios"]]}))
     return 0
 

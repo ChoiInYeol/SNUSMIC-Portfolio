@@ -1,7 +1,7 @@
 """Forward track record — 전진 기록 채점기.
 
 백테스트가 아니라 기록이다. 매일 CI가 박제해 둔 신호 스냅샷
-(public/api/v1/signals/{YYYY-MM-DD}.json — append-only, v21부터)을 읽어,
+(data/gold/signals/{YYYY-MM-DD}.json, append-only, snapshot_signals.py)을 읽어,
 그날 공표된 매수 신호를 이후의 실현 시세로 채점한다. 스냅샷은 미래를 보기
 전에 커밋되었으므로 구조적으로 out-of-sample이다.
 
@@ -11,9 +11,7 @@
   * 피크 = 진입 후 최고 종가 기준 수익률.
   * 중복 제거 = 같은 티커가 7일 내 반복 신호되면 첫 신호만 기록.
 
-산출:
-  src/data/forward-record.json   — /track 페이지 데이터
-  public/api/v1/forward.json     — 공개 API 미러
+산출: data/gold/strategy/forward-record.json (export_web.py가 /strategy 페이지로 옮긴다)
 
 Usage:
     python scripts/build_forward_record.py
@@ -31,11 +29,8 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-SIGNALS_DIR = ROOT / "public" / "api" / "v1" / "signals"
 sys.path.insert(0, str(ROOT / "scripts"))
-from lake import SILVER_PRICES as PRICE_DIR  # noqa: E402
-OUT_INTERNAL = ROOT / "src" / "data" / "forward-record.json"
-OUT_API = ROOT / "public" / "api" / "v1" / "forward.json"
+from lake import GOLD_FORWARD_RECORD as OUT_PATH, GOLD_SIGNALS as SIGNALS_DIR, SILVER_PRICES as PRICE_DIR  # noqa: E402
 
 DEDUP_DAYS = 7   # 같은 티커 반복 신호 무시 윈도
 SNAPSHOT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.json$")
@@ -177,10 +172,9 @@ def main() -> int:
         "headline_by_date": headline_by_date,
     }
 
-    for out in (OUT_INTERNAL, OUT_API):
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(payload, ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8")
-        print(f"  wrote {out.relative_to(ROOT).as_posix()}")
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8")
+    print(f"  wrote {OUT_PATH.relative_to(ROOT).as_posix()}")
 
     print(f"Forward record: {summary['n_signals']} signals over {summary['n_snapshots']} snapshots "
           f"(since {summary['first_snapshot']})")

@@ -1,6 +1,6 @@
 """Strategy research backtest: runs every strategy on the club buy reports, picks the headline
-(highest eligible in-sample Sharpe after the promotion contests) and writes src/data/strategy-backtest.json,
-per-strategy trade CSVs, the SOTA model book and the paper-account capture.
+(highest eligible in-sample Sharpe after the promotion contests) and writes data/gold/strategy/backtest.json,
+per-strategy trade CSVs (data/gold/strategy/trades), the SOTA model book and the paper-account capture.
 
 Engines live in scripts/backtest/. Change history is in git and docs/CHANGELOG.md.
 """
@@ -1523,9 +1523,8 @@ def main() -> int:
 
     # ── Export CSVs per strategy
     print("\nExporting trade CSVs...", flush=True)
-    export_trades_csv(headline.get("trades", []), CSV_PATH)  # headline CSV
     for key, r in all_strategies.items():
-        export_trades_csv(r.get("trades", []), PUBLIC_DIR / f"strategy-trades-{key}.csv")
+        export_trades_csv(r.get("trades", []), TRADES_DIR / f"{key}.csv")
 
     # ── v24: 다중검정 보정 + 워크포워드 일관성 ─────────────────────────────────
     print("\nComputing DSR (multiple-testing deflation) + walk-forward windows...", flush=True)

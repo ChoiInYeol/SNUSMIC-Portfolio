@@ -38,7 +38,7 @@ def benchmark(market, missing=()):
 def lake_tmp(tmp_path, monkeypatch):
     monkeypatch.setattr(fa.lake, "BRONZE_FUNDED", tmp_path / "bronze")
     monkeypatch.setattr(fa.lake, "SILVER_FUNDED_LEDGER", tmp_path / "silver" / "ledger.json")
-    monkeypatch.setattr(fa.lake, "FUNDED_ACCOUNT", tmp_path / "gold" / "funded-account.json")
+    monkeypatch.setattr(fa.lake, "GOLD_FUNDED_ACCOUNT", tmp_path / "gold" / "funded-account.json")
     fx.set_usdkrw(pd.Series(1400.0, index=pd.bdate_range("2026-09-01", "2026-12-31")))
     return tmp_path
 
@@ -62,7 +62,7 @@ def run(now, *, prices=None, positions=None, reports=(), kospi=None, sp500=None,
 
 
 def gold():
-    return json.loads(fa.lake.FUNDED_ACCOUNT.read_text(encoding="utf-8"))
+    return json.loads(fa.lake.GOLD_FUNDED_ACCOUNT.read_text(encoding="utf-8"))
 
 
 # ── contribution oracles (no return, no cost) ───────────────────────────────
@@ -130,7 +130,7 @@ def test_reoptimization_preserves_funded_policy_and_continues_capture(lake_tmp, 
     with monkeypatch.context() as scoped:
         scoped.setattr(fa.lake, "BRONZE_FUNDED", lake_tmp / "retuned" / "bronze")
         scoped.setattr(fa.lake, "SILVER_FUNDED_LEDGER", lake_tmp / "retuned" / "ledger.json")
-        scoped.setattr(fa.lake, "FUNDED_ACCOUNT", lake_tmp / "retuned" / "funded-account.json")
+        scoped.setattr(fa.lake, "GOLD_FUNDED_ACCOUNT", lake_tmp / "retuned" / "funded-account.json")
         actual, actual_bronze = exercise(research_policy)
 
     assert actual == expected and actual_bronze == expected_bronze
@@ -150,12 +150,12 @@ def test_plan_is_frozen_without_the_future_open_and_fills_only_after_it_exists(l
     assert order["est_shares"] == 249 and kr["quantity_basis"] == "estimate_from_close"
     # A different future open in the input frame cannot change the frozen plan.
     other = lake_tmp / "other"
-    for name, value in (("BRONZE_FUNDED", other / "bronze"), ("SILVER_FUNDED_LEDGER", other / "l.json"), ("FUNDED_ACCOUNT", other / "g.json")):
+    for name, value in (("BRONZE_FUNDED", other / "bronze"), ("SILVER_FUNDED_LEDGER", other / "l.json"), ("GOLD_FUNDED_ACCOUNT", other / "g.json")):
         setattr(fa.lake, name, value)
     run(at("2026-10-20"), prices={"005930": frame("KR", 10_000.0, {"2026-10-21": {"open": 20_000.0}}), "AAPL": frame("US", 100.0)})
     future_blind = gold()["latest_plans"]["KR"]
     assert future_blind["orders"] == kr["orders"]
-    for name, value in (("BRONZE_FUNDED", lake_tmp / "bronze"), ("SILVER_FUNDED_LEDGER", lake_tmp / "silver" / "ledger.json"), ("FUNDED_ACCOUNT", lake_tmp / "gold" / "funded-account.json")):
+    for name, value in (("BRONZE_FUNDED", lake_tmp / "bronze"), ("SILVER_FUNDED_LEDGER", lake_tmp / "silver" / "ledger.json"), ("GOLD_FUNDED_ACCOUNT", lake_tmp / "gold" / "funded-account.json")):
         setattr(fa.lake, name, value)
     run(at("2026-10-21"), prices={"005930": frame("KR", 10_000.0, {"2026-10-21": {"open": 10_200.0}}), "AAPL": frame("US", 100.0)})
     fill = next(f for f in gold()["fills"] if f["ticker"] == "005930")
@@ -316,11 +316,11 @@ def test_account_does_not_start_without_explicit_init(lake_tmp, monkeypatch):
 
 def test_init_writes_genesis_from_published_holdings_with_explicit_rule(lake_tmp, monkeypatch):
     web = lake_tmp / "web"; web.mkdir()
-    (web / "strategy-backtest.json").write_text(json.dumps({"generated_at": "2026-10-20T11:00:00+00:00", "signals": {"open_positions": [
+    (web / "backtest.json").write_text(json.dumps({"generated_at": "2026-10-20T11:00:00+00:00", "signals": {"open_positions": [
         {"ticker": "005930", "market": "KR", "display_name": "삼성전자", "trigger_schools": ["smic", "kuvic"]}]}}), encoding="utf-8")
     perf = lake_tmp / "performance.csv"
     perf.write_text("source_file,report_date,market,ticker,rating_class\na/2026-10-01_x.md,2026-10-01,KR,660,buy\n", encoding="utf-8")
-    monkeypatch.setattr(fa.lake, "WEB_DATA", web); monkeypatch.setattr(fa.lake, "GOLD_REPORT_PERFORMANCE", perf)
+    monkeypatch.setattr(fa.lake, "GOLD_BACKTEST", web / "backtest.json"); monkeypatch.setattr(fa.lake, "GOLD_REPORT_PERFORMANCE", perf)
     with pytest.raises(ValueError, match="newer than the epoch"):
         fa.init(epoch=at("2026-10-20", dt.time(10, 0)), contribution_day="first-trading-day", status="proposed", now=at("2026-10-20"))
     genesis = fa.init(epoch=at("2026-10-20"), contribution_day="first-trading-day", status="proposed", now=at("2026-10-20"))
@@ -367,7 +367,7 @@ def test_order_message_and_stale_plan_gate(lake_tmp, monkeypatch, capsys):
     stale, problems = orders.todays_plans(doc, at("2026-10-21"))
     assert stale == [] and len(problems) == 2  # yesterday's plans are never re-sent as today's
 
-    monkeypatch.setattr(orders.lake, "FUNDED_ACCOUNT", fa.lake.FUNDED_ACCOUNT)
+    monkeypatch.setattr(orders.lake, "GOLD_FUNDED_ACCOUNT", fa.lake.GOLD_FUNDED_ACCOUNT)
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "secret-test-token"); monkeypatch.setenv("TELEGRAM_CHAT_ID", "chat")
     class Response:
         status_code = 200

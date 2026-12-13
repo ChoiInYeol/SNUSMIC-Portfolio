@@ -54,7 +54,7 @@ def test_telegram_contains_dates_weights_paper_status_and_chunks():
 def test_telegram_receipt_deduplicates_success_and_never_records_failure(tmp_path, monkeypatch, capsys):
     data = tmp_path / "portfolio.json"
     data.write_text(json.dumps(replay([observation("2026-10-19", 100)])))
-    monkeypatch.setattr(sender.lake, "PAPER_PORTFOLIO", data)
+    monkeypatch.setattr(sender.lake, "GOLD_PAPER_PORTFOLIO", data)
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "secret-test-token")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "test-chat")
     receipt = tmp_path / "delivery.json"

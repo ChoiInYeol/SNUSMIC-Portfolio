@@ -24,7 +24,7 @@ def main():
     url = f"https://github.com/{repository}/actions/runs/{run_id}"
     if result == "success":
         doc = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
-        model = json.loads((lake.WEB_DATA / "strategy-backtest.json").read_text(encoding="utf-8"))
+        model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
         validate(doc, model)
         chunks = [f"✅ 데이터 갱신 완료\n\n📅 평가 기준일 {doc['as_of']}\n\n/status 명령으로 최신 포트폴리오 이미지를 확인하세요.\n\n실행 내역\n{url}"]
     else:

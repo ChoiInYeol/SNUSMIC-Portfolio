@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """배거의 관상 — 발간 시점 공통 요인 통계 빌더.
 
-modern 매수 리포트(src/data/report-performance.json) 각각에 대해 가격 창고
+modern 매수 리포트(data/gold/reports/performance.json) 각각에 대해 가격 창고
 (data/silver/prices/{KR,US}_*.csv)에서 *발간일 기준 point-in-time* 피처를 계산하고,
 bucket_peak 등급(Tenbagger/Multibagger/Double/Winner/Positive)별 분포·사분위
-리프트 테이블·로지스틱 회귀(참고용)·현재 후보 스크리닝을 src/data/stats.json으로 내보낸다.
+리프트 테이블·로지스틱 회귀(참고용)·현재 후보 스크리닝을 data/gold/reports/stats.json으로 내보낸다.
 
 정직성 원칙:
 - 피처는 발간일 이전 데이터만 사용 (look-ahead 금지)
@@ -27,10 +27,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-PERF_PATH = ROOT / "src" / "data" / "report-performance.json"
 sys.path.insert(0, str(ROOT / "scripts"))
-from lake import SILVER_PRICES as PRICES_DIR  # noqa: E402
-OUT_PATH = ROOT / "src" / "data" / "stats.json"
+from lake import GOLD_REPORT_DATASET as PERF_PATH, GOLD_REPORT_STATS as OUT_PATH, SILVER_PRICES as PRICES_DIR  # noqa: E402
 
 SUCCESS_TIERS = {"Double", "Multibagger", "Tenbagger"}
 TIER_ORDER = ["Tenbagger", "Multibagger", "Double", "Winner", "Positive"]

@@ -117,7 +117,7 @@ def _now() -> dt.datetime:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dry-run", action="store_true"); p.add_argument("--force", action="store_true")
-    p.add_argument("--data", type=Path, default=lake.FUNDED_ACCOUNT)
+    p.add_argument("--data", type=Path, default=lake.GOLD_FUNDED_ACCOUNT)
     p.add_argument("--now", help="ISO instant, dry-run only (render a past day's plans)")
     p.add_argument("--receipt", type=Path, default=lake.ROOT / "artifacts" / "telegram" / "orders.json")
     args = p.parse_args(argv)

@@ -2043,7 +2043,7 @@ def main() -> int:
     parser.add_argument("--output", default=lake.rel(lake.GOLD_REPORT_PERFORMANCE))
     parser.add_argument("--parsed-output", default=lake.rel(lake.SILVER_REPORT_PARSED))
     parser.add_argument("--issues-output", default=lake.rel(lake.SILVER_REPORT_ISSUES))
-    parser.add_argument("--web-output", default="src/data/report-performance.json")
+    parser.add_argument("--web-output", default=lake.rel(lake.GOLD_REPORT_DATASET))
     parser.add_argument("--as-of", default=dt.date.today().isoformat())
     parser.add_argument("--markets", nargs="+", default=["KR", "US"], choices=["KR", "US"])
     parser.add_argument("--schools", nargs="+", default=list(SCHOOLS), choices=list(SCHOOLS))

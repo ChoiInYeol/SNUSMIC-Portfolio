@@ -15,7 +15,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import build_catalog  # noqa: E402
 import lake  # noqa: E402
 import lake_prices  # noqa: E402
 import rebuild_silver_prices  # noqa: E402
@@ -329,7 +328,7 @@ def test_replay_orders_by_fetch_time_not_file_name(tmp_path):
     (".\\data\\markdown\\yig\\x.md", "data/silver/reports/markdown/yig/x.md"),
     ("./data/prices/KR_005930.csv", "data/silver/prices/KR_005930.csv"),
     ("data/silver/reports/markdown/yig/x.md", "data/silver/reports/markdown/yig/x.md"),
-    ("src/data/stats.json", "src/data/stats.json"),
+    ("apps/web/data/stats.json", "apps/web/data/stats.json"),
 ])
 def test_legacy_paths_resolve_to_the_medallion_layout(legacy, current):
     assert lake.current_rel(legacy) == current
@@ -337,42 +336,3 @@ def test_legacy_paths_resolve_to_the_medallion_layout(legacy, current):
 
 
 # ── catalog ─────────────────────────────────────────────────────────────────
-
-SMALL = {"bronze.report_manifest", "silver.corrections", "gold.health", "serving.strategy_trades_csv",
-         "silver.prices"}
-
-
-@pytest.fixture
-def small_catalog(monkeypatch):
-    monkeypatch.setattr(build_catalog, "DATASETS",
-                        [dict(d, inputs=[i for i in d["inputs"] if i in SMALL])
-                         for d in build_catalog.DATASETS if d["id"] in SMALL])
-
-
-def test_catalog_is_deterministic_and_sorted(small_catalog):
-    first, second = build_catalog.render(build_catalog.build()), build_catalog.render(build_catalog.build())
-    assert first == second
-    ids = [d["id"] for d in json.loads(first)["datasets"]]
-    assert ids == sorted(ids) == sorted(SMALL)
-    entries = {d["id"]: d for d in json.loads(first)["datasets"]}
-    assert entries["silver.prices"]["tracked_in_git"] is False and entries["silver.prices"]["bytes"] is None
-    assert entries["bronze.report_manifest"]["tracked_in_git"] is True
-    assert entries["bronze.report_manifest"]["rows"] > 0
-
-
-def test_catalog_check_detects_drift(small_catalog, tmp_path, monkeypatch):
-    out = tmp_path / "catalog.json"
-    monkeypatch.setattr(sys, "argv", ["build_catalog.py", "--output", str(out)])
-    assert build_catalog.main() == 0
-    monkeypatch.setattr(sys, "argv", ["build_catalog.py", "--output", str(out), "--check"])
-    assert build_catalog.main() == 0
-    out.write_text(out.read_text(encoding="utf-8").replace('"gold"', '"silver"'), encoding="utf-8")
-    assert build_catalog.main() == 1
-
-
-def test_full_catalog_inputs_reference_known_datasets():
-    ids = {d["id"] for d in build_catalog.DATASETS}
-    assert len(ids) == len(build_catalog.DATASETS)
-    for d in build_catalog.DATASETS:
-        assert set(d["inputs"]) <= ids, d["id"]
-        assert d["layer"] in {"bronze", "silver", "gold"}

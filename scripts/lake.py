@@ -3,10 +3,11 @@
 
 Bronze (raw)   : source bytes as collected, append-only, with collected_at / source / version.
 Silver (clean) : validated, de-duplicated, schema-standardised derivations of bronze.
-Gold (serving) : aggregates built for a purpose — web build inputs, the public REST API, ops.
+Gold           : purpose-built outputs (scores, backtest, signals, accounts, ops).
+Serving        : apps/web/data, page-shaped JSON written only by export_web.py from gold.
 
-See docs/adr/0001-api-v2-and-medallion.md. Scripts must import paths from here instead of
-spelling `data/...` literals, so a layout change is a one-file change.
+See docs/DATA-LAYERS.md. Scripts must import paths from here instead of spelling literals,
+so a layout change is a one-file change.
 """
 from __future__ import annotations
 
@@ -42,37 +43,31 @@ SILVER_REPORT_ISSUES = SILVER_REPORTS / "parse_issues.csv"
 SILVER_REFERENCE = SILVER / "reference"
 SILVER_NAME_TICKER = SILVER_REFERENCE / "kr_name_ticker.json"
 SILVER_CORRECTIONS = SILVER_REFERENCE / "corrections.json"  # curated manual corrections
-SEARCH_SYNONYMS = SILVER_REFERENCE / "search_synonyms.json"  # curated query-expansion words for full-text search
 SILVER_PRICES = SILVER / "prices"                        # {MARKET}_{ticker}.csv, IDX_{name}.csv (git-ignored)
 
-# ── Gold: serving ───────────────────────────────────────────────────────────
+# ── Gold: purpose-built outputs of the pipeline (everything the web, Telegram and accounts read) ──
 GOLD = DATA / "gold"
-GOLD_REPORT_PERFORMANCE = GOLD / "reports" / "performance.csv"
-GOLD_REPORT_SUMMARY = GOLD / "reports" / "performance_summary.csv"
+GOLD_REPORTS = GOLD / "reports"
+GOLD_REPORT_PERFORMANCE = GOLD_REPORTS / "performance.csv"     # one row per report, scored
+GOLD_REPORT_DATASET = GOLD_REPORTS / "performance.json"        # same rows plus summaries (build_report_performance.py)
+GOLD_REPORT_STATS = GOLD_REPORTS / "stats.json"                # build_stats.py
+GOLD_STRATEGY = GOLD / "strategy"
+GOLD_BACKTEST = GOLD_STRATEGY / "backtest.json"                # backtest_momentum.py: every strategy, headline, signals
+GOLD_STRATEGY_TRADES = GOLD_STRATEGY / "trades"                # {strategy_key}.csv
+GOLD_ROBUSTNESS = GOLD_STRATEGY / "robustness.json"            # build_strategy_robustness.py
+GOLD_FORWARD_RECORD = GOLD_STRATEGY / "forward-record.json"    # build_forward_record.py
+GOLD_SIGNALS = GOLD / "signals"                                # {YYYY-MM-DD}.json append-only, latest.json
+GOLD_SOTA_PORTFOLIO = GOLD / "portfolio" / "sota.json"         # headline holdings/fills (web and Telegram)
+GOLD_PAPER_PORTFOLIO = GOLD / "portfolio" / "paper.json"       # forward paper account
+GOLD_FUNDED_ACCOUNT = GOLD / "portfolio" / "funded.json"       # funded account and order plans
 GOLD_HEALTH = GOLD / "ops" / "health.json"
-GOLD_SOTA_PORTFOLIO = GOLD / "portfolio" / "sota.json"  # selected backtest's holdings/fills, shared web and Telegram ledger
-GOLD_CACHE = GOLD / "_cache"                             # deterministic backtest stage caches (git-ignored)
+GOLD_CACHE = GOLD / "_cache"                                   # deterministic backtest stage caches (git-ignored)
 
-# Gold serving artifacts that must live where Next.js reads them.
-WEB_DATA = ROOT / "src" / "data"                         # build-time page inputs
-PUBLIC = ROOT / "public"
-RESEARCH_REVIEW = PUBLIC / "research" / "review.json"
-SEARCH_INDEX = PUBLIC / "research" / "search.json"
-FULLTEXT_INDEX = PUBLIC / "research" / "fulltext"        # sharded report full-text index (build_fulltext_index.py)
-PAPER_PORTFOLIO = PUBLIC / "research" / "portfolio.json"
-FUNDED_ACCOUNT = PUBLIC / "research" / "funded-account.json"
-STRATEGY_ROBUSTNESS = PUBLIC / "research" / "strategy-robustness.json"
-API_V1 = PUBLIC / "api" / "v1"                           # frozen, deprecated
-API_V2 = PUBLIC / "api" / "v2"                           # current public REST API
+# ── Serving: page models for the website, written only by scripts/export_web.py ──
+WEB_DATA = ROOT / "apps" / "web" / "data"
 
-CATALOG = DATA / "catalog.json"                          # dataset → layer, path, producer, inputs
-
-# CI collector run status (written by the refresh workflows, read by pipeline_health; git-ignored)
-BRONZE_RUNS = BRONZE / "_runs"
-SOURCE_STATUS = BRONZE_RUNS / "source-status"
-QUARANTINE = BRONZE_RUNS / "quarantine"
-
-SILVER_REJECTS = SILVER / "_rejects"                     # {symbol}.jsonl: price rows that failed validation (git-ignored)
+SILVER_REPORT_FIRST_SEEN = SILVER_REPORTS / "first_seen.json"  # first time each report appeared in the manifest
+SILVER_REJECTS = SILVER / "_rejects"                           # {symbol}.jsonl: price rows that failed validation (git-ignored)
 
 
 def rel(path: Path) -> str:
