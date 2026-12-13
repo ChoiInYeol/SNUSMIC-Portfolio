@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Noto_Serif_KR } from "next/font/google";
+import { StaleNotice } from "@/components/account/stale-notice";
 import { CommandPalette } from "@/components/command-palette";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { reportDataset } from "@/lib/report-model";
 // Pretendard Variable 자체 호스팅 — CDN 불안정성을 피하고 빌드에 woff2를 함께 싣는다
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
@@ -39,6 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className={`${geistMono.variable} ${notoSerif.variable} antialiased`}>
         <ThemeProvider>
           <TooltipProvider delayDuration={200}>
+            <StaleNotice asOf={reportDataset.as_of} site />
             {children}
             <CommandPalette />
           </TooltipProvider>
