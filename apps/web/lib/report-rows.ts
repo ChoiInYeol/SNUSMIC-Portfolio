@@ -1,11 +1,9 @@
-import { z } from "zod"
-
-import { ReportSchema, type Report } from "@/lib/schemas"
+import { ReportsSchema, type Report } from "@/lib/schemas"
 
 /**
- * The report list is too large to inline in every page (≈800 KB). Pages render the first page of the default
- * view on the server; the browser then fetches every row once from /data/reports.json, which `next build`
- * writes from the zod-parsed lib/data.ts. The client parses it again: JSON is never cast.
+ * The report list is too large to inline in every page (≈750 KB). Pages render the first page of the default
+ * view on the server; the browser then fetches every row once from /data/reports.json, a static copy of
+ * data/reports.json (scripts/publish-reports.mjs). The client parses it again: JSON is never cast.
  */
 export const REPORT_PAGE = 25
 export const REPORTS_URL = "/data/reports.json"
@@ -36,7 +34,7 @@ export function loadReports(): Promise<Report[]> {
       if (!response.ok) throw new Error(`report list: HTTP ${response.status}`)
       return response.json()
     })
-    .then((json: unknown) => z.array(ReportSchema).parse(json))
+    .then((json: unknown) => ReportsSchema.parse(json).reports)
     .catch((error: unknown) => {
       loading = null // let the next mount retry
       throw error

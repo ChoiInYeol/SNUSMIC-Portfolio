@@ -13,41 +13,11 @@ import { date, textUrl } from "@/lib/format"
 import { loadReports } from "@/lib/report-rows"
 import type { Bucket, Report } from "@/lib/schemas"
 
-export type WallReport = {
-  id: string
-  club: string
-  date: string
-  name: string
-  ticker: string
-  bucket: Bucket
-  bucket_peak: Bucket
-  return_pct: number | null
-  peak_pct: number | null
-  target_hit: boolean | null
-}
+type WallReport = Report & { date: string }
 
-/** Links to the original and the transcript come from the full report list, fetched when a cell is opened. */
-function Sources({ id }: { id: string }) {
-  const [row, setRow] = useState<Report | null | undefined>(undefined)
-  useEffect(() => {
-    let live = true
-    loadReports().then((rows) => live && setRow(rows.find((r) => r.id === id) ?? null), () => live && setRow(null))
-    return () => { live = false }
-  }, [id])
-  if (row === undefined) return <span className="text-muted-foreground">자료 불러오는 중</span>
-  if (row === null) return null
-  return (
-    <>
-      {row.pdf_url && (
-        <a href={row.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
-          원문 <IconExternalLink className="size-4" aria-hidden />
-        </a>
-      )}
-      <a href={textUrl(row.text_path)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
-        전사본 <IconExternalLink className="size-4" aria-hidden />
-      </a>
-    </>
-  )
+/** The wall's squares: modern buy reports with a date, from the report list the browser loads once. */
+function wallRows(rows: Report[], club?: string): WallReport[] {
+  return rows.filter((r): r is WallReport => r.modern && r.stance === "buy" && r.date !== null && (!club || r.club === club))
 }
 
 const ORDER: Bucket[] = ["Wrecked", "Drawdown", "Positive", "Winner", "Double", "Multibagger", "Tenbagger", "No quote"]
@@ -72,7 +42,9 @@ type Basis = "current" | "peak"
  * (current return, or the 24-month peak). Legend and club chips filter by fading the rest; a cell opens
  * its summary below the wall. The grid is one tab stop: arrow keys move between reports.
  */
-export function VerdictWall({ reports, clubs }: { reports: WallReport[]; clubs: { key: string; label: string }[] }) {
+export function VerdictWall({ club, clubs }: { club?: string; clubs: { key: string; label: string }[] }) {
+  const [reports, setReports] = useState<WallReport[] | null>(null)
+  const [failed, setFailed] = useState(false)
   const [basis, setBasis] = useState<Basis>("current")
   const [buckets, setBuckets] = useState<Set<Bucket>>(new Set())
   const [picked, setPicked] = useState<Set<string>>(new Set())
@@ -80,7 +52,14 @@ export function VerdictWall({ reports, clubs }: { reports: WallReport[]; clubs: 
   const [selected, setSelected] = useState<WallReport | null>(null)
   const cells = useRef<(HTMLButtonElement | null)[]>([])
 
-  const ordered = useMemo(() => [...reports].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)), [reports])
+  // The squares are drawn in the browser: inlining ~1,000 of them made every page carrying the wall ~500 KB.
+  useEffect(() => {
+    let live = true
+    loadReports().then((rows) => live && setReports(wallRows(rows, club)), () => live && setFailed(true))
+    return () => { live = false }
+  }, [club])
+
+  const ordered = useMemo(() => [...(reports ?? [])].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)), [reports])
   const years = useMemo(() => {
     const out: { year: string; start: number; items: WallReport[] }[] = []
     ordered.forEach((r, i) => {
@@ -93,7 +72,7 @@ export function VerdictWall({ reports, clubs }: { reports: WallReport[]; clubs: 
   const bucketOf = (r: WallReport) => (basis === "peak" ? r.bucket_peak : r.bucket)
   const counts = useMemo(() => {
     const m = new Map<Bucket, number>()
-    for (const r of reports) m.set(basis === "peak" ? r.bucket_peak : r.bucket, (m.get(basis === "peak" ? r.bucket_peak : r.bucket) ?? 0) + 1)
+    for (const r of reports ?? []) m.set(basis === "peak" ? r.bucket_peak : r.bucket, (m.get(basis === "peak" ? r.bucket_peak : r.bucket) ?? 0) + 1)
     return m
   }, [reports, basis])
   const shown = (r: WallReport) => (buckets.size === 0 || buckets.has(bucketOf(r))) && (picked.size === 0 || picked.has(r.club))
@@ -154,7 +133,7 @@ export function VerdictWall({ reports, clubs }: { reports: WallReport[]; clubs: 
               >
                 <span aria-hidden className={cn("size-2.5 rounded-[2px]", FILL[b])} />
                 {LABEL[b]}
-                <span className="text-muted-foreground tabular-nums">{counts.get(b) ?? 0}</span>
+                {reports && <span className="text-muted-foreground tabular-nums">{counts.get(b) ?? 0}</span>}
               </Toggle>
             </li>
           ))}
@@ -168,7 +147,8 @@ export function VerdictWall({ reports, clubs }: { reports: WallReport[]; clubs: 
           </Toggle>
         ))}
         <span className="ms-auto text-xs text-muted-foreground tabular-nums" role="status">
-          {filtering ? `${matched.toLocaleString()} / ${ordered.length.toLocaleString()}건` : `${ordered.length.toLocaleString()}건`}
+          {failed ? "격자를 불러오지 못했습니다" : !reports ? "격자 불러오는 중"
+            : filtering ? `${matched.toLocaleString()} / ${ordered.length.toLocaleString()}건` : `${ordered.length.toLocaleString()}건`}
         </span>
         {filtering && (
           <Button variant="ghost" size="sm" onClick={() => { setBuckets(new Set()); setPicked(new Set()) }}>
@@ -178,7 +158,7 @@ export function VerdictWall({ reports, clubs }: { reports: WallReport[]; clubs: 
         )}
       </div>
 
-      <div role="grid" aria-label={`리포트 ${ordered.length}건을 발간 순서대로 놓은 성적 격자. 화살표로 이동합니다`} className="flex flex-col gap-2">
+      <div role="grid" aria-busy={!reports} aria-label={`리포트 ${ordered.length}건을 발간 순서대로 놓은 성적 격자. 화살표로 이동합니다`} className="flex min-h-40 flex-col gap-2">
         {years.map((y) => (
           <div key={y.year} role="row" className="grid grid-cols-[3rem_1fr] items-start gap-3">
             <div role="rowheader" className="pt-0.5 text-xs font-medium text-muted-foreground tabular-nums">
@@ -235,7 +215,14 @@ export function VerdictWall({ reports, clubs }: { reports: WallReport[]; clubs: 
               <dd className="text-right"><Signed value={selected.peak_pct} /></dd>
             </dl>
             <div className="flex gap-3 text-xs">
-              <Sources id={selected.id} />
+              {selected.pdf_url && (
+                <a href={selected.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
+                  원문 <IconExternalLink className="size-4" aria-hidden />
+                </a>
+              )}
+              <a href={textUrl(selected.text_path)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
+                전사본 <IconExternalLink className="size-4" aria-hidden />
+              </a>
             </div>
           </div>
         ) : (

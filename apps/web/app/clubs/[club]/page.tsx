@@ -9,7 +9,7 @@ import { ReportTable } from "@/components/report-table"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { VerdictWall } from "@/components/verdict-wall"
-import { clubsData, reportPreview, reportsData, wallReports } from "@/lib/data"
+import { clubsData, reportPreview, reportsData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 
 export const dynamicParams = false
@@ -52,7 +52,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[club]">) {
       />
 
       <Section id="wall" title="리포트 한 건, 한 칸" description="이 학회의 2019년 7월 이후 매수 리포트. 파랑은 손실, 빨강은 수익, 금색은 +300% 이상.">
-        <VerdictWall reports={wallReports(reports)} clubs={[{ key: club.key, label: club.label }]} />
+        <VerdictWall club={club.key} clubs={[{ key: club.key, label: club.label }]} />
       </Section>
 
       <Section title="연도별 성적" description="발간 연도 기준. 최근 연도는 목표가에 닿을 시간이 짧습니다.">

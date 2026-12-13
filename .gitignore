@@ -56,3 +56,6 @@ logs/
 .omx/
 # per-machine agent skill links/copies (restore: see AGENTS.md "Agent tooling setup")
 .claude/skills/
+
+# web: copied from apps/web/data at build (scripts/publish-reports.mjs)
+apps/web/public/data/
