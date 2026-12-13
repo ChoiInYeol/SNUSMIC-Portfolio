@@ -72,6 +72,8 @@ def report_row(r: dict) -> dict:
         "return_1y_pct": _r(r["return_365d_pct"], 1),  # scorecards only; not shipped (SCORE_ONLY)
         "alpha_pct": _r(r["alpha_latest_pct"], 1),
         "peak_pct": _r(r["peak_return_24m_pct"], 1),
+        "bucket": r["performance_bucket"],
+        "bucket_peak": r["bucket_peak"],
         "target_hit": r["target_hit_until_latest"] if r["target_price"] is not None and r["return_latest_pct"] is not None else None,
         "days_to_target": r["days_to_target"],
         "issue": r["data_issue"],

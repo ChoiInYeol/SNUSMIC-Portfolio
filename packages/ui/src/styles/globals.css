@@ -21,6 +21,14 @@
     --color-chart-5: var(--chart-5);
     --color-chart-muted: var(--chart-muted);
     --color-up: var(--up);
+    --color-verdict-wrecked: var(--verdict-wrecked);
+    --color-verdict-drawdown: var(--verdict-drawdown);
+    --color-verdict-positive: var(--verdict-positive);
+    --color-verdict-winner: var(--verdict-winner);
+    --color-verdict-double: var(--verdict-double);
+    --color-verdict-multi: var(--verdict-multi);
+    --color-verdict-ten: var(--verdict-ten);
+    --color-verdict-none: var(--verdict-none);
     --color-down: var(--down);
     --color-highlight: var(--highlight);
     --color-highlight-foreground: var(--highlight-foreground);
@@ -81,6 +89,15 @@
     --ring: oklch(0.55 0.09 182);
     /* Korean market convention: up is red, down is blue. Never use these for anything but direction. */
     --up: oklch(0.55 0.2 27);
+    /* Verdict wall: diverging blue (loss) to red (gain) around zero, gold above +300%. */
+    --verdict-wrecked: oklch(0.42 0.15 258);
+    --verdict-drawdown: oklch(0.78 0.07 255);
+    --verdict-positive: oklch(0.86 0.06 20);
+    --verdict-winner: oklch(0.65 0.17 22);
+    --verdict-double: oklch(0.46 0.18 25);
+    --verdict-multi: oklch(0.8 0.15 82);
+    --verdict-ten: oklch(0.62 0.15 65);
+    --verdict-none: oklch(0.89 0.01 90);
     --down: oklch(0.5 0.16 258);
     /* Chart series, fixed order (validated: dataviz validate_palette, light surface). */
     --chart-1: #00897a;
@@ -122,6 +139,14 @@
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.6 0.09 182);
     --up: oklch(0.7 0.17 25);
+    --verdict-wrecked: oklch(0.62 0.16 258);
+    --verdict-drawdown: oklch(0.42 0.08 255);
+    --verdict-positive: oklch(0.43 0.08 20);
+    --verdict-winner: oklch(0.6 0.15 22);
+    --verdict-double: oklch(0.73 0.17 25);
+    --verdict-multi: oklch(0.78 0.14 82);
+    --verdict-ten: oklch(0.9 0.12 92);
+    --verdict-none: oklch(0.3 0.01 250);
     --down: oklch(0.7 0.13 255);
     --chart-1: #14a594;
     --chart-2: #e76624;
