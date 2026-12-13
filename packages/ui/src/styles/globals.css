@@ -96,7 +96,11 @@
     --verdict-winner: oklch(0.65 0.17 22);
     --verdict-double: oklch(0.46 0.18 25);
     --verdict-multi: oklch(0.8 0.15 82);
-    --verdict-ten: oklch(0.62 0.15 65);
+    --verdict-multi-hi: oklch(0.93 0.09 95);
+    --verdict-multi-lo: oklch(0.7 0.15 72);
+    --verdict-ten: oklch(0.84 0.17 88);
+    --verdict-ten-hi: oklch(0.98 0.06 100);
+    --verdict-ten-lo: oklch(0.74 0.17 70);
     --verdict-none: oklch(0.89 0.01 90);
     --down: oklch(0.5 0.16 258);
     /* Chart series, fixed order (validated: dataviz validate_palette, light surface). */
@@ -145,7 +149,11 @@
     --verdict-winner: oklch(0.6 0.15 22);
     --verdict-double: oklch(0.73 0.17 25);
     --verdict-multi: oklch(0.78 0.14 82);
-    --verdict-ten: oklch(0.9 0.12 92);
+    --verdict-multi-hi: oklch(0.9 0.1 92);
+    --verdict-multi-lo: oklch(0.64 0.14 72);
+    --verdict-ten: oklch(0.88 0.16 92);
+    --verdict-ten-hi: oklch(0.99 0.05 100);
+    --verdict-ten-lo: oklch(0.76 0.17 75);
     --verdict-none: oklch(0.3 0.01 250);
     --down: oklch(0.7 0.13 255);
     --chart-1: #14a594;
@@ -176,5 +184,42 @@
     }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
+    }
+}
+/* Verdict wall: multibaggers are gold, tenbaggers shine. Motion stops for reduced-motion readers. */
+@layer components {
+  .verdict-gold {
+    background: linear-gradient(135deg, var(--verdict-multi-hi), var(--verdict-multi) 50%, var(--verdict-multi-lo));
+    }
+  .verdict-shine {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(120deg, var(--verdict-ten-lo), var(--verdict-ten) 30%, var(--verdict-ten-hi) 50%, var(--verdict-ten) 70%, var(--verdict-ten-lo));
+    background-size: 250% 100%;
+    box-shadow: 0 0 0 1px var(--verdict-ten-lo), 0 0 6px 1px color-mix(in oklch, var(--verdict-ten) 65%, transparent);
+    animation: verdict-sweep 3.2s ease-in-out infinite;
+    }
+  .verdict-shine::after {
+    content: "";
+    position: absolute;
+    top: 14%;
+    right: 14%;
+    width: 30%;
+    aspect-ratio: 1;
+    background: white;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    animation: verdict-twinkle 2.4s ease-in-out infinite;
+    }
+  @keyframes verdict-sweep {
+    0%, 100% { background-position: 100% 0; }
+    50% { background-position: 0 0; }
+    }
+  @keyframes verdict-twinkle {
+    0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+    45% { opacity: 1; transform: scale(1) rotate(45deg); }
+    }
+  @media (prefers-reduced-motion: reduce) {
+    .verdict-shine, .verdict-shine::after { animation: none; }
+    .verdict-shine::after { opacity: 0.9; }
     }
 }

@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2021-04",
+ "date": "2021-04-30",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 2193489054371
+  },
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 1901996927870
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 1747028354622
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 1590971915595
+  },
+  {
+   "ticker": "META",
+   "market": "US",
+   "mcap": 936880521301
+  },
+  {
+   "ticker": "TSLA",
+   "market": "US",
+   "mcap": 680958820808
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 634319303611
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 514668116998
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 466525715433
+  },
+  {
+   "ticker": "JNJ",
+   "market": "US",
+   "mcap": 428420868826
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 396575577708
+  },
+  {
+   "ticker": "MA",
+   "market": "US",
+   "mcap": 379523877181
+  },
+  {
+   "ticker": "UNH",
+   "market": "US",
+   "mcap": 376993196089
+  },
+  {
+   "ticker": "NVDA",
+   "market": "US",
+   "mcap": 372235588836
+  },
+  {
+   "ticker": "BAC",
+   "market": "US",
+   "mcap": 349237658775
+  }
+ ]
+}

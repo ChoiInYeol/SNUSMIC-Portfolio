@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2022-12",
+ "date": "2022-12-30",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 2074410257802
+  },
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 1787731084532
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 1144043133294
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 856942829568
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 681025618774
+  },
+  {
+   "ticker": "UNH",
+   "market": "US",
+   "mcap": 495373141735
+  },
+  {
+   "ticker": "JNJ",
+   "market": "US",
+   "mcap": 464444613994
+  },
+  {
+   "ticker": "XOM",
+   "market": "US",
+   "mcap": 454231408714
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 439956712919
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 393342120738
+  },
+  {
+   "ticker": "TSLA",
+   "market": "US",
+   "mcap": 388971647934
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 383382420470
+  },
+  {
+   "ticker": "NVDA",
+   "market": "US",
+   "mcap": 364180887985
+  },
+  {
+   "ticker": "PG",
+   "market": "US",
+   "mcap": 360389226931
+  },
+  {
+   "ticker": "LLY",
+   "market": "US",
+   "mcap": 347613110186
+  }
+ ]
+}

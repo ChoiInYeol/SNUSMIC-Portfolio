@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2023-03",
+ "date": "2023-03-31",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 2622503479610
+  },
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 2150200463504
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 1331649469296
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 1061568157172
+  },
+  {
+   "ticker": "NVDA",
+   "market": "US",
+   "mcap": 692202850646
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 680694260081
+  },
+  {
+   "ticker": "TSLA",
+   "market": "US",
+   "mcap": 661369038079
+  },
+  {
+   "ticker": "META",
+   "market": "US",
+   "mcap": 552616607947
+  },
+  {
+   "ticker": "JNJ",
+   "market": "US",
+   "mcap": 483575200000
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 473869576689
+  },
+  {
+   "ticker": "XOM",
+   "market": "US",
+   "mcap": 447027906573
+  },
+  {
+   "ticker": "UNH",
+   "market": "US",
+   "mcap": 442392206347
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 397475084058
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 384321970614
+  },
+  {
+   "ticker": "PG",
+   "market": "US",
+   "mcap": 351320284205
+  }
+ ]
+}

@@ -26,6 +26,7 @@ import pandas as pd
 from backtest import (  # noqa: F401
     config, fx, warehouse, accounting, metrics, strategies, reporting,
 )
+import lake  # noqa: E402
 from backtest.config import *  # noqa: F401,F403
 from backtest.fx import *  # noqa: F401,F403
 from backtest.warehouse import *  # noqa: F401,F403
@@ -514,6 +515,19 @@ def load_benchmarks() -> tuple[pd.Series, pd.Series, pd.Series, pd.Series, pd.Se
         series.append(observed)
     set_usdkrw(series[4])
     return tuple(series)
+
+
+def load_dca_benchmarks(index: pd.DatetimeIndex) -> dict[str, pd.Series]:
+    """Monthly-contribution comparisons from build_benchmarks.py, in KRW on the strategy calendar."""
+    frame = pd.read_csv(lake.GOLD_BENCHMARKS, index_col=0, parse_dates=True)
+    if fx._USDKRW is None:
+        raise ValueError("USDKRW: no quotes to value the US benchmarks in KRW")
+    usdkrw = align_causal_quotes(fx._USDKRW, index, "USDKRW")
+    out = {}
+    for name in frame.columns:
+        series = align_causal_quotes(frame[name].dropna(), index, name)
+        out[name] = series * usdkrw if name in ("NASDAQ100", "SP500", "US_TOP10") else series
+    return out
 
 
 def load_total_return_benchmarks() -> tuple[pd.Series, pd.Series, pd.Series]:
@@ -1470,18 +1484,7 @@ def main() -> int:
     headline_nav: pd.Series = headline["nav_df"]
     assert headline_nav.index[0].date() >= SIM_START
 
-    # v19 FX: SP500 and NASDAQ are USD-denominated — convert to KRW for wealth sim.
-    # AllWeather already uses KRW-converted USD legs (compute_all_weather applies FX).
-    if fx._USDKRW is not None:
-        _fx_aligned_sim = fx._USDKRW.reindex(headline_nav.index).ffill().bfill().fillna(fx._USDKRW_FALLBACK)
-        sp500_krw = sp500_tr.reindex(headline_nav.index).ffill().bfill() * _fx_aligned_sim
-        nasdaq_krw = nasdaq_tr.reindex(headline_nav.index).ffill().bfill() * _fx_aligned_sim
-    else:
-        sp500_krw = sp500_tr
-        nasdaq_krw = nasdaq_tr
-    benchmarks_for_sim: dict[str, pd.Series] = {
-        "KOSPI": kospi_tr, "SP500": sp500_krw, "NASDAQ": nasdaq_krw, "AllWeather": all_weather,
-    }
+    benchmarks_for_sim = load_dca_benchmarks(headline_nav.index)
     wealth_sim = compute_wealth_simulation_multi(headline_nav, benchmarks_for_sim, strat_start, strat_end)
     print(f"  Strategy final: {wealth_sim['final_strategy_value']:,}원", flush=True)
 
@@ -1949,19 +1952,28 @@ def main() -> int:
         },
     }
 
-    from sota_portfolio import write as write_sota_portfolio
-    write_sota_portfolio(payload, headline, prices=prices, calendar=calendar)
     OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\nWrote {OUT_PATH.relative_to(ROOT).as_posix()}", flush=True)
     print(f"  Trades in JSON: {len(headline_trades_for_json)}", flush=True)
-    # Forward accounting starts at cash on first actual observation, never at historical NAV.
+
+    # The model book and the forward accounts follow the headline. If one fails, yesterday's file stays,
+    # export_web marks the book stale and pipeline_health warns; the research result above still publishes.
+    from sota_portfolio import write as write_sota_portfolio
     from paper_portfolio import capture as capture_paper_portfolio
-    capture_paper_portfolio(strategy=headline_key, as_of=calendar[-1].isoformat(),
-                           nav=float(headline_nav.iloc[-1]), positions=headline.get("open_positions", {}),
-                           prices=prices, fx_rate=_fx,
-                           core={"INDEX:AllWeather": all_weather, "INDEX:KOSPI": kospi, "INDEX:SP500": sp500},
-                           reports=reports, ticker_reports=ticker_reports,
-                           policy={"atr_period": t_atr_period, "atr_mult": t_atr_mult, "max_positions": t_max_pos})
+    try:
+        write_sota_portfolio(payload, headline, prices=prices, calendar=calendar)
+    except Exception as exc:
+        print(f"::error::model book not updated: {type(exc).__name__}: {exc}", flush=True)
+    try:
+        # Forward accounting starts at cash on first actual observation, never at historical NAV.
+        capture_paper_portfolio(strategy=headline_key, as_of=calendar[-1].isoformat(),
+                               nav=float(headline_nav.iloc[-1]), positions=headline.get("open_positions", {}),
+                               prices=prices, fx_rate=_fx,
+                               core={"INDEX:AllWeather": all_weather, "INDEX:KOSPI": kospi, "INDEX:SP500": sp500},
+                               reports=reports, ticker_reports=ticker_reports,
+                               policy={"atr_period": t_atr_period, "atr_mult": t_atr_mult, "max_positions": t_max_pos})
+    except Exception as exc:
+        print(f"::error::paper accounts not updated: {type(exc).__name__}: {exc}", flush=True)
     return 0
 
 

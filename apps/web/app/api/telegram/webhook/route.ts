@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { headline, strategyData } from "@/lib/data";
+import { bookStrategy, strategyData } from "@/lib/data";
 import { help, roleFor, renderCommand, requestRefresh, secretMatches, splitTelegram, TelegramUpdateSchema } from "@/lib/telegram/bot";
 import type { Book, LedgerCommand } from "@/lib/telegram/ledger";
 import type { LedgerImage } from "@/lib/telegram/image";
 
-const book: Book = { ...strategyData.portfolio, strategy: headline.name };
+const book: Book = { ...strategyData.portfolio, strategy: bookStrategy.name };
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -15,7 +15,8 @@ CLUBS: dict[str, str] = {
     "voera": "홍익대 Voera",
 }
 
-BENCHMARKS: dict[str, str] = {"KOSPI": "KOSPI", "SP500": "S&P 500", "NASDAQ": "NASDAQ", "AllWeather": "올웨더"}
+BENCHMARKS: dict[str, str] = {"NASDAQ100": "나스닥 100", "SP500": "S&P 500", "KOSPI200": "코스피 200",
+                              "US_TOP10": "미국 시총 상위 10", "KR_TOP10": "한국 시총 상위 10"}
 
 # key: (name, family, rule summary)
 STRATEGIES: dict[str, tuple[str, str, str]] = {

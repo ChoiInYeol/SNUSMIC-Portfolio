@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2025-10",
+ "date": "2025-10-31",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "NVDA",
+   "market": "US",
+   "mcap": 4930996180565
+  },
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 4012396171837
+  },
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 3848969698127
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 3405160638452
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 2604584845348
+  },
+  {
+   "ticker": "AVGO",
+   "market": "US",
+   "mcap": 1745527806140
+  },
+  {
+   "ticker": "META",
+   "market": "US",
+   "mcap": 1628746396200
+  },
+  {
+   "ticker": "TSLA",
+   "market": "US",
+   "mcap": 1518130880394
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 1030145365772
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 855502211551
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 806693078957
+  },
+  {
+   "ticker": "LLY",
+   "market": "US",
+   "mcap": 773516894596
+  },
+  {
+   "ticker": "ORCL",
+   "market": "US",
+   "mcap": 748646604239
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 661355887549
+  },
+  {
+   "ticker": "MA",
+   "market": "US",
+   "mcap": 499005485077
+  }
+ ]
+}

@@ -9,32 +9,20 @@ import { SegmentedControl, SegmentedControlItem } from "@workspace/ui/components
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 import { cn } from "@workspace/ui/lib/utils"
-import { useDeferredValue, useMemo, useState } from "react"
+import { useDeferredValue, useEffect, useMemo, useState } from "react"
 
 import { Signed } from "@/components/signed"
 import { date, pct, price, textUrl } from "@/lib/format"
+import { compareReports, DEFAULT_SORT, loadReports, REPORT_PAGE as PAGE, type Sort, type SortKey } from "@/lib/report-rows"
 import type { Report } from "@/lib/schemas"
 
-type SortKey = "date" | "upside_pct" | "return_pct" | "peak_pct" | "alpha_pct"
-type Sort = { key: SortKey; desc: boolean }
 type Era = "modern" | "archive" | "all"
-
-const PAGE = 25
 const STANCE: Record<Report["stance"], string> = { buy: "매수", soft_buy: "중립", sell: "매도" }
 const ISSUE: Record<string, string> = {
   no_price_on_or_after_report_date: "시세 없음",
   delisted: "상장폐지",
   missing_report_date: "발간일 없음",
   missing_market_prices: "시세 없음",
-}
-
-function compare(a: Report, b: Report, { key, desc }: Sort) {
-  const x = a[key], y = b[key]
-  if (x == null && y == null) return 0
-  if (x == null) return 1
-  if (y == null) return -1
-  const order = x < y ? -1 : x > y ? 1 : 0
-  return desc ? -order : order
 }
 
 function SortHead({ label, column, sort, onSort, className }: {
@@ -84,29 +72,46 @@ function Sources({ r }: { r: Report }) {
   )
 }
 
-export function ReportTable({ reports, clubs, caption, showClubFilter = true }: {
-  reports: Report[]
+/**
+ * `initial` is the first page of the default view, rendered on the server; `total` is that view's size.
+ * Every row arrives from loadReports() after mount; the controls wait for it so counts are never partial.
+ */
+export function ReportTable({ initial, total, clubs, caption, onlyClub }: {
+  initial: Report[]
+  total: number
   clubs: { key: string; label: string }[]
   caption: string
-  showClubFilter?: boolean
+  onlyClub?: string
 }) {
+  const [all, setAll] = useState<Report[] | null>(null)
+  const [failed, setFailed] = useState(false)
   const [query, setQuery] = useState("")
-  const [club, setClub] = useState("all")
+  const [club, setClub] = useState(onlyClub ?? "all")
   const [era, setEra] = useState<Era>("modern")
-  const [sort, setSort] = useState<Sort>({ key: "date", desc: true })
+  const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
   const [page, setPage] = useState(0)
   const deferredQuery = useDeferredValue(query)
   const labels = useMemo(() => new Map(clubs.map((c) => [c.key, c.label])), [clubs])
+  const showClubFilter = !onlyClub
+  const ready = all !== null
+
+  useEffect(() => {
+    let live = true
+    loadReports().then((rows) => live && setAll(rows), () => live && setFailed(true))
+    return () => { live = false }
+  }, [])
 
   const rows = useMemo(() => {
+    if (!all) return initial
     const q = deferredQuery.trim().toLowerCase()
-    return reports
+    return all
       .filter((r) => (era === "all" || (era === "modern") === r.modern) && (club === "all" || r.club === club) &&
         (!q || r.name.toLowerCase().includes(q) || r.ticker.toLowerCase().includes(q)))
-      .sort((a, b) => compare(a, b, sort))
-  }, [reports, deferredQuery, era, club, sort])
+      .sort((a, b) => compareReports(a, b, sort))
+  }, [all, initial, deferredQuery, era, club, sort])
+  const count = ready ? rows.length : total
 
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE))
+  const pages = Math.max(1, Math.ceil(count / PAGE))
   const current = Math.min(page, pages - 1)
   const visible = rows.slice(current * PAGE, (current + 1) * PAGE)
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(0) }
@@ -122,13 +127,13 @@ export function ReportTable({ reports, clubs, caption, showClubFilter = true }: 
           <Label htmlFor="report-search" className="text-xs text-muted-foreground">종목 검색</Label>
           <div className="relative">
             <IconSearch aria-hidden className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input id="report-search" type="search" value={query} onChange={(e) => reset(setQuery)(e.target.value)} placeholder="종목명 또는 코드" className="ps-7" />
+            <Input id="report-search" type="search" value={query} disabled={!ready} onChange={(e) => reset(setQuery)(e.target.value)} placeholder="종목명 또는 코드" className="ps-7" />
           </div>
         </div>
         {showClubFilter && (
           <div className="flex flex-col gap-1.5">
             <span id="report-club-label" className="text-xs text-muted-foreground">학회</span>
-            <Select value={club} onValueChange={(v) => reset(setClub)(v ?? "all")} items={[{ value: "all", label: "전체 학회" }, ...clubs.map((c) => ({ value: c.key, label: c.label }))]}>
+            <Select value={club} disabled={!ready} onValueChange={(v) => reset(setClub)(v ?? "all")} items={[{ value: "all", label: "전체 학회" }, ...clubs.map((c) => ({ value: c.key, label: c.label }))]}>
               <SelectTrigger aria-labelledby="report-club-label" className="min-w-36">
                 <SelectValue />
               </SelectTrigger>
@@ -141,7 +146,7 @@ export function ReportTable({ reports, clubs, caption, showClubFilter = true }: 
         )}
         <div className="flex flex-col gap-1.5">
           <span id="report-era-label" className="text-xs text-muted-foreground">기간</span>
-          <SegmentedControl aria-labelledby="report-era-label" value={era} onValueChange={(v) => v && reset(setEra)(v as Era)}>
+          <SegmentedControl aria-labelledby="report-era-label" value={era} disabled={!ready} onValueChange={(v) => v && reset(setEra)(v as Era)}>
             <SegmentedControlItem value="modern">2019.07 이후</SegmentedControlItem>
             <SegmentedControlItem value="archive">이전</SegmentedControlItem>
             <SegmentedControlItem value="all">전체</SegmentedControlItem>
@@ -149,9 +154,12 @@ export function ReportTable({ reports, clubs, caption, showClubFilter = true }: 
         </div>
       </div>
 
-      <p className="text-xs text-muted-foreground" aria-live="polite">{rows.length.toLocaleString("ko-KR")}건</p>
+      <p className="text-xs text-muted-foreground" aria-live="polite">
+        {count.toLocaleString("ko-KR")}건
+        {!ready && (failed ? " · 전체 목록을 불러오지 못해 최근 리포트만 보여 줍니다. 새로고침해 주세요." : " · 전체 목록을 불러오는 중")}
+      </p>
 
-      {rows.length === 0 ? (
+      {count === 0 ? (
         <Empty className="border">
           <EmptyHeader>
             <EmptyTitle>조건에 맞는 리포트가 없습니다</EmptyTitle>
@@ -221,7 +229,7 @@ export function ReportTable({ reports, clubs, caption, showClubFilter = true }: 
           <nav aria-label="리포트 페이지" className="flex items-center justify-between gap-2 text-xs">
             <Button variant="outline" size="sm" disabled={current === 0} onClick={() => setPage(current - 1)}>이전</Button>
             <span className="tabular-nums text-muted-foreground">{current + 1} / {pages} 페이지</span>
-            <Button variant="outline" size="sm" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>다음</Button>
+            <Button variant="outline" size="sm" disabled={!ready || current >= pages - 1} onClick={() => setPage(current + 1)}>다음</Button>
           </nav>
         </>
       )}

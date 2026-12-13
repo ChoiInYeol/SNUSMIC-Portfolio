@@ -6,7 +6,7 @@ import { ReportTable } from "@/components/report-table"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { VerdictWall } from "@/components/verdict-wall"
-import { clubsData, headline, reportsData, strategyData, wallReports } from "@/lib/data"
+import { bookStrategy, clubsData, reportPreview, reportsData, strategyData, wallReports } from "@/lib/data"
 import { date, krw, num, pct } from "@/lib/format"
 
 export default function Home() {
@@ -66,14 +66,14 @@ export default function Home() {
 
         <Section
           title="모델 포트폴리오"
-          description={`리포트 신호를 따르는 현재 대표 전략 ${headline.name}의 백테스트 장부.`}
+          description={`리포트 신호를 따르는 ${bookStrategy.name}의 백테스트 장부${book.stale ? `. ${date(book.as_of)} 이후 갱신하지 못해 그날 장부를 보여 줍니다` : ""}.`}
           action={<Link href="/strategy" className="text-xs underline-offset-4 hover:underline">전략 보기</Link>}
           className="mt-0"
         >
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border text-sm">
             {[
               { label: "평가액", value: krw(book.nav_krw), detail: `${date(book.start)} 시작 ${krw(book.initial_krw)}` },
-              { label: "누적 수익률", value: <Signed value={book.return_pct} />, detail: `연복리 ${pct(headline.full.cagr_pct)}` },
+              { label: "누적 수익률", value: <Signed value={book.return_pct} />, detail: `연복리 ${pct(bookStrategy.full.cagr_pct)}` },
               { label: "보유 종목", value: `${book.slots.open}종목`, detail: `주식 ${pct(book.stocks_weight_pct, 1, false)} · ${book.parking_name} ${pct(book.parked_weight_pct, 1, false)}` },
               { label: "매매 대기", value: `${book.buy_candidates.length + book.positions.filter((p) => p.exit_pending).length}건`, detail: `평가일 ${date(book.as_of)}` },
             ].map((item) => (
@@ -88,7 +88,7 @@ export default function Home() {
       </div>
 
       <Section id="reports" title="전체 리포트" description="수익률은 발간일 종가 대비 최근 종가. 초과수익은 같은 기간 시장 지수 대비. 24개월 최고는 발간 후 2년 안의 최고가 기준.">
-        <ReportTable reports={reportsData.reports} clubs={clubs} caption="학회 리포트 목록과 발간 후 성적" />
+        <ReportTable {...reportPreview(reportsData.reports)} clubs={clubs} caption="학회 리포트 목록과 발간 후 성적" />
       </Section>
     </>
   )

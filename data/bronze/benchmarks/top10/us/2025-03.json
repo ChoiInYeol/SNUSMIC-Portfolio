@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2025-03",
+ "date": "2025-03-31",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 3363659177642
+  },
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 2790641825058
+  },
+  {
+   "ticker": "NVDA",
+   "market": "US",
+   "mcap": 2644471822002
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 2016318264636
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 1896644143359
+  },
+  {
+   "ticker": "META",
+   "market": "US",
+   "mcap": 1456046666906
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 1148791082784
+  },
+  {
+   "ticker": "TSLA",
+   "market": "US",
+   "mcap": 833593318393
+  },
+  {
+   "ticker": "AVGO",
+   "market": "US",
+   "mcap": 784804650468
+  },
+  {
+   "ticker": "LLY",
+   "market": "US",
+   "mcap": 742754026979
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 705251322477
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 686204693311
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 676040844938
+  },
+  {
+   "ticker": "XOM",
+   "market": "US",
+   "mcap": 517713000737
+  },
+  {
+   "ticker": "MA",
+   "market": "US",
+   "mcap": 500651716069
+  }
+ ]
+}

@@ -1,4 +1,6 @@
+import { IconAlertTriangle } from "@tabler/icons-react"
 import type { Metadata } from "next"
+import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert"
 import {
   Table,
   TableBody,
@@ -15,25 +17,19 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
 
-import { LineChart } from "@/components/charts/line-chart"
 import { KpiList } from "@/components/kpi"
 import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
-import { NavCompare } from "@/components/strategy/nav-compare"
 import { StrategyTable } from "@/components/strategy/strategy-table"
+import { WealthExplorer } from "@/components/strategy/wealth-explorer"
 import { VerdictBadge } from "@/components/verdict-badge"
-import { clubLabel, headline, strategyData } from "@/lib/data"
+import { bookStrategy, clubLabel, strategyData } from "@/lib/data"
 import { date, krw, num, pct, price, ratio } from "@/lib/format"
 
 export const metadata: Metadata = { title: "전략" }
 
-const BENCH_COLORS = [
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-]
+const TOP = 3
 const SCENARIO: Record<string, string> = {
   baseline: "기본 실행",
   exclude_top_1: "최고 수익 종목 1개 제외",
@@ -51,11 +47,11 @@ const FORWARD_STATUS = {
 
 export default function StrategyPage() {
   const d = strategyData
-  const h = headline
   const book = d.portfolio
   const wealth = d.wealth
-  const benchmarks = Object.entries(wealth.benchmarks)
-  const finalContributed = wealth.contributed.at(-1) ?? 0
+  const benchmarks = Object.entries(wealth.benchmarks).map(([key, b]) => ({ key, label: b.label, values: b.values }))
+  const ranked = [...d.strategies].sort((a, b) => b.in_sample.sharpe - a.in_sample.sharpe)
+  const top = ranked.slice(0, TOP)
   const curated = d.strategies.filter((s) => s.curated)
   const pending = [
     ...book.positions
@@ -83,152 +79,91 @@ export default function StrategyPage() {
     <>
       <PageHeader
         title="리포트를 따라 사면"
-        description={`학회 매수 리포트가 나오면 다음 날 시가에 사고, 규칙에 따라 파는 전략 ${d.strategies.length}개를 같은 데이터로 백테스트합니다. 대표 전략은 표본 내(${d.periods.in_sample}) 샤프 비율이 가장 높은 채택 전략이며, 표본 외(${d.periods.out_of_sample}) 성적은 선택에 쓰지 않습니다.`}
+        description={`학회 매수 리포트가 나오면 다음 날 시가에 사고 규칙에 따라 파는 전략 ${d.strategies.length}개를 같은 데이터로 백테스트하고, 같은 돈을 매달 지수에 넣었을 때와 비교합니다. 순위는 표본 내(${d.periods.in_sample}) 샤프 비율로 매기며, 표본 외(${d.periods.out_of_sample}) 성적은 순위에 쓰지 않습니다.`}
         meta={`평가일 ${date(d.as_of)}`}
       />
 
-      <section aria-labelledby="headline-title" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2
-            id="headline-title"
-            className="text-lg font-semibold tracking-tight"
-          >
-            {h.name}
-          </h2>
-          <VerdictBadge verdict={h.verdict} title={h.verdict_reason} />
-        </div>
-        <p className="max-w-3xl text-sm/relaxed text-muted-foreground">
-          {h.rule}
-        </p>
-        <KpiList
-          items={[
-            {
-              label: "연복리",
-              value: <Signed value={h.full.cagr_pct} />,
-              detail: `${date(h.full.start)}부터 누적 ${pct(h.full.total_return_pct, 0)}`,
-            },
-            {
-              label: "샤프 비율",
-              value: h.full.sharpe.toFixed(2),
-              detail: `표본 내 ${h.in_sample.sharpe.toFixed(2)} · 표본 외 ${h.out_of_sample.sharpe.toFixed(2)}`,
-            },
-            {
-              label: "최대 낙폭",
-              value: pct(h.full.mdd_pct),
-              detail: `표본 외 구간 ${pct(h.out_of_sample.mdd_pct)}`,
-            },
-            {
-              label: "KOSPI 적립식 대비",
-              value: ratio(h.vs_kospi_dca),
-              detail: `올웨더 적립식 대비 ${ratio(h.vs_allweather_dca)}`,
-            },
-          ]}
-        />
-      </section>
+      <Section
+        id="top"
+        title="상위 전략"
+        description={`표본 내 샤프 비율 상위 ${TOP}개. 적립식 대비는 같은 날 같은 금액을 지수에 넣었을 때의 최종 평가액과 견준 배수입니다.`}
+      >
+        <ol className="grid gap-3 md:grid-cols-3">
+          {top.map((s, i) => (
+            <li key={s.key} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground tabular-nums">{i + 1}위</span>
+                <h3 className="font-semibold tracking-tight">{s.name}</h3>
+                <VerdictBadge verdict={s.verdict} title={s.verdict_reason} />
+                {s.key === book.strategy && (
+                  <a href="#portfolio" className="text-[0.7rem] text-muted-foreground underline-offset-2 hover:underline">
+                    모델 포트폴리오
+                  </a>
+                )}
+              </div>
+              <p className="text-xs/relaxed text-muted-foreground">{s.rule}</p>
+              <dl className="grid grid-cols-3 gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs text-muted-foreground">연복리</dt>
+                  <dd className="text-lg font-semibold"><Signed value={s.full.cagr_pct} /></dd>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs text-muted-foreground">샤프 (내 / 외)</dt>
+                  <dd className="text-lg font-semibold tabular-nums">
+                    {s.in_sample.sharpe.toFixed(2)}
+                    <span className="text-sm font-normal text-muted-foreground"> / {s.out_of_sample.sharpe.toFixed(2)}</span>
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs text-muted-foreground">최대 낙폭</dt>
+                  <dd className="text-lg font-semibold tabular-nums">{pct(s.full.mdd_pct)}</dd>
+                </div>
+              </dl>
+              <dl className="mt-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t pt-3 text-xs">
+                {benchmarks.map((b) => {
+                  const vs = s.vs_dca[b.key]
+                  return (
+                    <div key={b.key} className="contents">
+                      <dt className="text-muted-foreground">{b.label} 적립 대비</dt>
+                      <dd className={vs != null && vs >= 1 ? "text-right font-semibold tabular-nums" : "text-right tabular-nums"}>{ratio(vs)}</dd>
+                    </div>
+                  )
+                })}
+              </dl>
+            </li>
+          ))}
+        </ol>
+      </Section>
 
       <Section
         id="wealth"
         title="매달 적립했다면"
-        description={`${wealth.schedule} 같은 금액을 각 지수에 넣었을 때와 비교합니다. 미국 자산은 원화로 환산했습니다.`}
+        description={`${wealth.schedule} 전략과 지수를 켜고 꺼서 겹쳐 봅니다. 지수는 배당을 재투자한 ETF(나스닥 100은 QQQ, S&P 500은 SPY, 코스피 200은 KODEX 200)이고, 시총 상위 10은 매달 말 시가총액 상위 10종목을 같은 비중으로 담습니다. 미국 자산은 원화로 환산했습니다.`}
       >
-        <div className="rounded-xl border p-4">
-          <LineChart
-            dates={wealth.dates}
-            unit="krw"
-            label={`${h.name}과 지수 적립식의 평가액`}
-            series={[
-              {
-                key: "strategy",
-                label: h.name,
-                color: "var(--chart-1)",
-                values: wealth.strategies[h.key] ?? [],
-                emphasis: true,
-              },
-              ...benchmarks.map(([key, b], i) => ({
-                key,
-                label: `${b.label} 적립`,
-                color: BENCH_COLORS[i] ?? "var(--chart-muted)",
-                values: b.values,
-              })),
-              {
-                key: "contributed",
-                label: "넣은 돈",
-                color: "var(--chart-muted)",
-                values: wealth.contributed,
-                dashed: true,
-              },
-            ]}
-          />
-        </div>
-        <div className="mt-3 rounded-xl border">
-          <Table>
-            <TableCaption className="sr-only">적립식 최종 평가액</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">
-                  {date(wealth.dates.at(-1))} 기준
-                </TableHead>
-                <TableHead scope="col" className="text-right">
-                  평가액
-                </TableHead>
-                <TableHead scope="col" className="text-right">
-                  넣은 돈 대비
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {[
-                {
-                  key: h.key,
-                  label: h.name,
-                  value: wealth.strategies[h.key]?.at(-1) ?? 0,
-                },
-                ...benchmarks.map(([key, b]) => ({
-                  key,
-                  label: `${b.label} 적립`,
-                  value: b.values.at(-1) ?? 0,
-                })),
-              ].map((r) => (
-                <TableRow key={r.key}>
-                  <th scope="row" className="p-2 text-left font-medium">
-                    {r.label}
-                  </th>
-                  <TableCell className="text-right tabular-nums">
-                    {krw(r.value)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Signed
-                      value={
-                        finalContributed
-                          ? (r.value / finalContributed - 1) * 100
-                          : null
-                      }
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-              <TableRow>
-                <th
-                  scope="row"
-                  className="p-2 text-left font-normal text-muted-foreground"
-                >
-                  넣은 돈
-                </th>
-                <TableCell className="text-right text-muted-foreground tabular-nums">
-                  {krw(finalContributed)}
-                </TableCell>
-                <TableCell />
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
+        <WealthExplorer
+          dates={wealth.dates}
+          contributed={wealth.contributed}
+          benchmarks={benchmarks}
+          strategies={d.strategies.map((s) => ({ key: s.key, label: s.name, family: s.family, values: wealth.strategies[s.key] ?? [] }))}
+          families={d.families}
+          initial={top.map((s) => s.key)}
+        />
       </Section>
 
       <Section
         id="portfolio"
         title="모델 포트폴리오"
-        description={`${date(book.start)}에 ${krw(book.initial_krw)}으로 시작한 대표 전략의 장부. 소수점 주식을 허용하는 모델이며 실제 계좌가 아닙니다.`}
+        description={`채택 전략 가운데 표본 내 샤프 비율이 가장 높은 ${bookStrategy.name}을 ${date(book.start)}부터 ${krw(book.initial_krw)}으로 따라간 장부. 소수점 주식을 허용하는 모델이며 실제 계좌가 아닙니다.`}
       >
+        {book.stale && (
+          <Alert className="mb-4">
+            <IconAlertTriangle aria-hidden />
+            <AlertTitle>장부를 {date(book.as_of)} 이후 갱신하지 못했습니다</AlertTitle>
+            <AlertDescription>
+              백테스트는 {date(d.as_of)}까지 반영됐지만 모델 포트폴리오는 마지막으로 만든 장부를 그대로 보여 줍니다.
+            </AlertDescription>
+          </Alert>
+        )}
         <KpiList
           className="mb-4"
           items={[
@@ -454,25 +389,7 @@ export default function StrategyPage() {
         title="전략 비교"
         description={`판정 기준: ${d.notes.verdict_rules}`}
       >
-        <StrategyTable strategies={d.strategies} headline={d.headline} />
-      </Section>
-
-      <Section
-        id="curves"
-        title="수익 곡선"
-        description="시작 금액을 1로 놓은 주간 평가액. 대표 전략과 다른 전략 하나를 겹쳐 봅니다."
-      >
-        <div className="rounded-xl border p-4">
-          <NavCompare
-            dates={d.equity.dates}
-            nav={d.equity.nav}
-            strategies={d.strategies.map((s) => ({ key: s.key, name: s.name }))}
-            headline={d.headline}
-            initial={
-              curated.find((s) => s.key !== d.headline)?.key ?? d.headline
-            }
-          />
-        </div>
+        <StrategyTable strategies={d.strategies} benchmarks={benchmarks.map(({ key, label }) => ({ key, label }))} book={book.strategy} />
       </Section>
 
       <Section

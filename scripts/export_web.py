@@ -161,11 +161,11 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict) -> 
     missing = set(keys) - STRATEGIES.keys()
     if missing:
         raise ValueError(f"strategies missing from strategy_catalog.STRATEGIES: {sorted(missing)}")
-    if book["strategy"] != headline:
-        raise ValueError(f"model portfolio follows {book['strategy']}, backtest headline is {headline}")
 
+    wealth_sims = ms["strategy_wealth_sims"]
     strategies = []
     for s in ms["strategies"]:
+        last = wealth_sims[s["key"]]["series"][-1]
         name, family, rule = STRATEGIES[s["key"]]
         m = s["metrics"]
         strategies.append({
@@ -173,24 +173,20 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict) -> 
             "verdict": s["verdict"], "verdict_reason": s["verdict_reason"], "curated": s["key"] in ms["curated_keys"],
             "full": {**_period(m), "trades": m["trades"], "win_rate_pct": m["win_rate_pct"], "avg_hold_days": m["avg_hold_days"]},
             "in_sample": _period(s["in_sample"]), "out_of_sample": _period(s["out_of_sample"]),
-            "vs_kospi_dca": s["kospi_dca_ratio"], "vs_allweather_dca": s["aw_dca_ratio"],
+            "vs_dca": {b: round(last["strategy_value"] / last[f"{b}_value"], 3) for b in BENCHMARKS},
             "top_decile_pnl_share_pct": s["top_decile_pnl_share_pct"],
             "best_trade": {"name": s["best_trade_name"], "return_pct": s["max_single_return_pct"]},
             "dsr": s["dsr"]["dsr"], "deflated_significant": s["dsr"]["significant_after_deflation"],
             "walkforward": _walk(s.get("walkforward")),
         })
 
-    equity = ms["equity_by_strategy"]
-    dates = [p["date"] for p in equity[headline]]
-    for key in keys:
-        if [p["date"] for p in equity[key]] != dates:
-            raise ValueError(f"equity dates differ for {key}")
-    wealth_sims = ms["strategy_wealth_sims"]
     months = [p["date"] for p in wealth_sims[headline]["series"]]
     years = sorted({y["year"] for key in keys for y in ms["yearly_by_strategy"][key]})
 
     positions = sorted(book["positions"], key=lambda p: -p["weight_pct"])
     portfolio = {
+        # A book that failed to rebuild keeps yesterday's file; the page says so instead of hiding the section.
+        "strategy": book["strategy"], "stale": book["strategy"] != headline or book["as_of"] != model["signals"]["as_of"],
         "as_of": book["as_of"], "start": book["simulation_start"], "initial_krw": book["initial_capital_krw"],
         "nav_krw": book["nav_krw"], "return_pct": book["return_pct"],
         "stocks_weight_pct": round(100 - book["parked_weight_pct"] - book["cash_weight_pct"], 2),
@@ -222,7 +218,6 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict) -> 
                     "out_of_sample": model["params"]["oos_period"].replace("present", "현재")},
         "families": list(FAMILIES),
         "strategies": strategies,
-        "equity": {"dates": dates, "nav": {key: [p["nav"] for p in equity[key]] for key in keys}},
         "wealth": {
             "dates": months,
             "contributed": [p["contributed"] for p in wealth_sims[headline]["series"]],

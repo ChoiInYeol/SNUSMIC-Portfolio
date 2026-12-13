@@ -38,6 +38,7 @@ class Step:
 STEPS = (
     Step("reports", "build_report_performance.py", ("--sleep", "0.3"), "parse reports, fetch prices, score"),
     Step("first-seen", "build_report_first_seen.py", (), "date each report was first held"),
+    Step("benchmarks", "build_benchmarks.py", (), "DCA comparison indices, month-end top-10 members"),
     Step("backtest", "backtest_momentum.py", (), "26 strategies, headline, model book, paper accounts"),
     Step("robustness", "build_strategy_robustness.py", (), "headline robustness scenarios"),
     Step("signals", "snapshot_signals.py", (), "freeze today's signals (append-only)"),

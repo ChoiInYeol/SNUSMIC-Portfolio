@@ -6,11 +6,12 @@ import { SegmentedControl, SegmentedControlItem } from "@workspace/ui/components
 import { Toggle } from "@workspace/ui/components/toggle"
 import { cn } from "@workspace/ui/lib/utils"
 import Link from "next/link"
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import { Signed } from "@/components/signed"
 import { date, textUrl } from "@/lib/format"
-import type { Bucket } from "@/lib/schemas"
+import { loadReports } from "@/lib/report-rows"
+import type { Bucket, Report } from "@/lib/schemas"
 
 export type WallReport = {
   id: string
@@ -23,8 +24,30 @@ export type WallReport = {
   return_pct: number | null
   peak_pct: number | null
   target_hit: boolean | null
-  pdf_url: string | null
-  text_path: string
+}
+
+/** Links to the original and the transcript come from the full report list, fetched when a cell is opened. */
+function Sources({ id }: { id: string }) {
+  const [row, setRow] = useState<Report | null | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    loadReports().then((rows) => live && setRow(rows.find((r) => r.id === id) ?? null), () => live && setRow(null))
+    return () => { live = false }
+  }, [id])
+  if (row === undefined) return <span className="text-muted-foreground">자료 불러오는 중</span>
+  if (row === null) return null
+  return (
+    <>
+      {row.pdf_url && (
+        <a href={row.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
+          원문 <IconExternalLink className="size-4" aria-hidden />
+        </a>
+      )}
+      <a href={textUrl(row.text_path)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
+        전사본 <IconExternalLink className="size-4" aria-hidden />
+      </a>
+    </>
+  )
 }
 
 const ORDER: Bucket[] = ["Wrecked", "Drawdown", "Positive", "Winner", "Double", "Multibagger", "Tenbagger", "No quote"]
@@ -38,8 +61,8 @@ const RANGE: Record<Bucket, string> = {
 }
 const FILL: Record<Bucket, string> = {
   Wrecked: "bg-verdict-wrecked", Drawdown: "bg-verdict-drawdown", Positive: "bg-verdict-positive",
-  Winner: "bg-verdict-winner", Double: "bg-verdict-double", Multibagger: "bg-verdict-multi",
-  Tenbagger: "bg-verdict-ten ring-1 ring-foreground/60 ring-offset-1 ring-offset-background", "No quote": "bg-verdict-none",
+  Winner: "bg-verdict-winner", Double: "bg-verdict-double", Multibagger: "verdict-gold",
+  Tenbagger: "verdict-shine", "No quote": "bg-verdict-none",
 }
 
 type Basis = "current" | "peak"
@@ -212,14 +235,7 @@ export function VerdictWall({ reports, clubs }: { reports: WallReport[]; clubs: 
               <dd className="text-right"><Signed value={selected.peak_pct} /></dd>
             </dl>
             <div className="flex gap-3 text-xs">
-              {selected.pdf_url && (
-                <a href={selected.pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
-                  원문 <IconExternalLink className="size-4" aria-hidden />
-                </a>
-              )}
-              <a href={textUrl(selected.text_path)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
-                전사본 <IconExternalLink className="size-4" aria-hidden />
-              </a>
+              <Sources id={selected.id} />
             </div>
           </div>
         ) : (
