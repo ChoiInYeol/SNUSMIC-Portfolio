@@ -30,7 +30,7 @@ def _fetch_index_yf(ticker: str, cache_name: str) -> pd.Series:
     cache_path = PRICE_DIR / f"IDX_{cache_name}.csv"
     import yfinance as yf  # type: ignore
 
-    end = closed_bar_end("KR" if ticker == "^KS11" else "FX" if cache_name == "USDKRW" else "US")
+    end = closed_bar_end("KR" if ticker == "^KS11" or ticker.endswith(".KS") else "FX" if cache_name == "USDKRW" else "US")
     exclusive_end = (end + dt.timedelta(days=1)).isoformat()
     if cache_path.exists():
         df = pd.read_csv(cache_path, index_col=0, parse_dates=True)
@@ -109,6 +109,33 @@ def load_nasdaq() -> pd.Series:
 
 def load_gld() -> pd.Series:
     return _fetch_index_yf("GLD", "GLD")
+
+
+# Total-return benchmarks. Strategies hold adjusted prices, so buy-and-hold comparisons use
+# series that reinvest dividends. Regime filters and parking keep the price indices above.
+KOSPI_TR_ETF = "359210.KS"  # KODEX 코스피TR: tracks the KOSPI total-return index, listed 2020-07-21
+KOSPI_TR_LISTED_BY = dt.date(2020, 8, 1)
+
+
+def load_kospi_total_return() -> pd.Series:
+    """KOSPI with dividends reinvested: the TR ETF, extended back with the price index before its listing."""
+    etf = _fetch_index_yf(KOSPI_TR_ETF, "KOSPI_TR")
+    if etf.index[0].date() > KOSPI_TR_LISTED_BY:
+        raise RuntimeError(f"KOSPI TR history is truncated: starts {etf.index[0].date()}")
+    price = load_kospi()
+    before = price.loc[price.index < etf.index[0]]
+    if before.empty:
+        return etf
+    anchor = float(price.loc[:etf.index[0]].iloc[-1])
+    return pd.concat([before * (float(etf.iloc[0]) / anchor), etf]).sort_index()
+
+
+def load_sp500_total_return() -> pd.Series:
+    return _fetch_index_yf("^SP500TR", "US_TR")
+
+
+def load_nasdaq_total_return() -> pd.Series:
+    return _fetch_index_yf("^XCMP", "NASDAQ_TR")
 
 
 def load_usdkrw() -> pd.Series:

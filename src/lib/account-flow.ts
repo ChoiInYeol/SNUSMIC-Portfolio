@@ -91,7 +91,10 @@ export type AccountFlow = {
 const won = (v: number) => `${Math.round(v).toLocaleString("ko-KR")}원`;
 const PARKING_ID = "INDEX:AllWeather";
 
-const PAPER_REASON: Record<string, string> = { prior_close_stop: "전일 종가가 샹들리에 스탑 아래 — 다음 시가 청산" };
+const PAPER_REASON: Record<string, string> = {
+  prior_close_stop: "전일 종가가 샹들리에 스탑 아래 — 다음 시가 청산",
+  quotes_stopped: "30일 넘게 시세 없음(상장폐지·거래정지) — 마지막 종가로 청산",
+};
 
 export function paperFlow(d: PaperPortfolio): AccountFlow {
   const prev = d.history.length > 1 ? d.history[d.history.length - 2] : null;
