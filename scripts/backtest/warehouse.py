@@ -229,15 +229,6 @@ def _load_prices_uncached(path: Path) -> pd.DataFrame | None:
     df["supertrend_bull"] = pd.Series(trend, index=df.index)
     df["supertrend_upper"] = pd.Series(fu, index=df.index)
     df["supertrend_lower"] = pd.Series(fl, index=df.index)
-    # RSI(2) for Connors mean-reversion (L strategy)
-    delta = df["close"].diff()
-    gain = delta.clip(lower=0)
-    loss = (-delta).clip(lower=0)
-    avg_gain = gain.ewm(com=1, adjust=False).mean()   # Wilder EMA with α=1/2
-    avg_loss = loss.ewm(com=1, adjust=False).mean()
-    rs = avg_gain / avg_loss.replace(0, float("nan"))
-    df["rsi2"] = 100 - 100 / (1 + rs)
-    df["rsi2"] = df["rsi2"].fillna(50.0)
     return df
 
 

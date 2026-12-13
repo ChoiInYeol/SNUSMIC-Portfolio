@@ -300,7 +300,8 @@ def quotes_stopped(df: pd.DataFrame | None, day: dt.date) -> bool:
 
 
 def liquidate_unquoted(positions: dict, prices: dict[str, pd.DataFrame], day: dt.date, trades: list[dict],
-                       ticker_reports: dict[str, list[dict]] | None, record_full_trades: bool) -> float:
+                       ticker_reports: dict[str, list[dict]] | None, record_full_trades: bool,
+                       pending_exits: set[str] | dict[str, str] | None = None) -> float:
     """Sell positions whose quotes stopped at their last close; returns the cash received.
 
     Without this a delisted holding keeps its slot and its last mark forever.
@@ -313,6 +314,10 @@ def liquidate_unquoted(positions: dict, prices: dict[str, pd.DataFrame], day: dt
         trades.append(_close_trade(ticker, pos, day, pos["last_close"], UNQUOTED_EXIT_REASON,
                                    ticker_reports, record_full_trades, None))
         del positions[ticker]
+        if isinstance(pending_exits, set):
+            pending_exits.discard(ticker)
+        elif pending_exits is not None:
+            pending_exits.pop(ticker, None)
     return cash
 
 

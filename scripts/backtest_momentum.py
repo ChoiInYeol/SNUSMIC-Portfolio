@@ -1,106 +1,8 @@
-"""학회 리포트 × 전략 연구 백테스트 v18.
+"""Strategy research backtest: runs every strategy on the club buy reports, picks the headline
+(highest eligible in-sample Sharpe after the promotion contests) and writes src/data/strategy-backtest.json,
+per-strategy trade CSVs, the SOTA model book and the paper-account capture.
 
-변경사항 (v18):
-- W. 올웨더-샹들리에: T-와 동일한 D+ 샹들리에 규칙이되 유휴 현금을 KOSPI 대신
-  올웨더 바스켓(25% GLD/NASDAQ/S&P500/KOSPI, 분기 리밸런스 — 벤치마크와 동일 시리즈)에
-  파킹. 레짐 게이트 없음 — 올웨더 자체가 방어 자산(GLD)을 포함하므로 KOSPI<200MA
-  스위치가 불필요하다는 설계 가설. 헤드라인 경쟁: W vs T- — 자기 파킹 벤치마크
-  (W→올웨더 DCA, T-→KOSPI DCA)를 이기고 IS+OOS 샤프가 높은 쪽 승격.
-  T(상시 KOSPI 파킹)는 연구 기록 비교용으로 유지.
-- 현금 이자 모델: 모든 전략의 유휴 현금에 연 3.0% (한국 MMF/단기채 ETF 프록시,
-  가정) 일복리 (1.03)^(1/252)−1 적용. T-/U 레짐 OFF 구간의 파킹 잔액도 동일.
-  전략 간 비교 공정성을 위해 일괄 적용.
-- 차입 비용 모델: J 코어-새틀라이트 레버리지 차입비용 연 6.0%를 일복리
-  (1.06)^(1/252)−1 로 통일 (기존 단리 6%/365).
-- entry_reason: 모든 거래에 "왜 진입했는가" 사유 문자열 기록 — 전략 패밀리별
-  실제 진입 규칙 텍스트 (리포트 트리거 학회·날짜 포함). CSV·JSON·오늘의 신호에 노출.
-- L 민리버전·M 단기 리버설 가지치기: v11에서 비용 사망 판정 확정 — 더 이상
-  실행/출력하지 않음 (구현은 기록용으로 코드에 유지, 방법론에 한 줄 명시).
-- 연구 기록 테이블에 vs 올웨더 DCA 비율 열 추가 (전 전략).
-
-변경사항 (v16):
-- V. SPO 포트폴리오 (Smart "Predict, then Optimize" — Elmachtoub & Grigas 2022):
-  V_spo(SPO+ 손실 SGD)·V_ls(동일 파이프라인 LS 베이스라인). 워크포워드 확장 윈도우
-  (최소 24개월) 매월 재학습, 캡 심플렉스(Σw=1, w≤15%) LP 닫힌형 오라클, 월말 신호 →
-  익월 첫 거래일 시가 체결 (run_portfolio_opt weight_schedule 모드 재사용).
-  학습/검증 알고리즘은 scripts/spo_portfolio.py — Julia 레퍼런스
-  (github.com/paulgrigas/SmartPredictThenOptimize sgd.jl/validation_set.jl) 미러.
-  셀렉터 승격은 U와 동일 관례(T 베스트 대비 부의 비율+OOS 샤프 게이트).
-  기존 'SPO(유상증자) 보류' 방법론 항목을 spo_predict_optimize 결과로 대체.
-
-변경사항 (v15):
-- S 포트폴리오 최적화 침묵 실패 수정: scipy/sklearn 미설치 시 _msharpe/_mincvar의
-  함수 내부 import 실패가 월별 try/except에 삼켜져 NAV가 1.0 평탄(거래 0건)으로
-  출력되던 버그. run_portfolio_opt 시작 시 의존성 프리플라이트 체크 → 즉시
-  RuntimeError로 크게 실패. requirements.txt에 scipy/scikit-learn 추가.
-- 오늘의 신호 의미 재정의: 헤드라인(SOTA) 전략이 지금 규칙대로 굴러갈 때
-  임박한 매매만 표시.
-    매수 임박 = 최근 5거래일 내 발간된 buy 리포트 중 미보유 + 슬롯 여유.
-    매도 임박 = 트레일링 스탑 3% 이내 + 스탑 이미 터치(stop_hit).
-    보유 중 = 현 포지션 + 스탑 레벨 + 과열계수.
-    레짐 상태(T- 헤드라인): KOSPI vs 200MA — OFF면 파킹 수익 0%(현금) 명시.
-    대기(watching) 목록은 카운트만 유지(리포트 흐름이지 전략 신호가 아님).
-- 레거시 필드 제거: sensitivity(빈 배열, v8부터 dead) 페이로드에서 삭제.
-
-변경사항 (v12):
-- Q. 깡토 추세추종: 시장 신호등(KOSPI 200MA+50MA상승), 유닛 사이징(총자본/20, Max 2% Rule),
-  진입=RS퍼센타일≥KOSPI RS AND 60d고가돌파 AND 거래량≥1.5×20d평균,
-  청산=-8%초기스탑/BE at+1R/트레일 고점-8% at+1.5R/절반익절 +3R.
-  보고 항목: win rate, vs KOSPI DCA. 추세형 그룹.
-- R. Kelly 샹들리에: D+ Chandelier 규칙 + Kelly 포지션 사이징
-  (rolling 최근 40거래 win_rate/payoff → fractional Kelly, cap 0.25, safety 0.5, floor 1%).
-  오버레이 그룹.
-- S. 포트폴리오 최적화 (월간 리밸런스): 활성 유니버스(18mo 유효)에 대해 trailing 252d 일별 수익률 사용.
-  (a) S_hrp: HRP (hierarchical risk parity — 직접 구현, corr distance, single-linkage, quasi-diag, iv-split),
-  (b) S_msharpe: max-Sharpe (mean-variance, LedoitWolf 수축 또는 λ=0.3 diagonal, long-only w≤15%),
-  (c) S_mincvar: min-CVaR (95%, scipy linprog LP, long-only w≤15%).
-  월 리밸런스, 턴오버 비용. IS 샤프 최상 변형만 셀렉터에 포함. 배분형 그룹.
-- 비교표에 "vs KOSPI DCA" 최종 자산 비율 열 추가.
-- 방법론 주석: 장중 데이터 미도입(데이터 부재) 및 SPO 보류(미래 작업) 1줄씩 명시.
-
-변경사항 (v11):
-- MTT 룩어헤드 감사 및 수정: O 전략 진입 시그널을 당일 종가 기준으로 포착,
-  실제 체결은 익일 시가로 처리 (동일 바 룩어헤드 제거).
-  _compute_rs_percentiles: 당일 종가+과거 데이터만 사용 — 점검 결과 문제 없음.
-  52w 고/저, MA 등 rolling window 지표: load_prices에서 look-forward 없이 계산 확인.
-  히스토리컬 가격 파일에 상장폐지 종목 포함 여부: 프라이스 파일이 존재하는 종목만
-  유니버스에 포함 → 생존 편향 존재하나 피할 수 없음, 방법론 주석에 명시.
-- L 민리버전 RSI-2: 동일 바 룩어헤드 수정 (시그널→익일 시가 체결).
-  그러나 수정 후에도 0.6% 왕복 비용 × 단기 회전율 → 비용 사망 확인 → 제외.
-- M 단기 리버설: positions.clear() 버그 수정 (미청산 포지션 현금 미회수 문제),
-  동일 바 룩어헤드 수정. 수정 후에도 월별 전체 교체 비용 사망 → 제외.
-  방법론: "RSI-2 민리버전·단기 리버설은 거래비용으로 사망 — 구현 검증 후 제외"
-- 신규 전략 P: 딥바이 샹들리에 하이브리드 ("P_deepbuy_chandelier").
-  진입 = G 딥바이 (발간일 종가 대비 ≥20% 하락, 6개월 내),
-  규모 추가 = 최초 진입 후 추가 10% 하락 시 동일 슬롯에 1회 한정 추가 매수,
-  청산 = D+ 샹들리에 Optuna 파라미터 ATR 트레일링 스탑 (타겟가 캡 없음).
-  최고점 기준 통합 포지션 스탑 관리.
-
-변경사항 (v10):
-- Optuna 탐색공간 이산화: suggest_float에 step= 추가 (ATR mult step 0.25, 0.05 등).
-  파라미터를 소수점 2자리로 반올림하여 보고.
-- 신규 전략 O: MTT (alpha16 이식) - 알파16 논문 Minervini MTT를 OUR 유니버스에 이식.
-  RS 퍼센타일(3m*0.5/6m*0.3/12m*0.2), MTT 필터(close>50MA>150MA>200MA, 200MA상승,
-  52w저점*1.9 이상, 52w고점*0.95 이상, RS>=80), 진입 RS>=79, 청산(-8%초기스탑/BE/6%트레일/+3.5R/RS<82 후 8일/115일).
-  동일 유니버스(리포트 후 18개월 유효풀), 5%/20슬롯 동일비중, 추세형 그룹 추가.
-  [출처 공개: alpha16 RobustOpt KRX 파라미터 - KRX 전체 종목으로 튜닝된 값, OUR 데이터 미사용]
-- 재매수 규칙 명시: 청산 후 동일 티커 재진입 허용 (패밀리 진입 조건 재충족 시).
-  기존 open_positions 체크는 현재 보유 중 여부만 확인 -> OK.
-  단, 리포트 구동 패밀리는 신규 리포트 OR 18개월 유효창 내 기술적 재충족 시 재진입.
-- 신규 전략 L (민리버전 Connors RSI-2), M (단기 리버설 월별 하위 5분위), N (52주 고가 근접 George & Hwang 2004).
-- RSI(2) 지표를 load_prices에 추가.
-
-변경사항 (v9):
-- 오늘의 신호: 헤드라인 전략(D 샹들리에) 기준으로 변경.
-- Optuna 강건 최적화: 샹들리에 패밀리 파라미터 (ATR 기간, 배수, 래칫, 최대 포지션).
-
-변경사항 (v8):
-- 유니버스 확대: >=2개교 컨센서스 게이트 제거 -> 1회 언급(단독 커버 포함) 즉시 진입.
-    컨센서스는 분석 통계(consensus_stats)로만 유지 - 진입 조건 아님.
-    동일 티커 중복 진입 방지: 이미 오픈된 포지션이 있으면 스킵.
-- 전략별 open_positions 추가: multi_strategy.open_positions_by_strategy 에 현재 보유 상태 포함.
-- 레거시 신고가 돌파 민감도 분석(sensitivity) 제거 - dead weight.
-- 11가지 전략(A~K) 동일 유니버스에서 재계산.
+Engines live in scripts/backtest/. Change history is in git and docs/CHANGELOG.md.
 """
 
 from __future__ import annotations
@@ -828,10 +730,6 @@ def main() -> int:
     )
     print(f"   IS sharpe={result_K['in_sample'].get('sharpe')}  OOS sharpe={result_K['out_of_sample'].get('sharpe')}", flush=True)
 
-    # L 민리버전 / M 단기 리버설 — v18 가지치기: v11에서 룩어헤드·버그 수정 후에도
-    # 거래비용 사망 판정이 확정된 두 전략은 더 이상 실행/출력하지 않는다.
-    # (구현 run_rsi2_mean_reversion / run_short_term_reversal 은 기록용으로 코드에 유지.)
-    print("L/M. 민리버전·단기 리버설 — v18 가지치기 (비용 사망 확정, 미실행)", flush=True)
 
     # N. 52주 고가 근접 (George & Hwang 2004)
     print("N. 52주 고가 근접 (George & Hwang 2004)...", flush=True)
