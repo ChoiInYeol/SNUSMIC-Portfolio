@@ -18,7 +18,9 @@ import { SchemaInspector } from "./schema-inspector";
 import { graphSvg } from "./svg-export";
 
 const nodeTypes = { schema: SchemaTableNode, layer: MedallionLayerNode };
-const ENDPOINT = process.env.NEXT_PUBLIC_METADATA_API_URL ?? "/api/metadata/schema";
+// Default: the static snapshot the pipeline commits. The FastAPI sidecar is opt-in for local work
+// (NEXT_PUBLIC_METADATA_API_URL=/api/metadata/schema); production has no sidecar and used to show a 503.
+const ENDPOINT = process.env.NEXT_PUBLIC_METADATA_API_URL ?? "/metadata/schema.json";
 const EMPTY_GRAPH: GraphLayout = { nodes: [], edges: [] };
 
 function Explorer() {

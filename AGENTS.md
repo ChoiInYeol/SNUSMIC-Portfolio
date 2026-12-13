@@ -16,8 +16,9 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
   (`scripts/build_catalog.py`). All paths come from `scripts/lake.py` — never spell `data/...` literals.
   See `docs/DATA-LAYERS.md`.
 - **Optional metadata sidecar**: `scripts/metadata_api.py` (FastAPI), contract `scripts/schema_metadata.py`
-  mirrored by `src/lib/schema-metadata.ts`. `/developers/architecture` fetches it through
-  `/api/metadata/schema`; DB reflection is read-only and optional. Default source is the actual file lake.
+  mirrored by `src/lib/schema-metadata.ts`. `/developers/architecture` reads the committed static snapshot
+  `/metadata/schema.json` by default; set `NEXT_PUBLIC_METADATA_API_URL=/api/metadata/schema` to use the live
+  sidecar locally. DB reflection is read-only and optional. Default source is the actual file lake.
   Static metadata/OpenAPI snapshots are generated with `uv run python scripts/schema_metadata.py`;
   regenerate `data/catalog.json` afterward. Local setup: `docs/METADATA.md`.
 - **Web (Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, shadcn/ui new-york + Radix, Lucide)**:
