@@ -6,7 +6,7 @@
 
 ```bash
 uv run python scripts/build_fulltext_index.py            # 색인 재생성 (약 1분, 바뀐 파일만 씀)
-uv run python scripts/build_fulltext_index.py --check    # 커밋된 색인이 낡았으면 exit 1 (CI)
+uv run python scripts/build_fulltext_index.py --check    # 커밋된 색인이 낡았으면 exit 1 (수동 점검용)
 uv run python scripts/build_fulltext_index.py --query 로봇 # 웹과 같은 순위를 터미널에서 확인
 uv run pytest tests/test_search_golden.py && node --test tests/report-search.test.cjs
 ```

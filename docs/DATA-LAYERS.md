@@ -3,7 +3,7 @@
 일일 수집은 새 게시물 목록을 확인하되, manifest에 체크섬이 기록되고 현재 kordoc 버전의
 비어 있지 않은 전사본이 있는 보고서는 PDF 캐시가 없는 Actions 러너에서도 재다운로드하지 않는다.
 버전이 다르거나 전사본이 없으면 복구 다운로드를 수행한다. KUVIC 목록 수집은 다운로드보다 먼저 실행하며,
-완료된 첫 페이지에서 종료한다. 주간 `--full`은 모든 목록 페이지를 확인하고 기존 Bronze 항목을 보존한다.
+완료된 첫 페이지에서 종료한다. 수동 전체 스윕(`refresh-daily`의 `full=true`, `--full`)은 모든 목록 페이지를 확인하고 기존 Bronze 항목을 보존한다.
 
 스키마·계보 탐색: `/developers/architecture` — [FastAPI 메타데이터 서비스와 로컬 실행](METADATA.md).
 
@@ -30,7 +30,6 @@ data/
     prices/_ingest.jsonl                    조회 1건당 1줄 (git 제외)
     reference/krx_names.json                기존 pykrx 공식 종목명 스냅샷 (보존)
     reference/krx_name_observations.jsonl    새 공식명 조회: 수집 시각·벤더 버전 포함, append-only
-    _runs/source-status/, _runs/quarantine/ CI 수집기 상태 (git 제외)
     portfolio/funded-w50-v1/                납입식 모의 계정: genesis·납입·신호·세션·동결 주문 계획 (docs/FUNDED-ACCOUNT.md)
   silver/                                   검증·표준화
     reports/markdown/{school}/*.md          kordoc 전사본
@@ -138,5 +137,8 @@ bytes, updated_at, tracked_in_git}` 를 쓴다. `inputs` 를 따라가면 gold·
 - 결정적 출력: 정렬된 키·항목, 텍스트 파일 `bytes` 는 LF 기준, `updated_at` 은 파일 안의 `generated_at`/`as_of`/`checked_at`
   (manifest 는 최신 `downloaded_at`)만 쓰고 mtime 은 쓰지 않는다.
 - git 제외 데이터셋(PDF, 시세, 캐시)은 기기마다 달라 통계가 `null` 이다. PDF 수는 `bronze.report_manifest.rows` 로 본다.
-- CI: refresh-daily 는 헬스 체크 뒤, refresh-reports 는 재생성 끝에 생성하고 커밋한다. `tests.yml` 과 daily 게시 검증이
-  `--check` 로 낡은 카탈로그를 막는다. 산출물을 손으로 재생성했다면 `uv run python scripts/build_catalog.py` 도 함께 돌린다.
+- CI: refresh-daily 가 헬스 체크 뒤에 생성하고 커밋한다. CI는 카탈로그를 `--check` 하지 않는다. 산출물을 손으로 재생성했다면 `uv run python scripts/build_catalog.py` 도 함께 돌린다.
+
+## 시세 레이크는 캐시다
+
+`data/bronze/prices`, `data/silver/prices`, `data/gold/_cache`는 git에 없고 GitHub Actions 캐시에만 있다. 캐시는 7일간 접근이 없으면 삭제되며, 2026-11 장애 때 실제로 사라져 그 전의 bronze 조회 원본은 남아 있지 않다. 시세의 정본은 벤더이고 이 디렉터리들은 재생성 가능한 캐시로 취급한다([OPS.md](OPS.md) 참고).

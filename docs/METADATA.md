@@ -50,7 +50,7 @@ SQLAlchemy가 테이블·뷰·컬럼·NULL 허용·복합 PK/FK를 실제 DB에�
 | `METADATA_LINEAGE_PATH` | DB ETL 의존성 JSON 파일 경로. FK만으로 ETL을 추측하지 않음 |
 | `METADATA_CORS_ORIGINS` | 직접 브라우저 연결 허용 출처, 쉼표 구분. Next 프록시는 CORS 설정 불필요 |
 | `METADATA_API_URL` | Next 서버의 FastAPI URL. 기본 `http://127.0.0.1:8000/metadata/schema` |
-| `NEXT_PUBLIC_METADATA_API_URL` | 선택적 클라이언트 경로. 기본 `/api/metadata/schema`; 비밀값 금지 |
+| `NEXT_PUBLIC_METADATA_API_URL` | 선택적 클라이언트 경로. 기본 `/metadata/schema.json`(커밋된 정적 스냅샷). 실시간 사이드카를 보려면 `/api/metadata/schema`; 비밀값 금지 |
 
 ETL 파일은 관계 객체의 배열이다. 각 항목은 `id`, `source`, `target`, `kind: "etl"`, `label`,
 `source_columns`, `target_columns`를 갖는다. source/target은 실제 `schema.table` 식별자다.
