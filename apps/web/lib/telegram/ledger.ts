@@ -28,7 +28,7 @@ export function ledgerSummary(book: Book): string {
 export function commandTable(command: LedgerCommand, book: Book): LedgerTable {
   if (command === "/trades") {
     return {
-      title: "최근 체결", empty: book.fills_available ? "체결 없음" : "이 전략은 리밸런싱·부분 청산이라 체결 장부가 없음",
+      title: "최근 체결", empty: book.fills_available ? "체결 없음" : "이 전략은 리밸런싱과 부분 청산을 해서 체결 장부가 없음",
       columns: [col("체결일", 160), col("매매", 75), col("종목", 340), col("진입일", 160), col("매수가", 130, true), col("체결가", 130, true), col("실현손익(원)", 180, true), col("수익률(%)", 125, true)],
       rows: book.fills.slice(0, RECENT_FILLS).map((f) => ({
         id: `${f.date}-${f.side}-${f.market}-${f.ticker}`,
