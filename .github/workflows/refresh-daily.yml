@@ -159,8 +159,8 @@ jobs:
         run: uv run scripts/va.py refresh --from reports --to health --send
 
       # The build zod-parses apps/web/data, so a broken export never reaches main or Vercel.
-      # Installed packages are cached on the lockfile (npm ci took 46s). Next's build cache is not kept:
-      # Turbopack compiles this app in about 3s either way, and restoring and saving it took 6s.
+      # Installed packages are cached on the lockfile (npm ci took 46s). Next's build cache is keyed on the
+      # code, not the data: daily runs hit it exactly and skip saving it (compile 0.5s with it, 8.6s without).
       - name: Restore web dependencies
         id: web-deps
         uses: actions/cache@v4
@@ -169,6 +169,11 @@ jobs:
           key: web-deps-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
       - if: steps.web-deps.outputs.cache-hit != 'true'
         run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json', 'apps/web/**/*.ts', 'apps/web/**/*.tsx', 'apps/web/**/*.css', 'packages/ui/src/**') }}
+          restore-keys: next-${{ runner.os }}-
 
       # The pinned Vercel CLI, kept instead of fetched by npx on every run (7.6s).
       - uses: actions/cache@v4
@@ -216,7 +221,7 @@ jobs:
           git commit -m "$message"
           deployed=false
           if [ "$PREBUILT" = "true" ]; then
-            if npx --yes vercel@69.1.0 deploy --prebuilt --prod --archive=tgz --token="$VERCEL_TOKEN"; then
+            if npx --yes vercel@69.1.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"; then
               deployed=true
             else
               echo "::warning::prebuilt deploy failed; Vercel will build the pushed commit instead"
