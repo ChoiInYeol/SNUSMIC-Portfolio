@@ -41,7 +41,7 @@ data/
     reports/first_seen.json                 리포트를 처음 확보한 날 (point-in-time 기준)
   gold/                                     목적별 집계
     reports/performance.csv, performance.json   리포트 1건당 1행 성과 (build_report_performance.py)
-    reports/stats.json                      발간 시점 요인 통계 (build_stats.py)
+    reports/stats.json                      발간 시점 요인 통계, 발간 후 초과수익 이벤트 스터디 (build_stats.py · event_study.py)
     strategy/benchmarks.csv                 적립식 비교 지수 5개, 일별 총수익 (build_benchmarks.py)
     strategy/backtest.json                  전략 전체 결과·대표 전략·오늘 신호 (backtest_momentum.py)
     strategy/trades/{key}.csv               전략별 거래 내역
@@ -68,7 +68,7 @@ apps/web/data/{reports,clubs,stats,strategy}.json   서빙: 페이지 모델 (ex
 | gold performance | `build_report_performance.py` | `backtest_momentum.py`, `build_stats.py`, `build_report_first_seen.py`, `export_web.py` |
 | gold backtest · trades | `backtest_momentum.py` | `snapshot_signals.py`, `build_strategy_robustness.py`, `sota_portfolio.py`, `funded_account.py`, Telegram 스크립트, `export_web.py` |
 | gold signals | `snapshot_signals.py` | `build_forward_record.py`, `pipeline_health.py` |
-| gold portfolio | `sota_portfolio.py`, `paper_portfolio.py`, `funded_account.py` | `export_web.py`(sota), Telegram 스크립트 |
+| gold portfolio | `sota_portfolio.py`, `paper_portfolio.py`, `funded_account.py` | `export_web.py`(sota, funded), Telegram 스크립트 |
 | gold health | `pipeline_health.py` | `pipeline_health.py`(직전 실행 비교) |
 | 서빙 `apps/web/data` | `export_web.py` | Next.js 빌드(zod), Telegram 웹훅 |
 
