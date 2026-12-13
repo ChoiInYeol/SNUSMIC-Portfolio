@@ -19,7 +19,7 @@ def test_pre_listing_history_is_requested_once_then_only_the_missing_tail(tmp_pa
     def fetch(*args):
         start, end = args[-2:]
         calls.append((start, end))
-        dates = pd.bdate_range(max(start, dt.date(2024, 1, 2)), end)
+        dates = pd.bdate_range(max(start, dt.date(2023, 12, 1)), end)
         return pd.DataFrame({"close": 100.0}, index=dates)
     monkeypatch.setattr(perf, "fetch_index" if index else "fetch_prices", fetch)
     def load(start, end):
