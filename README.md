@@ -61,7 +61,7 @@ uv run scripts/va.py check                      # CI와 같은 검사: pytest, �
 파이프라인을 돌리는 데 계정이나 키는 필요 없다. 국내 시세 아카이브는 처음 한 번 연도별 파일(연 25MB 안팎)을 `cache/marcap/`에 받는다.
 
 ```bash
-uv run scripts/va.py collect                      # 6개 학회 수집 (요청 간 2.5초 지연)
+uv run scripts/va.py collect                      # 6개 학회를 동시에 수집 (사이트마다 요청 간 2.5초 지연)
 npm ci --prefix tools/kordoc && uv run scripts/va.py transcribe
 uv run scripts/va.py refresh                      # 파싱·시세·채점 → 백테스트 → … → export → 헬스 체크
 uv run scripts/va.py refresh --from backtest      # 시세는 그대로 두고 백테스트부터

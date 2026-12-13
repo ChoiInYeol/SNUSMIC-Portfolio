@@ -27,6 +27,7 @@ from urllib.parse import parse_qs, unquote, unquote_to_bytes, urljoin, urlparse
 import requests
 
 from lake import BRONZE_KUVIC_ITEMS, BRONZE_PDFS, BRONZE_REPORT_MANIFEST, resolve_data_path
+import report_manifest
 from report_sources import transcription_complete
 
 # Windows 콘솔(cp949)에서 NFD 한글 등 출력 크래시 방지
@@ -60,16 +61,11 @@ def polite_get(url: str, **kwargs) -> requests.Response:
 
 
 def load_manifest() -> list[dict]:
-    if MANIFEST_PATH.exists():
-        return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    return []
+    return report_manifest.load(MANIFEST_PATH)
 
 
 def save_manifest(entries: list[dict]) -> None:
-    MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = MANIFEST_PATH.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(MANIFEST_PATH)
+    report_manifest.save(entries, SCHOOLS, MANIFEST_PATH)
 
 
 def slugify(name: str, max_len: int = 80) -> str:
@@ -407,6 +403,9 @@ def collect_kuvic_items(limit: int | None) -> list[dict]:
 # kuvic 주의: Wix 서버가 ?page=N을 무시하므로 collect_kuvic은 사실상 1페이지(최신글)
 # 전용 증분 수집기다. 전체 스윕은 collect_kuvic_browser.py → kuvic-items 경로가 담당.
 COLLECTORS = {"yig": collect_yig, "star": collect_star, "kuvic": collect_kuvic, "kuvic-items": collect_kuvic_items}
+SCHOOL_OF = {"yig": "yig", "star": "star", "kuvic": "kuvic", "kuvic-items": "kuvic"}
+# The schools this run writes; set in main. Other collectors may be saving theirs at the same time.
+SCHOOLS: set[str] = set()
 
 
 def main() -> int:
@@ -421,6 +420,7 @@ def main() -> int:
     known = {e["pdf_url"]: e for e in manifest}
     sha_index = build_sha_index(manifest)
     sources = list(COLLECTORS) if args.source == "all" else [args.source]
+    SCHOOLS.update(SCHOOL_OF[source] for source in sources)
 
     # 증분 모드: "완전히 처리된" source_id의 상세 페이지 요청을 생략 —
     # yig/star가 매일 전 게시글을 2.5초 간격으로 재열거하며 CI 45분

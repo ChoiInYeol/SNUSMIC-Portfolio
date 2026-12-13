@@ -37,6 +37,7 @@ import requests
 from report_sources import transcription_complete
 
 from lake import BRONZE_PDFS, BRONZE_REPORT_MANIFEST, resolve_data_path
+import report_manifest
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -80,16 +81,11 @@ def polite_get(url: str, **kwargs) -> requests.Response:
 
 
 def load_manifest() -> list[dict]:
-    if MANIFEST_PATH.exists():
-        return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    return []
+    return report_manifest.load(MANIFEST_PATH)
 
 
 def save_manifest(entries: list[dict]) -> None:
-    MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = MANIFEST_PATH.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(MANIFEST_PATH)
+    report_manifest.save(entries, {"ewha"}, MANIFEST_PATH)
 
 
 def slugify(name: str, max_len: int = 80) -> str:

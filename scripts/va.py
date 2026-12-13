@@ -13,10 +13,13 @@ refresh-daily.yml. This file only owns the order.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -47,12 +50,17 @@ STEPS = (
     Step("export", "export_web.py", (), "gold → apps/web/data page models"),
     Step("health", "pipeline_health.py", ("--dry-run",), "publication gates (no Telegram, no baseline change)"),
 )
-COLLECTORS = (
-    ("kuvic", "collect_kuvic_browser.py", ()),
-    ("reports", "collect_reports.py", ("--source", "all")),
-    ("smic", "collect_smic.py", ()),
-    ("ewha", "collect_ewha.py", ()),
-    ("voera", "collect_voera.py", ()),
+# One lane per club site, all lanes at once: each site still sees one polite request at a time, and the
+# manifest store (report_manifest.py) lets the lanes save side by side. Within a lane the commands run in
+# order: collect_reports reads the item list the KUVIC browser collector writes.
+COLLECT_LANES = (
+    ("kuvic", (("collect_kuvic_browser.py",), ("collect_reports.py", "--source", "kuvic"),
+               ("collect_reports.py", "--source", "kuvic-items"))),
+    ("yig", (("collect_reports.py", "--source", "yig"),)),
+    ("star", (("collect_reports.py", "--source", "star"),)),
+    ("smic", (("collect_smic.py",),)),
+    ("ewha", (("collect_ewha.py",),)),
+    ("voera", (("collect_voera.py",),)),
 )
 
 
@@ -97,14 +105,36 @@ def refresh(
     typer.secho("✔ refresh complete", fg="green")
 
 
+def _lane(name: str, commands: tuple[tuple[str, ...], ...], extra: tuple[str, ...], out: threading.Lock) -> bool:
+    """Run a lane's commands in order, prefixing their output with the lane; a failure does not stop the lane."""
+    ok = True
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
+    for script, *args in commands:
+        proc = subprocess.Popen([sys.executable, str(ROOT / "scripts" / script), *args, *extra], cwd=ROOT, env=env,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            with out:
+                print(f"[{name}] {line}", end="", flush=True)
+        ok = proc.wait() == 0 and ok
+    return ok
+
+
 @app.command()
-def collect(full: bool = typer.Option(False, help="walk every listing page instead of stopping at known reports")) -> None:
-    """Run every collector; a failed collector is reported, not fatal."""
-    failed = []
-    for name, script, args in COLLECTORS:
-        typer.secho(f"▶ collect {name}", bold=True)
-        if run(script, *args, *(("--full",) if full else ())):
-            failed.append(name)
+def collect(
+    full: bool = typer.Option(False, help="walk every listing page instead of stopping at known reports"),
+    failed_to: Path | None = typer.Option(None, help="write the failed lanes here, space separated (for CI)"),
+) -> None:
+    """Run every collector, one lane per site at the same time; a failed lane is reported, not fatal."""
+    extra = ("--full",) if full else ()
+    out = threading.Lock()
+    began = time.monotonic()
+    with ThreadPoolExecutor(len(COLLECT_LANES)) as pool:
+        done = dict(zip([n for n, _ in COLLECT_LANES], pool.map(lambda lane: _lane(*lane, extra, out), COLLECT_LANES)))
+    failed = [name for name, ok in done.items() if not ok]
+    typer.echo(f"collected in {time.monotonic() - began:.0f}s")
+    if failed_to is not None:
+        failed_to.write_text(" ".join(failed), encoding="utf-8")
     if failed:
         typer.secho(f"collectors failed: {', '.join(failed)}", fg="yellow", err=True)
 
