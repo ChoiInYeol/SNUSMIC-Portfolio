@@ -158,3 +158,14 @@ def test_entry_delay_counts_each_instruments_actual_sessions():
     dates = [i.date() for i in df.index]
     schedule = delayed_schedule([(dt.date(2026, 10, 18), "A", "s", 1)], dates, {"A": df}, 1)
     assert list(schedule) == [dt.date(2026, 10, 21)]
+
+
+def _double(job):  # module level: a forked worker receives it by name
+    return {"job": job, "doubled": job * 2}
+
+
+def test_robustness_scenarios_map_in_order_with_or_without_fork(monkeypatch):
+    import build_strategy_robustness as robustness
+
+    monkeypatch.setattr(robustness, "_summary", _double)
+    assert robustness._map([3, 1, 2]) == [{"job": j, "doubled": j * 2} for j in (3, 1, 2)]

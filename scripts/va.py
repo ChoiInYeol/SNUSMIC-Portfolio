@@ -8,8 +8,9 @@
     uv run scripts/va.py web                    # export, then the local dev server
     uv run scripts/va.py check                  # everything CI checks
 
-Every step is an existing script run as its own process, so a step behaves exactly as it does in
-refresh-daily.yml. This file only owns the order.
+Every step is an existing script. `refresh` runs them one after another in this process (each step's
+main() with its own argv), so pandas and the rest load once instead of once per step; --separate runs
+each as its own process. refresh-daily.yml calls `refresh` too, so this file owns the order.
 """
 from __future__ import annotations
 
@@ -72,6 +73,30 @@ def run(script: str, *args: str) -> int:
     return subprocess.run(cmd, cwd=ROOT).returncode
 
 
+def run_here(script: str, *args: str) -> int:
+    """The script's main() in this process, as `python scripts/<script> <args>` would run it: its argv,
+    its exit status, and the bronze/price-frame writes its __main__ block finishes with."""
+    import importlib
+    import traceback
+
+    module = importlib.import_module(Path(script).stem)
+    argv, sys.argv = sys.argv, [str(ROOT / "scripts" / script), *args]
+    try:
+        status = module.main()
+    except SystemExit as exc:
+        status = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
+    except Exception:  # noqa: BLE001 - reported like an uncaught exception in its own process
+        traceback.print_exc()
+        status = 1
+    finally:
+        sys.argv = argv
+    from lake_prices import flush_bronze, save_price_frames
+    save_price_frames()
+    flush_bronze()
+    sys.stdout.flush()
+    return int(status or 0)
+
+
 def step_index(name: str) -> int:
     names = [s.name for s in STEPS]
     if name not in names:
@@ -91,8 +116,10 @@ def refresh(
     start: str = typer.Option("prices", "--from", help="first step to run"),
     stop: str = typer.Option("health", "--to", help="last step to run"),
     send: bool = typer.Option(False, help="let the health check message Telegram and record its baseline"),
+    separate: bool = typer.Option(False, help="run each step as its own process"),
 ) -> None:
     """Run the publish steps in order; stop at the first failure."""
+    os.chdir(ROOT)
     first, last = step_index(start), step_index(stop)
     if first > last:
         raise typer.BadParameter("--from comes after --to")
@@ -100,11 +127,11 @@ def refresh(
         args = tuple(a for a in s.args if not (send and a == "--dry-run"))
         typer.secho(f"▶ {s.name}: {s.about}", bold=True)
         began = time.monotonic()
-        code = run(s.script, *args)
+        code = (run if separate else run_here)(s.script, *args)
         if code:
             typer.secho(f"✖ {s.name} failed (exit {code}). Resume with: va refresh --from {s.name}", fg="red", err=True)
             raise typer.Exit(code)
-        typer.echo(f"  done in {time.monotonic() - began:.0f}s")
+        typer.echo(f"  done in {time.monotonic() - began:.1f}s")
     typer.secho("✔ refresh complete", fg="green")
 
 

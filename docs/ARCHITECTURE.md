@@ -65,11 +65,11 @@ flowchart TD
 
 `refresh-daily.yml`의 스텝 순서가 의존 순서다.
 
-1. 캐시 복원(시세, 연구) → uv
-2. 수집 6갈래 동시(실패는 경고; 브라우저 수집기는 러너에 깔린 Chrome을 쓴다) → `transcribe_pdfs.py`(새 PDF가 있는 날만 kordoc 설치)
-3. **시세 배치**: 시세를 받는 단계는 여기뿐이다. `build_report_performance.py --fetch-prices-only`(리포트 종목·지수)
+1. 캐시 복원(시세, 연구, Playwright Chromium) → uv
+2. 수집 6갈래 동시(실패는 경고) → `transcribe_pdfs.py`(새 PDF가 있는 날만 kordoc 설치)
+3. **시세 배치**(`va.py refresh --from prices --to price-frames`): 시세를 받는 단계는 여기뿐이다. `build_report_performance.py --fetch-prices-only`(리포트 종목·지수)
    → `build_benchmarks.py`(적립식 비교 지수, 월말 상위 10 구성) → `warm_prices.py`(백테스트 지수 최신화, 파생 가격 프레임 준비)
-4. 분석: 저장된 시세만 읽는다. `build_report_performance.py --cached-prices-only`(채점) → `build_report_first_seen.py`
+4. 분석(`va.py refresh --from reports --to health --send`, 한 프로세스): 저장된 시세만 읽는다. `build_report_performance.py --cached-prices-only`(채점) → `build_report_first_seen.py`
    → `backtest_momentum.py`: `backtest.json`을 먼저 쓰고 `sota_portfolio.write`(모델 장부) → `paper_portfolio.capture`(페이퍼·펀디드 관측)를 부른다.
    장부나 계좌가 실패하면 어제 파일이 남고 `export_web`이 장부를 stale로 표시하며 헬스가 경고한다. 게시는 멈추지 않는다.
 5. `build_strategy_robustness.py` → `snapshot_signals.py` → `build_forward_record.py` → `build_stats.py` → `export_web.py`

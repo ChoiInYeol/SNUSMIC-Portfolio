@@ -24,7 +24,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
 import sys
 import time
@@ -264,7 +263,7 @@ def collect_voera(limit: int | None, full: bool) -> list[dict]:
     processed = 0
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, channel=os.environ.get("PLAYWRIGHT_CHANNEL") or None)
+        browser = p.chromium.launch(headless=True)
         pw_page = browser.new_page(
             user_agent=USER_AGENT, viewport={"width": 1440, "height": 2200}
         )

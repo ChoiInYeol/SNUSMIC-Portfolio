@@ -15,7 +15,8 @@
 - **시세는 배치로**: 시세를 받는 단계를 맨 앞 세 개(`--fetch-prices-only`, `build_benchmarks`, `warm_prices`)로 모았다.
   채점·백테스트·통계는 저장된 시세만 읽는다(`--cached-prices-only`).
 - **속도**: 전사본 파싱 결과와 시세 CSV 파싱 결과를 내용 해시로 캐시, 채점을 배열 탐색으로, 수익률 행렬을 한 번만 만들고,
-  매일 다시 받던 Playwright Chromium 대신 러너의 Chrome, kordoc은 새 PDF가 있는 날만 설치. 로컬에서 채점 10s→2s,
+  Playwright Chromium과 Vercel CLI는 캐시, kordoc은 새 PDF가 있는 날만 설치, 분석 단계는 한 프로세스에서(`va refresh`),
+  견고성 시나리오는 병렬, 매일 빌드는 타입 검사 생략(코드는 푸시 때 tests.yml이 검사). 로컬에서 채점 10s→2s,
   백테스트 57s→4s, 통계 3.8s→2s. 결과는 바뀌지 않았다(아래 하나 제외).
 - **통계 로지스틱 회귀 계수 수정**: sklearn lbfgs가 허용오차 1e-4에서 멈춰 상관이 큰 피처의 계수가 최적점에서 최대
   0.013 떨어져 있었다(`mult_52w_low` +0.056 → −0.043 등). 뉴턴법으로 최적점을 정확히 구한다(같은 목적함수, sklearn을
