@@ -13,7 +13,8 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from .accounting import build_pending_entries, _close_trade, _report_trigger_reason
+from .accounting import (UNQUOTED_EXIT_REASON, build_pending_entries, _close_trade, _report_trigger_reason,
+                         quotes_stopped)
 from .config import CASH_YIELD_DAILY, COST_PER_SIDE, KOSPI_PARK_COST, POSITION_WEIGHT
 from .fx import _fx
 from .metrics import _compute_result
@@ -62,11 +63,13 @@ def simulate(prices, reports, calendar, label, parking, atr_period, atr_mult, ma
         newly_parked = 0.0
         candidates = list({t: (t, s, n) for t, s, n in pending.get(day, [])}.values())
         for market in ("KR", "US"):
-            for ticker in sorted(exits.copy()):
+            # A holding whose quotes stopped (delisting, long suspension) is sold at its last close.
+            stopped = {t for t, p in positions.items() if p["market"] == market and quotes_stopped(prices.get(t), day)}
+            for ticker in sorted(exits | stopped):
                 if ticker not in positions or positions[ticker]["market"] != market:
                     continue
                 df = prices.get(ticker)
-                price = _px(df, timestamp, "open") if df is not None else None
+                price = positions[ticker]["last_close"] if ticker in stopped else _px(df, timestamp, "open") if df is not None else None
                 if price is None or not math.isfinite(price) or price <= 0:
                     continue  # A missing open is pending, never substituted by the close.
                 pos = positions[ticker]
@@ -76,7 +79,8 @@ def simulate(prices, reports, calendar, label, parking, atr_period, atr_mult, ma
                 net = stock_net * (1 - KOSPI_PARK_COST)
                 fees += gross - net
                 newly_parked += net
-                trade = _close_trade(ticker, pos, day, price, f"t_chandelier_ATR{atr_mult}",
+                trade = _close_trade(ticker, pos, day, price,
+                                     UNQUOTED_EXIT_REASON if ticker in stopped else f"t_chandelier_ATR{atr_mult}",
                                      ticker_reports, record_full_trades, None, fx_rate=rate)
                 # _close_trade only knows stock commission; this strategy also repurchases parking.
                 trade["pnl_krw"] = round(net - pos["cost"], 2)
@@ -84,8 +88,9 @@ def simulate(prices, reports, calendar, label, parking, atr_period, atr_mult, ma
                 trades.append(trade)
                 fills.append({"date": day.isoformat(), "ticker": ticker, "market": market, "side": "sell",
                               "price": price, "fx": rate, "shares": pos["shares"], "gross_krw": gross,
-                              "cash_flow_krw": net, "fees_krw": gross - net, "reason": "prior_close_stop"})
-                del positions[ticker]; exits.remove(ticker)
+                              "cash_flow_krw": net, "fees_krw": gross - net,
+                              "reason": "quotes_stopped" if ticker in stopped else "prior_close_stop"})
+                del positions[ticker]; exits.discard(ticker)
 
             # No same-day parking close or future market's sale proceeds enter this budget.
             opening_nav = overnight + newly_parked + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())

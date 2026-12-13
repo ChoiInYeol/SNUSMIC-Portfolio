@@ -670,6 +670,10 @@ export default async function StrategyPage() {
             vs KOSPI/올웨더 DCA = 동일 적립 스케줄 최종 자산 비율 (1.00x 초과 = 해당 적립식 우위).
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
+            샤프 = 유휴 현금 수익률(연 3%)을 뺀 초과수익 기준 · KOSPI·S&amp;P500·NASDAQ 적립식은 배당 재투자 기준
+            (KOSPI는 KODEX 코스피TR, 상장 전인 2020-07 이전은 가격지수) · 시세가 30일 넘게 끊긴 보유 종목은 마지막 종가로 청산.
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
             표에서 생략: L 민리버전(RSI-2)·M 단기 리버설은 룩어헤드·버그 수정 후 재검증에서도
             거래비용 사망이 확정되어 v18부터 백테스트에서 제거 — 테스트했고 실패했다는 기록만 남깁니다.
             그 외 전 전략(배분형 변형·대조군 포함)은 모두 이 표와 위 오버레이 셀렉터에 노출됩니다.

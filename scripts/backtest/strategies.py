@@ -41,8 +41,8 @@ def _regime_risk_on(index: pd.Series, ma200: pd.Series, day: dt.date) -> bool:
 from .accounting import (build_ticker_reports, find_trigger_reports,
     _report_trigger_reason, round_to_tick, first_trading_day_after,
     first_trading_day_on_or_after, months_later, _get_quote, _last_month_open,
-    build_pending_entries, _try_enter, _close_trade)
-from .metrics import _compute_result, compute_extension
+    build_pending_entries, _try_enter, _close_trade, liquidate_unquoted)
+from .metrics import _compute_result, compute_extension, excess_sharpe
 
 
 
@@ -72,6 +72,7 @@ def run_fixed_hold(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute scheduled exits
         to_exit = [t for t, d in list(scheduled_exits.items()) if d <= day and t in positions]
@@ -159,6 +160,7 @@ def run_narrative_hold(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute pending exits (flagged previous month-end)
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -249,6 +251,7 @@ def run_chandelier(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute pending exits
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -340,6 +343,7 @@ def run_half_exit_runner(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute runner exits (C-rule triggered previous month-end)
         to_exit = [t for t in sorted(runner_exits) if t in positions]
@@ -497,6 +501,7 @@ def run_dip_buy(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute pending exits (trailing stop or other)
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -667,6 +672,7 @@ def run_minervini(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute pending exits
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -818,6 +824,7 @@ def run_supertrend(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute pending exits
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -1038,6 +1045,7 @@ def run_rr_trend(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute pending exits
         to_exit = [t for t in list(pending_exits) if t in positions]
@@ -1193,6 +1201,7 @@ def run_chandelier_parametric(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         to_exit = [t for t in sorted(pending_exits) if t in positions]
         for ticker in to_exit:
@@ -1317,7 +1326,7 @@ def _dataset_fingerprint(
 def _research_code_fingerprint() -> str:
     """Invalidate numerical caches when implementation or dependency versions change."""
     h = hashlib.sha256(S_WEIGHTS_CODE_TAG.encode())
-    for name in ("strategies.py", "config.py", "accounting.py", "warehouse.py", "fx.py"):
+    for name in ("strategies.py", "config.py", "accounting.py", "warehouse.py", "fx.py", "metrics.py"):
         h.update(Path(__file__).with_name(name).read_bytes())
     for package in ("numpy", "pandas", "scipy", "optuna"):
         h.update(f"{package}:{version(package)}".encode())
@@ -1332,12 +1341,8 @@ def _chandelier_fold_sharpe(
     sub = nav_df[mask]
     if len(sub) < 20:
         return -9.0
-    ret = sub.pct_change().dropna()
-    sd = float(ret.std())
-    # 정확히 0뿐 아니라 1e-18 같은 수치적 0도 차단 — Inf 샤프가 목적함수를 오염시키지 않게
-    if not math.isfinite(sd) or sd < 1e-12:
-        return -9.0
-    return float(ret.mean() / sd * math.sqrt(252))
+    value = excess_sharpe(sub)  # 수치적 0 분산은 None — Inf 샤프가 목적함수를 오염시키지 않게
+    return -9.0 if value is None else value
 
 
 def run_optuna_chandelier(
@@ -1527,6 +1532,7 @@ def run_rsi2_mean_reversion(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute pending exits at open
         to_exit = [t for t in list(pending_exits) if t in positions]
@@ -1662,6 +1668,7 @@ def run_short_term_reversal(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         if day in month_firsts:
             # Step 1: Close all existing positions at today's open (month-first open)
@@ -1805,6 +1812,7 @@ def run_52w_high_proximity(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute pending exits
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -2020,6 +2028,7 @@ def run_mtt_alpha16(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute pending exits at open
         to_exit = [t for t in list(pending_exits) if t in positions]
@@ -2273,6 +2282,7 @@ def run_deepbuy_chandelier(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # ── Open-of-day: execute exits ─────────────────────────────────────
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -2923,6 +2933,7 @@ def run_kangto_trend(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
         equity = cash + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())
 
         # Execute pending exits at open
@@ -3244,6 +3255,7 @@ def run_kelly_chandelier(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Execute pending exits at open
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -3631,6 +3643,7 @@ def run_portfolio_opt(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # Month-first: execute rebalance
         if day in month_firsts and target_weights:
@@ -3954,6 +3967,7 @@ def run_kospi_core_chandelier_scaleout(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
 
         # ── Daily KOSPI return on parked balance ──────────────────────────────
         kospi_close_today = asof_value(kospi, day)

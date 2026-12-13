@@ -6,9 +6,27 @@ import math
 import numpy as np
 import pandas as pd
 
-from .config import IS_END, OOS_START
+from .config import CASH_YIELD_DAILY, IS_END, OOS_START
 from .warehouse import _fast_asof_raw, asof_value
 
+
+
+def excess_sharpe_daily(nav: pd.Series) -> float | None:
+    """Per-step Sharpe of NAV returns in excess of the idle-cash rate.
+
+    Every engine credits CASH_YIELD_DAILY to idle cash on each step, so that rate is the
+    risk-free return here: a book that only sits in cash scores None, not a large number.
+    """
+    excess = nav.pct_change().dropna() - CASH_YIELD_DAILY
+    sd = float(excess.std()) if len(excess) > 1 else float("nan")
+    if not math.isfinite(sd) or sd < 1e-12:
+        return None
+    return float(excess.mean()) / sd
+
+
+def excess_sharpe(nav: pd.Series) -> float | None:
+    daily = excess_sharpe_daily(nav)
+    return None if daily is None else daily * math.sqrt(252)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -23,14 +41,12 @@ def _compute_result(
     open_positions: dict | None = None,
 ) -> dict:
     nav_df = pd.Series({pd.Timestamp(d): v for d, v in nav_series}).sort_index()
-    daily_ret = nav_df.pct_change().dropna()
     _tr_raw = nav_df.iloc[-1] / start_capital - 1
     total_return = float(_tr_raw) if not math.isnan(_tr_raw) else 0.0
     years = (nav_df.index[-1] - nav_df.index[0]).days / 365.25
     _cagr_raw = (nav_df.iloc[-1] / start_capital) ** (1 / years) - 1 if years > 0 else None
     cagr = _cagr_raw if (_cagr_raw is not None and not math.isnan(_cagr_raw) and not math.isinf(_cagr_raw)) else None
-    _sharpe_raw = float(daily_ret.mean() / daily_ret.std() * math.sqrt(252)) if daily_ret.std() else None
-    sharpe = _sharpe_raw if (_sharpe_raw is not None and not math.isnan(_sharpe_raw)) else None
+    sharpe = excess_sharpe(nav_df)
     # Drawdown starts at the supplied capital, before any first-day fees/trades.
     _mdd_path = pd.concat([
         pd.Series([float(start_capital)], index=[nav_df.index[0] - pd.Timedelta(nanoseconds=1)]),
@@ -59,8 +75,7 @@ def _compute_result(
         _years = (sub.index[-1] - sub.index[0]).days / 365.25
         _cagr_raw = (sub.iloc[-1] / period_start) ** (1 / _years) - 1 if _years > 0 else None
         _cagr = _cagr_raw if (_cagr_raw is not None and not math.isnan(_cagr_raw) and not math.isinf(_cagr_raw)) else None
-        _sharpe_raw = float(ret.mean() / ret.std() * math.sqrt(252)) if ret.std() else None
-        _sharpe = _sharpe_raw if (_sharpe_raw is not None and not math.isnan(_sharpe_raw)) else None
+        _sharpe = excess_sharpe(sub)
         _period_path = pd.concat([
             pd.Series([period_start], index=[sub.index[0] - pd.Timedelta(nanoseconds=1)]),
             sub,
@@ -103,7 +118,7 @@ def _compute_result(
             "total_return_pct": round(total_return * 100, 2),
             "cagr_pct": round(cagr * 100, 2) if cagr is not None else None,
             "sharpe": round(sharpe, 2) if sharpe is not None else None,
-            "sharpe_definition": "raw daily NAV return, annualized sqrt(252); no risk-free excess subtraction",
+            "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
             "mdd_pct": round(mdd * 100, 2),
             "trades": len(closed_trades),
             "win_rate_pct": round(len(wins) / len(closed_trades) * 100, 1) if closed_trades else None,
@@ -220,10 +235,10 @@ def compute_dsr_stats(all_strategies: dict[str, dict]) -> dict[str, dict]:
         if nav is None or len(nav) < 30:
             continue
         ret = nav.pct_change().dropna()
-        sd = float(ret.std())
-        if not sd or math.isnan(sd):
+        daily = excess_sharpe_daily(nav)
+        if daily is None:
             continue
-        sr_daily[key] = float(ret.mean()) / sd
+        sr_daily[key] = daily
         # pandas kurt()는 excess → γ4 = kurt + 3
         moments[key] = (len(ret), float(ret.skew()), float(ret.kurt()) + 3.0)
 
@@ -283,9 +298,8 @@ def compute_walkforward(
         for _, sub in nav.groupby(grp):
             if len(sub) < WF_MIN_OBS:
                 continue
-            ret = sub.pct_change().dropna()
-            sd = float(ret.std())
-            sharpe = round(float(ret.mean()) / sd * math.sqrt(252), 2) if sd else None
+            _wf = excess_sharpe(sub)
+            sharpe = round(_wf, 2) if _wf is not None else None
             w_ret = float(sub.iloc[-1] / sub.iloc[0] - 1)
             mdd = float((sub / sub.cummax() - 1).min())
             k0 = _fast_asof_raw(kospi, sub.index[0])

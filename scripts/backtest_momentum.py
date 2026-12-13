@@ -614,6 +614,19 @@ def load_benchmarks() -> tuple[pd.Series, pd.Series, pd.Series, pd.Series, pd.Se
     return tuple(series)
 
 
+def load_total_return_benchmarks() -> tuple[pd.Series, pd.Series, pd.Series]:
+    """Dividend-reinvested KOSPI, S&P500 and NASDAQ for the buy-and-hold comparisons."""
+    series = []
+    for name, loader in (("KOSPI TR", load_kospi_total_return), ("S&P500 TR", load_sp500_total_return),
+                         ("NASDAQ TR", load_nasdaq_total_return)):
+        observed = loader()
+        if observed.empty or not np.isfinite(observed.to_numpy()).all() or (observed <= 0).any():
+            raise ValueError(f"{name} requires finite, positive observed benchmark prices")
+        print(f"  {name}: {observed.index[0].date()} to {observed.index[-1].date()}", flush=True)
+        series.append(observed)
+    return tuple(series)
+
+
 def main() -> int:
     print("Loading report data...", flush=True)
     perf_all = pd.read_csv(REPORT_PERFORMANCE_CSV, encoding="utf-8-sig")
@@ -705,6 +718,8 @@ def main() -> int:
     # ── Load benchmarks
     print("Loading benchmarks...", flush=True)
     kospi, sp500, nasdaq, gld, usdkrw_series = load_benchmarks()
+    # Comparisons against buying the index use total-return series; signals and parking use the price indices.
+    kospi_tr, sp500_tr, nasdaq_tr = load_total_return_benchmarks()
 
     strat_start = calendar[0]
     strat_end = calendar[-1]
@@ -1156,13 +1171,13 @@ def main() -> int:
     _kospi_dca_ratios: dict[str, dict[str, float | None]] = {}
     for key, r in all_strategies.items():
         ws_tmp = compute_wealth_simulation_multi(
-            r["nav_df"], {"KOSPI": kospi, "AllWeather": all_weather}, strat_start, strat_end)
+            r["nav_df"], {"KOSPI": kospi_tr, "AllWeather": all_weather}, strat_start, strat_end)
         strat_final = ws_tmp["final_strategy_value"]
         kospi_final = ws_tmp["final_benchmark_values"].get("KOSPI", 1)
         aw_final = ws_tmp["final_benchmark_values"].get("AllWeather", 1)
         ratio = round(strat_final / kospi_final, 3) if kospi_final and kospi_final > 0 else None
         aw_ratio = round(strat_final / aw_final, 3) if aw_final and aw_final > 0 else None
-        is_ratios = _is_dca_ratios(r["nav_df"], kospi, all_weather)
+        is_ratios = _is_dca_ratios(r["nav_df"], kospi_tr, all_weather)
         _kospi_dca_ratios[key] = {
             "full_ratio": ratio,
             "aw_ratio": aw_ratio,
@@ -1561,13 +1576,13 @@ def main() -> int:
     # AllWeather already uses KRW-converted USD legs (compute_all_weather applies FX).
     if fx._USDKRW is not None:
         _fx_aligned_sim = fx._USDKRW.reindex(headline_nav.index).ffill().bfill().fillna(fx._USDKRW_FALLBACK)
-        sp500_krw = sp500.reindex(headline_nav.index).ffill().bfill() * _fx_aligned_sim
-        nasdaq_krw = nasdaq.reindex(headline_nav.index).ffill().bfill() * _fx_aligned_sim
+        sp500_krw = sp500_tr.reindex(headline_nav.index).ffill().bfill() * _fx_aligned_sim
+        nasdaq_krw = nasdaq_tr.reindex(headline_nav.index).ffill().bfill() * _fx_aligned_sim
     else:
-        sp500_krw = sp500
-        nasdaq_krw = nasdaq
+        sp500_krw = sp500_tr
+        nasdaq_krw = nasdaq_tr
     benchmarks_for_sim: dict[str, pd.Series] = {
-        "KOSPI": kospi, "SP500": sp500_krw, "NASDAQ": nasdaq_krw, "AllWeather": all_weather,
+        "KOSPI": kospi_tr, "SP500": sp500_krw, "NASDAQ": nasdaq_krw, "AllWeather": all_weather,
     }
     wealth_sim = compute_wealth_simulation_multi(headline_nav, benchmarks_for_sim, strat_start, strat_end)
     print(f"  Strategy final: {wealth_sim['final_strategy_value']:,}원", flush=True)
@@ -1617,7 +1632,7 @@ def main() -> int:
     # ── v24: 다중검정 보정 + 워크포워드 일관성 ─────────────────────────────────
     print("\nComputing DSR (multiple-testing deflation) + walk-forward windows...", flush=True)
     dsr_stats = compute_dsr_stats(all_strategies)
-    walkforward = compute_walkforward(all_strategies, kospi)
+    walkforward = compute_walkforward(all_strategies, kospi_tr)
     _h_dsr = dsr_stats.get(headline_key, {})
     print(f"  trials N={_h_dsr.get('n_trials')}  SR0(ann)={_h_dsr.get('sr0_annualized')}", flush=True)
     print(f"  headline {headline_key}: PSR={_h_dsr.get('psr')}  DSR={_h_dsr.get('dsr')}  "

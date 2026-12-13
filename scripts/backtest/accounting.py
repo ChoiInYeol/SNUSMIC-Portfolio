@@ -286,6 +286,36 @@ def _try_enter(
     return pos, cash
 
 
+QUOTE_GAP_DAYS = 30  # about 20 sessions without a bar: delisted or suspended
+UNQUOTED_EXIT_REASON = "시세_중단_강제청산"
+
+
+def quotes_stopped(df: pd.DataFrame | None, day: dt.date) -> bool:
+    """True once a ticker has had no bar for QUOTE_GAP_DAYS; uses only bars on or before `day`."""
+    stamp = pd.Timestamp(day)
+    if df is None or _has_day(df, stamp):
+        return False
+    i = int(df.index.searchsorted(stamp))
+    return i > 0 and (stamp - df.index[i - 1]).days > QUOTE_GAP_DAYS
+
+
+def liquidate_unquoted(positions: dict, prices: dict[str, pd.DataFrame], day: dt.date, trades: list[dict],
+                       ticker_reports: dict[str, list[dict]] | None, record_full_trades: bool) -> float:
+    """Sell positions whose quotes stopped at their last close; returns the cash received.
+
+    Without this a delisted holding keeps its slot and its last mark forever.
+    """
+    cash = 0.0
+    for ticker, pos in list(positions.items()):
+        if not quotes_stopped(prices.get(ticker), day):
+            continue
+        cash += pos["shares"] * pos["last_close"] * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
+        trades.append(_close_trade(ticker, pos, day, pos["last_close"], UNQUOTED_EXIT_REASON,
+                                   ticker_reports, record_full_trades, None))
+        del positions[ticker]
+    return cash
+
+
 def _close_trade(
     ticker: str,
     pos: dict,

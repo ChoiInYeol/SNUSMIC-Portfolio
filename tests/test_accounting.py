@@ -216,3 +216,43 @@ def test_entries_need_a_session_soon_after_the_report_not_a_history_that_resumes
     pending = build_pending_entries(reports, calendar, False, prices)
     queued = {ticker: day for day, items in pending.items() for ticker, _, _ in items}
     assert queued == {"SOON": dt.date(2024, 3, 4), "EARLY": dt.date(2024, 1, 2)}
+
+
+def test_a_holding_whose_quotes_stopped_is_sold_at_its_last_close_and_frees_its_slot():
+    from backtest.accounting import UNQUOTED_EXIT_REASON, liquidate_unquoted, quotes_stopped
+    from backtest.config import COST_PER_SIDE
+
+    bars = pd.DataFrame({"close": [100.0, 110.0]}, index=pd.to_datetime(["2023-08-10", "2023-08-11"]))
+    assert not quotes_stopped(bars, dt.date(2023, 8, 11))
+    assert not quotes_stopped(bars, dt.date(2023, 9, 10))      # 30 days: still a holiday-length gap
+    assert quotes_stopped(bars, dt.date(2023, 9, 11))
+    resumed = pd.concat([bars, pd.DataFrame({"close": [90.0]}, index=pd.to_datetime(["2023-12-01"]))])
+    assert quotes_stopped(resumed, dt.date(2023, 10, 2))        # decided without seeing the later bar
+    assert not quotes_stopped(resumed, dt.date(2023, 12, 1))
+
+    position = {"shares": 10.0, "cost": 1000.0, "entry_price": 100.0, "entry_date": dt.date(2023, 8, 10),
+                "last_close": 110.0, "source": "r.pdf", "n_clubs": 1, "market": "KR"}
+    positions, trades = {"048260": dict(position), "LIVE": dict(position)}, []
+    live = pd.DataFrame({"close": [50.0]}, index=pd.to_datetime(["2023-09-11"]))
+    cash = liquidate_unquoted(positions, {"048260": bars, "LIVE": live}, dt.date(2023, 9, 11), trades, None, False)
+
+    assert list(positions) == ["LIVE"]
+    assert cash == pytest.approx(10 * 110.0 * (1 - COST_PER_SIDE))
+    assert [(t["ticker"], t["exit_date"], t["exit"], t["exit_reason"]) for t in trades] == [
+        ("048260", "2023-09-11", 110.0, UNQUOTED_EXIT_REASON)]
+
+
+def test_sharpe_is_measured_against_the_idle_cash_rate():
+    from backtest.config import CASH_YIELD_DAILY
+    from backtest.metrics import excess_sharpe
+
+    days = pd.bdate_range("2024-01-01", periods=300)
+    cash_only = pd.Series([(1 + CASH_YIELD_DAILY) ** i for i in range(300)], index=days)
+    assert excess_sharpe(cash_only) is None
+
+    steps = [0.011 if i % 2 else -0.009 for i in range(299)]
+    risky = pd.Series(pd.Series([1.0] + [1 + r for r in steps]).cumprod().to_numpy(), index=days)
+    returns = risky.pct_change().dropna()
+    raw = returns.mean() / returns.std() * 252 ** 0.5
+    assert excess_sharpe(risky) == pytest.approx(raw - CASH_YIELD_DAILY / returns.std() * 252 ** 0.5)
+    assert excess_sharpe(risky) < raw
