@@ -261,14 +261,12 @@ def main(argv=None):
     from backtest.research_inputs import load
     from backtest.strategies import run_parking_core_chandelier
     key = model["multi_strategy"]["headline_key"]
-    if key not in ("W_allweather_chandelier", "T_kospi_core_chandelier", "T-_kospi_core_regime"):
-        raise ValueError("bootstrap replay supports parking-family headlines; run backtest_momentum.py for other winners")
+    if key != "W_allweather_chandelier":
+        raise ValueError("bootstrap replay supports the W headline; run backtest_momentum.py for other winners")
     inputs = load(model["metrics"]["end"])
     result = run_parking_core_chandelier(inputs["prices"], inputs["reports"], inputs["calendar"], key,
-        inputs["parking"] if key == "W_allweather_chandelier" else inputs["kospi"], **inputs["policy"],
-        ticker_reports=inputs["metadata"], record_full_trades=True,
-        regime_aware=key == "T-_kospi_core_regime", regime_index=inputs["kospi"],
-        parking_name="올웨더" if key == "W_allweather_chandelier" else "KOSPI")
+        inputs["parking"], **inputs["policy"], ticker_reports=inputs["metadata"], record_full_trades=True,
+        regime_index=inputs["kospi"], parking_name="올웨더")
     write(model, result, prices=inputs["prices"], calendar=inputs["calendar"])
     print(f"SOTA portfolio: {key}, {model['metrics']['end']}")
     return 0

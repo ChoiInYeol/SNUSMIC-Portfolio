@@ -57,4 +57,11 @@ def save(entries: list[dict], schools: set[str], path: Path = BRONZE_REPORT_MANI
         merged = merge(load(path), entries, schools)
         tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(path)
+        for attempt in range(50):
+            try:
+                tmp.replace(path)
+                break
+            except PermissionError:  # Windows: a reader or a virus scanner still has the file open
+                if attempt == 49:
+                    raise
+                time.sleep(0.02)

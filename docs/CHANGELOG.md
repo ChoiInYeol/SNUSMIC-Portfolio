@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-14 — 일일 갱신 가볍게 · 전략 8개로 정리
+
+- **전략 26개 → 8개**: B, C, D, F, P, S_msharpe, D+, W만 남겼다. 은퇴한 18개는 은퇴 시점 일간 샤프를
+  `scripts/backtest/retired_trials.json`에 고정해 DSR 시도 수(N=26)와 시도 간 분산에 그대로 넣는다. 헤드라인·지표·신호는
+  정리 전과 같다. `/strategy`의 "전체/주요" 전환과 `curated` 필드, 판정 `연구용`·`기각`은 없앴다.
+- **D+ 파라미터를 매일 다시 찾지 않는다**: 120회 TPE 탐색은 `backtest_momentum.py --retune`일 때만 돌고 결과를
+  `scripts/backtest/chandelier_params.json`(커밋)에 쓴다. 매일 다시 찾을 때마다 max_positions가 20과 30 사이를 오갔다.
+- **시세는 배치로**: 시세를 받는 단계를 맨 앞 세 개(`--fetch-prices-only`, `build_benchmarks`, `warm_prices`)로 모았다.
+  채점·백테스트·통계는 저장된 시세만 읽는다(`--cached-prices-only`).
+- **속도**: 전사본 파싱 결과와 시세 CSV 파싱 결과를 내용 해시로 캐시, 채점을 배열 탐색으로, 수익률 행렬을 한 번만 만들고,
+  매일 다시 받던 Playwright Chromium 대신 러너의 Chrome, kordoc은 새 PDF가 있는 날만 설치. 로컬에서 채점 10s→2s,
+  백테스트 57s→4s, 통계 3.8s→2s. 결과는 바뀌지 않았다(아래 하나 제외).
+- **통계 로지스틱 회귀 계수 수정**: sklearn lbfgs가 허용오차 1e-4에서 멈춰 상관이 큰 피처의 계수가 최적점에서 최대
+  0.013 떨어져 있었다(`mult_52w_low` +0.056 → −0.043 등). 뉴턴법으로 최적점을 정확히 구한다(같은 목적함수, sklearn을
+  tol=1e-10으로 돌린 값과 1e-6 이내). AUC 0.595는 같다.
+
 ## v2.0.0 (2026-12-13) — 웹사이트 재구축 · 서빙 데이터 정리
 
 - **페이지 네 개만 남김**: `/` 개요, `/clubs`(+ 학회 6곳 상세), `/stats`, `/strategy`. `/today`, `/track`, `/portfolio`,

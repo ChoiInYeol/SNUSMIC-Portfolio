@@ -29,6 +29,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from lake import GOLD_REPORT_DATASET as PERF_PATH, GOLD_REPORT_STATS as OUT_PATH, SILVER_PRICES as PRICES_DIR  # noqa: E402
+from lake_prices import read_price_csv  # noqa: E402
 import event_study  # noqa: E402
 
 SUCCESS_TIERS = {"Double", "Multibagger", "Tenbagger"}
@@ -61,7 +62,7 @@ def load_prices(market: str, ticker: str, cache: dict[str, pd.DataFrame | None])
         cache[key] = None
         return None
     try:
-        df = pd.read_csv(path, index_col=0, parse_dates=True)
+        df = read_price_csv(path)
         df = df[~df.index.isna()].sort_index()
         df = df[df["close"] > 0]
         cache[key] = df
@@ -138,6 +139,30 @@ def compute_features(
         if not math.isnan(idx_ret):
             out["rs_6m"] = out["ret_6m"] - idx_ret
     return out
+
+
+def fit_logit(X: np.ndarray, y: np.ndarray, C: float = 1.0) -> tuple[np.ndarray, float]:
+    """L2 logistic regression with an unpenalised intercept, the model sklearn's LogisticRegression(C) fits:
+    minimise ½‖w‖² + C·Σ log-loss. Newton steps reach its optimum exactly (lbfgs stops within 1e-4)."""
+    n, k = X.shape
+    A = np.hstack([X, np.ones((n, 1))])
+    penalty = np.r_[np.ones(k), 0.0]
+    w = np.zeros(k + 1)
+    for _ in range(100):
+        p = 1 / (1 + np.exp(-(A @ w)))
+        step = np.linalg.solve(C * (A.T * (p * (1 - p))) @ A + np.diag(penalty), C * A.T @ (p - y) + penalty * w)
+        w -= step
+        if np.abs(step).max() < 1e-12:
+            break
+    return w[:k], float(w[k])
+
+
+def roc_auc(y: np.ndarray, score: np.ndarray) -> float:
+    """Area under the ROC curve: the Mann-Whitney U of the scores (ties count half)."""
+    rank = pd.Series(score).rank().to_numpy()
+    pos = int(y.sum())
+    neg = len(y) - pos
+    return float((rank[y == 1].sum() - pos * (pos + 1) / 2) / (pos * neg))
 
 
 def quantile(vals: list[float], q: float) -> float | None:
@@ -323,9 +348,6 @@ def main() -> None:
     # ── 4) 로지스틱 회귀 (참고용, L2, in-sample) — 상관 요약이지 인과 아님
     logit_out: dict | None = None
     try:
-        from sklearn.linear_model import LogisticRegression
-        from sklearn.metrics import roc_auc_score
-
         feat_cols = [k for k in FEATURE_KEYS if k in lift_tables]
         comp = df[feat_cols + ["success"]].dropna()
         if len(comp) >= 200:
@@ -334,13 +356,12 @@ def main() -> None:
             sd[sd == 0] = 1.0
             Xz = (X - mu) / sd
             y = comp["success"].astype(int).to_numpy()
-            model = LogisticRegression(C=1.0, max_iter=2000)  # 기본 L2
-            model.fit(Xz, y)
-            auc = float(roc_auc_score(y, model.predict_proba(Xz)[:, 1]))
+            coef, intercept = fit_logit(Xz, y)
+            auc = roc_auc(y, Xz @ coef + intercept)
             coefs = sorted(
                 [
                     {"key": k, "label": FEATURE_META[k][0], "coef": round_or_none(float(c), 3)}
-                    for k, c in zip(feat_cols, model.coef_[0])
+                    for k, c in zip(feat_cols, coef)
                 ],
                 key=lambda d: -abs(d["coef"] or 0),
             )
@@ -351,7 +372,7 @@ def main() -> None:
                 "note": "L2 로지스틱 회귀, 피처 표준화(1SD당 로그오즈). in-sample 상관 요약이며 인과·예측력 주장이 아님. 결측 없는 표본만 사용.",
             }
             print(f"logit: n={len(comp)} auc(in-sample)={auc:.3f}")
-    except Exception as exc:  # sklearn 없거나 수렴 실패 시 생략
+    except (np.linalg.LinAlgError, FloatingPointError) as exc:  # 특이 행렬이면 생략
         print(f"logit skipped: {exc}")
 
     # ── 5) 현재 후보 스크리닝: 발간 180일 이내 & 아직 피크 기준 Double 미만

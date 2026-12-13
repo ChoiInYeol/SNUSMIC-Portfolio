@@ -3,7 +3,9 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import json
+import pickle
 import math
 import re
 import os
@@ -14,12 +16,12 @@ from pathlib import Path
 from typing import Iterable
 from urllib.parse import quote
 
+import numpy as np
 import pandas as pd
-import yfinance as yf
 
 import lake
 import marcap
-from lake_prices import flush_bronze, record_raw_prices, replace_atomic, write_silver_prices
+from lake_prices import flush_bronze, read_price_csv, record_raw_prices, replace_atomic, save_price_frames, write_silver_prices
 from report_extract import extract
 from market_clock import closed_bar_end
 from report_text import strip_missing_images
@@ -917,15 +919,44 @@ def _parse_one(job: tuple[Path, str, dict | None]) -> ParsedReport:
     return parse_report(*job)
 
 
+PARSER_SOURCES = ("build_report_performance.py", "report_extract.py", "report_text.py")
+
+
 def parse_all(md_paths: list[tuple[Path, str]], hints: dict[str, dict], workers: int = 4) -> list[ParsedReport]:
-    """parse_report over every transcript, split across processes. It is a pure function of the file, the
-    school and the hint, so the result (in input order) equals the serial loop; it took 10s serially."""
+    """parse_report over every transcript. It is a pure function of the file path, its text, the school and
+    the hint, so a result is kept per (those, parser source) and only new or changed transcripts are parsed:
+    across processes when there are many (a full parse took 10s serially)."""
     jobs = [(path, school, hints.get(path.stem)) for path, school in md_paths]
-    if len(jobs) < 200 or workers < 2:
-        return [_parse_one(job) for job in jobs]
-    from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(min(workers, os.cpu_count() or 1)) as pool:
-        return list(pool.map(_parse_one, jobs, chunksize=max(1, len(jobs) // (workers * 8))))
+    code = hashlib.sha256(b"".join(Path(__file__).with_name(name).read_bytes() for name in PARSER_SOURCES)).hexdigest()
+    cache_path = lake.GOLD_CACHE / "parsed_reports.pkl"
+    cache: dict[tuple, dict] = {}
+    try:
+        with open(cache_path, "rb") as fh:
+            stored_code, stored = pickle.load(fh)
+        if stored_code == code:
+            cache = stored
+    except (OSError, pickle.UnpicklingError, EOFError, ValueError):
+        pass
+    keys = [(path.as_posix(), school, json.dumps(hint, sort_keys=True, ensure_ascii=False),
+             hashlib.sha256(path.read_bytes()).hexdigest()) for path, school, hint in jobs]
+    missing = [i for i, key in enumerate(keys) if key not in cache]
+    todo = [jobs[i] for i in missing]
+    if len(todo) < 200 or workers < 2:
+        fresh = [_parse_one(job) for job in todo]
+    else:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(min(workers, os.cpu_count() or 1)) as pool:
+            fresh = list(pool.map(_parse_one, todo, chunksize=max(1, len(todo) // (workers * 8))))
+    for i, report in zip(missing, fresh):
+        cache[keys[i]] = asdict(report)
+    if missing or len(cache) != len(keys):
+        try:
+            replace_atomic(cache_path, lambda fh: pickle.dump((code, {k: cache[k] for k in keys}), fh.buffer,
+                                                            protocol=pickle.HIGHEST_PROTOCOL))
+        except OSError as exc:
+            print(f"WARNING: parse cache not written: {type(exc).__name__}", file=sys.stderr)
+    print(f"parsed {len(missing)} new or changed transcripts, {len(keys) - len(missing)} from cache", flush=True)
+    return [ParsedReport(**cache[key]) for key in keys]  # fresh objects: main() edits them in place
 
 
 def parse_report(path: Path, school: str = "smic", hint: dict | None = None, *, extractor: str = "candidate") -> ParsedReport:
@@ -1119,12 +1150,13 @@ def resolve_missing_tickers(parsed: list[ParsedReport]) -> None:
         cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def canonicalize_kr_names(parsed: list[ParsedReport]) -> None:
+def canonicalize_kr_names(parsed: list[ParsedReport], *, lookup: bool = True) -> None:
     """KR 6자리 티커 보유 레코드의 회사명을 거래소 종목명으로 교정한다.
 
     기존 Bronze 종목명 스냅샷은 보존하고, 새 이름은 관측 로그에 추가한다 (없는 티커만).
     이름은 marcap 아카이브의 올해 마지막 종목명이다. 올해 거래가 없으면(상장폐지) 기존 이름을 유지한다.
-    US 레코드는 건드리지 않는다.
+    US 레코드는 건드리지 않는다. lookup=False는 아카이브를 읽지 않고 기록된 이름만 쓴다: 시세 배치가 같은 날
+    먼저 돌며 새 티커의 이름을 기록해 두므로 결과가 같다.
     """
     cache_path = lake.BRONZE_KRX_NAMES
     cache: dict[str, str] = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
@@ -1139,7 +1171,7 @@ def canonicalize_kr_names(parsed: list[ParsedReport]) -> None:
     for r in parsed:
         if r.market != "KR" or not r.ticker or not re.fullmatch(r"\d{6}", r.ticker):
             continue
-        if r.ticker not in cache:
+        if r.ticker not in cache and lookup:
             if listed is None:
                 listed = marcap.names(dt.date.today())
             official = listed.get(r.ticker)
@@ -1254,16 +1286,18 @@ def _remember_history(symbol: str, start: dt.date, frame: pd.DataFrame) -> None:
             print(f"WARNING: could not cache price request coverage for {symbol}: {type(exc).__name__}", file=sys.stderr)
 
 
-def fetch_index_cached(name: str, start: dt.date, as_of: dt.date) -> pd.DataFrame:
+def fetch_index_cached(name: str, start: dt.date, as_of: dt.date, *, cache_only: bool = False) -> pd.DataFrame:
     as_of = closed_bar_end("US" if name == "US" else "KR", as_of)
     cache_path = PRICE_CACHE_DIR / f"IDX_{name}.csv"
     cached: pd.DataFrame | None = None
     if cache_path.exists():
         try:
-            cached = pd.read_csv(cache_path, index_col=0, parse_dates=True)
+            cached = read_price_csv(cache_path)
             cached = cached.loc[cached.index <= pd.Timestamp(as_of)]
         except Exception:  # noqa: BLE001
             cached = None
+    if cache_only:
+        return cached if cached is not None else pd.DataFrame()
     if cached is not None and not cached.empty and (cached.index[0].date() <= start + dt.timedelta(days=12)
                                                    or _history_requested(f"IDX_{name}", start, cached)):
         last = cached.index[-1].date()
@@ -1316,7 +1350,7 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
     cached: pd.DataFrame | None = None
     if cache_path.exists():
         try:
-            cached = pd.read_csv(cache_path, index_col=0, parse_dates=True)
+            cached = read_price_csv(cache_path)
             cached = cached.loc[cached.index <= pd.Timestamp(as_of)]
         except Exception as exc:  # noqa: BLE001 - 손상 캐시는 새로 받는다
             if cache_only:
@@ -1403,6 +1437,7 @@ def prefetch_us_prices(starts: dict[str, dt.date], as_of: dt.date) -> None:
         windows.setdefault(window, []).append(ticker)
     for (start, stop), tickers in windows.items():
         try:
+            import yfinance as yf
             df = yf.download(tickers, start=start.isoformat(), end=(stop + dt.timedelta(days=1)).isoformat(), group_by="ticker",
                              progress=False, auto_adjust=True, threads=True)
         except Exception as exc:  # noqa: BLE001 - each ticker falls back to its own download
@@ -1423,6 +1458,7 @@ def fetch_us_prices(ticker: str, start: dt.date, end: dt.date, symbol: str | Non
         return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
     df = _US_PREFETCH.pop((ticker, start, end), None) if symbol is None and market == "US" else None
     if df is None:
+        import yfinance as yf
         # yfinance end is exclusive; add one day at call site if an inclusive as-of is desired.
         df = yf.download(ticker, start=start.isoformat(), end=(end + dt.timedelta(days=1)).isoformat(), progress=False, auto_adjust=True, threads=False)
     record_raw_prices("yfinance", symbol or f"US_{ticker}", df, library="yfinance",
@@ -1466,6 +1502,44 @@ def performance_bucket(ret: float | None) -> str:
     return "Wrecked"
 
 
+class _Quotes:
+    """A ticker's sorted bars as arrays, so each report window is a binary search instead of a frame filter."""
+    __slots__ = ("ns", "close", "high")
+
+    def __init__(self, prices: pd.DataFrame):
+        prices = prices.sort_index()
+        self.ns = prices.index.asi8
+        self.close = prices["close"].to_numpy(dtype=float)
+        self.high = prices["high"].to_numpy(dtype=float) if "high" in prices.columns else None
+
+    def left(self, day: dt.date) -> int:  # first bar on or after day
+        return int(np.searchsorted(self.ns, pd.Timestamp(day).value, "left"))
+
+    def right(self, day: dt.date) -> int:  # one past the last bar on or before day
+        return int(np.searchsorted(self.ns, pd.Timestamp(day).value, "right"))
+
+    def date(self, i: int) -> dt.date:
+        return pd.Timestamp(self.ns[i]).date()
+
+
+_QUOTES: dict[int, tuple[pd.DataFrame, _Quotes]] = {}
+
+
+def _quotes(prices: pd.DataFrame) -> _Quotes:
+    held = _QUOTES.get(id(prices))
+    if held is None or held[0] is not prices:
+        held = _QUOTES[id(prices)] = (prices, _Quotes(prices))
+    return held[1]
+
+
+def _peak(values: np.ndarray) -> tuple[float, int] | None:
+    """Highest value and its first position, skipping gaps (pandas max/idxmax)."""
+    if not len(values) or np.isnan(values).all():
+        return None
+    i = int(np.nanargmax(values))
+    return float(values[i]), i
+
+
 def evaluate_report(parsed: ParsedReport, prices: pd.DataFrame, as_of: dt.date, benchmarks: dict[str, pd.DataFrame] | None = None) -> PerformanceRow:
     age_days, maturity = compute_age_maturity(parsed.report_date, parsed.filename_date, as_of)
     display_name = build_display_name(parsed.market, parsed.company, parsed.ticker)
@@ -1482,33 +1556,34 @@ def evaluate_report(parsed: ParsedReport, prices: pd.DataFrame, as_of: dt.date, 
     if prices.empty:
         return empty_performance(parsed, "missing_market_prices", age_days, maturity, display_name, rating_class)
 
-    prices = prices.sort_index()
-    start_ts = pd.Timestamp(report_dt)
-    available = prices[prices.index >= start_ts]
-    if available.empty:
+    q = _quotes(prices)
+    first = q.left(report_dt)
+    if first == len(q.ns):
         return empty_performance(parsed, "no_price_on_or_after_report_date", age_days, maturity, display_name, rating_class)
-
-    start_row = available.iloc[0]
-    start_date = available.index[0].date()
+    start_date = q.date(first)
     if (start_date - report_dt).days > MAX_START_GAP_DAYS:
         return empty_performance(parsed, "no_price_on_or_after_report_date", age_days, maturity, display_name, rating_class)
-    start_close = float(start_row["close"])
-    latest_row = prices[prices.index <= pd.Timestamp(as_of)].iloc[-1]
-    latest_date = prices[prices.index <= pd.Timestamp(as_of)].index[-1].date()
-    latest_close = float(latest_row["close"])
+    start_close = float(q.close[first])
+    last = q.right(as_of) - 1
+    if last < 0:
+        raise IndexError("no bar on or before as_of")
+    latest_date = q.date(last)
+    latest_close = float(q.close[last])
 
     returns: dict[int, float | None] = {}
     for days in (30, 90, 180, 365):
-        horizon = prices[(prices.index >= pd.Timestamp(start_date)) & (prices.index <= pd.Timestamp(report_dt + dt.timedelta(days=days)))]
+        horizon_end = q.right(report_dt + dt.timedelta(days=days)) - 1
         matured = report_dt + dt.timedelta(days=days) <= latest_date
-        returns[days] = safe_pct(float(horizon.iloc[-1]["close"]), start_close) if matured and not horizon.empty else None
+        returns[days] = safe_pct(float(q.close[horizon_end]), start_close) if matured and horizon_end >= first else None
 
     # YTD: 전년도 마지막 종가 → 최신 종가 (종목 자체의 연초 이후 수익률)
-    prior_year = prices[prices.index < pd.Timestamp(dt.date(as_of.year, 1, 1))]
-    return_ytd = safe_pct(latest_close, float(prior_year.iloc[-1]["close"])) if not prior_year.empty else None
+    prior_year_end = q.left(dt.date(as_of.year, 1, 1)) - 1
+    return_ytd = safe_pct(latest_close, float(q.close[prior_year_end])) if prior_year_end >= 0 else None
 
-    until_latest = prices[(prices.index >= pd.Timestamp(start_date)) & (prices.index <= pd.Timestamp(as_of))]
-    max_high = float(until_latest["high"].max()) if not until_latest.empty and "high" in until_latest else None
+    # The bars from the first trade through as_of.
+    window = q.high[first:last + 1] if q.high is not None and last >= first else None
+    peak = _peak(window) if window is not None else None
+    max_high = None if window is None else (peak[0] if peak else float("nan"))
     max_high_return = safe_pct(max_high, start_close)
 
     hit = None
@@ -1518,23 +1593,23 @@ def evaluate_report(parsed: ParsedReport, prices: pd.DataFrame, as_of: dt.date, 
         # Target hit measured from D+1 (first trading day AFTER publication date).
         # This eliminates spurious 적중 D+0: a target cannot be "hit" on the same day
         # the report is published, since the investor could not act on it yet.
-        after_publication = until_latest[until_latest.index > pd.Timestamp(report_dt)]
-        hit_frame = after_publication[after_publication["high"] >= parsed.target_price]
-        hit = not hit_frame.empty
+        after = max(first, q.right(report_dt))
+        reached = np.flatnonzero(q.high[after:last + 1] >= parsed.target_price)
+        hit = bool(len(reached))
         if hit:
-            first_hit_date = hit_frame.index[0].date().isoformat()
-            days_to_target = (hit_frame.index[0].date() - report_dt).days
+            hit_day = q.date(after + int(reached[0]))
+            first_hit_date = hit_day.isoformat()
+            days_to_target = (hit_day - report_dt).days
 
     # 24m peak: max intraday high within 24 months after first_trade_date (or up to as_of if younger)
     peak_24m_cutoff = min(start_date + dt.timedelta(days=365 * 2), as_of)
-    window_24m = prices[(prices.index >= pd.Timestamp(start_date)) & (prices.index <= pd.Timestamp(peak_24m_cutoff))]
     peak_return_24m: float | None = None
     peak_date_24m_val: str | None = None
-    if not window_24m.empty and "high" in window_24m.columns:
-        peak_high_24m = float(window_24m["high"].max())
-        peak_return_24m = safe_pct(peak_high_24m, start_close)
-        peak_idx = window_24m["high"].idxmax()
-        peak_date_24m_val = peak_idx.date().isoformat()
+    if q.high is not None:
+        peak_24m = _peak(q.high[first:q.right(peak_24m_cutoff)])
+        if peak_24m:
+            peak_return_24m = safe_pct(peak_24m[0], start_close)
+            peak_date_24m_val = q.date(first + peak_24m[1]).isoformat()
 
     latest_ret = safe_pct(latest_close, start_close)
     direction = None
@@ -2134,6 +2209,8 @@ def main() -> int:
     parser.add_argument("--schools", nargs="+", default=list(SCHOOLS), choices=list(SCHOOLS))
     parser.add_argument("--parse-only", action="store_true", help="시세 조회 없이 파싱 결과만 출력 (검증용)")
     parser.add_argument("--cached-prices-only", action="store_true", help="이미 수집한 시세로만 재생성 (손상 캐시는 실패, 없는 시세는 No quote)")
+    parser.add_argument("--fetch-prices-only", action="store_true",
+                        help="시세 배치: 종목·지수 시세와 새 KRX 종목명만 받아 두고 채점은 하지 않는다")
     parser.add_argument("--sleep", type=float, default=0.05, help="Seconds to sleep between market-data calls.")
     args = parser.parse_args()
 
@@ -2150,7 +2227,7 @@ def main() -> int:
     parsed_all_raw = parse_all(md_paths, hints)
     apply_corrections(parsed_all_raw, load_corrections())
     resolve_missing_tickers(parsed_all_raw)
-    canonicalize_kr_names(parsed_all_raw)
+    canonicalize_kr_names(parsed_all_raw, lookup=not args.cached_prices_only)
 
     # 다운스트림(백테스트·프론트엔드)이 ISO 날짜를 신뢰할 수 있도록 표지 날짜를 정규화한다
     for r in parsed_all_raw:
@@ -2229,6 +2306,15 @@ def main() -> int:
             price_cache[(market, ticker)] = pd.DataFrame()
         if (i + 1) % 50 == 0:
             print(f"  prices {i + 1}/{len(groups)}", flush=True)
+    if args.fetch_prices_only:
+        min_report = min((d for r in company_reports if (d := date_from_string(r.report_date))), default=year_start)
+        for name in ("KOSPI", "KOSDAQ", "US"):
+            try:
+                fetch_index_cached(name, min(min_report, year_start) - dt.timedelta(days=10), as_of)
+            except Exception as exc:  # noqa: BLE001 - scoring reports the missing index
+                print(f"index error {name}: {exc}", file=sys.stderr)
+        print(f"price batch: {len(groups)} tickers and 3 indices current through {as_of}")
+        return 0
 
     # ── 시세 기반 발간가 적용 및 목표가 정합성 검증 ──────────────────────────────
     apply_market_prices_to_parsed(company_reports, price_cache)
@@ -2239,7 +2325,7 @@ def main() -> int:
     benchmarks: dict[str, pd.DataFrame] = {}
     for name in ("KOSPI", "KOSDAQ", "US"):
         try:
-            benchmarks[name] = fetch_index_cached(name, idx_start, as_of)
+            benchmarks[name] = fetch_index_cached(name, idx_start, as_of, cache_only=args.cached_prices_only)
         except Exception as exc:  # noqa: BLE001 - 지수 조회 실패 시 알파 없이 진행
             print(f"index error {name}: {exc}", file=sys.stderr)
             benchmarks[name] = pd.DataFrame()
@@ -2293,5 +2379,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     status = main()
+    save_price_frames()
     flush_bronze()  # a failed bronze write must fail the run; atexit cannot change the exit code
     raise SystemExit(status)

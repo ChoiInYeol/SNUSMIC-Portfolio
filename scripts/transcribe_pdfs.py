@@ -55,7 +55,11 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
-def kordoc_version() -> str:
+def kordoc_version(*, installed: bool = True) -> str:
+    """The installed engine's version; installed=False reads the pinned one, so the queue can be counted
+    before (or instead of) installing it."""
+    if not installed:
+        return json.loads((KORDOC_DIR / "package.json").read_text(encoding="utf-8"))["dependencies"]["kordoc"]
     if not KORDOC_CLI.exists():
         raise SystemExit("kordoc 미설치: npm ci --prefix tools/kordoc")
     package = json.loads((KORDOC_DIR / "node_modules" / "kordoc" / "package.json").read_text(encoding="utf-8"))
@@ -252,6 +256,7 @@ def main() -> int:
     parser.add_argument("--md-root", type=Path, default=MD_ROOT, help="출력 루트 (기본 data/silver/reports/markdown)")
     parser.add_argument("--only", type=Path, default=None, help="처리할 PDF 경로 JSON 목록 (저장소 루트 기준, 구 data/pdfs/... 경로도 허용)")
     parser.add_argument("--normalize-current", action="store_true", help="현재 kordoc 전사본의 미저장 이미지 자리표시자만 정규화 (OCR/원천 변경 없음)")
+    parser.add_argument("--count", action="store_true", help="전사 대기 PDF 수만 출력 (kordoc 설치 불필요)")
     args = parser.parse_args()
     if args.pages and args.md_root.resolve() == MD_ROOT.resolve():
         parser.error("--pages 결과로 본문 전사본(data/silver/reports/markdown)을 덮어쓸 수 없다 — --md-root 를 지정하라")
@@ -259,7 +264,12 @@ def main() -> int:
     if args.only:
         only = {resolve_data_path(p).resolve() for path in [args.only] for p in json.loads(path.read_text(encoding="utf-8"))}
 
-    version = kordoc_version()
+    version = kordoc_version(installed=False) if args.count else kordoc_version()
+    if args.count:
+        print(sum(1 for school in [*SCHOOLS, "legacy"] if (pdf_dir := targets(school, args.md_root)[0]).exists()
+                  for pdf in pdf_dir.glob("*.pdf")
+                  if (only is None or pdf.resolve() in only) and (args.force or not is_current(targets(school, args.md_root)[1] / f"{pdf.stem}.md", version))))
+        return 0
     if args.normalize_current:
         count = 0
         for path in args.md_root.rglob("*.md"):

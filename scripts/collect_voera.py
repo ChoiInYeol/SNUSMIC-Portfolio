@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -263,7 +264,7 @@ def collect_voera(limit: int | None, full: bool) -> list[dict]:
     processed = 0
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(headless=True, channel=os.environ.get("PLAYWRIGHT_CHANNEL") or None)
         pw_page = browser.new_page(
             user_agent=USER_AGENT, viewport={"width": 1440, "height": 2200}
         )
@@ -273,8 +274,7 @@ def collect_voera(limit: int | None, full: bool) -> list[dict]:
         all_ids: list[str] = []
         seen_ids: set[str] = set()
 
-        pw_page.goto(VOERA_LIST, wait_until="networkidle", timeout=60_000)
-        time.sleep(DELAY_SECONDS)
+        pw_page.goto(VOERA_LIST, wait_until="networkidle", timeout=60_000)  # the next request waits DELAY_SECONDS
 
         for page_num in range(1, VOERA_MAX_PAGES + 1):
             html_content = pw_page.content()

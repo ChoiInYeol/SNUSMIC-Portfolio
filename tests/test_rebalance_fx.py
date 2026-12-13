@@ -53,7 +53,7 @@ def test_monthly_rebalance_holds_us_position_flat(constant_us_world):
     w = constant_us_world
     result = bt.run_portfolio_opt(
         w["prices"], w["reports"], w["calendar"], "FX회귀",
-        variant="hrp",  # schedule 모드에서는 미사용
+        variant="msharpe",
         ticker_reports=w["ticker_reports"],
         weight_schedule=w["schedule"],
     )
@@ -98,7 +98,7 @@ def test_nav_collapse_guard_fires(tmp_path):
     with pytest.raises(RuntimeError, match="NAV"):
         bt.run_portfolio_opt(
             {"KRX1": df}, reports, calendar, "NAV가드",
-            variant="hrp",
+            variant="msharpe",
             ticker_reports=ticker_reports,
             weight_schedule=schedule,
         )

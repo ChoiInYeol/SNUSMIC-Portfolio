@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import math
+from statistics import NormalDist
 
 import numpy as np
 import pandas as pd
 
 from .config import CASH_YIELD_DAILY, IS_END, OOS_START
 from .warehouse import _fast_asof_raw, asof_value
-
 
 
 def excess_sharpe_daily(nav: pd.Series) -> float | None:
@@ -139,84 +139,11 @@ def _compute_result(
     return result
 
 
-def compute_tail_stats(trades: list[dict]) -> dict:
-    closed = [t for t in trades if not t.get("exit_reason", "").endswith("미청산")]
-    if not closed:
-        return {}
-    returns = sorted([t["return_pct"] for t in closed], reverse=True)
-    n = len(returns)
-    top10_n = max(1, math.ceil(n * 0.1))
-    top_decile = returns[:top10_n]
-    monetary_pnl = [t.get("pnl_krw") for t in closed]
-    if any(v is None or not math.isfinite(float(v)) for v in monetary_pnl):
-        top_decile_pnl_share = None
-    else:
-        pnl_by_return = [t.get("pnl_krw") for t in sorted(closed, key=lambda t: t["return_pct"], reverse=True)[:top10_n]]
-        total_positive_pnl = sum(float(v) for v in monetary_pnl if float(v) > 0)
-        top_positive_pnl = sum(float(v) for v in pnl_by_return if float(v) > 0)
-        top_decile_pnl_share = (top_positive_pnl / total_positive_pnl * 100) if total_positive_pnl > 0 else 0.0
-    doublers = [t for t in closed if t["return_pct"] >= 100]
-    top_trades = sorted(closed, key=lambda t: t["return_pct"], reverse=True)[:top10_n]
-    avg_hold_top = round(sum(t["days"] for t in top_trades) / len(top_trades), 1) if top_trades else None
-    return {
-        "total_trades": n,
-        "top_decile_n": top10_n,
-        "top_decile_pnl_share_pct": round(top_decile_pnl_share, 1) if top_decile_pnl_share is not None else None,
-        "top_decile_avg_return_pct": round(sum(top_decile) / len(top_decile), 1) if top_decile else None,
-        "multibagger_count": len([t for t in closed if t["return_pct"] >= 400]),
-        "doubler_count": len(doublers),
-        "top_decile_avg_hold_days": avg_hold_top,
-        "top10_trades": [
-            {
-                "ticker": t["ticker"],
-                "market": t.get("market", "KR"),
-                "display_name": t.get("display_name", t["ticker"]),
-                "return_pct": t["return_pct"],
-                "days": t["days"],
-                "n_clubs": t.get("n_clubs", 1),
-            }
-            for t in sorted(closed, key=lambda t: t["return_pct"], reverse=True)[:10]
-        ],
-    }
-
-
-def compute_consensus_stats(trades: list[dict]) -> dict:
-    closed = [t for t in trades if not t.get("exit_reason", "").endswith("미청산")]
-    if not closed:
-        return {}
-    single = [t for t in closed if t.get("n_clubs", 1) == 1]
-    multi = [t for t in closed if t.get("n_clubs", 1) >= 2]
-
-    def stats(group: list[dict]) -> dict:
-        if not group:
-            return {"count": 0, "avg_return_pct": None, "win_rate_pct": None, "median_return_pct": None}
-        returns = [t["return_pct"] for t in group]
-        wins = [r for r in returns if r > 0]
-        rs = sorted(returns)
-        n = len(rs)
-        median = rs[n // 2] if n % 2 == 1 else (rs[n // 2 - 1] + rs[n // 2]) / 2
-        return {
-            "count": len(group),
-            "avg_return_pct": round(sum(returns) / len(returns), 2),
-            "win_rate_pct": round(len(wins) / len(returns) * 100, 1),
-            "median_return_pct": round(median, 2),
-        }
-
-    s = stats(single)
-    m = stats(multi)
-    return {
-        "single_club": s,
-        "multi_club": m,
-        "alpha_multi_vs_single": round((m["avg_return_pct"] or 0) - (s["avg_return_pct"] or 0), 2) if single and multi else None,
-        "note": "≥2개 학회가 동시에 Buy 의견을 낸 종목이 단독 커버 종목 대비 더 높은 수익률을 보이는지 검증합니다.",
-    }
-
-
 # ──────────────────────────────────────────────────────────────────────────────
 # v24: Deflated Sharpe Ratio + 워크포워드 일관성
 # ──────────────────────────────────────────────────────────────────────────────
 
-def compute_dsr_stats(all_strategies: dict[str, dict]) -> dict[str, dict]:
+def compute_dsr_stats(all_strategies: dict[str, dict], retired: dict[str, float] | None = None) -> dict[str, dict]:
     """Deflated Sharpe Ratio (Bailey & López de Prado 2014) — 다중검정 보정.
 
     N개 변형을 같은 데이터에서 시도해 최고를 고르는 선택 과정 자체가 헤드라인
@@ -224,9 +151,10 @@ def compute_dsr_stats(all_strategies: dict[str, dict]) -> dict[str, dict]:
     샤프 분산 기반, E[max] of N gaussians). DSR = P(진짜 SR > SR0) — 비정규성
     (왜도·첨도) 보정 포함. PSR = P(진짜 SR > 0), 단일 전략 기준.
 
-    DSR ≥ 0.95: 26개를 시도해 골랐다는 사실을 감안해도 스킬이 유의.
+    DSR ≥ 0.95: N개를 시도해 골랐다는 사실을 감안해도 스킬이 유의.
+    retired: 더 계산하지 않는 변형의 은퇴 시점 일간 샤프. 시도 수와 시도 간 분산에 포함된다.
     """
-    from scipy.stats import norm
+    norm = NormalDist()  # stdlib: scipy.stats took 0.5s to import for two functions
 
     sr_daily: dict[str, float] = {}
     moments: dict[str, tuple[int, float, float]] = {}
@@ -242,15 +170,16 @@ def compute_dsr_stats(all_strategies: dict[str, dict]) -> dict[str, dict]:
         # pandas kurt()는 excess → γ4 = kurt + 3
         moments[key] = (len(ret), float(ret.skew()), float(ret.kurt()) + 3.0)
 
-    n_trials = len(sr_daily)
+    trials = list(sr_daily.values()) + list((retired or {}).values())
+    n_trials = len(trials)
     if n_trials < 2:
         return {}
 
-    var_sr = float(np.var(list(sr_daily.values()), ddof=1))
+    var_sr = float(np.var(trials, ddof=1))
     emc = 0.5772156649015329  # Euler–Mascheroni
     sr0 = (
         math.sqrt(var_sr)
-        * ((1 - emc) * norm.ppf(1 - 1 / n_trials) + emc * norm.ppf(1 - 1 / (n_trials * math.e)))
+        * ((1 - emc) * norm.inv_cdf(1 - 1 / n_trials) + emc * norm.inv_cdf(1 - 1 / (n_trials * math.e)))
         if var_sr > 0
         else 0.0
     )

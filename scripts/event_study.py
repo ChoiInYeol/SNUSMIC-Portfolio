@@ -17,13 +17,29 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from scipy import stats
+from scipy.special import stdtr  # scipy.stats alone took 0.7s to import
 
 HORIZON = 250          # trading days, about a year
 STEP = 5               # sampled every week: 51 points is plenty for a chart
 DRAWS = 2000
 SEED = 7
 EDGES = list(range(-100, 201, 20))  # one-year excess return histogram, %p; the last bin is open-ended
+
+
+def spearman(x: np.ndarray, y: np.ndarray) -> tuple[float, float]:
+    """scipy.stats.spearmanr: Pearson correlation of average ranks, two-sided p from Student's t (n-2)."""
+    rx, ry = pd.Series(x).rank().to_numpy(), pd.Series(y).rank().to_numpy()
+    r = float(np.corrcoef(rx, ry)[0, 1])
+    n = len(rx)
+    with np.errstate(divide="ignore"):
+        t = r * np.sqrt((n - 2) / ((1.0 - r) * (1.0 + r)))
+    return r, float(2 * stdtr(n - 2, -abs(t)))
+
+
+def skew(y: np.ndarray) -> float:
+    """scipy.stats.skew (biased): third central moment over the second to the 1.5."""
+    d = y - y.mean()
+    return float((d ** 3).mean() / (d ** 2).mean() ** 1.5)
 
 
 def excess_path(stock: pd.Series, index: pd.Series, published: pd.Timestamp, horizon: int = HORIZON) -> np.ndarray | None:
@@ -92,7 +108,7 @@ def summarize(paths: np.ndarray, tickers: list[str], upside: list[float | None])
     year = paths[:, HORIZON]
     done = ~np.isnan(year)
     y = year[done]
-    rank = stats.spearmanr(up[done & has_up], year[done & has_up])
+    rho, p = spearman(up[done & has_up], year[done & has_up])
     counts, _ = np.histogram(np.clip(y, EDGES[0], EDGES[-1] - 1e-9), bins=EDGES)
     over = int((y >= EDGES[-1]).sum())
     counts[-1] -= over  # the last regular bin keeps only values below the open-ended edge
@@ -108,13 +124,13 @@ def summarize(paths: np.ndarray, tickers: list[str], upside: list[float | None])
             "beat_pct": round(float((y > 0).mean() * 100), 1),
             "lo": groups[0]["lo"][-1],
             "hi": groups[0]["hi"][-1],
-            "skew": round(float(stats.skew(y)), 2),
+            "skew": round(skew(y), 2),
             # Drop the best tenth of reports and the average flips: the mean rests on a few large winners.
             "mean_without_top_decile": round(float(np.sort(y)[: len(y) - max(1, len(y) // 10)].mean()), 2),
         },
         "week": {"mean": groups[0]["mean"][1], "lo": groups[0]["lo"][1], "hi": groups[0]["hi"][1],
                  "n": int((~np.isnan(week)).sum())},
-        "upside_rank": {"rho": round(float(rank.statistic), 3), "p": round(float(rank.pvalue), 3),
+        "upside_rank": {"rho": round(rho, 3), "p": round(p, 3),
                         "n": int((done & has_up).sum())},
         "histogram": {"edges": EDGES, "counts": [int(c) for c in counts] + [over]},
     }

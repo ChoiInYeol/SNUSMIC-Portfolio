@@ -119,11 +119,10 @@ def test_rebalancing_headline_publishes_holdings_without_a_fill_ledger(inputs):
 
 def test_a_new_headline_is_selected_from_source_and_not_hardcoded_to_w(inputs):
     model, result, _, _ = inputs
-    model["multi_strategy"]["headline_key"] = result["label"] = model["signals"]["headline_strategy"] = "T-_kospi_core_regime"
-    model["signals"]["regime"].update(applies=True, note="레짐 OFF — 유휴 잔액은 현금 이자 3%, 신규 진입 유지")
+    model["multi_strategy"]["headline_key"] = result["label"] = model["signals"]["headline_strategy"] = "D+_chandelier_optuna"
     doc = build(inputs)
     text = "\n".join(sender.sota_messages(doc, "2026-10-27"))
-    assert doc["strategy"] == "T-_kospi_core_regime" and "T-_kospi_core_regime" in text
+    assert doc["strategy"] == "D+_chandelier_optuna" and "D+_chandelier_optuna" in text
     assert "W는 레짐 필터 없음" not in text
 
 

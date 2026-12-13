@@ -37,12 +37,15 @@ class Step:
     about: str = ""
 
 
-# Same order as refresh-daily.yml (collect and transcribe run before, as their own commands).
+# Same order as refresh-daily.yml (collect and transcribe run before, as their own commands). The first three
+# are the price batch: the only steps that download quotes. Everything after reads what they stored.
 STEPS = (
-    Step("reports", "build_report_performance.py", ("--sleep", "0.3"), "parse reports, fetch prices, score"),
+    Step("prices", "build_report_performance.py", ("--fetch-prices-only", "--sleep", "0.3"), "price batch: report tickers and indices"),
+    Step("benchmarks", "build_benchmarks.py", (), "price batch: DCA comparison indices, month-end top-10 members"),
+    Step("price-frames", "warm_prices.py", (), "price batch: indices current, derived price frames ready"),
+    Step("reports", "build_report_performance.py", ("--cached-prices-only",), "parse reports, score them on stored prices"),
     Step("first-seen", "build_report_first_seen.py", (), "date each report was first held"),
-    Step("benchmarks", "build_benchmarks.py", (), "DCA comparison indices, month-end top-10 members"),
-    Step("backtest", "backtest_momentum.py", (), "26 strategies, headline, model book, paper accounts"),
+    Step("backtest", "backtest_momentum.py", (), "8 strategies, headline, model book, paper accounts"),
     Step("robustness", "build_strategy_robustness.py", (), "headline robustness scenarios"),
     Step("signals", "snapshot_signals.py", (), "freeze today's signals (append-only)"),
     Step("forward", "build_forward_record.py", (), "score published signals forward"),
@@ -85,7 +88,7 @@ def steps() -> None:
 
 @app.command()
 def refresh(
-    start: str = typer.Option("reports", "--from", help="first step to run"),
+    start: str = typer.Option("prices", "--from", help="first step to run"),
     stop: str = typer.Option("health", "--to", help="last step to run"),
     send: bool = typer.Option(False, help="let the health check message Telegram and record its baseline"),
 ) -> None:

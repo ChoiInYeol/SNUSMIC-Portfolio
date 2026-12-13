@@ -203,7 +203,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
         m = s["metrics"]
         strategies.append({
             "key": s["key"], "name": name, "family": family, "rule": rule,
-            "verdict": s["verdict"], "verdict_reason": s["verdict_reason"], "curated": s["key"] in ms["curated_keys"],
+            "verdict": s["verdict"], "verdict_reason": s["verdict_reason"],
             "full": {**_period(m), "trades": m["trades"], "win_rate_pct": m["win_rate_pct"], "avg_hold_days": m["avg_hold_days"]},
             "in_sample": _period(s["in_sample"]), "out_of_sample": _period(s["out_of_sample"]),
             "vs_dca": {b: round(last["strategy_value"] / last[f"{b}_value"], 3) for b in BENCHMARKS},

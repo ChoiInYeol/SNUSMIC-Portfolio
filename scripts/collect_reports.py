@@ -211,10 +211,14 @@ def yig_latest_id() -> int:
 
 
 def collect_yig(limit: int | None, known_ids: set[str] | None = None) -> list[dict]:
-    """known_ids: source_ids whose file is already in the manifest; their pages are not requested
-    (one request per post every day used to time out CI). --full passes None and walks every post."""
+    """known_ids: source_ids whose file is already in the manifest. Posts get rising ids, so an incremental
+    run walks down only to the newest known post: the ids below it that never had a file (deleted posts that
+    answer 404) were asked for again every day at the polite pace, 15s a run. --full passes None and walks
+    every post."""
     entries: list[dict] = []
-    for rid in range(yig_latest_id(), 0, -1):
+    known_numbers = [int(s[4:]) for s in known_ids or () if s.startswith("yig-") and s[4:].isdigit()]
+    floor = max(known_numbers, default=0)
+    for rid in range(yig_latest_id(), floor, -1):
         if limit and len(entries) >= limit:
             break
         if known_ids and f"yig-{rid}" in known_ids:

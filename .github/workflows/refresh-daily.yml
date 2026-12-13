@@ -60,15 +60,16 @@ jobs:
 
       # Restored before anything can fail: Actions evicts a cache untouched for 7 days, and these are the
       # only copy of the git-ignored price lake (a 4-week outage in 2026-11 lost it).
-      # Price lake (git-ignored): silver clean prices, bronze raw fetches, derived price-frame cache,
+      # Price lake (git-ignored): silver clean prices, bronze raw fetches, the derived price frames,
       # and the marcap yearly files (KRX daily quotes; past years never change).
-      - name: Restore price cache
+      - name: "Price batch: restore the price lake"
         uses: actions/cache/restore@v4
         with:
           path: |
             data/silver/prices
             data/bronze/prices
             data/gold/_cache/price_frames
+            data/gold/_cache/report_price_frames.pkl
             cache/marcap
           key: lake-prices-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
@@ -79,9 +80,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: |
-            data/gold/_cache/optuna_cache.json
-            data/gold/_cache/spo_cache.pkl
             data/gold/_cache/s_weights_cache.pkl
+            data/gold/_cache/parsed_reports.pkl
             data/gold/_cache/price_coverage
           key: research-${{ runner.os }}-${{ hashFiles('uv.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
@@ -91,27 +91,15 @@ jobs:
         with:
           enable-cache: true
 
-      - run: uv python install 3.12
-
       - run: uv sync --frozen
 
-      # Install Playwright browsers (needed for KUVIC and Voera collectors).
-      - name: Install Playwright + browsers
-        continue-on-error: true  # only KUVIC/VOERA collectors need it; prices must still refresh
-        run: |
-          uv run python -m playwright install chromium
-          # GitHub's Ubuntu image already has Chromium libraries. Avoid upgrading system fonts/libs
-          # on every refresh (the Azure apt mirror took 11 minutes on 2026-10-26).
-          if ! uv run python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"; then
-            uv run python -m playwright install-deps chromium
-            uv run python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"
-          fi
-
       # One lane per club site, all at once (va.py COLLECT_LANES). A failed lane only means no new reports
-      # from that club today; prices still refresh.
+      # from that club today; prices still refresh. The browser collectors (KUVIC, SMIC, VOERA) drive the
+      # runner image's own Chrome instead of downloading Playwright's Chromium on every run.
       - name: Collect new reports (incremental, or every page with full=true)
         env:
           FULL: ${{ inputs.full && '--full' || '' }}
+          PLAYWRIGHT_CHANNEL: chrome
         run: |
           uv run scripts/va.py collect $FULL --failed-to "$RUNNER_TEMP/failed-collectors"
           failed="$(cat "$RUNNER_TEMP/failed-collectors")"
@@ -121,30 +109,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            tools/kordoc/package-lock.json
 
-      # kordoc: PDF→markdown + built-in Korean OCR, pinned (onnxruntime postinstall allowed in package.json).
-      - run: npm ci --prefix tools/kordoc --no-audit --no-fund
-
-      # Transcription is incremental: files with the current kordoc header are skipped.
+      # Transcription is incremental: files with the current kordoc header are skipped. kordoc (PDF→markdown
+      # with built-in Korean OCR, pinned in tools/kordoc) is installed only on days with a new PDF.
       - name: Transcribe only-new PDFs
         run: |
-          uv run python scripts/transcribe_pdfs.py
+          pending="$(uv run python scripts/transcribe_pdfs.py --count)"
+          echo "$pending PDFs to transcribe"
+          if [ "$pending" -gt 0 ]; then
+            npm ci --prefix tools/kordoc --no-audit --no-fund
+            uv run python scripts/transcribe_pdfs.py
+          fi
 
-      # Korean quotes come from the FinanceData/marcap archive, never from KRX directly: KRX's terms
-      # forbid automated collection. The archive lands the next morning, so KR closes lag a day.
-      - name: Rebuild report dataset and prices
-        run: uv run python scripts/build_report_performance.py --sleep 0.3
+      # The price batch: the only steps that download quotes. Korean quotes come from the FinanceData/marcap
+      # archive, never from KRX directly: KRX's terms forbid automated collection. The archive lands the
+      # next morning, so KR closes lag a day. Month-end top-10 members are ranked once and frozen in bronze.
+      - name: "Price batch: report tickers and indices"
+        run: uv run python scripts/build_report_performance.py --fetch-prices-only --sleep 0.3
+
+      - name: "Price batch: DCA benchmarks"
+        run: uv run python scripts/build_benchmarks.py
+
+      - name: "Price batch: derived price frames"
+        run: uv run python scripts/warm_prices.py
+
+      # Everything below reads the stored prices only.
+      - name: Score reports
+        run: uv run python scripts/build_report_performance.py --cached-prices-only
 
       - name: Rebuild first-seen dates
         run: uv run python scripts/build_report_first_seen.py
-
-      # Month-end top-10 members are ranked once and frozen in bronze; a vendor lag holds the last members.
-      - name: Rebuild DCA benchmarks
-        run: uv run python scripts/build_benchmarks.py
 
       - name: Rebuild strategy research and accounts
         run: uv run python scripts/backtest_momentum.py
@@ -245,7 +239,7 @@ jobs:
           fi
 
       # Retain validated price fetches and deterministic work even if a later publication gate fails.
-      - name: Save price cache
+      - name: "Price batch: save the price lake"
         if: always()
         uses: actions/cache/save@v4
         with:
@@ -253,6 +247,7 @@ jobs:
             data/silver/prices
             data/bronze/prices
             data/gold/_cache/price_frames
+            data/gold/_cache/report_price_frames.pkl
             cache/marcap
           key: lake-prices-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save research cache
@@ -260,9 +255,8 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: |
-            data/gold/_cache/optuna_cache.json
-            data/gold/_cache/spo_cache.pkl
             data/gold/_cache/s_weights_cache.pkl
+            data/gold/_cache/parsed_reports.pkl
             data/gold/_cache/price_coverage
           key: research-${{ runner.os }}-${{ hashFiles('uv.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
 

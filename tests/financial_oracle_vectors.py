@@ -8,13 +8,6 @@ INITIAL_COST = {
     "mdd_pct": -10.0,
 }
 
-BORROW_INTEREST = {
-    "initial_capital": 100_000_000.0,
-    "borrowed": 20_000_000.0,
-    "daily_rate": 0.01,
-    "interest": 200_000.0,
-    "ending_nav": 99_800_000.0,
-}
 
 # Ten USD shares: cost 1,000 USD at 1,300 KRW; sale 1,100 USD at 1,400 KRW.
 # Exit fee 0.3%: 1,540,000 * .997 = 1,535,380 KRW.
