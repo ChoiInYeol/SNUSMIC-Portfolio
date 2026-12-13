@@ -19,7 +19,14 @@ STALE_LOCK_SECONDS = 120
 
 
 def load(path: Path = BRONZE_REPORT_MANIFEST) -> list[dict]:
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    for attempt in range(50):
+        try:
+            return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+        except PermissionError:  # Windows: another collector is replacing the file this instant
+            if attempt == 49:
+                raise
+            time.sleep(0.02)
+    raise AssertionError("unreachable")
 
 
 @contextmanager

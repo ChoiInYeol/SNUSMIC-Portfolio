@@ -87,55 +87,101 @@ def trailing_return(close: pd.Series, k: int) -> float:
     return (close.iloc[-1] / base - 1.0) * 100.0
 
 
+class _Bars:
+    """A frame's columns as arrays, so each as-of window is a binary search instead of a frame filter."""
+    __slots__ = ("ns", "close", "high", "low", "volume")
+
+    def __init__(self, frame: pd.DataFrame | pd.Series):
+        self.ns = frame.index.asi8
+        if isinstance(frame, pd.Series):
+            self.close, self.high, self.low, self.volume = frame.to_numpy(dtype=float), None, None, None
+            return
+        self.close = frame["close"].astype(float).to_numpy()
+        self.high = frame["high"].astype(float).to_numpy() if "high" in frame else None
+        self.low = frame["low"].astype(float).to_numpy() if "low" in frame else None
+        self.volume = frame["volume"].astype(float).to_numpy() if "volume" in frame else None
+
+    def upto(self, asof: pd.Timestamp) -> int:  # bars on or before asof
+        return int(np.searchsorted(self.ns, asof.value, "right"))
+
+
+_BARS: dict[int, tuple[object, _Bars]] = {}
+
+
+def _bars(frame: pd.DataFrame | pd.Series) -> _Bars:
+    held = _BARS.get(id(frame))
+    if held is None or held[0] is not frame:
+        held = _BARS[id(frame)] = (frame, _Bars(frame))
+    return held[1]
+
+
+def _trailing(close: np.ndarray, k: int) -> float:
+    """trailing_return on an array."""
+    if len(close) < int(k * 0.9) + 1:
+        return float("nan")
+    base = close[max(0, len(close) - 1 - k)]
+    if base <= 0:
+        return float("nan")
+    return (close[-1] / base - 1.0) * 100.0
+
+
+def _mean(values: np.ndarray) -> float:
+    """pandas Series.mean: skips gaps, NaN when nothing is left."""
+    kept = values[~np.isnan(values)]
+    return float(kept.sum() / len(kept)) if len(kept) else float("nan")
+
+
 def compute_features(
     prices: pd.DataFrame,
     asof: pd.Timestamp,
     index_close: pd.Series | None,
 ) -> dict[str, float]:
     """asof일(포함) 이전 데이터만으로 피처 계산. 부족하면 NaN."""
-    hist = prices[prices.index <= asof]
+    bars = _bars(prices)
+    n = bars.upto(asof)
     out = {k: float("nan") for k in FEATURE_KEYS if k not in ("stated_upside_pct", "n_clubs_18m")}
-    if len(hist) < 22:
+    if n < 22:
         return out
-    close = hist["close"].astype(float)
-    out["ret_1m"] = trailing_return(close, 21)
-    out["ret_3m"] = trailing_return(close, 63)
-    out["ret_6m"] = trailing_return(close, 126)
-    out["ret_12m"] = trailing_return(close, 252)
+    close = bars.close[:n]
+    out["ret_1m"] = _trailing(close, 21)
+    out["ret_3m"] = _trailing(close, 63)
+    out["ret_6m"] = _trailing(close, 126)
+    out["ret_12m"] = _trailing(close, 252)
 
     # 52주(252거래일) 창 — 최소 126거래일 있어야 계산
-    w52 = hist.tail(252)
-    if len(w52) >= 126:
-        hi = w52["high"].astype(float).max() if "high" in w52 else w52["close"].astype(float).max()
-        lo = w52["low"].astype(float).min() if "low" in w52 else w52["close"].astype(float).min()
+    first = max(0, n - 252)
+    if n - first >= 126:
+        hi_src = bars.high if bars.high is not None else bars.close
+        lo_src = bars.low if bars.low is not None else bars.close
+        hi, lo = np.nanmax(hi_src[first:n]), np.nanmin(lo_src[first:n])
         if hi > 0:
-            out["prox_52w_high"] = close.iloc[-1] / hi * 100.0
+            out["prox_52w_high"] = close[-1] / hi * 100.0
         if lo > 0:
-            out["mult_52w_low"] = close.iloc[-1] / lo
+            out["mult_52w_low"] = close[-1] / lo
 
     # 변동성 60일 (연율화 %)
-    rets = close.pct_change().dropna()
+    rets = close[1:] / close[:-1] - 1.0
     if len(rets) >= 50:
-        out["vol_60d"] = float(rets.tail(60).std() * math.sqrt(252) * 100.0)
+        out["vol_60d"] = float(pd.Series(rets[-60:]).std() * math.sqrt(252) * 100.0)
 
     # 거래량 추세 20d/120d
-    if "volume" in hist:
-        vol = hist["volume"].astype(float)
-        v20 = vol.tail(20).mean()
-        v120 = vol.tail(120).mean()
+    if bars.volume is not None:
+        vol = bars.volume[:n]
+        v20 = _mean(vol[-20:])
+        v120 = _mean(vol[-120:])
         if len(vol) >= 100 and v120 and v120 > 0:
             out["vol_trend"] = float(v20 / v120)
 
     # 200일선 이격
     if len(close) >= 180:
-        ma200 = close.tail(200).mean()
+        ma200 = _mean(close[-200:])
         if ma200 > 0:
-            out["vs_ma200"] = (close.iloc[-1] / ma200 - 1.0) * 100.0
+            out["vs_ma200"] = (close[-1] / ma200 - 1.0) * 100.0
 
     # 시장 대비 상대강도 6개월
     if index_close is not None and not math.isnan(out["ret_6m"]):
-        idx_hist = index_close[index_close.index <= asof]
-        idx_ret = trailing_return(idx_hist, 126)
+        idx = _bars(index_close)
+        idx_ret = _trailing(idx.close[:idx.upto(asof)], 126)
         if not math.isnan(idx_ret):
             out["rs_6m"] = out["ret_6m"] - idx_ret
     return out

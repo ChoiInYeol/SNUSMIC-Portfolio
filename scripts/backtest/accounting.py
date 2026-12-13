@@ -10,7 +10,7 @@ import pandas as pd
 
 from .config import POSITION_WEIGHT, COST_PER_SIDE
 from .fx import _fx
-from .warehouse import _px, _has_day, asof_value, frame_dates
+from .warehouse import _px, _has_day, asof_col, frame_dates
 
 
 
@@ -245,7 +245,7 @@ def _try_enter(
 
     # The opening fill cannot depend on an MA containing this day's close.
     if momentum_filter:
-        ma200_val = asof_value(df["ma200"], day - dt.timedelta(days=1))
+        ma200_val = asof_col(df, "ma200", day - dt.timedelta(days=1))
         if not math.isfinite(ma200_val) or ma200_val <= 0 or entry_price < ma200_val:
             return None, cash
 

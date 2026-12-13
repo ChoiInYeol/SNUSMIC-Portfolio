@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 import lake
@@ -33,7 +34,9 @@ def load(as_of, reference=None):
     reports = sorted((dt.date.fromisoformat(str(r.report_date)), r.ticker_key, Path(str(r.source_file)).name,
                       counts.get((r.ticker_key, dt.date.fromisoformat(str(r.report_date))), 1))
                      for _, r in perf.iterrows() if r.ticker_key in prices)
-    calendar = sorted({i.date() for f in prices.values() for i in f.index if SIM_START <= i.date() <= dt.date.fromisoformat(as_of)})
+    # Every date any frame has a bar on, SIM_START..as_of (one array union instead of 900k Timestamp.date()).
+    days = pd.DatetimeIndex(np.unique(np.concatenate([f.index.normalize().asi8 for f in prices.values()])))
+    calendar = [d for d in days.date if SIM_START <= d <= dt.date.fromisoformat(as_of)]
     def index(name):
         path = lake.SILVER_PRICES / f"IDX_{name}.csv"
         frame = pd.read_csv(path, index_col=0, parse_dates=True).loc[:pd.Timestamp(as_of)]

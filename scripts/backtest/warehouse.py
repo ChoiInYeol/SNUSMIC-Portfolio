@@ -218,11 +218,12 @@ def asof_value(series: pd.Series, day: dt.date) -> float:
 
 class _FastFrame:
     """Per-DataFrame numpy views: {timestamp→row position} + column arrays."""
-    __slots__ = ("df", "pos", "cols", "dates")
+    __slots__ = ("df", "pos", "cols", "dates", "ns")
 
     def __init__(self, df: pd.DataFrame) -> None:
         self.df = df
-        self.pos = {int(v): i for i, v in enumerate(df.index.values.view("i8"))}
+        self.ns = df.index.values.view("i8")
+        self.pos = {int(v): i for i, v in enumerate(self.ns)}
         self.cols: dict[str, np.ndarray] = {}
         self.dates: list[dt.date] | None = None
 
@@ -248,6 +249,20 @@ def _px(df: pd.DataFrame, day_ts: pd.Timestamp, col: str) -> float | None:
     if arr is None:
         arr = ff.cols[col] = df[col].to_numpy()
     return float(arr[i])
+
+
+def asof_col(df: pd.DataFrame, col: str, day: dt.date) -> float:
+    """asof_value(df[col], day) from the frame's cached arrays: the last non-NaN value on or before day, 0.0 if none."""
+    ff = _fast_frame(df)
+    arr = ff.cols.get(col)
+    if arr is None:
+        arr = ff.cols[col] = df[col].to_numpy()
+    pos = int(ff.ns.searchsorted(pd.Timestamp(day).value, side="right")) - 1
+    if arr.dtype.kind == "f":
+        while pos >= 0 and np.isnan(arr[pos]):
+            pos -= 1
+    value = float(arr[pos]) if pos >= 0 else float("nan")
+    return value if not math.isnan(value) else 0.0
 
 
 def frame_dates(df: pd.DataFrame) -> list[dt.date]:
