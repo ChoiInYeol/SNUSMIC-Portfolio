@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2024-11",
+ "date": "2024-11-29",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 3608389103623
+  },
+  {
+   "ticker": "NVDA",
+   "market": "US",
+   "mcap": 3391272482304
+  },
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 3147595000682
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 2181930197764
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 2085282178269
+  },
+  {
+   "ticker": "META",
+   "market": "US",
+   "mcap": 1452926185794
+  },
+  {
+   "ticker": "TSLA",
+   "market": "US",
+   "mcap": 1102661909918
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 1041130311889
+  },
+  {
+   "ticker": "AVGO",
+   "market": "US",
+   "mcap": 757007651258
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 743538123520
+  },
+  {
+   "ticker": "LLY",
+   "market": "US",
+   "mcap": 716153784391
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 710493342691
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 611983013760
+  },
+  {
+   "ticker": "UNH",
+   "market": "US",
+   "mcap": 563469665108
+  },
+  {
+   "ticker": "XOM",
+   "market": "US",
+   "mcap": 524076201971
+  }
+ ]
+}

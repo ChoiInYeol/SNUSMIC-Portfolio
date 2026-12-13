@@ -9,7 +9,7 @@ import { ReportTable } from "@/components/report-table"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { VerdictWall } from "@/components/verdict-wall"
-import { clubsData, reportsData, wallReports } from "@/lib/data"
+import { clubsData, reportPreview, reportsData, wallReports } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 
 export const dynamicParams = false
@@ -86,7 +86,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[club]">) {
       </Section>
 
       <Section id="reports" title="리포트">
-        <ReportTable reports={reports} clubs={[{ key: club.key, label: club.label }]} caption={`${club.label} 리포트 목록과 발간 후 성적`} showClubFilter={false} />
+        <ReportTable {...reportPreview(reports)} clubs={[{ key: club.key, label: club.label }]} caption={`${club.label} 리포트 목록과 발간 후 성적`} onlyClub={club.key} />
       </Section>
     </>
   )

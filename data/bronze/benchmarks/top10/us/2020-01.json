@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2020-01",
+ "date": "2020-01-31",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 1375236585660
+  },
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 1298652334561
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 995917304114
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 988507152976
+  },
+  {
+   "ticker": "META",
+   "market": "US",
+   "mcap": 580693170532
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 548717873474
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 443876184338
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 415144494714
+  },
+  {
+   "ticker": "JNJ",
+   "market": "US",
+   "mcap": 391806466903
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 325235180636
+  },
+  {
+   "ticker": "MA",
+   "market": "US",
+   "mcap": 319017268175
+  },
+  {
+   "ticker": "PG",
+   "market": "US",
+   "mcap": 310778599079
+  },
+  {
+   "ticker": "BAC",
+   "market": "US",
+   "mcap": 295309474093
+  },
+  {
+   "ticker": "XOM",
+   "market": "US",
+   "mcap": 262260076084
+  },
+  {
+   "ticker": "UNH",
+   "market": "US",
+   "mcap": 258446491344
+  }
+ ]
+}

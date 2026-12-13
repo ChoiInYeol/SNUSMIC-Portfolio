@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2026-04",
+ "date": "2026-04-30",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "NVDA",
+   "market": "US",
+   "mcap": 4850549028015
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 4655010907558
+  },
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 3986004869207
+  },
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 3029398983518
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 2847960027590
+  },
+  {
+   "ticker": "AVGO",
+   "market": "US",
+   "mcap": 1979149887190
+  },
+  {
+   "ticker": "META",
+   "market": "US",
+   "mcap": 1550573375911
+  },
+  {
+   "ticker": "TSLA",
+   "market": "US",
+   "mcap": 1432668777802
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 1051612720262
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 1021603940685
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 844791480451
+  },
+  {
+   "ticker": "LLY",
+   "market": "US",
+   "mcap": 836484508441
+  },
+  {
+   "ticker": "XOM",
+   "market": "US",
+   "mcap": 643056611331
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 635150269591
+  },
+  {
+   "ticker": "JNJ",
+   "market": "US",
+   "mcap": 553767524118
+  }
+ ]
+}

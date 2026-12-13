@@ -30,6 +30,7 @@ BRONZE_PRICE_LOG = BRONZE_PRICES / "_ingest.jsonl"       # one line per raw pric
 BRONZE_REFERENCE = BRONZE / "reference"
 BRONZE_KRX_NAMES = BRONZE_REFERENCE / "krx_names.json"   # pykrx official names, cached as fetched
 BRONZE_KRX_NAME_OBSERVATIONS = BRONZE_REFERENCE / "krx_name_observations.jsonl"  # append-only new lookups
+BRONZE_BENCHMARK_TOP10 = BRONZE / "benchmarks" / "top10"  # {region}/{YYYY-MM}.json month-end members, append-only
 
 # ── Silver: cleaned, standardised ───────────────────────────────────────────
 SILVER = DATA / "silver"
@@ -56,6 +57,7 @@ GOLD_BACKTEST = GOLD_STRATEGY / "backtest.json"                # backtest_moment
 GOLD_STRATEGY_TRADES = GOLD_STRATEGY / "trades"                # {strategy_key}.csv
 GOLD_ROBUSTNESS = GOLD_STRATEGY / "robustness.json"            # build_strategy_robustness.py
 GOLD_FORWARD_RECORD = GOLD_STRATEGY / "forward-record.json"    # build_forward_record.py
+GOLD_BENCHMARKS = GOLD_STRATEGY / "benchmarks.csv"             # build_benchmarks.py: DCA comparison indices
 GOLD_SIGNALS = GOLD / "signals"                                # {YYYY-MM-DD}.json append-only, latest.json
 GOLD_SOTA_PORTFOLIO = GOLD / "portfolio" / "sota.json"         # headline holdings/fills (web and Telegram)
 GOLD_PAPER_PORTFOLIO = GOLD / "portfolio" / "paper.json"       # forward paper account

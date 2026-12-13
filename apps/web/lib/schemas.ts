@@ -129,8 +129,7 @@ export const StrategySchema = z.object({
   full: Period.extend({ trades: z.number().int(), win_rate_pct: maybe, avg_hold_days: maybe }),
   in_sample: Period,
   out_of_sample: Period,
-  vs_kospi_dca: num,
-  vs_allweather_dca: num,
+  vs_dca: z.record(z.string(), num),
   top_decile_pnl_share_pct: num,
   best_trade: z.object({ name: z.string().nullable(), return_pct: maybe }),
   dsr: num,
@@ -156,7 +155,6 @@ export const StrategyPageSchema = z.object({
   periods: z.object({ in_sample: z.string(), out_of_sample: z.string() }),
   families: z.array(z.string()),
   strategies: z.array(StrategySchema).min(1),
-  equity: z.object({ dates: z.array(day), nav: z.record(z.string(), z.array(num)) }),
   wealth: z.object({
     dates: z.array(day),
     contributed: z.array(num),
@@ -167,6 +165,7 @@ export const StrategyPageSchema = z.object({
   yearly: z.object({ years: z.array(z.number().int()), returns: z.record(z.string(), z.record(z.string(), num)) }),
   walkforward: z.array(z.object({ start: day, end: day, return_pct: num, kospi_return_pct: num, sharpe: num, oos: z.boolean() })),
   portfolio: z.object({
+    strategy: z.string(), stale: z.boolean(),
     as_of: day, start: day, initial_krw: num, nav_krw: num, return_pct: num,
     stocks_weight_pct: num, parked_weight_pct: num, parking_name: z.string(), cash_weight_pct: num,
     slots: z.object({ max_positions: z.number().int(), open: z.number().int(), available: z.number().int() }),
@@ -203,11 +202,13 @@ export const StrategyPageSchema = z.object({
   const issue = (message: string) => ctx.addIssue({ code: "custom", message })
   const keys = new Set(doc.strategies.map((s) => s.key))
   if (!keys.has(doc.headline)) issue("headline is not among the strategies")
+  if (!keys.has(doc.portfolio.strategy)) issue("the model book follows an unknown strategy")
   for (const key of keys) {
-    if (doc.equity.nav[key]?.length !== doc.equity.dates.length) issue(`equity length differs for ${key}`)
     if (doc.wealth.strategies[key]?.length !== doc.wealth.dates.length) issue(`wealth length differs for ${key}`)
   }
   for (const b of Object.values(doc.wealth.benchmarks)) if (b.values.length !== doc.wealth.dates.length) issue("benchmark length differs")
-  if (doc.portfolio.as_of !== doc.as_of) issue("portfolio and signals have different dates")
+  const benches = Object.keys(doc.wealth.benchmarks).sort().join()
+  for (const s of doc.strategies) if (Object.keys(s.vs_dca).sort().join() !== benches) issue(`vs_dca benchmarks differ for ${s.key}`)
+  if (!doc.portfolio.stale && (doc.portfolio.as_of !== doc.as_of || doc.portfolio.strategy !== doc.headline)) issue("a current portfolio must match the signals date and headline")
 })
 export type StrategyPage = z.infer<typeof StrategyPageSchema>

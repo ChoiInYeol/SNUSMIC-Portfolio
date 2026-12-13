@@ -4,12 +4,11 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { krw } from "@/lib/format"
 import { CartesianGrid, Line, LineChart as RechartsLineChart, XAxis, YAxis } from "recharts"
 
-export type LineSeries = { key: string; label: string; color: string; values: number[]; dashed?: boolean; emphasis?: boolean }
+export type LineSeries = { key: string; label: string; color: string; values: number[]; dash?: string; emphasis?: boolean }
 
 // Formatters live here because a server page cannot pass functions to a client component.
 const FORMATS = {
   krw: { value: krw, axis: (v: number) => `${(v / 1e8).toFixed(v >= 1e9 ? 0 : 1)}억` },
-  growth: { value: (v: number) => `${v.toFixed(2)}배`, axis: (v: number) => `${v.toFixed(1)}배` },
 }
 
 export function LineChart({ dates, series, unit, label }: {
@@ -29,7 +28,7 @@ export function LineChart({ dates, series, unit, label }: {
         {series.map((s) => (
           <li key={s.key} className="flex items-center gap-1.5">
             <svg aria-hidden width="16" height="4" className="shrink-0">
-              <line x1="0" y1="2" x2="16" y2="2" stroke={s.color} strokeWidth="2" strokeDasharray={s.dashed ? "4 3" : undefined} />
+              <line x1="0" y1="2" x2="16" y2="2" stroke={s.color} strokeWidth="2" strokeDasharray={s.dash || undefined} />
             </svg>
             <span className={s.emphasis ? "font-semibold" : "text-muted-foreground"}>{s.label}</span>
             <span className="tabular-nums">{format(s.values.at(-1) ?? 0)}</span>
@@ -51,7 +50,7 @@ export function LineChart({ dates, series, unit, label }: {
           />
           {series.map((s, i) => (
             <Line key={s.key} dataKey={`s${i}`} type="linear" dot={false} isAnimationActive={false}
-              stroke={`var(--color-s${i})`} strokeWidth={s.emphasis ? 2.5 : 1.5} strokeDasharray={s.dashed ? "4 3" : undefined} />
+              stroke={`var(--color-s${i})`} strokeWidth={s.emphasis ? 2.25 : 1.25} strokeDasharray={s.dash || undefined} />
           ))}
         </RechartsLineChart>
       </ChartContainer>

@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2020-03",
+ "date": "2020-03-31",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 1199550163762
+  },
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 1113727871579
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 970590082612
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 800116462589
+  },
+  {
+   "ticker": "META",
+   "market": "US",
+   "mcap": 479716808776
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 446827397601
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 357430205790
+  },
+  {
+   "ticker": "JNJ",
+   "market": "US",
+   "mcap": 345236458451
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 322360377662
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 277693034056
+  },
+  {
+   "ticker": "PG",
+   "market": "US",
+   "mcap": 271993145600
+  },
+  {
+   "ticker": "MA",
+   "market": "US",
+   "mcap": 243700226866
+  },
+  {
+   "ticker": "UNH",
+   "market": "US",
+   "mcap": 236555137376
+  },
+  {
+   "ticker": "HD",
+   "market": "US",
+   "mcap": 203668867661
+  },
+  {
+   "ticker": "BAC",
+   "market": "US",
+   "mcap": 187591466229
+  }
+ ]
+}

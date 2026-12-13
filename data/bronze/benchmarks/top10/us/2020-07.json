@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2020-07",
+ "date": "2020-07-31",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 1842263599030
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 1578069187158
+  },
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 1552130629049
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 1015381543258
+  },
+  {
+   "ticker": "META",
+   "market": "US",
+   "mcap": 730315924728
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 475675881037
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 419426437601
+  },
+  {
+   "ticker": "JNJ",
+   "market": "US",
+   "mcap": 384017089297
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 366567549097
+  },
+  {
+   "ticker": "PG",
+   "market": "US",
+   "mcap": 324605913103
+  },
+  {
+   "ticker": "MA",
+   "market": "US",
+   "mcap": 309683910847
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 294464014032
+  },
+  {
+   "ticker": "UNH",
+   "market": "US",
+   "mcap": 287150504931
+  },
+  {
+   "ticker": "HD",
+   "market": "US",
+   "mcap": 285299527979
+  },
+  {
+   "ticker": "TSLA",
+   "market": "US",
+   "mcap": 265370229917
+  }
+ ]
+}

@@ -1,0 +1,83 @@
+{
+ "region": "kr",
+ "month": "2023-11",
+ "date": "2023-11-30",
+ "source": "KRX market cap (pykrx)",
+ "members": [
+  {
+   "ticker": "005930",
+   "market": "KOSPI",
+   "mcap": 434600169640000
+  },
+  {
+   "ticker": "373220",
+   "market": "KOSPI",
+   "mcap": 106353000000000
+  },
+  {
+   "ticker": "000660",
+   "market": "KOSPI",
+   "mcap": 97479516673500
+  },
+  {
+   "ticker": "207940",
+   "market": "KOSPI",
+   "mcap": 51601150000000
+  },
+  {
+   "ticker": "005490",
+   "market": "KOSPI",
+   "mcap": 40847904090000
+  },
+  {
+   "ticker": "005380",
+   "market": "KOSPI",
+   "mcap": 38985256555800
+  },
+  {
+   "ticker": "051910",
+   "market": "KOSPI",
+   "mcap": 35366763843000
+  },
+  {
+   "ticker": "000270",
+   "market": "KOSPI",
+   "mcap": 34535597037700
+  },
+  {
+   "ticker": "035420",
+   "market": "KOSPI",
+   "mcap": 33780987552000
+  },
+  {
+   "ticker": "006400",
+   "market": "KOSPI",
+   "mcap": 32456858160000
+  },
+  {
+   "ticker": "247540",
+   "market": "KOSDAQ",
+   "mcap": 26797568256000
+  },
+  {
+   "ticker": "003670",
+   "market": "KOSPI",
+   "mcap": 25136814890000
+  },
+  {
+   "ticker": "068270",
+   "market": "KOSPI",
+   "mcap": 23849011233000
+  },
+  {
+   "ticker": "035720",
+   "market": "KOSPI",
+   "mcap": 22447046485000
+  },
+  {
+   "ticker": "028260",
+   "market": "KOSPI",
+   "mcap": 22141086231000
+  }
+ ]
+}

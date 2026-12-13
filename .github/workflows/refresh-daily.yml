@@ -148,6 +148,13 @@ jobs:
       - name: Rebuild first-seen dates
         run: uv run python scripts/build_report_first_seen.py
 
+      # Month-end top-10 members are ranked once and frozen in bronze; a KRX outage holds the last members.
+      - name: Rebuild DCA benchmarks
+        env:
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+        run: uv run python scripts/build_benchmarks.py
+
       - name: Rebuild strategy research and accounts
         run: uv run python scripts/backtest_momentum.py
 

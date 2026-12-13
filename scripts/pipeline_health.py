@@ -226,6 +226,13 @@ def collect_metrics() -> dict:
         pass
 
     metrics["signals_latest_exists"] = SIGNALS_LATEST.exists()
+    metrics["book_stale"] = None
+    try:
+        book = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
+        headline = data["multi_strategy"]["headline_key"]
+        metrics["book_stale"] = book["as_of"] != metrics["backtest_as_of"] or book["strategy"] != headline
+    except Exception:
+        pass
     return metrics
 
 
@@ -312,6 +319,8 @@ def warnings_for(metrics: dict, prev: dict | None) -> list[str]:
     These compare against the last *published* baseline, so blocking on them deadlocks the pipeline
     until someone commits artifacts by hand (e.g. after adding a strategy or a long outage)."""
     notes: list[str] = []
+    if metrics.get("book_stale"):
+        notes.append("모델 포트폴리오 장부가 오늘 갱신되지 않음(어제 장부를 게시) — backtest 로그의 model book 오류 확인")
     if metrics.get("source_status_failures"):
         notes.append("수집기 실패(오늘 해당 학회 신규 리포트 없음): " + ",".join(metrics["source_status_failures"]))
     if prev:

@@ -1,0 +1,83 @@
+{
+ "region": "us",
+ "month": "2025-06",
+ "date": "2025-06-30",
+ "source": "shares outstanding (yfinance, SEC before it) x close",
+ "members": [
+  {
+   "ticker": "NVDA",
+   "market": "US",
+   "mcap": 3854955972251
+  },
+  {
+   "ticker": "MSFT",
+   "market": "US",
+   "mcap": 3697735971272
+  },
+  {
+   "ticker": "AAPL",
+   "market": "US",
+   "mcap": 3072913091182
+  },
+  {
+   "ticker": "AMZN",
+   "market": "US",
+   "mcap": 2329131961438
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "US",
+   "mcap": 2146921984983
+  },
+  {
+   "ticker": "META",
+   "market": "US",
+   "mcap": 1855801979889
+  },
+  {
+   "ticker": "AVGO",
+   "market": "US",
+   "mcap": 1296092475570
+  },
+  {
+   "ticker": "BRK-B",
+   "market": "US",
+   "mcap": 1048022030061
+  },
+  {
+   "ticker": "TSLA",
+   "market": "US",
+   "mcap": 1023170165395
+  },
+  {
+   "ticker": "JPM",
+   "market": "US",
+   "mcap": 805685968884
+  },
+  {
+   "ticker": "WMT",
+   "market": "US",
+   "mcap": 783887575391
+  },
+  {
+   "ticker": "LLY",
+   "market": "US",
+   "mcap": 699812170380
+  },
+  {
+   "ticker": "V",
+   "market": "US",
+   "mcap": 680158615796
+  },
+  {
+   "ticker": "ORCL",
+   "market": "US",
+   "mcap": 613088794105
+  },
+  {
+   "ticker": "NFLX",
+   "market": "US",
+   "mcap": 569894880046
+  }
+ ]
+}
