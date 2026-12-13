@@ -1,0 +1,79 @@
+{
+ "schema_version": "1.0",
+ "id": "data/silver/reports/markdown/star/2025-01-09_STAR_Astera Labs.md",
+ "school": "star",
+ "values": {
+  "ticker": "ALAB",
+  "company": "Astera Labs",
+  "report_date": "2025-01-09",
+  "rating": "Buy",
+  "target_price": 168.37,
+  "report_current_price": 114.68,
+  "stated_upside_pct": 46.8
+ },
+ "transcript_sha256": "0129c4750cc9b24da1e3e1ba386fe2ac351f2ad41bcbd0752f6fb18382255269",
+ "reasons": [
+  "report_date_far_from_upload"
+ ],
+ "excerpt": "<!-- kordoc 4.22.13 ocr_pages= -->\n\nS.T.A.R Research\n\nCompany Report 24.12.07.\n\n# Astera Labs (ALAB)\n\n# S.T.A.R Initiate at \\$168.\n\n## 목표주가 \\$168.37으로 매수 제시\n\n본 리서치 팀은 Peer P/E Valuation에 따라 목표주가 \\$168.37으로 매수를 주장한\n\nTeam 2’s Opinion\n\n# Buy\n\n### 목표주가\t\\$168.37\n\n### 현재주가\t\\$114.68\n\n| 상승여력 | 46.8% | 다. 동사의 ‘25년도 매출액과 영업이익은 각각 \\$748M(YoY +109<u>.5%), \\$161M(흑자</u> |\n| --- | --- | --- |\n| Stock Price | (24.03.21 지수 및 주가 =100) | <u>전환)로 전망</u>하며, <u>‘26년도 매출액과</u> 영업이익은 <u>각각 \\$1,178M(YoY +57.5%),</u> |\n| ALAB | NASDAQ | \\$442M(YoY +174.5%)으로 전망한다. |\n| 200 150 |  | 투자포인트1. 코스모스, 가장 강한 Software |\n| 100 |  | 동사는 COSMOS 소프트웨어를 기반으로 AI 네트워크 하드웨어 시장을 장악할 것 |\n| 50 0 |  | 으로 판단된다. COSMOS는 링크 관리, 플릿 관리, 데이터, 네트워크 및 메모리 링크를 |\n\n감지, 보고 및 테스트하는 기능을 제공한다.\n\nKey Information\n\n## 투자포인트2. Retimer, 압도적인 점유율\n\n| NASDAQ 지수 | 19,700.26 |  |\n| --- | --- | --- |\n| 52주 최고/최저(\\$) | 121.20 / 36.22 | 동사는 Retimer 점유율 약 95%을 보이고 있는 기업으로, 향후에도 점유율을 유지 |\n| 시가총액(\\$ in million) | 18,200 | 하며 ASP를 상승할 수 있을 것으로 전망한다. 이는, 동사가 가진 COSMOS와의 관계 |\n| 발행주식수(주) | 158,610,853 |  |\n\n성에 기인한다.\n\n## 투자포인트3. LEO, 양산 전환으로 볼륨업!\n\n동사는 LEO를 통해 CXL 컨트롤러 시장을 일부 장악할 것으로 전망한다. 이는, 동사가 Micron과의 공동 개발을 통해 CXL 컨트롤러 시장에서 경쟁적 우위를 가지고 있음에 기인한다.\n\n## 투자포인트4. 어디까지 올라가는거예요? Scorpio P / X\n\n동사는 26년 신제품 Scorpio를 통해 전사 매출의 50% 이상 성장할 수 있을 것으로 판단한다. 이는, Scorpio P와 X 모두 네트워크 하드웨어 업계에서 최초로 개발된 패브릭 스위치임에 기인한다.\n\n| 23년 배당수익률(%) |  |\n| --- | --- |\n| 주요주주 지분율(%) |  |\n| ESG Grade |  |\n| ESG평가 등급 | N/A |\n| 환경(E) | N/A |\n| 사회(S) 지배구조 | N/A |\n\nN/A\n\n14.31\n\n| (G)<br>Consensus<br>매출액(\\$ in million)<br>영업이익((\\$ in million)<br>영업이익률(%) | N/A<br>2025F<br>615.64<br>N/A<br>N/A | 2026F<br>864.72<br>N/A<br>N/A |\n| --- | --- | --- |\n\n| 투자지표 | 2022 | 2023 | 2024F | 2025F | 2026F |\n| --- | --- | --- | --- | --- | --- |\n| 매출액<br>(\\$ in million)<br>영업이익<br>(\\$ in million)<br>영업이익률(%)<br>순이익<br>(\\$ in million)<br>순이익률(%)<br>EPS(\\$) PER | 80 116<br>-60 -29<br>N/A N/A<br>-58 -26<br>N/A N/A<br>-0.45 -0.2<br>N/A N/A |  | 357 | 748 | 1,178 |\n| 매출액<br>(\\$ in million)<br>영업이익<br>(\\$ in million)<br>영업이익률(%)<br>순이익<br>(\\$ in million)<br>순이익률(%)<br>EPS(\\$) PER | 80 116<br>-60 -29<br>N/A N/A<br>-58 -26<br>N/A N/A<br>-0.45 -0.2<br>N/A N/A |  | -133 | 161 | 442 |\n| 매출액<br>(\\$ in million)<br>영업이익<br>(\\$ in million)<br>영업이익률(%)<br>순이익<br>(\\$ in million)<br>순이익률(%)<br>EPS(\\$) PER | 80 116<br>-60 -29<br>N/A N/A<br>-58 -26<br>N/A N/A<br>-0.45 -0.2<br>N/A N/A |  | N/A | 21.52 | 37.52 |\n| 매출액<br>(\\$ in million)<br>영업이익<br>(\\$ in million)<br>영업이익률(%)<br>순이익<br>(\\$ in million)<br>순이익률(%)<br>EPS(\\$) PER | 80 116<br>-60 -29<br>N/A N/A<br>-58 -26<br>N/A N/A<br>-0.45 -0.2<br>N/A N/A |  | -119 | 169 | 434 |\n| 매출액<br>(\\$ in million)<br>영업이익<br>(\\$ in million)<br>영업이익률(%)<br>순이익<br>(\\$ in million)<br>순이익률(%)<br>EPS(\\$) PER | 80 116<br>-60 -29<br>N/A N/A<br>-58 -26<br>N/A N/A<br>-0.45 -0.2<br>N/A N/A |  | N/A | 22.59 | 36.84 |\n| 매출액<br>(\\$ in million)<br>영업이익<br>(\\$ in million)<br>영업이익률(%)<br>순이익<br>(\\$ in million)<br>순이익률(%)<br>EPS(\\$) PER | 80 116<br>-60 -29<br>N/A N/A<br>-58 -26<br>N/A N/A<br>-0.45 -0.2<br>N/A N/A |  | -0.75 | 1.07 | 2.74 |\n| 매출액<br>(\\$ in million)<br>영업이익<br>(\\$ in million)<br>영업이익률(%)<br>순이익<br>(\\$ in million)<br>순이익률(%)<br>EPS(\\$) PER | 80 116<br>-60 -29<br>N/A N/A<br>-58 -26<br>N/A N/A<br>-0.45 -0.2<br>N/A N/A |  | N/A | 107.18 | 41.85 |\n\n| 순이익((\\$ in million) | 185 | 279 |\n| --- | --- | --- |\n| EPS(\\$) | 1.17 | 1.76 |\n| PER(배) S.T.A.R Research | 98.18 | 65.24 |\n| 노현우 nhw091711@gmail.com |  |  |\n\n48th member\n\n안태연\n\natytt0830@gmail.com\n\n48th member\n\n박재현\n\npjhyun9@naver.com\n\n48th member\n\n| CONTENTS<br>산업분석<br>Part 1. AI 산업 속에서<br>Part 2. CXL, 차세대<br>기업분석 | Astera Labs (ALAB) S.T.A.R Initiate at \\$168. 2<br>3<br>찾아온 네트워크 붐<br>인터커넥트의 등장<br>12 |\n| --- | --- |\n| 투자포인트 14<br>1. COSMOS, 가장 강한 Software<br>2. Retimer, 압도적 점유율<br>3. LEO, 양산전환으로 볼륨 업!<br>4. 어디까지 올라가는 거예요? Scorpio P/X<br>매출액가정 21<br>비용가정 25 |  |\n\n| 밸류에이션<br>Peer P/E Valuation, 목표주가<br>Appendix | 27<br>\\$168.37로 매수의견 제시<br>28 |\n| --- | --- |\n\n# 산업분석 Part 1. AI 산업 속에서 찾아온 네트워크 붐\n\n도표 1. AI 주요 타임라인: 추론시장의 개화\n\n23년 3월\n\n23년 6월\n\n23년 9월\n\n23년 12월\n\n24년 3월\n\n24년 6월\n\n24년 9월\n\n24년 12월\n\n- 1) 생성형 AI 기반 산업 개화 + AI 학습(Training) 투자 확대\n- 2) GPU 제외 부품 발주 시작: AI 서버업체(SMCI 등 주가 레벨업)\n- 3) 빅테크 AI 서비스 출시 본격화\n- 4) MS AI 사업 매출 성장 확인\n\n1) 엔비디아 23년 3월 전후로 AI GPU 관련 매출 전망 실적 가이던스 반영\n\n2) 23년 3월 발주되었던 AI GPU 물량들 6월부터 출하+GPU 제외 부품들 발주 시작 및 가이던스 상향\n\n3) 빅테크 AI 서비스 출시 본격화되면서 AI 실적 가시화 기대감 상향: MS 365 코파일럿 출시 등\n\n4) AI 소프트웨어 업체 AI 서비스 실적 확인 및 추론 인프라 투자 본격화\n\n자료: 성균관대학교 금융투자학회 S.T.A.R\n\n# AI 산업 점검하기\n\n| 본 리서치 팀은 급변하는 AI 산업 속에서 네트워크 산업에 주목할 것을 제시한다. 이는 <u>1) AI 산업</u> | 네트워크 산업에 주목! |\n| --- | --- |\n| <u>에서 심화되는 엔비디아</u> vs 反엔비디아의 흐름 <u>속에서 2) 네트워크 바틀넥 해소를 위해 증가하는 빅</u> |  |\n| 테크들의 투자에 기인한다. 이에 네트워크 산업은 CAGR +22.8%로 성장해 ’34년 56.3억 달러에 도달 |  |\n\n할 것으로 전망된다.\n\n# AI, 어디까지 왔나?\n\n## 학습하고, 이제는 추론도 합니다\n\n| 주요 빅테크들이 AI 서비스 런칭을 본격화하면서 AI 사이클이 기존의 학습에서 추론으로 넘어가는 | 이제는 추론 시장도 |\n| --- | --- |\n| 지점에 있는 <u>것으로 판단된다</u>. [도표 1] 이는 대형 소프트웨어 기업들을 중심으로 AI 사업의 수익화 | 개화 |\n| 기대감이 실적으로 확인되었음에 기인하는데, 실제로 마이크로소프트는 코파일럿이 분기별로 60% |  |\n| 씩 증가하는 가입자 추이를 보이며 AI 사업 매출이 다음 분기(10\\~12월) 기준 연간 100억 달러 수준 |  |\n\nAI 인프라 투자의 확대\n\n에 이를 것으로 전망하기도 했다.\n\n이에 <u>산업 전반의 AI 인프라</u> 투자는 더욱 확대될 것으로 예상되며, 이번 분기 주요 빅테크들의 실적발표에서 제시된 CAPEX 투자가 이를 방증한다. [도표 2, 3]\n\n도표 2. 빅테크 CAPEX 투자\n\n아마존 MS 구글 메타 350\n\n(단위: 조 원) 도표 3. 빅테크 4 社 실적발표 설비투자 관련 언급\n\n|  | CAPEX 관련 언급 |\n| --- | --- |\n| 아마존<br>MS<br>구글<br>메타 | - 최근 분기 설비투자 주로 AI 데이터센터 등<br>IT 인프라향<br>- 24년 대비 25년 설비투자 규모 상향 언급<br>- FY25 2분기 설비투자 가이던스 QoQ 증가<br>- AI 설비투자 효과는 25년부터 나타날<br>가능성 높을 것<br>- 4분기 가이던스는 3분기와 유사한 수준<br>(130억 달러) 제시<br>- 올해 대비 25년 설비투자 규모 늘어날 것<br>- 이번 분기 설비투자 60%(TPU, GPU),<br>40%(네트워크 장비 등)<br>- 연간 CAPEX 가이던스 상향(380\\~400억 달러)<br>- 서버 공급 지연 이슈로 설비투자 집행 대부분<br>4분기 이뤄질 것 전망 |\n\n300 55 250 52 73 200 67 43 37 25 150 43 34 44 71 71 100 32 36 49 21 50 32 106 84 87 92 19 71 23 0\n\n2019 2020 2021 2022\n\n자료: 트렌드포스 , 성균관대학교 금융투자학회 S.T.A.R\n\n2023 2024F\n\n자료: 각 사 종합, 성균관대학교 금융투자학회 S.T.A.R\n\n# 거세지는 엔비디아 vs 反 엔비디아의 흐름\n\n## ASIC: 탈(脫) 엔비디아의 시작을 알리다\n\nASIC= 엔비디아 의존도 추론 시장의 본격화와 더불어 이번 사이클에서 주목해야 할 흐름은 엔비디아에 대한 종속성을 낮낮추기\n\n<u>추기 위한 빅테크들의</u> 자체 반도체 칩(ASIC) <u>투자일 것으로 전망된다</u>. [도표 4] ASIC은 범용이 아닌 특정 애플리케이션을 위해 설계된 주문형 반도체를 가리키는데, 규격이 정해져 있어 범용적으로 사용되는 일반 반도체와 달리 특정 용도에 맞춰진 규격으로 제작된다는 점에서 차이가 존재한다.\n\nASIC 시장의 본격적\t그렇기 때문에 ASIC은 AI 워크로드에 대한 성능 최적화로 비용 절감과 <u>에너지 효율에 기여할 뿐</u> 개화\t만 아니라, 더 나아가 기존 엔비디아 GPU에 대한 의존도를 낮추는 효과를 가져올 수 있다. 이에 24년 하반기를 기점으로 한 ASIC 시장의 본격적인 개화에 따라 ASIC 가속기는 ‘25년 전체 추론 시장의 50%를 차지할 것으로 예상된다.\n\n## CoWoS가 가속화할 내재화\n\nCoWoS 증설이 더욱\t이러한 자체 칩 내재화는 <u>CoWoS 캐파 증설을 통한</u> 반도체 병목 해소로 <u>더욱 가속화될 것으로 예</u>가속화\t<u>상된다</u>. TSMC가 CoWoS 월간 생산량을 ‘24년 4분기 3.6만장, ‘25년 9만장, 그리고 ‘26년 월 13만장으로 전망하며 기존에 엔비디아가 선점해 온 공급 병목의 해소가 전망되기 때문이다. 이에 AI 반도체 전반의 생산 가속화가 예상되는데, 실제로 모건스탠리가 GPU, ASIC, HBM 전망치를 통해 GPU 성장률은 둔화하지만 ASIC과 HBM은 고성장할 것임을 전망했다는 점이 이를 뒷받침한다. [도표 5]\n\n**도표 4. 주요 빅테크 ASIC 타임라인**\n\n|  | 모델명 | 2023 2024 2025 2026 |\n| --- | --- | --- |\n|  | 모델명 | Q1 Q2 Q3 Q4 Q1 Q2 Q3 Q4 Q1 Q2 Q3 Q4 Q1 Q2 Q3 Q4 |\n| 구글<br>아마존<br>MS<br>메타 | TPU v5e Tranium2 Tranium3 Maia 100 Maia 200 |  |\n| 구글<br>아마존<br>MS<br>메타 | TPU v5e Tranium2 Tranium3 Maia 100 Maia 200 |  |\n| 구글<br>아마존<br>MS<br>메타 | TPU v5e Tranium2 Tranium3 Maia 100 Maia 200 |  |\n| 구글<br>아마존<br>MS<br>메타 | TPU v5e Tranium2 Tranium3 Maia 100 Maia 200 |  |\n| 구글<br>아마존<br>MS<br>메타 | TPU v5e Tranium2 Tranium3 Maia 100 Maia 200 |  |\n| 구글<br>아마존<br>MS<br>메타 | TPU v5e Tranium2 Tranium3 Maia 100 Maia 200 |  |\n| 구글<br>아마존<br>MS<br>메타 | TPU v5e Tranium2 Tranium3 Maia 100 Maia 200 |  |\n| 구글<br>아마존<br>MS<br>메타 | TPU v5e Tranium2 Tranium3 Maia 100 Maia 200 |  |\n\nTPU v6 TPU v7\n\nMTIA 2MTIA 3 MTIA 4\n언론종합,\n\n자료:\t성균관대학교 금융투자학회 S.T.A.R\n\n도표 5. GPU, ASIC, HBM 시장 전망",
+ "matches": [
+  {
+   "field": "ticker",
+   "line": 7,
+   "quote": "# Astera Labs (ALAB)"
+  },
+  {
+   "field": "ticker",
+   "line": 26,
+   "quote": "| ALAB | NASDAQ | \\$442M(YoY +174.5%)으로 전망한다. |"
+  },
+  {
+   "field": "ticker",
+   "line": 98,
+   "quote": "| CONTENTS<br>산업분석<br>Part 1. AI 산업 속에서<br>Part 2. CXL, 차세대<br>기업분석 | Astera Labs (ALAB) S.T.A.R Initiate at \\$168. 2<br>3<br>찾아온 네트워크 붐<br>인터커넥트의 등장<br>12 |"
+  },
+  {
+   "field": "company",
+   "line": 7,
+   "quote": "# Astera Labs (ALAB)"
+  },
+  {
+   "field": "company",
+   "line": 98,
+   "quote": "| CONTENTS<br>산업분석<br>Part 1. AI 산업 속에서<br>Part 2. CXL, 차세대<br>기업분석 | Astera Labs (ALAB) S.T.A.R Initiate at \\$168. 2<br>3<br>찾아온 네트워크 붐<br>인터커넥트의 등장<br>12 |"
+  },
+  {
+   "field": "rating",
+   "line": 17,
+   "quote": "# Buy"
+  },
+  {
+   "field": "target_price",
+   "line": 9,
+   "quote": "# S.T.A.R Initiate at \\$168."
+  },
+  {
+   "field": "target_price",
+   "line": 11,
+   "quote": "## 목표주가 \\$168.37으로 매수 제시"
+  },
+  {
+   "field": "target_price",
+   "line": 13,
+   "quote": "본 리서치 팀은 Peer P/E Valuation에 따라 목표주가 \\$168.37으로 매수를 주장한"
+  },
+  {
+   "field": "report_current_price",
+   "line": 21,
+   "quote": "### 현재주가\t\\$114.68"
+  },
+  {
+   "field": "stated_upside_pct",
+   "line": 23,
+   "quote": "| 상승여력 | 46.8% | 다. 동사의 ‘25년도 매출액과 영업이익은 각각 \\$748M(YoY +109<u>.5%), \\$161M(흑자</u> |"
+  }
+ ],
+ "pdf_url": "http://starskku.com/board/board_view?code=research&no=190",
+ "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-01-09_STAR_Astera%20Labs.md",
+ "correction": {}
+}
