@@ -29,6 +29,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from lake import GOLD_REPORT_DATASET as PERF_PATH, GOLD_REPORT_STATS as OUT_PATH, SILVER_PRICES as PRICES_DIR  # noqa: E402
+import event_study  # noqa: E402
 
 SUCCESS_TIERS = {"Double", "Multibagger", "Tenbagger"}
 TIER_ORDER = ["Tenbagger", "Multibagger", "Double", "Winner", "Positive"]
@@ -507,6 +508,23 @@ def main() -> None:
     if consensus_groups:
         print("consensus:", [(g["label"], g["n"], g["success_pct"], g["lift"]) for g in consensus_groups])
 
+    # ── 발간 후 1년: 시장 대비 초과수익 경로 (사후 서술, 신호 아님)
+    benches = {name: load_index(name) for name in ("KOSPI", "KOSDAQ", "US")}
+    paths, tickers, upside = [], [], []
+    for r in universe:
+        prices = load_prices(r["market"], r["ticker"], price_cache)
+        if prices is None or prices.empty:
+            continue
+        bench = benches["US"] if r["market"] == "US" else benches["KOSDAQ" if (r.get("exchange") or "").upper() == "KOSDAQ" else "KOSPI"]
+        path = event_study.excess_path(prices["close"].astype(float), bench, pd.Timestamp(r["report_date"]))
+        if path is not None:
+            paths.append(path)
+            tickers.append(f'{r["market"]}_{r["ticker"]}')
+            upside.append(r.get("stated_upside_pct"))
+    event = event_study.summarize(np.vstack(paths), tickers, upside)
+    print(f"event study: n={len(paths)} one-year mean {event['year']['mean']} median {event['year']['median']} "
+          f"beat {event['year']['beat_pct']}% upside rho {event['upside_rank']['rho']}")
+
     out = {
         "generated_at": dt.datetime.now().isoformat(timespec="seconds"),
         "as_of": as_of,
@@ -527,6 +545,7 @@ def main() -> None:
         "logit": logit_out,
         "candidates": candidates,
         "consensus": consensus_out,
+        "event_study": event,
     }
     OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"top factors: {[t['key'] for t in top_factors]}")

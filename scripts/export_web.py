@@ -7,7 +7,7 @@ and is parsed with zod by the web build (apps/web/lib/schemas.ts), so a bad file
   reports.json   every report, one compact row each (home archive, club pages)
   clubs.json     club scorecards and yearly results
   stats.json     what the reports looked like before they doubled
-  strategy.json  headline strategy, all variants, model portfolio, forward record, robustness
+  strategy.json  headline strategy, all variants, model portfolio, the owner's funded account, forward record, robustness
 
 Run after the pipeline: uv run python scripts/export_web.py
 """
@@ -154,7 +154,40 @@ def _walk(w: dict | None) -> dict | None:
             "median_sharpe": w["median_sharpe"], "worst_return_pct": w["worst_window_return_pct"]}
 
 
-def build_strategy(model: dict, book: dict, forward: dict, robustness: dict) -> dict:
+def build_account(funded: dict | None, as_of: str) -> dict | None:
+    """The owner's funded paper account (docs/FUNDED-ACCOUNT.md): holdings and the next open's frozen orders."""
+    if not funded:
+        return None
+    live, combined = funded["segments"]["live"], funded["segments"]["combined"]
+    positions = sorted(funded["positions"], key=lambda p: -p["value_krw"])
+    marks = sorted({p["quote_date"] for p in positions})
+    plans = sorted(funded["latest_plans"].values(), key=lambda plan: plan["market"])
+    nxt = funded["next_contribution"]
+    return {
+        "id": funded["account_id"], "strategy": funded["strategy"], "live_since": funded["epoch_kst_date"],
+        "as_of": marks[-1] if marks else as_of, "stale": bool(marks) and marks[-1] != as_of,
+        "principal_krw": round(combined["principal_krw"]), "nav_krw": round(combined["nav_krw"]),
+        "pnl_krw": round(combined["investment_pnl_krw"]), "twr_pct": round(combined["twr_pct"], 2),
+        "live": {"start_nav_krw": round(live["start_nav_krw"]), "contributions_krw": round(live["contributions_krw"]),
+                 "pnl_krw": round(live["investment_pnl_krw"]), "twr_pct": round(live["twr_pct"], 2)},
+        "cash_krw": round(funded["performance"]["cash_krw"]), "cash_weight_pct": round(funded["performance"]["cash_weight_pct"], 2),
+        "positions": [{
+            "ticker": p["ticker"], "market": p["market"], "name": p["name"], "shares": p["shares"],
+            "price": p["last_close"], "value_krw": round(p["value_krw"]), "weight_pct": round(p["weight_pct"], 2),
+            "pnl_krw": round(p["unrealized_pnl_krw"]), "return_pct": round((p["value_krw"] / p["cost_krw"] - 1) * 100, 2),
+            "entry_date": p["entry_date"], "stop": _r(p["stop"]), "exit_pending": p["pending_exit"],
+        } for p in positions],
+        "orders": [{
+            "market": plan["market"], "trading_day": plan["trading_day"], "basis_session": plan["basis_session"],
+            "items": [{"side": o["side"], "ticker": o["ticker"], "name": o["name"], "shares": o["est_shares"],
+                       "price": o["est_price"], "reason_code": o["reason_code"], "reason": o["reason"]} for o in plan["orders"]],
+        } for plan in plans],
+        "next_contribution": {"date": nxt["scheduled_date"], "amount_krw": nxt["amount_krw"], "installment": nxt["installment"]}
+        if nxt else None,
+    }
+
+
+def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, funded: dict | None = None) -> dict:
     ms = model["multi_strategy"]
     headline = ms["headline_key"]
     keys = [s["key"] for s in ms["strategies"]]
@@ -230,6 +263,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict) -> 
         "walkforward": [{"start": w["start"], "end": w["end"], "return_pct": w["return_pct"], "kospi_return_pct": w["kospi_return_pct"],
                          "sharpe": w["sharpe"], "oos": w["oos"]} for w in ms["walkforward_by_strategy"][headline]],
         "portfolio": portfolio,
+        "account": build_account(funded, model["signals"]["as_of"]),
         "forward": {"summary": forward["summary"], "method": forward["method"],
                     "entries": [{k: e[k] for k in ("signal_date", "ticker", "market", "name", "entry_date", "entry_price",
                                                    "current_price", "return_pct", "peak_pct", "days", "status", "trigger_schools",
@@ -257,7 +291,8 @@ def main() -> int:
     dataset = _load(lake.GOLD_REPORT_DATASET)
     reports, clubs = build_reports(dataset)
     model = _load(lake.GOLD_BACKTEST)
-    strategy = build_strategy(model, _load(lake.GOLD_SOTA_PORTFOLIO), _load(lake.GOLD_FORWARD_RECORD), _load(lake.GOLD_ROBUSTNESS))
+    funded = _load(lake.GOLD_FUNDED_ACCOUNT) if lake.GOLD_FUNDED_ACCOUNT.exists() else None
+    strategy = build_strategy(model, _load(lake.GOLD_SOTA_PORTFOLIO), _load(lake.GOLD_FORWARD_RECORD), _load(lake.GOLD_ROBUSTNESS), funded)
     stats = build_stats(_load(lake.GOLD_REPORT_STATS))
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy)):

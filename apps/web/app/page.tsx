@@ -1,12 +1,14 @@
 import Link from "next/link"
 
+import { AccountSection } from "@/components/account/account-section"
+import { EventStudySection } from "@/components/event-study-section"
 import { KpiList } from "@/components/kpi"
 import { PageHeader } from "@/components/page-header"
 import { ReportTable } from "@/components/report-table"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { VerdictWall } from "@/components/verdict-wall"
-import { bookStrategy, clubsData, reportPreview, reportsData, strategyData } from "@/lib/data"
+import { bookStrategy, clubsData, reportPreview, reportsData, statsData, strategyData } from "@/lib/data"
 import { date, krw, num, pct } from "@/lib/format"
 
 export default function Home() {
@@ -14,6 +16,8 @@ export default function Home() {
   const ranked = [...clubsData.clubs].sort((a, b) => (b.score.hit_rate_pct ?? 0) - (a.score.hit_rate_pct ?? 0))
   const book = strategyData.portfolio
   const clubs = clubsData.clubs.map((c) => ({ key: c.key, label: c.label }))
+  const account = strategyData.account
+  const accountStrategy = account && strategyData.strategies.find((s) => s.key === account.strategy)
 
   return (
     <>
@@ -32,6 +36,8 @@ export default function Home() {
         ]}
       />
 
+      {account && accountStrategy && <AccountSection account={account} strategyName={accountStrategy.name} />}
+
       <Section
         id="wall"
         title="리포트 한 건, 한 칸"
@@ -39,6 +45,8 @@ export default function Home() {
       >
         <VerdictWall clubs={clubs} />
       </Section>
+
+      <EventStudySection study={statsData.event_study} />
 
       <div className="mt-12 grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">
         <Section

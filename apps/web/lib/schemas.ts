@@ -112,6 +112,23 @@ export const StatsSchema = z.object({
       tier: z.string(), peak_pct: maybe, latest_pct: maybe,
     })),
   }),
+  event_study: z.object({
+    horizon: z.number().int(),
+    days: z.array(z.number().int()),
+    groups: z.array(z.object({
+      key: z.enum(["all", "low", "mid", "high"]), label: z.string(), range: z.tuple([num, num]).optional(),
+      n: z.array(z.number().int()), mean: z.array(num), median: z.array(num), lo: z.array(num), hi: z.array(num),
+    })).length(4),
+    year: z.object({ n: z.number().int(), mean: num, median: num, beat_pct: num, lo: num, hi: num, skew: num, mean_without_top_decile: num }),
+    week: z.object({ mean: num, lo: num, hi: num, n: z.number().int() }),
+    upside_rank: z.object({ rho: num, p: num, n: z.number().int() }),
+    histogram: z.object({ edges: z.array(num), counts: z.array(z.number().int()) }),
+  }).superRefine((e, ctx) => {
+    for (const g of e.groups) for (const series of [g.n, g.mean, g.median, g.lo, g.hi]) {
+      if (series.length !== e.days.length) ctx.addIssue({ code: "custom", message: `event study ${g.key}: series length differs from days` })
+    }
+    if (e.histogram.counts.length !== e.histogram.edges.length) ctx.addIssue({ code: "custom", message: "histogram: one count per edge (the last is open-ended)" })
+  }),
 })
 export type Stats = z.infer<typeof StatsSchema>
 
@@ -144,6 +161,24 @@ const Position = z.object({
   ticker: z.string(), market, name: z.string(), entry_date: day, entry_price: num, price: num, quote_date: day,
   weight_pct: num, return_pct: num, pnl_krw: num, stop: maybe, to_stop_pct: maybe, exit_pending: z.boolean(),
 })
+const Account = z.object({
+  id: z.string(), strategy: z.string(), live_since: day, as_of: day, stale: z.boolean(),
+  principal_krw: num, nav_krw: num, pnl_krw: num, twr_pct: num,
+  live: z.object({ start_nav_krw: num, contributions_krw: num, pnl_krw: num, twr_pct: num }),
+  cash_krw: num, cash_weight_pct: num,
+  positions: z.array(z.object({
+    ticker: z.string(), market, name: z.string(), shares: num, price: num, value_krw: num, weight_pct: num,
+    pnl_krw: num, return_pct: num, entry_date: day, stop: maybe, exit_pending: z.boolean(),
+  })),
+  orders: z.array(z.object({
+    market, trading_day: day, basis_session: day,
+    items: z.array(z.object({
+      side: z.enum(["buy", "sell"]), ticker: z.string(), name: z.string(), shares: num, price: num, reason_code: z.string(), reason: z.string(),
+    })),
+  })),
+  next_contribution: z.object({ date: day, amount_krw: num, installment: z.number().int() }).nullable(),
+})
+export type Account = z.infer<typeof Account>
 const Fill = z.object({
   date: day, side: z.enum(["buy", "sell"]), ticker: z.string(), market, name: z.string(), price: num,
   entry_date: day, entry_price: num, return_pct: maybe, pnl_krw: maybe, reason: z.string(),
@@ -175,6 +210,7 @@ export const StrategyPageSchema = z.object({
     fills: z.array(Fill),
     fills_available: z.boolean(),
   }),
+  account: Account.nullable(),
   forward: z.object({
     method: z.string(),
     summary: z.object({
@@ -209,6 +245,7 @@ export const StrategyPageSchema = z.object({
   for (const b of Object.values(doc.wealth.benchmarks)) if (b.values.length !== doc.wealth.dates.length) issue("benchmark length differs")
   const benches = Object.keys(doc.wealth.benchmarks).sort().join()
   for (const s of doc.strategies) if (Object.keys(s.vs_dca).sort().join() !== benches) issue(`vs_dca benchmarks differ for ${s.key}`)
+  if (doc.account && !keys.has(doc.account.strategy)) issue("the account follows an unknown strategy")
   if (!doc.portfolio.stale && (doc.portfolio.as_of !== doc.as_of || doc.portfolio.strategy !== doc.headline)) issue("a current portfolio must match the signals date and headline")
 })
 export type StrategyPage = z.infer<typeof StrategyPageSchema>
