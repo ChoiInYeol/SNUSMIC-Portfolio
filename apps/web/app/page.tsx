@@ -6,7 +6,7 @@ import { ReportTable } from "@/components/report-table"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { VerdictWall } from "@/components/verdict-wall"
-import { bookStrategy, clubsData, reportPreview, reportsData, strategyData, wallReports } from "@/lib/data"
+import { bookStrategy, clubsData, reportPreview, reportsData, strategyData } from "@/lib/data"
 import { date, krw, num, pct } from "@/lib/format"
 
 export default function Home() {
@@ -37,7 +37,7 @@ export default function Home() {
         title="리포트 한 건, 한 칸"
         description="2019년 7월 이후 매수 리포트를 발간 순서대로 놓았습니다. 파랑은 발간 후 손실, 빨강은 수익, 금색은 +300% 이상. 범례와 학회를 눌러 걸러 볼 수 있습니다."
       >
-        <VerdictWall reports={wallReports(reportsData.reports)} clubs={clubs} />
+        <VerdictWall clubs={clubs} />
       </Section>
 
       <div className="mt-12 grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">

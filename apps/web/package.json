@@ -4,7 +4,9 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "predev": "node scripts/publish-reports.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/publish-reports.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
