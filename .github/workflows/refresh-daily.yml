@@ -117,7 +117,16 @@ jobs:
           for name in $failed; do echo "::warning::collector $name failed"; done
           echo "FAILED_COLLECTORS=$failed" >> "$GITHUB_ENV"  # reported by the health check, not fatal
 
-      - uses: actions/setup-node@v4
+      # Node 24 is already in the runner's tool cache; setup-node found it there and then spent 3.4s
+      # printing its environment. setup-node runs only if the cache lacks it.
+      - name: Node 24 from the tool cache
+        id: node
+        continue-on-error: true
+        run: |
+          dir="$(ls -d /opt/hostedtoolcache/node/24.*/x64 2>/dev/null | sort -V | tail -1)"
+          [ -n "$dir" ] && echo "$dir/bin" >> "$GITHUB_PATH"
+      - if: steps.node.outcome == 'failure'
+        uses: actions/setup-node@v4
         with:
           node-version: "24"
 
@@ -150,7 +159,8 @@ jobs:
         run: uv run scripts/va.py refresh --from reports --to health --send
 
       # The build zod-parses apps/web/data, so a broken export never reaches main or Vercel.
-      # Installed packages are cached on the lockfile (npm ci took 46s); Next's build cache rolls forward.
+      # Installed packages are cached on the lockfile (npm ci took 46s). Next's build cache is not kept:
+      # Turbopack compiles this app in about 3s either way, and restoring and saving it took 6s.
       - name: Restore web dependencies
         id: web-deps
         uses: actions/cache@v4
@@ -159,11 +169,6 @@ jobs:
           key: web-deps-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
       - if: steps.web-deps.outputs.cache-hit != 'true'
         run: npm ci
-      - uses: actions/cache@v4
-        with:
-          path: apps/web/.next/cache
-          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.run_id }}
-          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       # The pinned Vercel CLI, kept instead of fetched by npx on every run (7.6s).
       - uses: actions/cache@v4
@@ -211,7 +216,7 @@ jobs:
           git commit -m "$message"
           deployed=false
           if [ "$PREBUILT" = "true" ]; then
-            if npx --yes vercel@69.1.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"; then
+            if npx --yes vercel@69.1.0 deploy --prebuilt --prod --archive=tgz --token="$VERCEL_TOKEN"; then
               deployed=true
             else
               echo "::warning::prebuilt deploy failed; Vercel will build the pushed commit instead"

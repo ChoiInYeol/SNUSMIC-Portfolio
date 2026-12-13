@@ -52,3 +52,24 @@ def test_incremental_yig_walk_stops_at_the_newest_known_post(monkeypatch):
     asked.clear()
     collect_reports.collect_yig(None, None)  # --full walks every post
     assert len(asked) == 9
+
+
+def test_incremental_kuvic_listing_stops_after_a_fully_known_page(monkeypatch):
+    import collect_reports
+
+    asked = []
+
+    def page(url):
+        asked.append(url)
+        n = int(url.rsplit("=", 1)[1])
+
+        class Response:
+            text = (f'<div role="listitem"><a href="https://x/_files/ugd/p{n}.pdf">pdf</a></div>')
+        return Response()
+
+    monkeypatch.setattr(collect_reports, "polite_get", page)
+    entries = collect_reports.collect_kuvic(None, {"https://x/_files/ugd/p1.pdf"})
+    assert [e["pdf_url"] for e in entries] == ["https://x/_files/ugd/p1.pdf"] and len(asked) == 1
+    asked.clear()
+    collect_reports.collect_kuvic(None, set())  # nothing known: the next page is read
+    assert len(asked) > 1
