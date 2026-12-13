@@ -1678,10 +1678,7 @@ def main() -> int:
                 key: r["yearly"] for key, r in all_strategies.items()
             },
             "open_positions_by_strategy": open_positions_by_strategy,
-            "trades_by_strategy": {
-                key: [t for t in r.get("trades", []) if not t.get("exit_reason", "").endswith("미청산")]
-                for key, r in all_strategies.items()
-            },
+            # Closed trades per strategy live in gold/strategy/trades/{key}.csv, not here (11 MB nothing read).
         },
         "optuna_chandelier": optuna_note,
         "tail_stats": tail_stats,
