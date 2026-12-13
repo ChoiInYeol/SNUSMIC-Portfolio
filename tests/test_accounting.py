@@ -202,3 +202,17 @@ def test_kelly_known_value():
     rets = ([20.0] * 10 + [-10.0] * 10) * 2  # 40개, 최근 R_KELLY_LOOKBACK 윈도
     expected = max(bt.R_KELLY_FLOOR, min(0.25 * bt.R_KELLY_SAFETY, bt.R_KELLY_CAP))
     assert bt._kelly_fraction(rets) == pytest.approx(expected)
+
+
+def test_entries_need_a_session_soon_after_the_report_not_a_history_that_resumes_later():
+    import datetime as dt
+    import pandas as pd
+    from backtest.accounting import build_pending_entries
+    calendar = [d.date() for d in pd.bdate_range("2024-01-02", "2024-12-31")]
+    frame = lambda start: pd.DataFrame({"close": 1.0}, index=pd.bdate_range(start, "2024-12-31"))
+    prices = {"SOON": frame("2024-01-02"), "RELISTED": frame("2024-09-02"), "EARLY": frame("2024-01-02")}
+    reports = [(dt.date(2024, 3, 1), "SOON", "a.pdf", 1), (dt.date(2024, 3, 1), "RELISTED", "b.pdf", 1),
+               (dt.date(2023, 9, 1), "EARLY", "c.pdf", 1)]  # published before the simulation starts
+    pending = build_pending_entries(reports, calendar, False, prices)
+    queued = {ticker: day for day, items in pending.items() for ticker, _, _ in items}
+    assert queued == {"SOON": dt.date(2024, 3, 4), "EARLY": dt.date(2024, 1, 2)}

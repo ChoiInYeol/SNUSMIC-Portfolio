@@ -173,6 +173,9 @@ def _last_month_open(day: dt.date, calendar: list[dt.date]) -> dt.date | None:
 # Common entry-queue builder for consensus strategies
 # ──────────────────────────────────────────────────────────────────────────────
 
+MAX_ENTRY_DELAY_DAYS = 14  # longest holiday run plus a short halt
+
+
 def build_pending_entries(
     reports: list[tuple[dt.date, str, str, int]],
     calendar: list[dt.date],
@@ -190,7 +193,9 @@ def build_pending_entries(
         if consensus_only and n_clubs < 2:
             continue
         entry_day = first_trading_day_after(rdate, market_calendars.get(ticker, []))
-        if entry_day is not None:
+        # "Next open" means the next session; a quote history that resumes years later is not an entry.
+        # Reports published before the simulation starts still queue for its first sessions, as before.
+        if entry_day is not None and calendar and (entry_day - max(rdate, calendar[0])).days <= MAX_ENTRY_DELAY_DAYS:
             pending.setdefault(entry_day, []).append((ticker, source, n_clubs))
     return pending
 
