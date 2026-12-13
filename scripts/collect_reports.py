@@ -196,21 +196,34 @@ def page_title(text: str) -> str | None:
 
 # ---------------------------------------------------------------- YIG (연세대)
 
-YIG_PDF_RE = re.compile(r"https://storage\.googleapis\.com/yighub/research-report-files/[^\"\\]+?\.pdf")
-YIG_MAX_ID = 130
+YIG_BASE = "https://yig.yonsei.ac.kr"
+# Since 2026-06 the site serves each report at /research/{id}/{slug}.pdf; /research/{id} redirects to the slug.
+# Older posts also carried a Google Storage link, which is still accepted.
+YIG_POST_RE = re.compile(r"/research/(\d+)/([a-z0-9][a-z0-9-]*)")
+YIG_STORAGE_RE = re.compile(r"https://storage\.googleapis\.com/yighub/research-report-files/[^\"\\]+?\.pdf")
+YIG_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})$")
+
+
+def yig_latest_id() -> int:
+    """Newest post id on the listing page (newest first); the ids below it are walked one by one."""
+    resp = polite_get(f"{YIG_BASE}/research")
+    resp.raise_for_status()
+    ids = [int(i) for i, _ in YIG_POST_RE.findall(resp.text)]
+    if not ids:
+        raise RuntimeError("YIG listing has no /research/{id}/{slug} links; the site changed again")
+    return max(ids)
 
 
 def collect_yig(limit: int | None, known_ids: set[str] | None = None) -> list[dict]:
-    """known_ids: manifest에 파일까지 확보된 source_id 집합 — 해당 게시글은 상세
-    페이지 요청 자체를 생략한다 (게시글당 2.5초 × 전 게시글 재열거가 daily CI
-    45분 타임아웃의 주범이었음). --full이면 None으로 들어와 전체를 순회한다."""
+    """known_ids: source_ids whose file is already in the manifest; their pages are not requested
+    (one request per post every day used to time out CI). --full passes None and walks every post."""
     entries: list[dict] = []
-    for rid in range(1, YIG_MAX_ID + 1):
+    for rid in range(yig_latest_id(), 0, -1):
         if limit and len(entries) >= limit:
             break
         if known_ids and f"yig-{rid}" in known_ids:
             continue
-        url = f"https://yig.yonsei.ac.kr/research/{rid}"
+        url = f"{YIG_BASE}/research/{rid}"
         try:
             resp = polite_get(url)
         except requests.RequestException as exc:
@@ -218,26 +231,21 @@ def collect_yig(limit: int | None, known_ids: set[str] | None = None) -> list[di
             continue
         if resp.status_code != 200:
             continue
-        match = YIG_PDF_RE.search(resp.text)
-        if not match:
+        page = resp.url.split("?", 1)[0].rstrip("/")
+        slug = YIG_POST_RE.search(page)
+        storage = YIG_STORAGE_RE.search(resp.text)
+        if slug:
+            pdf_url = f"{page}.pdf"
+            date = YIG_DATE_RE.search(slug.group(2))
+            hint = date.group(1) if date else None
+        elif storage:
+            pdf_url = storage.group(0)
+            stamp = re.search(r"research-report-files/(\d{8})_", pdf_url)  # upload stamp, e.g. 20260607_225843_064
+            hint = f"{stamp.group(1)[:4]}-{stamp.group(1)[4:6]}-{stamp.group(1)[6:]}" if stamp else None
+        else:
             continue
-        pdf_url = match.group(0)
-        # 업로드 타임스탬프(예: 20260607_225843_064)를 발간일 힌트로 사용
-        stamp = re.search(r"research-report-files/(\d{8})_", pdf_url)
-        hint = None
-        if stamp:
-            raw = stamp.group(1)
-            hint = f"{raw[:4]}-{raw[4:6]}-{raw[6:]}"
-        entries.append(
-            {
-                "school": "yig",
-                "source_id": f"yig-{rid}",
-                "title": page_title(resp.text),
-                "page_url": url,
-                "pdf_url": pdf_url,
-                "published_hint": hint,
-            }
-        )
+        entries.append({"school": "yig", "source_id": f"yig-{rid}", "title": page_title(resp.text).removesuffix(" | YIG Research"),
+                        "page_url": page, "pdf_url": pdf_url, "published_hint": hint})
         print(f"  found yig/{rid}: {pdf_url.rsplit('/', 1)[-1]}", flush=True)
     return entries
 
