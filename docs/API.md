@@ -100,8 +100,7 @@ existing and missing resources use the same method contract. It knows what exist
 `src/data/api-v2-resources.json` (every published URI, written by `export_api_v2.py`). It has to: Next.js
 applies the `next.config.ts` header rules before any route runs and only *adds* a route handler's headers
 when the rule did not set them, so a 404 from a fallback route would inherit the cache rule of the URI it was
-asked for — a year for an unpublished revision hash or snapshot date under `next start` (see
-[HTTP-EVIDENCE-2026-10-20.md](HTTP-EVIDENCE-2026-10-20.md)).
+asked for — a year for an unpublished revision hash or snapshot date under `next start`.
 
 **Caching follows mutability**
 
@@ -389,7 +388,7 @@ Everything below is read-only. Only the first two rows are a public, versioned A
 | `/api/v2/**` | static files + `src/proxy.ts` | public | this document, `openapi.json`, Swagger at `/developers/swagger` |
 | `/api/v1/**` | static files (+ rewrites for the `signals/latest` alias and strategy-details), `src/proxy.ts` (methods, missing snapshot/revision) | public, **deprecated** | frozen payloads; `/api/v1/openapi.json` |
 | `/research/*.json`, `/research/reviews/{sha256}.json` | static files | the site's own pages (public URLs, no API guarantees) | per-file `schema_version`, Python writer + zod reader; not in Swagger |
-| `/api/metadata/schema` | Next route → FastAPI | the `/developers/architecture` page | `src/lib/schema-metadata.ts`; `503` problem+json when the sidecar is down |
+| `/api/metadata/schema` | Next route → FastAPI | `/developers/architecture` when `NEXT_PUBLIC_METADATA_API_URL` points here (default is the static `/metadata/schema.json`) | `src/lib/schema-metadata.ts`; `503` problem+json when the sidecar is down |
 | FastAPI `:8000` `/metadata/schema`, `/docs`, `/openapi.json` | `npm run dev:metadata` | **local / ops only**, never deployed | [METADATA.md](METADATA.md) |
 
 - **v2 and v1** get CORS (`*`), the cache rules above, and the guard's method contract (v1 static files used to

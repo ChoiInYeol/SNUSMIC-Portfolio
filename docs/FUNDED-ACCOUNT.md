@@ -119,8 +119,8 @@ uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
 - 시장별로 **오늘의 계획**만 보낸다: 그 시장의 최신 완료 세션 기준이고 대상 시가가 시작 전이어야 한다.
   아니면 그 시장은 보내지 않고 종료 코드 1로 실패해 지연을 드러낸다. 오래된 계획을 오늘 계획으로 재전송하지 않는다.
 - 영수증 키는 `sha256("orders:{plan_id}:{chat}")`: 같은 개정은 한 번만, 개정(r02)은 새로 보낸다.
-- `.github/workflows/funded-orders.yml`은 고정 시각이 아니라 main의 `refresh-daily` 또는 수동 `full-sweep-manual` 성공
-  (둘 다 같은 백테스트 훅으로 계획을 동결하고 `funded_account.py --check` 게이트를 통과) 뒤 `workflow_run`으로 실행한다.
+- `.github/workflows/funded-orders.yml`은 고정 시각이 아니라 main의 `refresh-daily` 성공 뒤 `workflow_run`으로 실행한다
+  (백테스트 훅이 계획을 동결하고, 전송 직전에 이 워크플로가 `funded_account.py --check`로 재생 검증한다).
   영수증 캐시는 restore/save로 나눠 실패한 실행에서도 저장한다(부분 전송 후 재실행 시 성공한 계획은 다시 보내지 않음.
   한 계획의 메시지 일부만 간 경우는 그 계획 전체를 다시 보낸다). 수동 실행 기본값은 dry-run이다.
 
