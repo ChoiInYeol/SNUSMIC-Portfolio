@@ -11,15 +11,14 @@ each column 1.0 on the first month-end:
   KR_TOP10   ten largest Korean common stocks (KOSPI + KOSDAQ), same rule
 
 Top-10 membership uses only that month-end's data and is frozen in
-bronze/benchmarks/top10/{region}/{YYYY-MM}.json (append-only). KR ranks KRX market caps. US ranks
+bronze/benchmarks/top10/{region}/{YYYY-MM}.json (append-only). KR ranks KRX market caps from the
+FinanceData/marcap archive. US ranks
 shares outstanding x split-adjusted close over US_POOL: every company that has been a US top 10
 since 2019. The pool is a superset, so the ranking itself uses no later data.
 """
 from __future__ import annotations
 
-import contextlib
 import datetime as dt
-import io
 import json
 import sys
 from pathlib import Path
@@ -29,6 +28,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lake  # noqa: E402
+import marcap  # noqa: E402
 from backtest.warehouse import _fetch_index_yf  # noqa: E402
 from lake_prices import flush_bronze, record_raw_prices  # noqa: E402
 from market_clock import closed_bar_end  # noqa: E402
@@ -79,17 +79,11 @@ def write_snapshot(region: str, month: str, date: pd.Timestamp, members: list[di
 
 def kr_members(date: pd.Timestamp) -> list[dict]:
     """KRX market caps of common shares (codes ending in 0; preferred shares end in 5, 7, 9 or K)."""
-    from dotenv import load_dotenv
-    load_dotenv(lake.ROOT / ".env")
-    with contextlib.redirect_stdout(io.StringIO()):  # pykrx prints the login account on import
-        from pykrx import stock
-        rows = []
-        for market in ("KOSPI", "KOSDAQ"):
-            caps = stock.get_market_cap(date.strftime("%Y%m%d"), market=market)
-            if caps.empty:
-                raise RuntimeError(f"KRX returned no market caps for {market} on {date.date()}")
-            rows += [{"ticker": t, "market": market, "mcap": int(v)} for t, v in caps["시가총액"].items() if t.endswith("0")]
-    return top(rows)
+    day = marcap.year(date.year)
+    day = day[(day["Date"] == date) & day["Code"].str.endswith("0")]
+    if day.empty:
+        raise RuntimeError(f"marcap has no market caps for {date.date()} yet")
+    return top([{"ticker": r.Code, "market": marcap.MARKETS[r.Market], "mcap": int(r.Marcap)} for r in day.itertuples()])
 
 
 def split_basis(counts: pd.Series, splits: pd.Series) -> pd.Series:
@@ -194,7 +188,7 @@ def top10(region: str, calendar: pd.DatetimeIndex, end: dt.date) -> pd.Series:
         try:
             if region == "kr":
                 for month, date in missing.items():
-                    write_snapshot(region, month, date, kr_members(date), "KRX market cap (pykrx)")
+                    write_snapshot(region, month, date, kr_members(date), "KRX market cap (FinanceData/marcap archive)")
             else:
                 for month, members in us_members(missing).items():
                     write_snapshot(region, month, missing[month], members, "shares outstanding (yfinance, SEC before it) x close")

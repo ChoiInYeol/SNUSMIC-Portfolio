@@ -59,7 +59,7 @@ apps/web/data/{reports,clubs,stats,strategy}.json   서빙: 페이지 모델 (ex
 | 데이터셋 | 생산 | 소비 |
 |---|---|---|
 | bronze PDF · manifest | `collect_smic/ewha/voera/reports.py`, `collect_kuvic_browser.py`(kuvic_items) | `transcribe_pdfs.py`, `build_report_performance.py`(힌트), `pipeline_health.py` |
-| bronze 시세 | `lake_prices.record_raw_prices` (← `build_report_performance.py` pykrx·yfinance, `backtest/warehouse.py` yfinance) | `rebuild_silver_prices.py` |
+| bronze 시세 | `lake_prices.record_raw_prices` (← `build_report_performance.py` marcap·yfinance, `backtest/warehouse.py` yfinance) | `rebuild_silver_prices.py` |
 | bronze krx_names | `build_report_performance.py` | `build_report_performance.py` |
 | silver markdown | `transcribe_pdfs.py` | `build_report_performance.py`, `eval_extraction.py`, 웹의 전사본 링크(GitHub) |
 | silver parsed · issues | `build_report_performance.py` | `pipeline_health.py` |
@@ -86,7 +86,8 @@ apps/web/data/{reports,clubs,stats,strategy}.json   서빙: 페이지 모델 (ex
 - **bronze**: 벤더 응답 DataFrame을 정제 전 그대로 기록해 `{vendor}/ingest_date=…/{run_id}-{seq:05d}.csv.gz`
   (열: `symbol`, 벤더 원본 열, `fetched_at`)로 쓰고, `_ingest.jsonl` 에 조회마다 `{vendor, symbol,
   request{ticker,start,end,adjusted}, fetched_at(UTC, μs), rows, sha256(원본 csv 바이트), library, library_version, run_id, file}`
-  를 append 한다. 추가 네트워크 호출은 없다. vendor: `pykrx_stock`, `pykrx_index`, `yfinance`, `legacy_import`.
+  를 append 한다. 추가 네트워크 호출은 없다. vendor: `marcap`(수정 전 행과 그날의 대비, 조회 구간 안에서 수정), `yfinance`, `legacy_import`,
+  그리고 2026-12까지의 `pykrx_stock`, `pykrx_index`. marcap 연도 파일 자체는 `cache/marcap/`(git 제외)에 둔다.
   - **bronze 는 silver 보다 뒤처지지 않는다**: `write_silver_prices` 가 쓰기 전에 기록기를 flush 한다(그래서 조회한 종목마다
     작은 gz 파일 하나가 생긴다). SIGTERM 은 실행 중인 코드를 풀고 종료하면서 flush 하고(종료 코드 143), 생산 스크립트
     (`build_report_performance.py`, `backtest_momentum.py`)는 끝에서 `flush_bronze()` 를 직접 불러 flush 실패가 nonzero 종료가

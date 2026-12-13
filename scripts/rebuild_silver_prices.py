@@ -27,6 +27,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lake import BRONZE_PRICES, SILVER_PRICES, SILVER_REJECTS, rel  # noqa: E402
 from lake_prices import PRICE_COLUMNS, BronzePriceRecorder, write_silver_prices  # noqa: E402
+import marcap  # noqa: E402
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -45,6 +46,8 @@ def normalise(vendor: str, raw: pd.DataFrame) -> pd.DataFrame:
         return out.dropna(subset=["close"])
     if vendor == "pykrx_index":  # close is the 4th column, as fetch_index
         return raw.iloc[:, [3]].set_axis(["close"], axis=1).dropna(subset=["close"])
+    if vendor == "marcap":  # unadjusted rows with the day's change; adjusted within the fetch, as fetch_kr_prices
+        return marcap.adjust(raw)
     if vendor in ("yfinance", LEGACY_VENDOR):
         out = raw.rename(columns=lambda c: str(c).lower())
         return out[[c for c in PRICE_COLUMNS if c in out.columns]]

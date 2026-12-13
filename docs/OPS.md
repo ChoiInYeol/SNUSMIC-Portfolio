@@ -29,7 +29,6 @@ gh run list --workflow refresh-daily.yml --limit 5
 
 | Secret | 용도 |
 |---|---|
-| `KRX_ID`, `KRX_PW` | KRX 데이터 포털 로그인. `pykrx`가 import 시점에 로그인하며 국내 종목·지수 시세에 필요 |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | 헬스 경고, 실패 알림, 포트폴리오·주문 계획 전송 |
 | `TELEGRAM_ALLOWED_CHAT_IDS`, `TELEGRAM_ALLOWED_USER_ID` | Telegram 봇 명령 허용 대상 |
 | `TELEGRAM_ACTIONS_TOKEN` | Telegram 명령으로 `refresh-daily`를 dispatch |

@@ -5,8 +5,6 @@ requires-python = ">=3.12"
 dependencies = [
     "pandas>=2.2",
     "yfinance>=0.2.40",
-    "pykrx>=1.0.51",
-    "python-dotenv>=1.0",
     "requests>=2.31",
     "beautifulsoup4>=4.12",
     "optuna>=4.0",
@@ -14,6 +12,7 @@ dependencies = [
     "scikit-learn>=1.4",
     "playwright>=1.40",
     "typer>=0.15",
+    "pyarrow>=18",
 ]
 # PDF→markdown + OCR: kordoc (Node), pinned in tools/kordoc — see scripts/transcribe_pdfs.py
 

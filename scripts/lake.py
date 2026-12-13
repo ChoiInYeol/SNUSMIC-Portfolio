@@ -28,7 +28,7 @@ BRONZE_KUVIC_ITEMS = BRONZE_REPORTS / "kuvic_items.json"
 BRONZE_PRICES = BRONZE / "prices"                        # {vendor}/ingest_date=YYYY-MM-DD/{run_id}.csv.gz (git-ignored)
 BRONZE_PRICE_LOG = BRONZE_PRICES / "_ingest.jsonl"       # one line per raw price fetch
 BRONZE_REFERENCE = BRONZE / "reference"
-BRONZE_KRX_NAMES = BRONZE_REFERENCE / "krx_names.json"   # pykrx official names, cached as fetched
+BRONZE_KRX_NAMES = BRONZE_REFERENCE / "krx_names.json"   # official names fetched from pykrx until 2026-12 (kept)
 BRONZE_KRX_NAME_OBSERVATIONS = BRONZE_REFERENCE / "krx_name_observations.jsonl"  # append-only new lookups
 BRONZE_BENCHMARK_TOP10 = BRONZE / "benchmarks" / "top10"  # {region}/{YYYY-MM}.json month-end members, append-only
 
@@ -63,6 +63,7 @@ GOLD_SOTA_PORTFOLIO = GOLD / "portfolio" / "sota.json"         # headline holdin
 GOLD_PAPER_PORTFOLIO = GOLD / "portfolio" / "paper.json"       # forward paper account
 GOLD_FUNDED_ACCOUNT = GOLD / "portfolio" / "funded.json"       # funded account and order plans
 GOLD_HEALTH = GOLD / "ops" / "health.json"
+MARCAP_CACHE = ROOT / "cache" / "marcap"  # marcap-{year}.parquet, KRX daily quotes archive (git-ignored)
 GOLD_CACHE = GOLD / "_cache"                                   # deterministic backtest stage caches (git-ignored)
 
 # ── Serving: page models for the website, written only by scripts/export_web.py ──
