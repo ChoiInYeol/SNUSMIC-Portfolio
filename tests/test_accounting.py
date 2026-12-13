@@ -256,3 +256,21 @@ def test_sharpe_is_measured_against_the_idle_cash_rate():
     raw = returns.mean() / returns.std() * 252 ** 0.5
     assert excess_sharpe(risky) == pytest.approx(raw - CASH_YIELD_DAILY / returns.std() * 252 ** 0.5)
     assert excess_sharpe(risky) < raw
+
+
+def test_monthly_rebalance_waits_for_a_day_both_markets_trade():
+    from backtest import strategies
+
+    # 2024-01-01 is a KRX holiday in this toy calendar; KR and US both trade from 2024-01-02.
+    us_days = pd.to_datetime(["2023-12-28", "2023-12-29", "2024-01-01", "2024-01-02", "2024-01-03"])
+    kr_days = pd.to_datetime(["2023-12-28", "2023-12-29", "2024-01-02", "2024-01-03"])
+    def frame(index):
+        return pd.DataFrame({"open": 100.0, "high": 100.0, "low": 100.0, "close": 100.0, "volume": 1}, index=index)
+    prices = {"005930": frame(kr_days), "AAPL": frame(us_days)}
+    calendar = sorted({d.date() for d in us_days})
+    reports = [(dt.date(2023, 12, 27), "005930", "kr.pdf", 1), (dt.date(2023, 12, 27), "AAPL", "us.pdf", 1)]
+    schedule = {dt.date(2023, 12, 29): {"005930": 0.5, "AAPL": 0.5}}
+    result = strategies.run_portfolio_opt(prices, reports, calendar, label="S_test", variant="hrp",
+                                          weight_schedule=schedule)
+    buys = {f["ticker"]: f["date"] for f in result["execution"]["fills"] if f["side"] == "buy"}
+    assert buys == {"005930": "2024-01-02", "AAPL": "2024-01-02"}

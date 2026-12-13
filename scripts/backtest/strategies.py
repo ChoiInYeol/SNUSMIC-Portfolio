@@ -45,7 +45,6 @@ from .accounting import (build_ticker_reports, find_trigger_reports,
 from .metrics import _compute_result, compute_extension, excess_sharpe
 
 
-
 # ──────────────────────────────────────────────────────────────────────────────
 # Strategy A/B: Immediate entry, fixed hold period
 # ──────────────────────────────────────────────────────────────────────────────
@@ -160,7 +159,8 @@ def run_narrative_hold(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # Execute pending exits (flagged previous month-end)
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -251,7 +251,8 @@ def run_chandelier(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # Execute pending exits
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -398,6 +399,7 @@ def run_half_exit_runner(
                 trades.append(trade)
                 # Update position to runner only
                 pos["shares"] = pos["shares"] * 0.5
+                pos["cost"] = half_cost
                 pos["runner_cost"] = half_cost
                 pos["half_sold"] = True
                 pos["half_sell_price"] = half_exit_price
@@ -501,7 +503,8 @@ def run_dip_buy(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # Execute pending exits (trailing stop or other)
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -672,7 +675,8 @@ def run_minervini(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # Execute pending exits
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -824,7 +828,8 @@ def run_supertrend(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # Execute pending exits
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -1045,7 +1050,8 @@ def run_rr_trend(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # Execute pending exits
         to_exit = [t for t in list(pending_exits) if t in positions]
@@ -1059,7 +1065,7 @@ def run_rr_trend(
             exit_price = float(q["open"])
             # How many shares remain?
             shares = pos["shares"]
-            cost = pos["cost"] * (shares / pos.get("original_shares", shares))
+            cost = pos["cost"]  # already reduced at the half exit
             cash += shares * exit_price * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
             trades.append(_close_trade(ticker, pos, day, exit_price, reason,
                                        ticker_reports, record_full_trades, None,
@@ -1201,7 +1207,8 @@ def run_chandelier_parametric(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         to_exit = [t for t in sorted(pending_exits) if t in positions]
         for ticker in to_exit:
@@ -1487,279 +1494,6 @@ def run_optuna_chandelier(
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Strategy L: 민리버전 (Connors RSI-2 mean reversion)
-# Universe: report-validated within last 18 months.
-# Entry: RSI(2) < 10 AND close > 200MA (checked daily).
-# Exit: RSI(2) > 70 OR 10 trading days.
-# Reference: Connors & Alvarez "Short-Term Trading Strategies That Work" (2009).
-# ──────────────────────────────────────────────────────────────────────────────
-
-RSI2_ENTRY_THRESHOLD = 10.0   # RSI(2) < 10 to enter
-RSI2_EXIT_THRESHOLD  = 70.0   # RSI(2) > 70 to exit
-RSI2_MAX_HOLD_DAYS   = 10     # trading days
-RSI2_UNIVERSE_MONTHS = 18     # report valid for 18 months
-
-def run_rsi2_mean_reversion(
-    prices: dict[str, pd.DataFrame],
-    reports: list[tuple[dt.date, str, str, int]],
-    calendar: list[dt.date],
-    label: str,
-    ticker_reports: dict[str, list[dict]] | None = None,
-    record_full_trades: bool = False,
-) -> dict:
-    """
-    Connors RSI-2 평균회귀. 유니버스: 최근 18개월 내 매수 리포트.
-    진입: RSI(2) < 10 AND close > 200MA.
-    청산: RSI(2) > 70 OR 10 거래일.
-    """
-    START_CAPITAL = 100_000_000
-    cash = float(START_CAPITAL)
-    positions: dict[str, dict] = {}
-    nav_series: list[tuple[str, float]] = []
-    trades: list[dict] = []
-    pending_exits: dict[str, str] = {}
-
-    # Build universe: per-day set of valid tickers (report within 18mo)
-    # For efficiency: precompute per ticker the valid date range
-    ticker_valid: dict[str, list[tuple[dt.date, dt.date]]] = {}
-    for rdate, ticker, source, n_clubs in reports:
-        expire = rdate + dt.timedelta(days=int(RSI2_UNIVERSE_MONTHS * 30.44))
-        ticker_valid.setdefault(ticker, []).append((rdate, expire))
-
-    # RSI-2 entry queue: signals detected at close of prev day, filled at next open.
-    rsi2_entry_queue: list[tuple[str, str, int]] = []  # (ticker, source, n_clubs)
-
-    for day in calendar:
-        day_ts = pd.Timestamp(day)
-        cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
-
-        # Execute pending exits at open
-        to_exit = [t for t in list(pending_exits) if t in positions]
-        for ticker in to_exit:
-            pos = positions[ticker]
-            reason = pending_exits.pop(ticker)
-            q = _get_quote(prices, ticker, day)
-            if q is None or float(q["open"]) <= 0:
-                pending_exits[ticker] = reason
-                continue
-            exit_price = float(q["open"])
-            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
-            trades.append(_close_trade(ticker, pos, day, exit_price, reason,
-                                       ticker_reports, record_full_trades, None))
-            del positions[ticker]
-
-        # Execute queued RSI-2 entries at today's open (signal detected yesterday)
-        if rsi2_entry_queue:
-            nav_now = cash + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())
-            slots = MAX_POSITIONS - len(positions)
-            for ticker, source, n_clubs in rsi2_entry_queue:
-                if slots <= 0:
-                    break
-                if ticker in positions:
-                    continue
-                pos, cash = _try_enter(ticker, source, n_clubs, day, prices, positions, cash, nav_now, ticker_reports)
-                if pos is not None:
-                    pos["hold_days_remaining"] = RSI2_MAX_HOLD_DAYS
-                    positions[ticker] = pos
-                    slots -= 1
-            rsi2_entry_queue = []
-
-        # Update positions + check exit conditions (end-of-day)
-        for ticker, pos in list(positions.items()):
-            df = prices.get(ticker)
-            if df is None or not _has_day(df, day_ts):
-                continue
-            close = _px(df, day_ts, "close")
-            pos["last_close"] = close
-            pos["fx"] = _fx(pos.get("market", "KR"), day)
-            pos["hold_days_remaining"] = pos.get("hold_days_remaining", RSI2_MAX_HOLD_DAYS) - 1
-
-            if ticker in pending_exits:
-                continue
-            rsi2_val = float(df["rsi2"].asof(day_ts)) if "rsi2" in df.columns else 50.0
-            if rsi2_val > RSI2_EXIT_THRESHOLD:
-                pending_exits[ticker] = "rsi2_exit_>70"
-            elif pos["hold_days_remaining"] <= 0:
-                pending_exits[ticker] = "rsi2_10day_만기"
-
-        # End-of-day entry SIGNAL scan — deferred to next bar's open
-        new_rsi2_entries: list[tuple[str, str, int]] = []
-        nav_now_eod = cash + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())
-        for ticker, ranges in ticker_valid.items():
-            if ticker in positions:
-                continue
-            # Check if any report range covers today
-            valid = any(start <= day <= end for start, end in ranges)
-            if not valid:
-                continue
-            df = prices.get(ticker)
-            if df is None or not _has_day(df, day_ts):
-                continue
-            close = _px(df, day_ts, "close")
-            rsi2_val = float(df["rsi2"].asof(day_ts)) if "rsi2" in df.columns else 50.0
-            ma200_val = asof_value(df["ma200"], day)
-            if rsi2_val < RSI2_ENTRY_THRESHOLD and ma200_val > 0 and close > ma200_val:
-                tr_list = (ticker_reports or {}).get(ticker, [])
-                past_tr = [r for r in tr_list if r["report_date"] <= day]
-                n_clubs = len({r["school"] for r in past_tr}) if past_tr else 1
-                source = past_tr[-1]["source_file"] if past_tr else ""
-                source = Path(source).name if source else ""
-                new_rsi2_entries.append((ticker, source, n_clubs))
-
-        rsi2_entry_queue = new_rsi2_entries
-
-        nav = cash + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())
-        nav_series.append((day.isoformat(), nav))
-
-    last_day = calendar[-1]
-    for ticker, pos in list(positions.items()):
-        trades.append(_close_trade(ticker, pos, last_day, pos["last_close"], "데이터_종료_미청산",
-                                   ticker_reports, record_full_trades, None))
-
-    return _compute_result(nav_series, trades, START_CAPITAL, label, open_positions=positions)
-
-
-# ──────────────────────────────────────────────────────────────────────────────
-# Strategy M: 단기 리버설 (Short-Term Reversal)
-# Universe: report-validated stocks (buy report within last 18mo).
-# Monthly: buy bottom quintile by trailing 1-month return, hold 1 month.
-# Equal weight. Factor-zoo short-term reversal.
-# Reference: Jegadeesh (1990), Lehmann (1990), Debondt & Thaler (1985).
-# ──────────────────────────────────────────────────────────────────────────────
-
-def run_short_term_reversal(
-    prices: dict[str, pd.DataFrame],
-    reports: list[tuple[dt.date, str, str, int]],
-    calendar: list[dt.date],
-    label: str,
-    ticker_reports: dict[str, list[dict]] | None = None,
-    record_full_trades: bool = False,
-) -> dict:
-    """
-    단기 리버설. 월초 리밸런싱: 유니버스 중 직전 1개월 수익률 하위 20% 매수, 1개월 보유.
-    """
-    START_CAPITAL = 100_000_000
-    cash = float(START_CAPITAL)
-    positions: dict[str, dict] = {}
-    nav_series: list[tuple[str, float]] = []
-    trades: list[dict] = []
-
-    REVERSAL_UNIVERSE_MONTHS = 18
-    ticker_valid: dict[str, list[tuple[dt.date, dt.date]]] = {}
-    for rdate, ticker, source, n_clubs in reports:
-        expire = rdate + dt.timedelta(days=int(REVERSAL_UNIVERSE_MONTHS * 30.44))
-        ticker_valid.setdefault(ticker, []).append((rdate, expire))
-
-    # Build month-first and month-end days
-    cal_s = pd.Series(calendar)
-    month_firsts: set[dt.date] = set(
-        cal_s.groupby(cal_s.apply(lambda d: (d.year, d.month))).first().values
-    )
-    month_ends: set[dt.date] = set(
-        cal_s.groupby(cal_s.apply(lambda d: (d.year, d.month))).last().values
-    )
-
-    # Reversal rebalance queue: bottom-quintile tickers computed at PREVIOUS month-end
-    # close, bought at month-first open (eliminates same-bar close→open lookahead).
-    # Format: list of (ticker, source, n_clubs)
-    reversal_entry_queue: list[tuple[str, str, int]] = []
-
-    for day in calendar:
-        day_ts = pd.Timestamp(day)
-        cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
-
-        if day in month_firsts:
-            # Step 1: Close all existing positions at today's open (month-first open)
-            # Only clear positions that are successfully exited to avoid cash leakage.
-            exited: set[str] = set()
-            for ticker in list(positions.keys()):
-                pos = positions[ticker]
-                q = _get_quote(prices, ticker, day)
-                if q is None or float(q["open"]) <= 0:
-                    # No valid open price — carry position forward, exit at close
-                    close_val = pos.get("last_close", pos["entry_price"])
-                    if close_val > 0:
-                        cash += pos["shares"] * close_val * (1 - COST_PER_SIDE)
-                        trades.append(_close_trade(ticker, pos, day, close_val, "reversal_1mo_만기_no_open",
-                                                   ticker_reports, record_full_trades, None))
-                        exited.add(ticker)
-                    continue
-                exit_price = float(q["open"])
-                cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
-                trades.append(_close_trade(ticker, pos, day, exit_price, "reversal_1mo_만기",
-                                           ticker_reports, record_full_trades, None))
-                exited.add(ticker)
-            for t in exited:
-                del positions[t]
-
-            # Step 2: Execute the bottom-quintile queue computed at previous month-end
-            if reversal_entry_queue:
-                nav_now = cash
-                if nav_now <= 0:
-                    nav_now = float(START_CAPITAL)
-                slots = MAX_POSITIONS
-                for ticker, source, n_clubs in reversal_entry_queue[:slots]:
-                    if ticker in positions:
-                        continue
-                    pos, cash = _try_enter(ticker, source, n_clubs, day, prices, positions, cash, nav_now, ticker_reports)
-                    if pos is not None and pos.get("cost", 0) > 0:
-                        positions[ticker] = pos
-                reversal_entry_queue = []
-
-        # Update last_close
-        for ticker, pos in positions.items():
-            df = prices.get(ticker)
-            if df is not None and _has_day(df, day_ts):
-                pos["last_close"] = _px(df, day_ts, "close")
-                pos["fx"] = _fx(pos.get("market", "KR"), day)
-
-        # End-of-month: compute bottom-quintile ranking from today's close for next
-        # month-first execution (point-in-time: signal at month-end close, fill next open).
-        if day in month_ends:
-            one_mo_ago = day - dt.timedelta(days=30)
-            candidates_m: list[tuple[float, str, str, int]] = []
-            for ticker, ranges in ticker_valid.items():
-                if ticker in positions:
-                    continue
-                valid = any(start <= day <= end for start, end in ranges)
-                if not valid:
-                    continue
-                df = prices.get(ticker)
-                if df is None or not _has_day(df, day_ts):
-                    continue
-                close_now = _px(df, day_ts, "close")
-                close_1mo = asof_value(df["close"], one_mo_ago)
-                if close_1mo <= 0:
-                    continue
-                ret_1mo = close_now / close_1mo - 1
-                tr_list = (ticker_reports or {}).get(ticker, [])
-                past_tr = [r for r in tr_list if r["report_date"] <= day]
-                n_clubs_val = len({r["school"] for r in past_tr}) if past_tr else 1
-                source_val = Path(past_tr[-1]["source_file"]).name if past_tr and past_tr[-1].get("source_file") else ""
-                candidates_m.append((ret_1mo, ticker, source_val, n_clubs_val))
-
-            if len(candidates_m) >= 5:
-                candidates_m.sort(key=lambda x: x[0])
-                n_quintile = max(1, len(candidates_m) // 5)
-                reversal_entry_queue = [
-                    (ticker, source, nc)
-                    for _, ticker, source, nc in candidates_m[:n_quintile]
-                ]
-
-        nav = cash + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())
-        nav_series.append((day.isoformat(), nav))
-
-    last_day = calendar[-1]
-    for ticker, pos in list(positions.items()):
-        trades.append(_close_trade(ticker, pos, last_day, pos["last_close"], "데이터_종료_미청산",
-                                   ticker_reports, record_full_trades, None))
-
-    return _compute_result(nav_series, trades, START_CAPITAL, label, open_positions=positions)
-
-
-# ──────────────────────────────────────────────────────────────────────────────
 # Strategy N: 52주 고가 근접 (George & Hwang 2004)
 # Enter on report if price ≥ 85% of 52w high.
 # Exit when price < 70% of 52w high (monthly check).
@@ -1812,7 +1546,8 @@ def run_52w_high_proximity(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # Execute pending exits
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -2028,7 +1763,8 @@ def run_mtt_alpha16(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # Execute pending exits at open
         to_exit = [t for t in list(pending_exits) if t in positions]
@@ -2218,7 +1954,6 @@ def run_mtt_alpha16(
 P_DIP_THRESHOLD      = 0.20    # ≥20% below pub-day close → first entry
 P_ADDON_DROP         = 0.10    # additional 10% below first entry → scale-in
 P_DIP_WINDOW_DAYS    = 180     # 6-month watch window from report date
-P_ATR_PERIOD         = 42      # ATR period (same as D default; overridable)
 P_ATR_MULT_DEFAULT   = 5.0     # fallback ATR mult if Optuna result not available
 
 
@@ -2282,7 +2017,8 @@ def run_deepbuy_chandelier(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # ── Open-of-day: execute exits ─────────────────────────────────────
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -2447,395 +2183,10 @@ def run_deepbuy_chandelier(
 # (supports all v5 flags for variant research)
 # ──────────────────────────────────────────────────────────────────────────────
 
-def run_immediate_hold(
-    prices: dict[str, pd.DataFrame],
-    reports: list[tuple[dt.date, str, str, int]],
-    calendar: list[dt.date],
-    hold_months: int,
-    consensus_only: bool = False,
-    label: str = "immediate",
-    ticker_reports: dict[str, list[dict]] | None = None,
-    consensus_window: int | None = None,
-    upside_weighted: bool = False,
-    target_exit: bool = False,
-    record_full_trades: bool = False,
-) -> dict:
-    """v5 compatible fixed-hold runner (consensus window variants, upside weighting, target exit)."""
-    START_CAPITAL = 100_000_000
-    cash = float(START_CAPITAL)
-    positions: dict[str, dict] = {}
-    nav_series: list[tuple[str, float]] = []
-    trades: list[dict] = []
-
-    by_report_date: dict[dt.date, list[tuple[str, str, int]]] = {}
-    if consensus_window is not None and ticker_reports is not None:
-        all_report_dates = sorted({r[0] for r in reports})
-        for rdate in all_report_dates:
-            for r_rdate, r_ticker, r_source, _ in reports:
-                if r_rdate != rdate:
-                    continue
-                tr = ticker_reports.get(r_ticker, [])
-                past = [x for x in tr if x["report_date"] <= rdate]
-                window_start = rdate - dt.timedelta(days=consensus_window)
-                in_window = [x for x in past if x["report_date"] >= window_start]
-                schools_in_window = {x["school"] for x in in_window}
-                n_clubs_window = len(schools_in_window)
-                if consensus_only and n_clubs_window < 2:
-                    continue
-                by_report_date.setdefault(rdate, []).append((r_ticker, r_source, n_clubs_window))
-    else:
-        for rdate, ticker, source, n_clubs in reports:
-            if consensus_only and n_clubs < 2:
-                continue
-            by_report_date.setdefault(rdate, []).append((ticker, source, n_clubs))
-
-    pending_entries: dict[dt.date, list[tuple[str, str, int]]] = {}
-    scheduled_exits: dict[str, dt.date] = {}
-    target_prices: dict[str, float] = {}
-
-    for rdate, items in by_report_date.items():
-        entry_day = first_trading_day_after(rdate, calendar)
-        if entry_day:
-            pending_entries.setdefault(entry_day, []).extend(items)
-
-    for day in calendar:
-        day_ts = pd.Timestamp(day)
-        cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-
-        if target_exit:
-            for ticker, pos in list(positions.items()):
-                tp = target_prices.get(ticker)
-                if tp is None:
-                    continue
-                df = prices.get(ticker)
-                if df is None:
-                    continue
-                if day_ts in df.index:
-                    high_today = float(df.loc[day_ts].get("high", df.loc[day_ts]["close"]))
-                    if high_today >= tp and ticker not in scheduled_exits:
-                        scheduled_exits[ticker] = day
-
-        to_exit = [t for t, exit_d in list(scheduled_exits.items()) if exit_d <= day and t in positions]
-        for ticker in to_exit:
-            pos = positions[ticker]
-            df = prices.get(ticker)
-            if df is None:
-                continue
-            q = df.loc[day_ts] if day_ts in df.index else None
-            if q is None or float(q["open"]) <= 0:
-                continue
-            price = float(q["open"])
-            proceeds = pos["shares"] * price * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
-            cash += proceeds
-            exit_reason = "목표가_도달" if target_exit and price >= (target_prices.get(ticker, 0)) else f"{hold_months}개월_만기"
-            if day == calendar[-1]:
-                exit_reason = "데이터_종료"
-            trade: dict = {
-                "ticker": ticker,
-                "market": pos.get("market", "KR"),
-                "display_name": pos.get("display_name", ticker),
-                "source": pos["source"],
-                "n_clubs": pos["n_clubs"],
-                "entry_date": pos["entry_date"].isoformat(),
-                "exit_date": day.isoformat(),
-                "entry": round(pos["entry_price"], 4),
-                "exit": round(price, 4),
-                "return_pct": round((proceeds / pos["cost"] - 1) * 100, 2),
-                "days": (day - pos["entry_date"]).days,
-                "exit_reason": exit_reason,
-            }
-            if record_full_trades and ticker_reports is not None:
-                triggers = find_trigger_reports(ticker, pos["entry_date"], ticker_reports, consensus_window)
-                trade["trigger_reports"] = [
-                    {
-                        "school": tr["school"],
-                        "report_date": tr["report_date"].isoformat(),
-                        "source_file": Path(tr["source_file"]).name,
-                        "target_price": tr["target_price"],
-                        "stated_upside_pct": tr["stated_upside_pct"],
-                    }
-                    for tr in triggers
-                ]
-                trade["trigger_schools"] = sorted({tr["school"] for tr in triggers})
-                trade["trigger_target_prices"] = [tr["target_price"] for tr in triggers if tr["target_price"]]
-            trades.append(trade)
-            del positions[ticker]
-            if ticker in scheduled_exits:
-                del scheduled_exits[ticker]
-            if ticker in target_prices:
-                del target_prices[ticker]
-
-        if day in pending_entries:
-            nav_now = cash + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())
-            slots = MAX_POSITIONS - len(positions)
-            candidates = [(t, s, nc) for t, s, nc in pending_entries[day] if t not in positions]
-            seen: set[str] = set()
-            deduped = []
-            for t, s, nc in candidates:
-                if t not in seen:
-                    seen.add(t)
-                    deduped.append((t, s, nc))
-
-            for ticker, source, n_clubs in deduped[:slots]:
-                if ticker not in prices:
-                    continue
-                df = prices[ticker]
-                if day_ts not in df.index:
-                    continue
-                q = df.loc[day_ts]
-                if float(q["open"]) <= 0:
-                    continue
-
-                weight = POSITION_WEIGHT
-                if upside_weighted and ticker_reports is not None:
-                    tr_list = ticker_reports.get(ticker, [])
-                    past = [x for x in tr_list if x["report_date"] < day and x["stated_upside_pct"] is not None]
-                    if past:
-                        avg_upside = sum(x["stated_upside_pct"] for x in past) / len(past)
-                        scale = max(0.5, min(2.0, avg_upside / 30.0))
-                        weight = POSITION_WEIGHT * scale
-
-                budget = min(nav_now * weight, cash)
-                if budget < nav_now * POSITION_WEIGHT * 0.5:
-                    continue
-                price = float(q["open"])
-                shares = budget * (1 - COST_PER_SIDE) / price
-                cash -= budget
-
-                display_name = ticker
-                tp = None
-                market = "KR"
-                if ticker_reports is not None:
-                    tr_list = ticker_reports.get(ticker, [])
-                    past_tr = [x for x in tr_list if x["report_date"] < day]
-                    if past_tr:
-                        latest = max(past_tr, key=lambda x: x["report_date"])
-                        display_name = latest["display_name"]
-                        tps = [x["target_price"] for x in past_tr if x["target_price"]]
-                        tp = max(tps) if tps else None
-                        market = past_tr[0].get("market", "KR")
-
-                positions[ticker] = {
-                    "shares": shares,
-                    "entry_price": price,
-                    "entry_date": day,
-                    "cost": budget,
-                    "last_close": price,
-                    "source": source,
-                    "n_clubs": n_clubs,
-                    "display_name": display_name,
-                    "market": market,
-                }
-                if tp:
-                    target_prices[ticker] = tp
-
-                exit_target = months_later(day, hold_months)
-                exit_day = first_trading_day_on_or_after(exit_target, calendar)
-                if exit_day:
-                    scheduled_exits[ticker] = exit_day
-
-        for ticker, pos in positions.items():
-            df = prices.get(ticker)
-            if df is not None and _has_day(df, day_ts):
-                pos["last_close"] = _px(df, day_ts, "close")
-                pos["fx"] = _fx(pos.get("market", "KR"), day)
-
-        nav = cash + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())
-        nav_series.append((day.isoformat(), nav))
-
-    last_day = calendar[-1]
-    for ticker, pos in list(positions.items()):
-        trade = {
-            "ticker": ticker,
-            "market": pos.get("market", "KR"),
-            "display_name": pos.get("display_name", ticker),
-            "source": pos["source"],
-            "n_clubs": pos["n_clubs"],
-            "entry_date": pos["entry_date"].isoformat() if hasattr(pos["entry_date"], "isoformat") else str(pos["entry_date"]),
-            "exit_date": last_day.isoformat(),
-            "entry": round(pos["entry_price"], 4),
-            "exit": round(pos["last_close"], 4),
-            "return_pct": round((pos["shares"] * pos["last_close"] / pos["cost"] - 1) * 100, 2),
-            "days": (last_day - pos["entry_date"]).days,
-            "exit_reason": "데이터_종료_미청산",
-        }
-        if record_full_trades and ticker_reports is not None:
-            triggers = find_trigger_reports(ticker, pos["entry_date"], ticker_reports, consensus_window)
-            trade["trigger_reports"] = [
-                {
-                    "school": tr["school"],
-                    "report_date": tr["report_date"].isoformat(),
-                    "source_file": Path(tr["source_file"]).name,
-                    "target_price": tr["target_price"],
-                    "stated_upside_pct": tr["stated_upside_pct"],
-                }
-                for tr in triggers
-            ]
-            trade["trigger_schools"] = sorted({tr["school"] for tr in triggers})
-            trade["trigger_target_prices"] = [tr["target_price"] for tr in triggers if tr["target_price"]]
-        trades.append(trade)
-
-    return _compute_result(nav_series, trades, START_CAPITAL, label, open_positions=positions)
-
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Legacy Strategy E: v3 breakout + ATR ratchet (kept for sensitivity table)
 # ──────────────────────────────────────────────────────────────────────────────
-
-def find_signal(df: pd.DataFrame, report_date: dt.date) -> dt.date | None:
-    window = df[df.index >= pd.Timestamp(report_date)]
-    if len(window) <= MIN_DAYS_BEFORE_SIGNAL:
-        return None
-    closes = window["close"]
-    running_max = closes.cummax().shift(1)
-    cutoff = pd.Timestamp(report_date) + pd.Timedelta(days=SIGNAL_WINDOW_DAYS)
-    for ts in closes.index[MIN_DAYS_BEFORE_SIGNAL:]:
-        if ts > cutoff:
-            return None
-        if closes.loc[ts] > running_max.loc[ts]:
-            return ts.date()
-    return None
-
-
-def load_regime() -> pd.Series | None:
-    path = PRICE_DIR / "IDX_KOSPI.csv"
-    if not path.exists():
-        return None
-    idx = pd.read_csv(path, index_col=0, parse_dates=True).sort_index()
-    if idx.empty or "close" not in idx:
-        return None
-    ma = idx["close"].rolling(REGIME_MA, min_periods=REGIME_MA // 2).mean()
-    return idx["close"] > ma
-
-
-def run_breakout_backtest(
-    prices: dict[str, pd.DataFrame],
-    by_signal_date: dict[dt.date, list[tuple[str, str, int]]],
-    calendar: list[dt.date],
-    atr_mult: float,
-    regime: pd.Series | None,
-    use_ratchet: bool = True,
-    label: str = "breakout",
-) -> dict:
-    START_CAPITAL = 100_000_000
-    cash = float(START_CAPITAL)
-    positions: dict[str, dict] = {}
-    nav_series: list[tuple[str, float]] = []
-    trades: list[dict] = []
-    pending_buys: list[tuple[str, str, int]] = []
-    pending_sells: list[str] = []
-
-    def quote(ticker: str, day: dt.date) -> pd.Series | None:
-        df = prices.get(ticker)
-        if df is None:
-            return None
-        ts = pd.Timestamp(day)
-        return df.loc[ts] if ts in df.index else None
-
-    def effective_atr_mult(pos: dict, atr_mult: float) -> float:
-        if not use_ratchet:
-            return atr_mult
-        gain = pos["highest"] / pos["entry_price"] - 1
-        if gain >= RATCHET_THRESHOLD_2:
-            return atr_mult + 2
-        if gain >= RATCHET_THRESHOLD_1:
-            return atr_mult + 1
-        return atr_mult
-
-    for day in calendar:
-        deferred_sells: list[str] = []
-        for ticker in pending_sells:
-            pos = positions.get(ticker)
-            if not pos:
-                continue
-            q = quote(ticker, day)
-            if q is None or q["open"] <= 0:
-                deferred_sells.append(ticker)
-                continue
-            positions.pop(ticker)
-            price = float(q["open"])
-            proceeds = pos["shares"] * price * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
-            cash += proceeds
-            trades.append({
-                "ticker": ticker,
-                "market": pos.get("market", "KR"),
-                "display_name": ticker,
-                "source": pos["source"],
-                "n_clubs": pos["n_clubs"],
-                "entry_date": pos["entry_date"].isoformat(),
-                "exit_date": day.isoformat(),
-                "entry": round(pos["entry_price"], 4),
-                "exit": round(price, 4),
-                "return_pct": round((proceeds / pos["cost"] - 1) * 100, 2),
-                "days": (day - pos["entry_date"]).days,
-                "exit_reason": "ATR_트레일링_스탑",
-            })
-        pending_sells = deferred_sells
-
-        if pending_buys:
-            signal_cutoff = day - dt.timedelta(days=1)
-            regime_ok = True
-            if regime is not None:
-                value = regime.asof(pd.Timestamp(signal_cutoff))
-                regime_ok = bool(value) if pd.notna(value) else False
-            nav_now = cash + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())
-            slots = MAX_POSITIONS - len(positions)
-            candidates = [(t, s, nc) for t, s, nc in pending_buys if t not in positions]
-            if regime_ok and slots > 0 and candidates:
-                ranked = sorted(
-                    candidates,
-                    key=lambda item: (
-                        item[2] >= 2,
-                        asof_value(prices[item[0]]["sharpe90"], signal_cutoff),
-                    ),
-                    reverse=True,
-                )
-                for ticker, source, n_clubs in ranked[:slots]:
-                    q = quote(ticker, day)
-                    if q is None or q["open"] <= 0:
-                        continue
-                    budget = min(nav_now * POSITION_WEIGHT, cash)
-                    if budget < nav_now * POSITION_WEIGHT * 0.5:
-                        continue
-                    price = float(q["open"])
-                    shares = budget * (1 - COST_PER_SIDE) / price
-                    cash -= budget
-                    atr = asof_value(prices[ticker]["atr"], signal_cutoff)
-                    positions[ticker] = {
-                        "shares": shares,
-                        "entry_price": price,
-                        "entry_date": day,
-                        "cost": budget,
-                        "highest": price,
-                        "stop": price - atr_mult * atr if atr else price * 0.85,
-                        "last_close": price,
-                        "source": source,
-                        "n_clubs": n_clubs,
-                        "market": "KR",
-                    }
-        pending_buys = []
-
-        for ticker, pos in positions.items():
-            q = quote(ticker, day)
-            if q is None:
-                continue
-            close = float(q["close"])
-            pos["last_close"] = close
-            pos["fx"] = _fx(pos.get("market", "KR"), day)
-            pos["highest"] = max(pos["highest"], close)
-            atr = asof_value(prices[ticker]["atr"], day)
-            if atr:
-                eff_mult = effective_atr_mult(pos, atr_mult)
-                pos["stop"] = max(pos["stop"], pos["highest"] - eff_mult * atr)
-            if close < pos["stop"] and ticker not in pending_sells:
-                pending_sells.append(ticker)
-
-        pending_buys = by_signal_date.get(day, [])
-
-        nav = cash + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())
-        nav_series.append((day.isoformat(), nav))
-
-    return _compute_result(nav_series, trades, START_CAPITAL, label, open_positions=positions)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -2933,7 +2284,8 @@ def run_kangto_trend(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
         equity = cash + sum(p["shares"] * p["last_close"] * p.get("fx", 1.0) for p in positions.values())
 
         # Execute pending exits at open
@@ -3255,7 +2607,8 @@ def run_kelly_chandelier(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # Execute pending exits at open
         to_exit = [t for t in sorted(pending_exits) if t in positions]
@@ -3633,11 +2986,19 @@ def run_portfolio_opt(
     month_ends: set[dt.date] = set(
         cal_s.groupby(cal_s.apply(lambda d: (d.year, d.month))).last().values
     )
+    # Rebalance on the month's first day on which every market in the universe trades. The union
+    # calendar's first day is often a KRX (or NYSE) holiday, and names without a bar that day were
+    # simply left out of that month's book (17 of 84 months for KR names).
+    sessions = [{i.date() for t, f in prices.items() if (t.isdigit()) == is_kr for i in f.index}
+                for is_kr in (True, False)]
+    sessions = [days for days in sessions if days]
+    common = [d for d in calendar if all(d in days for days in sessions)] or list(calendar)
+    common_s = pd.Series(common)
     month_firsts: set[dt.date] = set(
-        cal_s.groupby(cal_s.apply(lambda d: (d.year, d.month))).first().values
+        common_s.groupby(common_s.apply(lambda d: (d.year, d.month))).first().values
     )
 
-    # Target weights queue: computed at month-end, applied at next month-first open
+    # Target weights queue: computed at month-end, applied at the next rebalance day's open
     target_weights: dict[str, float] = {}   # ticker -> weight (from last month-end)
 
     for day in calendar:
@@ -3886,7 +3247,6 @@ def run_portfolio_opt(
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-
 def run_parking_core_chandelier(
     prices: dict[str, pd.DataFrame],
     reports: list[tuple[dt.date, str, str, int]],
@@ -3967,7 +3327,8 @@ def run_kospi_core_chandelier_scaleout(
     for day in calendar:
         day_ts = pd.Timestamp(day)
         cash *= (1 + CASH_YIELD_DAILY)  # v18: 유휴 현금 일복리 이자 (연 3% MMF 프록시)
-        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades)
+        cash += liquidate_unquoted(positions, prices, day, trades, ticker_reports, record_full_trades,
+                                   pending_exits)
 
         # ── Daily KOSPI return on parked balance ──────────────────────────────
         kospi_close_today = asof_value(kospi, day)
