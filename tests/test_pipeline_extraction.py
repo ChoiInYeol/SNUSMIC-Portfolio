@@ -113,7 +113,7 @@ def test_new_official_names_are_replayable_without_rewriting_bronze(tmp_path, mo
     monkeypatch.setattr(pipeline.lake, "BRONZE_KRX_NAME_OBSERVATIONS", observations)
     monkeypatch.setattr(pipeline, "compute_issues", lambda row: None)
     calls = []
-    monkeypatch.setattr(pipeline.stock, "get_market_ticker_name", lambda ticker: calls.append(ticker) or "New name")
+    monkeypatch.setattr(pipeline.marcap, "names", lambda day: calls.append(day) or {"123456": "New name"})
     row = SimpleNamespace(market="KR", ticker="123456", company="Old name")
     pipeline.canonicalize_kr_names([row])
     assert row.company == "New name" and snapshot.read_bytes() == original
@@ -123,7 +123,7 @@ def test_new_official_names_are_replayable_without_rewriting_bronze(tmp_path, mo
     assert event["collected_at"] and event["library_version"] and event["source"]
     row.company = "Old name"
     pipeline.canonicalize_kr_names([row])
-    assert row.company == "New name" and calls == ["123456"]
+    assert row.company == "New name" and len(calls) == 1
     assert observations.read_bytes() == first and snapshot.read_bytes() == original
 
 

@@ -110,6 +110,7 @@ def test_restated_adjusted_history_is_refetched_instead_of_spliced(tmp_path, mon
     monkeypatch.setattr(perf, "PRICE_CACHE_DIR", tmp_path / "prices")
     monkeypatch.setattr(perf.lake, "GOLD_CACHE", tmp_path / "cache")
     monkeypatch.setattr(perf, "closed_bar_end", lambda market, requested: requested)
+    monkeypatch.setattr(perf, "kr_history_differs", lambda ticker, cached, as_of: False)
     basis = {"close": 100.0}
     monkeypatch.setattr(perf, "fetch_prices", lambda market, ticker, start, end: pd.DataFrame(
         {"close": basis["close"]}, index=pd.bdate_range(max(start, dt.date(2024, 1, 2)), end)))
@@ -120,26 +121,27 @@ def test_restated_adjusted_history_is_refetched_instead_of_spliced(tmp_path, mon
     assert frame["close"].tolist() == [50.0, 50.0, 50.0]
 
 
-def test_krx_transport_bounds_authenticated_and_anonymous_reads(monkeypatch):
-    import requests
-    from types import SimpleNamespace
-    import krx_http
-    original_session = requests.Session
-    authenticated = SimpleNamespace(session=original_session())
-    webio = SimpleNamespace(requests=requests, get_session=lambda: authenticated)
-    calls = []
-    monkeypatch.setattr(krx_http.HTTPAdapter, "send", lambda self, request, **kw: calls.append(kw) or kw)
-    krx_http.configure(webio)
-    configured = webio.get_session
-    krx_http.configure(webio)
-    assert webio.get_session is configured  # no repeated wrappers
-    assert requests.Session is original_session  # no global requests monkey-patch
-    assert webio.get_session() is authenticated  # auth object and cookies preserved
-    for session in (authenticated.session, webio.requests.Session()):
-        adapter = session.get_adapter("https://data.krx.co.kr")
-        assert isinstance(adapter, krx_http.BoundedAdapter)
-        adapter.send(None, timeout=None)
-        assert calls[-1]["timeout"] == (10, 45)
-        adapter.send(None, timeout=15)
-        assert calls[-1]["timeout"] == 15
-        session.close()
+def test_kr_history_that_disagrees_with_the_archive_is_refetched_even_when_current(tmp_path, monkeypatch):
+    monkeypatch.setattr(perf, "PRICE_CACHE_DIR", tmp_path / "prices")
+    monkeypatch.setattr(perf.lake, "GOLD_CACHE", tmp_path / "cache")
+    monkeypatch.setattr(perf, "closed_bar_end", lambda market, requested: requested)
+    basis = {"close": 100.0}
+    monkeypatch.setattr(perf, "fetch_prices", lambda market, ticker, start, end: pd.DataFrame(
+        {"close": basis["close"]}, index=pd.bdate_range(max(start, dt.date(2024, 1, 2)), end)))
+    start, as_of = dt.date(2024, 1, 1), dt.date(2024, 1, 3)
+    monkeypatch.setattr(perf, "kr_history_differs", lambda ticker, cached, as_of: False)
+    perf.fetch_prices_cached("KR", "BAD", start, as_of, 0)
+    basis["close"] = 101.0  # the archive's regular-session close differs from what was stored
+    monkeypatch.setattr(perf, "kr_history_differs", lambda ticker, cached, as_of: True)
+    assert perf.fetch_prices_cached("KR", "BAD", start, as_of, 0)["close"].tolist() == [101.0, 101.0]
+
+
+def test_kr_history_check_compares_closes_on_the_archive_basis(monkeypatch):
+    raw = pd.DataFrame({"Open": [100, 54], "High": [100, 54], "Low": [100, 54], "Close": [100, 54],
+                        "Changes": [0, 4], "Volume": [1, 1]}, index=pd.to_datetime(["2026-12-10", "2026-12-11"]))
+    monkeypatch.setattr(perf.marcap, "quotes", lambda ticker, start, end: raw)
+    monkeypatch.setattr(perf, "closed_bar_end", lambda market, requested: requested)
+    as_of = dt.date(2026, 12, 11)
+    adjusted = pd.DataFrame({"close": [50.0, 54.0]}, index=raw.index)  # 2:1 split already applied
+    assert not perf.kr_history_differs("X", adjusted, as_of)
+    assert perf.kr_history_differs("X", adjusted.assign(close=[100.0, 54.0]), as_of)  # split not applied

@@ -59,7 +59,8 @@ jobs:
 
       # Restored before anything can fail: Actions evicts a cache untouched for 7 days, and these are the
       # only copy of the git-ignored price lake (a 4-week outage in 2026-11 lost it).
-      # Price lake (git-ignored): silver clean prices, bronze raw fetches, derived price-frame cache.
+      # Price lake (git-ignored): silver clean prices, bronze raw fetches, derived price-frame cache,
+      # and the marcap yearly files (KRX daily quotes; past years never change).
       - name: Restore price cache
         uses: actions/cache/restore@v4
         with:
@@ -67,6 +68,7 @@ jobs:
             data/silver/prices
             data/bronze/prices
             data/gold/_cache/price_frames
+            cache/marcap
           key: lake-prices-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
             lake-prices-${{ runner.os }}-
@@ -135,24 +137,16 @@ jobs:
         run: |
           uv run python scripts/transcribe_pdfs.py
 
+      # Korean quotes come from the FinanceData/marcap archive, never from KRX directly: KRX's terms
+      # forbid automated collection. The archive lands the next morning, so KR closes lag a day.
       - name: Rebuild report dataset and prices
-        env:
-          KRX_ID: ${{ secrets.KRX_ID }}
-          KRX_PW: ${{ secrets.KRX_PW }}
-        run: |
-          # One retry for the KRX login pykrx does at import; a second failure is a real error.
-          uv run python scripts/build_report_performance.py --sleep 0.3 && exit 0
-          echo "::warning::build_report_performance failed; retrying once in 60s"; sleep 60
-          uv run python scripts/build_report_performance.py --sleep 0.3
+        run: uv run python scripts/build_report_performance.py --sleep 0.3
 
       - name: Rebuild first-seen dates
         run: uv run python scripts/build_report_first_seen.py
 
-      # Month-end top-10 members are ranked once and frozen in bronze; a KRX outage holds the last members.
+      # Month-end top-10 members are ranked once and frozen in bronze; a vendor lag holds the last members.
       - name: Rebuild DCA benchmarks
-        env:
-          KRX_ID: ${{ secrets.KRX_ID }}
-          KRX_PW: ${{ secrets.KRX_PW }}
         run: uv run python scripts/build_benchmarks.py
 
       - name: Rebuild strategy research and accounts
@@ -207,6 +201,7 @@ jobs:
             data/silver/prices
             data/bronze/prices
             data/gold/_cache/price_frames
+            cache/marcap
           key: lake-prices-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save research cache
         if: always()

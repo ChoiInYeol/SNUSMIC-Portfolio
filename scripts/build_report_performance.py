@@ -15,21 +15,15 @@ from urllib.parse import quote
 
 import pandas as pd
 import yfinance as yf
-from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[1]
-load_dotenv(ROOT / ".env")  # pykrx가 import 시점에 KRX_ID/KRX_PW를 읽으므로 먼저 로드
+import lake
+import marcap
+from lake_prices import flush_bronze, record_raw_prices, replace_atomic, write_silver_prices
+from report_extract import extract
+from market_clock import closed_bar_end
+from report_text import strip_missing_images
 
-from pykrx import stock  # noqa: E402
-from krx_http import configure as configure_krx_http  # noqa: E402
-
-configure_krx_http()
-
-import lake  # noqa: E402
-from lake_prices import flush_bronze, record_raw_prices, replace_atomic, write_silver_prices  # noqa: E402
-from report_extract import extract  # noqa: E402
-from market_clock import closed_bar_end  # noqa: E402
-from report_text import strip_missing_images  # noqa: E402
+ROOT = lake.ROOT
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -1049,7 +1043,7 @@ def compute_issues(r: ParsedReport) -> None:
 
 
 # Companies the autocomplete no longer finds under the name the report used: renamed, or delisted after a
-# merger (pykrx still serves the delisted code's history, and scoring stops at its last close).
+# merger (the archive keeps the delisted code's history, and scoring stops at its last close).
 KR_RENAMED = {
     "백광산업": ("014580", "KOSPI"),             # now 태경비케이
     "브랜드엑스코퍼레이션": ("337930", "KOSDAQ"),  # now 젝시믹스
@@ -1110,10 +1104,10 @@ def resolve_missing_tickers(parsed: list[ParsedReport]) -> None:
 
 
 def canonicalize_kr_names(parsed: list[ParsedReport]) -> None:
-    """KR 6자리 티커 보유 레코드의 회사명을 pykrx 공식명으로 교정한다.
+    """KR 6자리 티커 보유 레코드의 회사명을 거래소 종목명으로 교정한다.
 
-    기존 Bronze 종목명 스냅샷은 보존하고, 새 조회는 관측 로그에 추가한다 (없는 티커만 조회).
-    상장폐지 등으로 pykrx가 빈 문자열을 반환하면 기존 이름을 유지한다.
+    기존 Bronze 종목명 스냅샷은 보존하고, 새 이름은 관측 로그에 추가한다 (없는 티커만).
+    이름은 marcap 아카이브의 올해 마지막 종목명이다. 올해 거래가 없으면(상장폐지) 기존 이름을 유지한다.
     US 레코드는 건드리지 않는다.
     """
     cache_path = lake.BRONZE_KRX_NAMES
@@ -1125,24 +1119,20 @@ def canonicalize_kr_names(parsed: list[ParsedReport]) -> None:
             if row["schema_version"] != "1.0":
                 raise ValueError("unsupported KRX name observation schema")
             cache[row["ticker"]] = row["name"]
+    listed: dict[str, str] | None = None
     for r in parsed:
         if r.market != "KR" or not r.ticker or not re.fullmatch(r"\d{6}", r.ticker):
             continue
         if r.ticker not in cache:
-            try:
-                official = stock.get_market_ticker_name(r.ticker)
-                # Preserve actual vendor strings, including an empty delisted name.
-                # An unexpected object is not an authoritative empty response.
-                if not isinstance(official, str):
-                    continue
-            except Exception:  # noqa: BLE001
-                # A network failure is not an authoritative empty vendor response.
-                continue
-            from importlib.metadata import version
+            if listed is None:
+                listed = marcap.names(dt.date.today())
+            official = listed.get(r.ticker)
+            if official is None:
+                continue  # not traded this year: keep the report's own name
             from lake_prices import append_block
 
             observation = {"schema_version": "1.0", "collected_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-                           "source": "pykrx.get_market_ticker_name", "library_version": version("pykrx"),
+                           "source": "FinanceData/marcap", "library_version": marcap.URL,
                            "ticker": r.ticker, "name": official}
             append_block(observations, (json.dumps(observation, ensure_ascii=False) + "\n").encode("utf-8"))
             cache[r.ticker] = official
@@ -1209,37 +1199,21 @@ def fetch_kr_prices(ticker: str, start: dt.date, end: dt.date) -> pd.DataFrame:
     end = closed_bar_end("KR", end)
     if start > end:
         return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
-    df = stock.get_market_ohlcv_by_date(start.strftime("%Y%m%d"), end.strftime("%Y%m%d"), ticker)
-    record_raw_prices("pykrx_stock", f"KR_{ticker}", df, library="pykrx",
-                      request={"ticker": ticker, "start": start.isoformat(), "end": end.isoformat(), "adjusted": True})
-    if df.empty:
-        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
-    out = pd.DataFrame(index=pd.to_datetime(df.index))
-    out["open"] = pd.to_numeric(df.iloc[:, 0], errors="coerce")
-    out["high"] = pd.to_numeric(df.iloc[:, 1], errors="coerce")
-    out["low"] = pd.to_numeric(df.iloc[:, 2], errors="coerce")
-    out["close"] = pd.to_numeric(df.iloc[:, 3], errors="coerce")
-    out["volume"] = pd.to_numeric(df.iloc[:, 4], errors="coerce") if df.shape[1] > 4 else None
-    return out.dropna(subset=["close"])
+    raw = marcap.quotes(ticker, start, end)
+    record_raw_prices("marcap", f"KR_{ticker}", raw, library="marcap",
+                      request={"ticker": ticker, "start": start.isoformat(), "end": end.isoformat(), "adjusted": False})
+    return marcap.adjust(raw)
 
 
-INDEX_CODES = {"KOSPI": "1001", "KOSDAQ": "2001"}
+INDEX_SYMBOLS = {"US": "^GSPC", "KOSPI": "^KS11", "KOSDAQ": "^KQ11"}
 
 
 def fetch_index(name: str, start: dt.date, end: dt.date) -> pd.DataFrame:
+    df = fetch_us_prices(INDEX_SYMBOLS[name], start, end, symbol=f"IDX_{name}", market="US" if name == "US" else "KR")
     if name == "US":
-        return fetch_us_prices("^GSPC", start, end, symbol="IDX_US")
-    end = closed_bar_end("KR", end)
-    if start > end:
-        return pd.DataFrame(columns=["close"])
-    df = stock.get_index_ohlcv(start.strftime("%Y%m%d"), end.strftime("%Y%m%d"), INDEX_CODES[name])
-    record_raw_prices("pykrx_index", f"IDX_{name}", df, library="pykrx",
-                      request={"ticker": INDEX_CODES[name], "start": start.isoformat(), "end": end.isoformat(), "adjusted": False})
-    if df.empty:
-        return pd.DataFrame(columns=["close"])
-    out = pd.DataFrame(index=pd.to_datetime(df.index))
-    out["close"] = pd.to_numeric(df.iloc[:, 3], errors="coerce")
-    return out.dropna(subset=["close"])
+        return df
+    # Yahoo fills a missing Korean session with the previous close and zero volume; drop those days.
+    return df.loc[df["volume"] > 0, ["close"]] if "volume" in df else df[["close"]]
 
 
 def _history_requested(symbol: str, start: dt.date, cached: pd.DataFrame) -> bool:
@@ -1291,6 +1265,23 @@ def fetch_index_cached(name: str, start: dt.date, as_of: dt.date) -> pd.DataFram
     return df
 
 
+KR_RECHECK_DAYS = 400
+
+
+def kr_history_differs(ticker: str, cached: pd.DataFrame, as_of: dt.date) -> bool:
+    """Whether the last ~year of cached KR closes disagrees with the archive, adjusted to today's basis.
+
+    The archive is a local file, so this costs no request. It catches a corporate action since the
+    last bar, and closes stored before the switch to the archive: pykrx served something other than
+    the regular-session close from 2026-09-14 (AUDIT D-17).
+    """
+    since = max(cached.index[0].date(), as_of - dt.timedelta(days=KR_RECHECK_DAYS))
+    fresh = marcap.adjust(marcap.quotes(ticker, since, closed_bar_end("KR", as_of)))["close"]
+    old = pd.to_numeric(cached["close"], errors="coerce")
+    common = fresh.index.intersection(old.index)
+    return bool(len(common)) and bool(((fresh[common] / old[common] - 1).abs() > 0.001).any())
+
+
 def fetch_prices(market: str, ticker: str, start: dt.date, end: dt.date) -> pd.DataFrame:
     if market == "KR":
         return fetch_kr_prices(ticker, start, end)
@@ -1325,6 +1316,10 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
     if cached is not None and not cached.empty and (cached.index[0].date() <= start + dt.timedelta(days=12)
                                                    or _history_requested(f"{market}_{ticker}", start, cached)):
         last = cached.index[-1].date()
+        if market == "KR" and kr_history_differs(ticker, cached, as_of):
+            full = fetch_prices(market, ticker, min(start, cached.index[0].date()), as_of)
+            if not full.empty:
+                return write_silver_prices(f"{market}_{ticker}", full, out_dir=PRICE_CACHE_DIR)
         if last >= as_of:
             return cached
         # Refetch the last cached bar too: vendors restate the whole adjusted history after a split or
@@ -1351,8 +1346,9 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
     return df
 
 
-def fetch_us_prices(ticker: str, start: dt.date, end: dt.date, symbol: str | None = None) -> pd.DataFrame:
-    end = closed_bar_end("US", end)
+def fetch_us_prices(ticker: str, start: dt.date, end: dt.date, symbol: str | None = None,
+                    market: str = "US") -> pd.DataFrame:
+    end = closed_bar_end(market, end)
     if start > end:
         return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
     # yfinance end is exclusive; add one day at call site if an inclusive as-of is desired.
@@ -1773,7 +1769,7 @@ def apply_target_sanity(parsed: list[ParsedReport]) -> None:
         compute_issues(r)
 
     # ── Split-adjustment pass ────────────────────────────────────────────────
-    # Price warehouse (pykrx / yfinance) delivers split-adjusted closes, but report
+    # Price warehouse (marcap / yfinance) delivers split-adjusted closes, but report
     # target prices and current prices are printed as nominal (pre-split) values.
     # For stocks that split after publication the market 발간가 will be much lower than
     # the doc-stated current price, making the market-based upside look enormous.
