@@ -29,6 +29,7 @@ data/
     prices/_ingest.jsonl                    조회 1건당 1줄 (git 제외)
     reference/krx_names.json                기존 pykrx 공식 종목명 스냅샷 (보존)
     reference/krx_name_observations.jsonl    새 공식명 조회: 수집 시각·벤더 버전 포함, append-only
+    benchmarks/top10/{kr|us}/{YYYY-MM}.json 월말 시가총액 상위 15종목, 그 달 한 번 정해 고정 (build_benchmarks.py)
     portfolio/funded-w50-v1/                납입식 모의 계정: genesis·납입·신호·세션·동결 주문 계획 (docs/FUNDED-ACCOUNT.md)
   silver/                                   검증·표준화
     reports/markdown/{school}/*.md          kordoc 전사본
@@ -41,6 +42,7 @@ data/
   gold/                                     목적별 집계
     reports/performance.csv, performance.json   리포트 1건당 1행 성과 (build_report_performance.py)
     reports/stats.json                      발간 시점 요인 통계 (build_stats.py)
+    strategy/benchmarks.csv                 적립식 비교 지수 5개, 일별 총수익 (build_benchmarks.py)
     strategy/backtest.json                  전략 전체 결과·대표 전략·오늘 신호 (backtest_momentum.py)
     strategy/trades/{key}.csv               전략별 거래 내역
     strategy/robustness.json                대표 전략 견고성 점검 (build_strategy_robustness.py)
