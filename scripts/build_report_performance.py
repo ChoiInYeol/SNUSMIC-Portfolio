@@ -1774,6 +1774,8 @@ def apply_target_sanity(parsed: list[ParsedReport]) -> None:
     #   4b. Implausible nominal upside AND market-based upside > 300%:
     #       → add qa_flag "target_price_suspect", null target so hit fields will be null
     #   In both cases: skip manually-corrected targets.
+    #   The rescale used to run only when the market-based upside exceeded 300%, so a 1:1 bonus issue
+    #   (factor 0.5) left the nominal target against adjusted prices: 65 buy targets, scored as misses.
     for r in parsed:
         if classify_rating(r.rating) != "buy":
             continue
@@ -1781,14 +1783,10 @@ def apply_target_sanity(parsed: list[ParsedReport]) -> None:
             continue
         if "target_manually_corrected" in (r.qa_flags or ""):
             continue
-        # Only act when market-based upside is suspiciously large (>300%) — avoids
-        # touching records that are already sensible after the swap pass.
         market_price = r.report_current_price
         if market_price <= 0:
             continue
         market_upside = r.target_price / market_price - 1.0  # fractional
-        if market_upside <= 3.0:
-            continue  # market-based upside <= 300%: nothing to do
 
         # Try to parse the doc-stated current price
         doc_price: float | None = None
@@ -1803,7 +1801,6 @@ def apply_target_sanity(parsed: list[ParsedReport]) -> None:
                 pass
 
         if doc_price is not None and doc_price > 0:
-            nominal_upside = r.target_price / doc_price - 1.0  # fractional
             nominal_plausible = 0.7 <= (r.target_price / doc_price) <= 4.0  # −30% to +300%
             f = market_price / doc_price  # adjustment factor (<1 → splits reduced the price)
             scales_agree = 0.67 < f < 1.5
@@ -1820,6 +1817,9 @@ def apply_target_sanity(parsed: list[ParsedReport]) -> None:
             # nominal upside plausible but scales already agree → leave as-is
             if nominal_plausible and scales_agree:
                 continue
+
+        if market_upside <= 3.0:
+            continue  # no corporate action detected and the upside is believable
 
         # Reach here when doc_price is missing or nominal upside is implausible,
         # yet market-based upside > 300% → cannot trust this target.

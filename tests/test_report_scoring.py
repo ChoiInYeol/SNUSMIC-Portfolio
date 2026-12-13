@@ -35,3 +35,15 @@ def test_horizons_that_have_not_elapsed_stay_unknown():
     assert row.return_30d_pct is not None and row.return_90d_pct is not None
     assert row.return_180d_pct is None and row.return_365d_pct is None
     assert row.return_latest_pct is not None
+
+
+def test_a_bonus_issue_after_publication_rescales_the_target_into_adjusted_prices():
+    # Printed: price 190,000, target 250,000 (+32%). A later 1:1 bonus issue halves the adjusted history,
+    # so the adjusted publication price is ~95,000; the target must be halved with it, not kept at 250,000.
+    r = report("2023-02-13")
+    r.target_price, r.target_price_raw = 250_000.0, "250,000원"
+    r.report_current_price, r.report_current_price_raw = 95_000.0, "190,000원"
+    perf.apply_target_sanity([r])
+    assert r.target_price == 125_000.0
+    assert "target_split_adjusted" in r.qa_flags
+    assert round(r.stated_upside_pct) == 32
