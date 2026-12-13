@@ -138,3 +138,19 @@ def test_required_benchmark_failure_aborts_instead_of_substituting_a_proxy(monke
     monkeypatch.setattr(bt, "set_usdkrw", lambda value: pytest.fail("must not commit partial market inputs"))
     with pytest.raises(RuntimeError, match="required feed unavailable"):
         bt.load_benchmarks()
+
+
+def test_one_stalled_market_blocks_even_when_the_other_is_current():
+    import pipeline_health as health
+    now = dt.datetime.fromisoformat("2026-12-14T12:00:00+00:00")
+    metrics = {"backtest_as_of": "2026-12-11", "latest_bar": {"KR": "2026-11-16", "US": "2026-12-11"},
+               "signals_latest_exists": True, "backtest_json_valid": True, "signals_json_valid": True,
+               "report_performance_json_valid": True, "manifest_pdfs": 1, "transcripts_md": 1,
+               "parsed_rows": 1, "performance_rows": 1, "priced_rows": 900}
+    issues = health.diagnose(metrics, {"priced_rows": 1000}, now=now)
+    assert any(issue.startswith("KR 종목 시세") for issue in issues)
+    assert not any(issue.startswith("US 종목 시세") for issue in issues)
+    assert any("시세가 붙은 리포트 감소" in issue for issue in issues)
+    metrics["latest_bar"]["KR"] = "2026-12-11"
+    metrics["priced_rows"] = 985
+    assert health.diagnose(metrics, {"priced_rows": 990}, now=now) == []

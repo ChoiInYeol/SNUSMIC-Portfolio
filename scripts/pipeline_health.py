@@ -157,6 +157,33 @@ def _shape_issues() -> list[str]:
                     issues.append(f"report {index} has invalid {field}; quarantine before publication")
     return issues
 
+def _last_line_date(path: Path) -> str | None:
+    with path.open("rb") as handle:
+        handle.seek(0, 2)
+        handle.seek(max(0, handle.tell() - 256))
+        tail = handle.read().decode("utf-8", "replace").strip().splitlines()
+    day = tail[-1].split(",", 1)[0] if tail else ""
+    return day if len(day) == 10 and day[4] == "-" else None
+
+
+def latest_bars() -> dict[str, str | None]:
+    """Newest bar per market across the stock price lake (None where the lake is absent, e.g. locally)."""
+    out: dict[str, str | None] = {}
+    for market in ("KR", "US"):
+        days = [d for f in lake.SILVER_PRICES.glob(f"{market}_*.csv") if (d := _last_line_date(f))]
+        out[market] = max(days) if days else None
+    return out
+
+
+def _priced_rows() -> int | None:
+    """Performance rows that actually got a price; failed vendor calls show up here, not in row counts."""
+    try:
+        with lake.GOLD_REPORT_PERFORMANCE.open(encoding="utf-8-sig", newline="") as handle:
+            return sum(1 for row in csv.DictReader(handle) if not (row.get("data_issue") or "").strip())
+    except (OSError, csv.Error):
+        return None
+
+
 def collect_metrics() -> dict:
     metrics: dict = {"checked_at": dt.date.today().isoformat()}
 
@@ -172,6 +199,8 @@ def collect_metrics() -> dict:
     metrics["parsed_rows"] = _csv_rows(lake.SILVER_REPORT_PARSED)
     metrics["parse_issue_rows"] = _csv_rows(lake.SILVER_REPORT_ISSUES)
     metrics["performance_rows"] = _csv_rows(lake.GOLD_REPORT_PERFORMANCE)
+    metrics["priced_rows"] = _priced_rows()
+    metrics["latest_bar"] = latest_bars()
     metrics["report_performance_json_valid"] = _strict_json(REPORT_PERFORMANCE_PATH)
     metrics["backtest_json_valid"] = _strict_json(BACKTEST_PATH)
     metrics["signals_json_valid"] = _strict_json(SIGNALS_LATEST)
@@ -210,9 +239,24 @@ _LABELS = {
 }
 
 
+def missed_sessions(as_of: str, markets: tuple[str, ...], now: dt.datetime) -> int:
+    """Completed trading sessions after `as_of` in any of `markets`, counting at most MAX_MISSED_SESSIONS + 1."""
+    caps = {m: previous_trading_day(closed_bar_end(m, now=now), m, inclusive=True) for m in markets}
+    day, missed = dt.date.fromisoformat(as_of), 0
+    while day < max(caps.values()) and missed <= MAX_MISSED_SESSIONS:
+        day += dt.timedelta(days=1)
+        if any(day <= cap and is_trading_day(day, market) for market, cap in caps.items()):
+            missed += 1
+    return missed
+
+
+PRICED_DROP_BLOCK = 0.02  # losing more than 2% of priced rows at once is a feed failure, not a correction
+
+
 def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None) -> list[str]:
     """이상 징후 목록 (비어 있으면 정상)."""
     issues: list[str] = []
+    instant = now or dt.datetime.now(dt.timezone.utc)
 
     for key in _MONOTONIC:
         if metrics.get(key) is None:
@@ -234,15 +278,7 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
     as_of = metrics.get("backtest_as_of")
     if as_of:
         try:
-            instant = now or dt.datetime.now(dt.timezone.utc)
-            caps = {m: previous_trading_day(closed_bar_end(m, now=instant), m, inclusive=True)
-                    for m in ("KR", "US")}
-            day = dt.date.fromisoformat(as_of)
-            missed = 0
-            while day < max(caps.values()) and missed <= MAX_MISSED_SESSIONS:
-                day += dt.timedelta(days=1)
-                if any(day <= cap and is_trading_day(day, market) for market, cap in caps.items()):
-                    missed += 1
+            missed = missed_sessions(as_of, ("KR", "US"), instant)
             if missed > MAX_MISSED_SESSIONS:
                 issues.append(f"백테스트 신호가 완료 거래일 {missed}세션 이상 누락 (as_of {as_of})")
         except (TypeError, ValueError) as exc:
@@ -250,7 +286,15 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
     else:
         issues.append("backtest as_of 없음 — strategy-backtest.json 점검 필요")
 
+    # The backtest as_of is the newest day of either market, so one stalled feed hid behind the other.
+    for market, last in (metrics.get("latest_bar") or {}).items():
+        if last and missed_sessions(last, (market,), instant) > MAX_MISSED_SESSIONS:
+            issues.append(f"{market} 종목 시세가 {last} 이후 갱신되지 않음 — 해당 시장 시세 수집 실패")
+
     if prev:
+        cur, old = metrics.get("priced_rows"), prev.get("priced_rows")
+        if cur is not None and old and cur < old * (1 - PRICED_DROP_BLOCK):
+            issues.append(f"시세가 붙은 리포트 감소: {old} → {cur} — 시세 조회 실패 의심")
         for key in _MONOTONIC:
             cur, old = metrics.get(key), prev.get(key)
             if cur is not None and old is not None and cur < old:
