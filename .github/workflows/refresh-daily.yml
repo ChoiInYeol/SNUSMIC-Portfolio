@@ -1,10 +1,9 @@
 name: refresh-daily
 run-name: ${{ inputs.telegram_request_id && format('refresh-daily · Telegram {0}', inputs.telegram_request_id) || 'refresh-daily' }}
 
-# Daily incremental run — weekdays after KR market close (09:30 UTC = 18:30 KST).
-# Runs collectors in incremental mode (no --full) so they stop early when nothing
-# is new, keeping origin-server load minimal. Downstream rebuild is always run so
-# price data stays fresh even on quiet report days.
+# Weekdays after KR market close. Vercel Cron (vercel.json → /api/cron/refresh) dispatches this on time;
+# GitHub's own schedule starts hours late and is only a fallback, skipped when a run already happened.
+# Collectors run incrementally; the downstream rebuild always runs so prices stay fresh on quiet days.
 on:
   schedule:
     - cron: "30 9 * * 1-5"
@@ -28,7 +27,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            since=$(date -u -d '18 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+            recent=$(gh run list -R "$GITHUB_REPOSITORY" --workflow refresh-daily.yml --limit 20 \
+              --json databaseId,createdAt,status,conclusion \
+              --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID and .createdAt > \"$since\" and (.status != \"completed\" or .conclusion == \"success\"))] | length")
+            [ "$recent" -gt 0 ] && run=false && echo "A refresh already ran or is running since $since; skipping the fallback."
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
   refresh-daily:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-24.04  # playwright 1.60 has no chromium build for ubuntu-latest (26.04) — failed daily since 2026-11-17
     timeout-minutes: ${{ inputs.full && 90 || 60 }}
     steps:
@@ -117,11 +140,10 @@ jobs:
           KRX_ID: ${{ secrets.KRX_ID }}
           KRX_PW: ${{ secrets.KRX_PW }}
         run: |
-          for attempt in 1 2 3; do
-            uv run python scripts/build_report_performance.py --sleep 0.3 && exit 0
-            echo "::warning::build_report_performance attempt $attempt failed"; sleep 60
-          done
-          exit 1
+          # One retry for the KRX login pykrx does at import; a second failure is a real error.
+          uv run python scripts/build_report_performance.py --sleep 0.3 && exit 0
+          echo "::warning::build_report_performance failed; retrying once in 60s"; sleep 60
+          uv run python scripts/build_report_performance.py --sleep 0.3
 
       - name: Rebuild research review
         run: uv run python scripts/build_research_review.py
@@ -156,8 +178,7 @@ jobs:
       - name: Rebuild report statistics
         run: uv run python scripts/build_stats.py
 
-      # Pipeline health — 카운트 감소/파싱 이슈 급증/신호 신선도 점검.
-      # Quality failures block commit; Telegram notification runs only after the gate.
+      # Blocking: invalid artifacts, shrinking counts, stale prices. Warnings (collectors, parse issues) go to Telegram.
       - name: Pipeline health check
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -191,8 +212,7 @@ jobs:
             data/silver/reports/markdown data/gold/ops/health.json \
             data/silver/reference data/bronze/reference data/catalog.json \
             data/bronze/portfolio data/silver/portfolio public/research
-          # data/bronze/reports/pdfs, data/*/prices, data/gold/_cache는 gitignore (대용량, 재생성 가능) — add하면
-          # "ignored paths" 에러로 커밋 스텝 전체가 죽는다 (역대 daily 커밋 0건의 공범)
+          # Git-ignored paths (PDFs, prices, caches) must not be listed: `git add` fails on them.
           git diff --cached --quiet && echo "no changes" && exit 0
           git commit -m "chore: daily refresh ($(date -u +%F))"
           git pull --rebase  # main may have moved during the 20-50 minute run
@@ -221,18 +241,27 @@ jobs:
           key: research-${{ runner.os }}-${{ hashFiles('uv.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   telegram-result:
-    needs: refresh-daily
-    if: always() && (needs.refresh-daily.result != 'success' || (github.event_name == 'workflow_dispatch' && inputs.telegram_request_id != ''))
+    needs: [gate, refresh-daily]
+    if: always() && needs.refresh-daily.result != 'skipped' && (needs.refresh-daily.result != 'success' || inputs.telegram_request_id != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --frozen
+      - name: Find the failed step
+        if: needs.refresh-daily.result == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          step=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" \
+            --jq '[.jobs[] | select(.name == "refresh-daily") | .steps[] | select(.conclusion == "failure") | .name][0] // ""')
+          echo "FAILED_STEP=$step" >> "$GITHUB_ENV"
       - name: Reply to the requested refresh
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
