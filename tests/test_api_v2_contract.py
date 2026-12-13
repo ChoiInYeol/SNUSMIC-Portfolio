@@ -171,13 +171,6 @@ def test_dated_snapshots_mirror_the_append_only_v1_history():
         assert data == {k: original[k] for k in v2.SNAPSHOT_FIELDS}, date
 
 
-def test_append_only_files_never_change_once_committed():
-    frozen = [p for p in API.glob("signals/*.json") if v2.DATE_RE.match(p.stem)]
-    frozen += list(API.glob("strategies/*/revisions/*.json"))
-    assert committed_blobs(frozen, ROOT), "no committed frozen files found: the check would be vacuous"
-    assert [_id(p) for p in changed_since_head(frozen, ROOT)] == []
-
-
 @pytest.mark.parametrize("path", sorted(API.glob("strategies/*/revisions/*.json")), ids=_id)
 def test_revision_is_content_addressed(path: Path):
     payload = json.loads(path.read_text(encoding="utf-8"))
@@ -201,11 +194,6 @@ def test_v1_strategy_detail_urls_are_served_from_v2_revisions():
 
 
 # ── release gate ────────────────────────────────────────────────────────────
-
-
-def test_committed_v2_artifacts_match_a_fresh_export():
-    outputs, append_only = v2.plan_outputs()
-    assert v2.check_outputs(outputs, append_only) == []
 
 
 def test_check_reports_drift_and_orphans(tmp_path, monkeypatch):

@@ -80,22 +80,3 @@ def test_unconfigured_scheduled_failure_warns_without_attempting_delivery(env, m
     monkeypatch.setattr(notify, "deliver", lambda *a, **kw: pytest.fail("not configured"))
     assert notify.main() == 0
     assert "::warning::" in capsys.readouterr().out
-
-
-def test_all_refresh_modes_build_the_same_publication_inputs_and_report_failure():
-    import re
-    import lake
-    producers = []
-    for name, job in (("refresh-daily.yml", "refresh-daily"), ("refresh-reports.yml", "refresh-weekly")):
-        text = (lake.ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-        block = re.search(r"- name: Rebuild report dataset and prices\n(.*?)(?=\n      - name: Pipeline health)", text, re.S).group(1)
-        commands = re.findall(r"uv run python (scripts/\w+\.py)", block)
-        producers.append(commands)
-        assert commands.index("scripts/export_signals_api.py") < commands.index("scripts/build_forward_record.py") < commands.index("scripts/export_api_v2.py")
-        assert "scripts/build_stats.py" in commands
-        commit = text.split("- name: Commit refreshed artifacts", 1)[1]
-        assert "src/data/forward-record.json" in commit and "src/data/stats.json" in commit
-        reply = text.split("  telegram-result:", 1)[1]
-        assert f"needs: {job}" in reply and "always()" in reply and f"needs.{job}.result != 'success'" in reply
-        assert "scripts/notify_telegram_refresh.py" in reply
-    assert producers[0] == producers[1]

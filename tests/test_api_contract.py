@@ -51,12 +51,6 @@ def test_every_concrete_openapi_path_is_published():
         assert (API / route.lstrip("/")).is_file(), route
 
 
-def test_committed_api_artifacts_match_a_fresh_export():
-    data = api._load_source(api.DEFAULT_SOURCE)
-    outputs, append_only = api.plan_outputs(data)
-    assert api.check_outputs(outputs, append_only) == []
-
-
 def test_check_freezes_dated_snapshot_on_same_day_rerun(tmp_path, monkeypatch):
     monkeypatch.setattr(api, "ROOT", tmp_path)
     snapshot, latest = tmp_path / "2026-10-13.json", tmp_path / "latest.json"

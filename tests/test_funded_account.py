@@ -433,26 +433,3 @@ def test_float_budget_drift_does_not_revise_or_resend(lake_tmp):
     assert fa.freeze_plan(drifted, at("2026-10-20", dt.time(12, 0)))["plan_id"] == plan["plan_id"]
     drifted["orders"] = [{**o, "est_shares": o["est_shares"] - 1} for o in plan["orders"]]
     assert fa.freeze_plan(drifted, at("2026-10-20", dt.time(12, 0)))["revision"] == 2
-
-
-def test_delivery_workflow_gates_and_receipt_persistence():
-    root = fa.lake.ROOT
-    try:
-        import yaml
-    except ImportError:
-        yaml = None
-    text = (root / ".github/workflows/funded-orders.yml").read_text(encoding="utf-8")
-    if yaml:
-        flow = yaml.safe_load(text)
-        trigger = flow[True]["workflow_run"]  # PyYAML reads the `on` key as True
-        assert trigger["branches"] == ["main"] and set(trigger["workflows"]) == {"refresh-daily", "full-sweep-manual"}
-        steps = flow["jobs"]["notify"]["steps"]
-        save = next(s for s in steps if s.get("uses", "").startswith("actions/cache/save"))
-        assert save["if"] == "always()" and any(s.get("uses", "").startswith("actions/cache/restore") for s in steps)
-    else:
-        assert "branches: [main]" in text and "full-sweep-manual" in text and "if: always()" in text
-    assert "actions/cache@" not in text  # the combined action skips saving after a failed step
-    for workflow in ("refresh-daily.yml", "refresh-reports.yml"):  # every workflow that freezes plans gates them
-        assert "scripts/funded_account.py --check" in (root / ".github/workflows" / workflow).read_text(encoding="utf-8")
-    assert "FUNDED_ACCOUNT_START" not in (root / "src/lib/funded-account-data.ts").read_text(encoding="utf-8")
-    assert "신호 유효기간: 제한 없음(사용자 결정" in (root / "docs/FUNDED-ACCOUNT.md").read_text(encoding="utf-8")

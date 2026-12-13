@@ -22,7 +22,6 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import backtest_momentum as bt  # noqa: E402
 import backtest.fx as fx_state  # noqa: E402
 
-GOLDEN_DIR = Path(__file__).parent / "golden"
 
 
 @pytest.fixture(autouse=True)
