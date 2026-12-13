@@ -1,10 +1,15 @@
 {
  "checked_at": "2026-12-13",
- "manifest_pdfs": 2465,
- "transcripts_md": 1691,
- "parsed_rows": 1689,
+ "manifest_pdfs": 2480,
+ "transcripts_md": 1706,
+ "parsed_rows": 1704,
  "parse_issue_rows": 210,
- "performance_rows": 1508,
+ "performance_rows": 1513,
+ "priced_rows": 1483,
+ "latest_bar": {
+  "KR": "2026-12-11",
+  "US": "2026-12-11"
+ },
  "report_performance_json_valid": true,
  "backtest_json_valid": true,
  "signals_json_valid": true,
@@ -13,5 +18,6 @@
  "source_status_failures": [],
  "backtest_as_of": "2026-12-11",
  "strategy_count": 26,
- "signals_latest_exists": true
+ "signals_latest_exists": true,
+ "book_stale": false
 }

@@ -8,214 +8,214 @@
   "atr_mult": 5.75,
   "max_positions": 30
  },
- "input_fingerprint": "6d07b8703371baf9dd66cccb0271607afff05b29e786ad9d7a3fb80dbcc92caa",
+ "input_fingerprint": "ce0a113f523e1ba43f0728c270e7a96f21aaeb861b0233fb18cc8276797c2fc0",
  "reoptimized": false,
  "method": "동일 입력·고정 파라미터로 전 구간 재실행. 최고 수익 종목 제외는 사후 진단이며 실전 종목선택 규칙이 아님. 진입 지연은 기본 익일 시가에 해당 종목 거래일 1/3/5일을 추가. 기존 OOS는 이미 검토된 역사 구간임.",
  "ranking": [
   {
    "ticker": "108490",
    "name": "로보티즈",
-   "pnl_krw": 75738529.21
+   "pnl_krw": 75722385.99
   },
   {
    "ticker": "267260",
    "name": "HD현대일렉트릭",
-   "pnl_krw": 38535856.35
+   "pnl_krw": 38528066.39
   },
   {
    "ticker": "009150",
    "name": "삼성전기",
-   "pnl_krw": 26487015.7
+   "pnl_krw": 26481318.73
   },
   {
    "ticker": "353200",
    "name": "대덕전자",
-   "pnl_krw": 24135738.31
+   "pnl_krw": 24130593.16
   },
   {
    "ticker": "010060",
    "name": "OCI홀딩스",
-   "pnl_krw": 23068372.56
+   "pnl_krw": 23063745.5
   },
   {
    "ticker": "007660",
    "name": "이수페타시스",
-   "pnl_krw": 22511765.99
+   "pnl_krw": 22507247.96
   },
   {
    "ticker": "218410",
    "name": "RFHIC",
-   "pnl_krw": 17469330.55
+   "pnl_krw": 17465606.57
   },
   {
    "ticker": "127120",
    "name": "제이에스링크",
-   "pnl_krw": 16484777.79
+   "pnl_krw": 16481263.51
   },
   {
    "ticker": "448900",
    "name": "한국피아이엠",
-   "pnl_krw": 16274268.08
+   "pnl_krw": 16270800.3
   },
   {
    "ticker": "403870",
    "name": "HPSP",
-   "pnl_krw": 14516646.46
+   "pnl_krw": 14513774.47
   },
   {
    "ticker": "017960",
    "name": "한국카본",
-   "pnl_krw": 13448847.29
+   "pnl_krw": 13445980.79
   },
   {
    "ticker": "003230",
    "name": "삼양식품",
-   "pnl_krw": 12940516.52
+   "pnl_krw": 12937758.01
   },
   {
    "ticker": "004170",
    "name": "신세계",
-   "pnl_krw": 12739725.62
+   "pnl_krw": 12736859.99
   },
   {
    "ticker": "021240",
    "name": "코웨이",
-   "pnl_krw": 10936795.89
+   "pnl_krw": 10934464.3
   },
   {
    "ticker": "126340",
    "name": "비나텍",
-   "pnl_krw": 9884200.31
+   "pnl_krw": 9882123.2
   },
   {
    "ticker": "211050",
    "name": "인카금융서비스",
-   "pnl_krw": 9609668.56
+   "pnl_krw": 9607594.98
   },
   {
    "ticker": "187870",
    "name": "디바이스",
-   "pnl_krw": 9431555.8
+   "pnl_krw": 9431555.81
   },
   {
    "ticker": "048260",
    "name": "오스템임플란트",
-   "pnl_krw": 8775092.19
+   "pnl_krw": 8775134.27
   },
   {
    "ticker": "000150",
    "name": "두산",
-   "pnl_krw": 8665680.28
+   "pnl_krw": 8663832.88
   },
   {
    "ticker": "060370",
    "name": "LS마린솔루션",
-   "pnl_krw": 8404275.14
+   "pnl_krw": 8402501.47
   },
   {
    "ticker": "336570",
    "name": "원텍",
-   "pnl_krw": 8166129.45
+   "pnl_krw": 8164339.63
   },
   {
    "ticker": "064350",
    "name": "현대로템",
-   "pnl_krw": 7900126.78
+   "pnl_krw": 7898442.43
   },
   {
    "ticker": "267270",
    "name": "HD건설기계",
-   "pnl_krw": 7608568.76
+   "pnl_krw": 7606862.58
   },
   {
    "ticker": "226950",
    "name": "올릭스",
-   "pnl_krw": 7262226.29
+   "pnl_krw": 7260678.22
   },
   {
    "ticker": "089890",
    "name": "코세스",
-   "pnl_krw": 6851612.14
+   "pnl_krw": 6850142.41
   },
   {
    "ticker": "108320",
    "name": "LX세미콘",
-   "pnl_krw": 6794596.85
+   "pnl_krw": 6794596.83
   },
   {
    "ticker": "036930",
    "name": "주성엔지니어링",
-   "pnl_krw": 6575162.61
+   "pnl_krw": 6574841.29
   },
   {
    "ticker": "095340",
    "name": "ISC",
-   "pnl_krw": 6424609.13
+   "pnl_krw": 6423495.29
   },
   {
    "ticker": "035900",
    "name": "JYP Ent.",
-   "pnl_krw": 6383884.27
+   "pnl_krw": 6382593.46
   },
   {
    "ticker": "082740",
    "name": "한화엔진",
-   "pnl_krw": 6263935.55
+   "pnl_krw": 6262600.26
   },
   {
    "ticker": "290650",
    "name": "엘앤씨바이오",
-   "pnl_krw": 5699195.72
+   "pnl_krw": 5697962.29
   },
   {
    "ticker": "200710",
    "name": "에이디테크놀로지",
-   "pnl_krw": 5257081.99
+   "pnl_krw": 5255102.59
   },
   {
    "ticker": "000660",
    "name": "SK하이닉스",
-   "pnl_krw": 5183906.03
+   "pnl_krw": 5182794.04
   },
   {
    "ticker": "054450",
    "name": "텔레칩스",
-   "pnl_krw": 4998155.99
+   "pnl_krw": 4997067.95
   },
   {
    "ticker": "278470",
    "name": "에이피알",
-   "pnl_krw": 4587504.36
+   "pnl_krw": 4586526.4
   },
   {
    "ticker": "001430",
    "name": "세아베스틸지주",
-   "pnl_krw": 4544705.25
+   "pnl_krw": 4543736.46
   },
   {
    "ticker": "064290",
    "name": "인텍플러스",
-   "pnl_krw": 4451400.79
+   "pnl_krw": 4450771.87
   },
   {
    "ticker": "001040",
    "name": "CJ",
-   "pnl_krw": 4398036.99
+   "pnl_krw": 4397099.29
   },
   {
    "ticker": "013580",
    "name": "계룡건설",
-   "pnl_krw": 4153999.13
+   "pnl_krw": 4153113.63
   },
   {
    "ticker": "171090",
    "name": "선익시스템",
-   "pnl_krw": 4038933.47
+   "pnl_krw": 4038070.14
   },
   {
    "ticker": "458870",
    "name": "씨어스",
-   "pnl_krw": 3905758.66
+   "pnl_krw": 3904925.73
   },
   {
    "ticker": "041930",
@@ -225,127 +225,127 @@
   {
    "ticker": "306040",
    "name": "에스제이그룹",
-   "pnl_krw": 3687128.23
+   "pnl_krw": 3687131.02
   },
   {
    "ticker": "195870",
    "name": "해성디에스",
-   "pnl_krw": 3530344.73
+   "pnl_krw": 3530999.13
   },
   {
    "ticker": "BILI",
    "name": "BILI",
-   "pnl_krw": 3501565.25
+   "pnl_krw": 3501566.29
   },
   {
    "ticker": "100840",
    "name": "SNT에너지",
-   "pnl_krw": 3443355.34
+   "pnl_krw": 3442621.2
   },
   {
    "ticker": "012330",
    "name": "현대모비스",
-   "pnl_krw": 3212949.35
+   "pnl_krw": 3212212.0
   },
   {
    "ticker": "010620",
    "name": "HD현대미포",
-   "pnl_krw": 3175411.47
+   "pnl_krw": 3175536.45
   },
   {
    "ticker": "237690",
    "name": "에스티팜",
-   "pnl_krw": 2859873.09
+   "pnl_krw": 2859258.26
   },
   {
    "ticker": "287410",
    "name": "제이시스메디칼",
-   "pnl_krw": 2623138.11
+   "pnl_krw": 2622601.03
   },
   {
    "ticker": "140860",
    "name": "파크시스템스",
-   "pnl_krw": 2442158.19
+   "pnl_krw": 2442183.04
   },
   {
    "ticker": "030200",
    "name": "KT",
-   "pnl_krw": 2394209.83
+   "pnl_krw": 2393699.38
   },
   {
    "ticker": "356860",
    "name": "티엘비",
-   "pnl_krw": 2374385.98
+   "pnl_krw": 2373879.84
   },
   {
    "ticker": "290550",
    "name": "디케이티",
-   "pnl_krw": 2302197.57
+   "pnl_krw": 2301706.81
   },
   {
    "ticker": "137400",
    "name": "피엔티",
-   "pnl_krw": 2291451.32
+   "pnl_krw": 2291563.08
   },
   {
    "ticker": "120110",
    "name": "코오롱인더",
-   "pnl_krw": 2101458.41
+   "pnl_krw": 2101358.46
   },
   {
    "ticker": "214150",
    "name": "클래시스",
-   "pnl_krw": 2049788.6
+   "pnl_krw": 2049344.72
   },
   {
    "ticker": "192820",
    "name": "코스맥스",
-   "pnl_krw": 2036578.5
+   "pnl_krw": 2036137.77
   },
   {
    "ticker": "443060",
    "name": "HD현대마린솔루션",
-   "pnl_krw": 1998971.94
+   "pnl_krw": 1998545.81
   },
   {
    "ticker": "060150",
    "name": "인선이엔티",
-   "pnl_krw": 1784389.3
+   "pnl_krw": 1784389.14
   },
   {
    "ticker": "004000",
    "name": "롯데정밀화학",
-   "pnl_krw": 1681558.32
+   "pnl_krw": 1681478.34
   },
   {
    "ticker": "017370",
    "name": "우신시스템",
-   "pnl_krw": 1672414.55
+   "pnl_krw": 1672052.64
   },
   {
    "ticker": "302430",
    "name": "이노메트리",
-   "pnl_krw": 1645321.25
+   "pnl_krw": 1645321.26
   },
   {
    "ticker": "035420",
    "name": "NAVER",
-   "pnl_krw": 1639743.95
+   "pnl_krw": 1639699.79
   },
   {
    "ticker": "033500",
    "name": "동성화인텍",
-   "pnl_krw": 1632859.02
+   "pnl_krw": 1632510.95
   },
   {
    "ticker": "251970",
    "name": "펌텍코리아",
-   "pnl_krw": 1622850.72
+   "pnl_krw": 1622398.82
   },
   {
    "ticker": "009450",
    "name": "경동나비엔",
-   "pnl_krw": 1606865.9
+   "pnl_krw": 1606523.3
   },
   {
    "ticker": "009410",
@@ -355,77 +355,77 @@
   {
    "ticker": "271560",
    "name": "오리온",
-   "pnl_krw": 1502109.9
+   "pnl_krw": 1501806.17
   },
   {
    "ticker": "028050",
    "name": "삼성E&A",
-   "pnl_krw": 1459056.02
+   "pnl_krw": 1458745.0
   },
   {
    "ticker": "011790",
    "name": "SKC",
-   "pnl_krw": 1449217.61
+   "pnl_krw": 1449206.06
   },
   {
    "ticker": "282330",
    "name": "BGF리테일",
-   "pnl_krw": 1411933.74
+   "pnl_krw": 1411632.74
   },
   {
    "ticker": "252990",
    "name": "샘씨엔에스",
-   "pnl_krw": 1257772.23
+   "pnl_krw": 1257504.11
   },
   {
    "ticker": "194700",
    "name": "노바렉스",
-   "pnl_krw": 1199866.6
+   "pnl_krw": 1199866.61
   },
   {
    "ticker": "042660",
    "name": "한화오션",
-   "pnl_krw": 1189606.23
+   "pnl_krw": 1189357.61
   },
   {
    "ticker": "089850",
    "name": "유비벨록스",
-   "pnl_krw": 1174317.17
+   "pnl_krw": 1174063.38
   },
   {
    "ticker": "MTCH",
    "name": "MTCH",
-   "pnl_krw": 1151102.04
+   "pnl_krw": 1150856.66
   },
   {
    "ticker": "086450",
    "name": "동국제약",
-   "pnl_krw": 1138199.09
+   "pnl_krw": 1137763.18
   },
   {
    "ticker": "028670",
    "name": "팬오션",
-   "pnl_krw": 1136132.17
+   "pnl_krw": 1136132.42
   },
   {
    "ticker": "036010",
    "name": "아비코전자",
-   "pnl_krw": 1104295.94
+   "pnl_krw": 1104055.55
   },
   {
    "ticker": "010140",
    "name": "삼성중공업",
-   "pnl_krw": 1007337.34
+   "pnl_krw": 1007126.84
   },
   {
    "ticker": "039200",
    "name": "오스코텍",
-   "pnl_krw": 1005314.44
+   "pnl_krw": 1005100.13
   },
   {
    "ticker": "353810",
    "name": "이지바이오",
-   "pnl_krw": 1000279.21
+   "pnl_krw": 1000279.97
   },
   {
    "ticker": "073490",
@@ -435,12 +435,12 @@
   {
    "ticker": "298050",
    "name": "HS효성첨단소재",
-   "pnl_krw": 990631.48
+   "pnl_krw": 990291.57
   },
   {
    "ticker": "041510",
    "name": "에스엠",
-   "pnl_krw": 932397.29
+   "pnl_krw": 932192.93
   },
   {
    "ticker": "091120",
@@ -450,32 +450,32 @@
   {
    "ticker": "089970",
    "name": "브이엠",
-   "pnl_krw": 684621.63
+   "pnl_krw": 684475.69
   },
   {
    "ticker": "101160",
    "name": "월덱스",
-   "pnl_krw": 666092.25
+   "pnl_krw": 665946.25
   },
   {
    "ticker": "468530",
    "name": "프로티나",
-   "pnl_krw": 665037.97
+   "pnl_krw": 664896.23
   },
   {
    "ticker": "103590",
    "name": "일진전기",
-   "pnl_krw": 635454.01
+   "pnl_krw": 635318.54
   },
   {
    "ticker": "230360",
    "name": "에코마케팅",
-   "pnl_krw": 571467.53
+   "pnl_krw": 571467.22
   },
   {
    "ticker": "196170",
    "name": "알테오젠",
-   "pnl_krw": 549869.16
+   "pnl_krw": 549752.14
   },
   {
    "ticker": "060250",
@@ -485,22 +485,22 @@
   {
    "ticker": "009420",
    "name": "한올바이오파마",
-   "pnl_krw": 540710.38
+   "pnl_krw": 540595.1
   },
   {
    "ticker": "003030",
    "name": "세아제강지주",
-   "pnl_krw": 514796.97
+   "pnl_krw": 514910.4
   },
   {
    "ticker": "253450",
    "name": "스튜디오드래곤",
-   "pnl_krw": 487774.24
+   "pnl_krw": 487782.64
   },
   {
    "ticker": "PYPL",
    "name": "PYPL",
-   "pnl_krw": 479636.3
+   "pnl_krw": 479635.74
   },
   {
    "ticker": "025900",
@@ -510,22 +510,22 @@
   {
    "ticker": "012450",
    "name": "한화에어로스페이스",
-   "pnl_krw": 432805.71
+   "pnl_krw": 432713.5
   },
   {
    "ticker": "099430",
    "name": "바이오플러스",
-   "pnl_krw": 414598.98
+   "pnl_krw": 414516.96
   },
   {
    "ticker": "018880",
    "name": "한온시스템",
-   "pnl_krw": 412745.35
+   "pnl_krw": 412745.31
   },
   {
    "ticker": "004250",
    "name": "NPC",
-   "pnl_krw": 397929.59
+   "pnl_krw": 397911.1
   },
   {
    "ticker": "131390",
@@ -535,47 +535,47 @@
   {
    "ticker": "090850",
    "name": "현대이지웰",
-   "pnl_krw": 392524.55
+   "pnl_krw": 392524.85
   },
   {
    "ticker": "008490",
    "name": "서흥",
-   "pnl_krw": 337955.43
+   "pnl_krw": 337955.37
   },
   {
    "ticker": "006650",
    "name": "대한유화",
-   "pnl_krw": 313366.25
+   "pnl_krw": 313365.56
   },
   {
    "ticker": "204620",
    "name": "글로벌텍스프리",
-   "pnl_krw": 308296.2
+   "pnl_krw": 308233.58
   },
   {
    "ticker": "068270",
    "name": "셀트리온",
-   "pnl_krw": 284600.01
+   "pnl_krw": 284539.5
   },
   {
    "ticker": "005380",
    "name": "현대차",
-   "pnl_krw": 272327.46
+   "pnl_krw": 272267.69
   },
   {
    "ticker": "035760",
    "name": "CJ ENM",
-   "pnl_krw": 243714.07
+   "pnl_krw": 243702.48
   },
   {
    "ticker": "295310",
    "name": "에이치브이엠",
-   "pnl_krw": 238388.53
+   "pnl_krw": 238337.7
   },
   {
    "ticker": "214450",
    "name": "파마리서치",
-   "pnl_krw": 223523.4
+   "pnl_krw": 223454.6
   },
   {
    "ticker": "039030",
@@ -585,12 +585,12 @@
   {
    "ticker": "307950",
    "name": "현대오토에버",
-   "pnl_krw": 189254.36
+   "pnl_krw": 189244.13
   },
   {
    "ticker": "CHGG",
    "name": "CHGG",
-   "pnl_krw": 169056.6
+   "pnl_krw": 169048.84
   },
   {
    "ticker": "131370",
@@ -600,42 +600,42 @@
   {
    "ticker": "003410",
    "name": "쌍용C&E",
-   "pnl_krw": 119672.02
+   "pnl_krw": 119671.94
   },
   {
    "ticker": "139480",
    "name": "이마트",
-   "pnl_krw": 101847.18
+   "pnl_krw": 101847.16
   },
   {
    "ticker": "005300",
    "name": "롯데칠성",
-   "pnl_krw": 93626.11
+   "pnl_krw": 93620.4
   },
   {
    "ticker": "000720",
    "name": "현대건설",
-   "pnl_krw": 93162.19
+   "pnl_krw": 93157.15
   },
   {
    "ticker": "119610",
    "name": "인터로조",
-   "pnl_krw": 77774.96
+   "pnl_krw": 77757.91
   },
   {
    "ticker": "014620",
    "name": "성광벤드",
-   "pnl_krw": 52469.73
+   "pnl_krw": 52449.76
   },
   {
    "ticker": "272550",
    "name": "삼양패키징",
-   "pnl_krw": 22948.63
+   "pnl_krw": 22853.77
   },
   {
    "ticker": "017800",
    "name": "현대엘리베이터",
-   "pnl_krw": -4992.59
+   "pnl_krw": -4991.53
   },
   {
    "ticker": "084850",
@@ -645,7 +645,7 @@
   {
    "ticker": "039840",
    "name": "디오",
-   "pnl_krw": -66860.63
+   "pnl_krw": -66857.01
   },
   {
    "ticker": "082920",
@@ -655,12 +655,12 @@
   {
    "ticker": "001060",
    "name": "JW중외제약",
-   "pnl_krw": -163649.24
+   "pnl_krw": -163946.18
   },
   {
    "ticker": "036200",
    "name": "유니셈",
-   "pnl_krw": -174417.73
+   "pnl_krw": -174417.66
   },
   {
    "ticker": "036540",
@@ -670,17 +670,17 @@
   {
    "ticker": "071320",
    "name": "지역난방공사",
-   "pnl_krw": -195339.62
+   "pnl_krw": -195297.97
   },
   {
    "ticker": "097950",
    "name": "CJ제일제당",
-   "pnl_krw": -206212.13
+   "pnl_krw": -206165.99
   },
   {
    "ticker": "091580",
    "name": "상신이디피",
-   "pnl_krw": -253359.63
+   "pnl_krw": -253305.63
   },
   {
    "ticker": "033640",
@@ -690,42 +690,42 @@
   {
    "ticker": "093320",
    "name": "케이아이엔엑스",
-   "pnl_krw": -307114.08
+   "pnl_krw": -307047.88
   },
   {
    "ticker": "LLY",
    "name": "LLY",
-   "pnl_krw": -371668.87
+   "pnl_krw": -371588.07
   },
   {
    "ticker": "023160",
    "name": "태광",
-   "pnl_krw": -388115.08
+   "pnl_krw": -388030.98
   },
   {
    "ticker": "145020",
    "name": "휴젤",
-   "pnl_krw": -430341.07
+   "pnl_krw": -430246.08
   },
   {
    "ticker": "002310",
    "name": "아세아제지",
-   "pnl_krw": -459875.52
+   "pnl_krw": -459846.37
   },
   {
    "ticker": "FIGR",
    "name": "FIGR",
-   "pnl_krw": -464235.9
+   "pnl_krw": -464136.94
   },
   {
    "ticker": "003490",
    "name": "대한항공",
-   "pnl_krw": -466582.63
+   "pnl_krw": -466483.17
   },
   {
    "ticker": "263720",
    "name": "디앤씨미디어",
-   "pnl_krw": -478232.19
+   "pnl_krw": -478209.45
   },
   {
    "ticker": "036560",
@@ -740,7 +740,7 @@
   {
    "ticker": "000640",
    "name": "동아쏘시오홀딩스",
-   "pnl_krw": -501557.61
+   "pnl_krw": -500666.14
   },
   {
    "ticker": "200130",
@@ -750,12 +750,12 @@
   {
    "ticker": "001120",
    "name": "LX인터내셔널",
-   "pnl_krw": -524468.59
+   "pnl_krw": -524355.65
   },
   {
    "ticker": "105740",
    "name": "디케이락",
-   "pnl_krw": -528650.2
+   "pnl_krw": -528650.15
   },
   {
    "ticker": "051900",
@@ -765,17 +765,17 @@
   {
    "ticker": "029960",
    "name": "코엔텍",
-   "pnl_krw": -552911.0
+   "pnl_krw": -552799.23
   },
   {
    "ticker": "005850",
    "name": "에스엘",
-   "pnl_krw": -563359.91
+   "pnl_krw": -562901.75
   },
   {
    "ticker": "089600",
    "name": "KT나스미디어",
-   "pnl_krw": -581987.97
+   "pnl_krw": -581872.83
   },
   {
    "ticker": "034730",
@@ -785,17 +785,17 @@
   {
    "ticker": "214320",
    "name": "이노션",
-   "pnl_krw": -643437.5
+   "pnl_krw": -643296.91
   },
   {
    "ticker": "204320",
    "name": "HL만도",
-   "pnl_krw": -646253.83
+   "pnl_krw": -646222.8
   },
   {
    "ticker": "229640",
    "name": "LS에코에너지",
-   "pnl_krw": -648208.54
+   "pnl_krw": -648177.41
   },
   {
    "ticker": "282880",
@@ -805,22 +805,22 @@
   {
    "ticker": "206640",
    "name": "바디텍메드",
-   "pnl_krw": -662291.53
+   "pnl_krw": -662189.02
   },
   {
    "ticker": "004710",
    "name": "한솔테크닉스",
-   "pnl_krw": -695979.48
+   "pnl_krw": -695979.23
   },
   {
    "ticker": "115450",
    "name": "HLB테라퓨틱스",
-   "pnl_krw": -701035.18
+   "pnl_krw": -701035.71
   },
   {
    "ticker": "298020",
    "name": "효성티앤씨",
-   "pnl_krw": -746543.17
+   "pnl_krw": -746488.57
   },
   {
    "ticker": "007070",
@@ -835,12 +835,12 @@
   {
    "ticker": "018290",
    "name": "브이티",
-   "pnl_krw": -806836.58
+   "pnl_krw": -806664.58
   },
   {
    "ticker": "073010",
    "name": "케이에스피",
-   "pnl_krw": -833476.09
+   "pnl_krw": -833294.19
   },
   {
    "ticker": "104460",
@@ -850,57 +850,57 @@
   {
    "ticker": "241560",
    "name": "두산밥캣",
-   "pnl_krw": -886607.04
+   "pnl_krw": -886552.97
   },
   {
    "ticker": "020000",
    "name": "한섬",
-   "pnl_krw": -888895.62
+   "pnl_krw": -888544.32
   },
   {
    "ticker": "047810",
    "name": "한국항공우주",
-   "pnl_krw": -894939.93
+   "pnl_krw": -894747.05
   },
   {
    "ticker": "000210",
    "name": "DL",
-   "pnl_krw": -914850.87
+   "pnl_krw": -914669.73
   },
   {
    "ticker": "069620",
    "name": "대웅제약",
-   "pnl_krw": -939817.27
+   "pnl_krw": -939628.95
   },
   {
    "ticker": "230240",
    "name": "에치에프알",
-   "pnl_krw": -941385.56
+   "pnl_krw": -941385.57
   },
   {
    "ticker": "091700",
    "name": "파트론",
-   "pnl_krw": -943103.86
+   "pnl_krw": -943052.86
   },
   {
    "ticker": "034230",
    "name": "파라다이스",
-   "pnl_krw": -959445.02
+   "pnl_krw": -959016.72
   },
   {
    "ticker": "010950",
    "name": "S-Oil",
-   "pnl_krw": -961494.88
+   "pnl_krw": -961289.91
   },
   {
    "ticker": "072710",
    "name": "농심홀딩스",
-   "pnl_krw": -962976.95
+   "pnl_krw": -962771.67
   },
   {
    "ticker": "084370",
    "name": "유진테크",
-   "pnl_krw": -997439.45
+   "pnl_krw": -997226.83
   },
   {
    "ticker": "090460",
@@ -910,57 +910,57 @@
   {
    "ticker": "009900",
    "name": "명신산업",
-   "pnl_krw": -1065251.45
+   "pnl_krw": -1065035.05
   },
   {
    "ticker": "035250",
    "name": "강원랜드",
-   "pnl_krw": -1095525.99
+   "pnl_krw": -1095457.26
   },
   {
    "ticker": "015760",
    "name": "한국전력",
-   "pnl_krw": -1097636.06
+   "pnl_krw": -1097402.08
   },
   {
    "ticker": "125210",
    "name": "아모그린텍",
-   "pnl_krw": -1111522.13
+   "pnl_krw": -1111297.44
   },
   {
    "ticker": "033780",
    "name": "KT&G",
-   "pnl_krw": -1124150.21
+   "pnl_krw": -1123910.57
   },
   {
    "ticker": "114810",
    "name": "한솔아이원스",
-   "pnl_krw": -1170112.69
+   "pnl_krw": -1169881.9
   },
   {
    "ticker": "033290",
    "name": "로젠",
-   "pnl_krw": -1181362.79
+   "pnl_krw": -1181122.81
   },
   {
    "ticker": "099190",
    "name": "아이센스",
-   "pnl_krw": -1181383.09
+   "pnl_krw": -1181128.48
   },
   {
    "ticker": "294570",
    "name": "쿠콘",
-   "pnl_krw": -1181588.47
+   "pnl_krw": -1181524.57
   },
   {
    "ticker": "298000",
    "name": "효성화학",
-   "pnl_krw": -1185220.05
+   "pnl_krw": -1185155.96
   },
   {
    "ticker": "053030",
    "name": "바이넥스",
-   "pnl_krw": -1192917.6
+   "pnl_krw": -1191205.45
   },
   {
    "ticker": "228760",
@@ -970,425 +970,425 @@
   {
    "ticker": "069260",
    "name": "TKG휴켐스",
-   "pnl_krw": -1222456.85
+   "pnl_krw": -1222211.89
   },
   {
    "ticker": "302550",
    "name": "리메드",
-   "pnl_krw": -1267285.07
+   "pnl_krw": -1267285.08
   },
   {
    "ticker": "417840",
    "name": "저스템",
-   "pnl_krw": -1287906.99
+   "pnl_krw": -1287632.45
   },
   {
    "ticker": "035600",
    "name": "KG이니시스",
-   "pnl_krw": -1297384.04
+   "pnl_krw": -1297322.4
   },
   {
    "ticker": "403550",
    "name": "쏘카",
-   "pnl_krw": -1299493.47
+   "pnl_krw": -1299212.9
   },
   {
    "ticker": "215000",
    "name": "골프존",
-   "pnl_krw": -1311687.86
+   "pnl_krw": -1311429.14
   },
   {
    "ticker": "234300",
    "name": "에스트래픽",
-   "pnl_krw": -1352952.59
+   "pnl_krw": -1352664.18
   },
   {
    "ticker": "131970",
    "name": "두산테스나",
-   "pnl_krw": -1363739.7
+   "pnl_krw": -1363446.03
   },
   {
    "ticker": "207940",
    "name": "삼성바이오로직스",
-   "pnl_krw": -1388758.38
+   "pnl_krw": -1388693.41
   },
   {
    "ticker": "226400",
    "name": "오스테오닉",
-   "pnl_krw": -1392875.2
+   "pnl_krw": -1392577.69
   },
   {
    "ticker": "001530",
    "name": "DI동일",
-   "pnl_krw": -1435162.25
+   "pnl_krw": -1435093.34
   },
   {
    "ticker": "161390",
    "name": "한국타이어앤테크놀로지",
-   "pnl_krw": -1445238.77
+   "pnl_krw": -1445105.58
   },
   {
    "ticker": "041830",
    "name": "인바디",
-   "pnl_krw": -1451851.46
+   "pnl_krw": -1451565.1
   },
   {
    "ticker": "036620",
    "name": "감성코퍼레이션",
-   "pnl_krw": -1461536.65
+   "pnl_krw": -1461220.38
   },
   {
    "ticker": "060590",
    "name": "씨티씨바이오",
-   "pnl_krw": -1512112.98
+   "pnl_krw": -1511805.81
   },
   {
    "ticker": "058470",
    "name": "리노공업",
-   "pnl_krw": -1512651.55
+   "pnl_krw": -1512331.04
   },
   {
    "ticker": "075580",
    "name": "세진중공업",
-   "pnl_krw": -1535608.2
+   "pnl_krw": -1535608.18
   },
   {
    "ticker": "010120",
    "name": "LS ELECTRIC",
-   "pnl_krw": -1545185.39
+   "pnl_krw": -1544871.5
   },
   {
    "ticker": "079370",
    "name": "제우스",
-   "pnl_krw": -1548774.33
+   "pnl_krw": -1548438.76
   },
   {
    "ticker": "148150",
    "name": "세경하이테크",
-   "pnl_krw": -1620721.75
+   "pnl_krw": -1620452.05
   },
   {
    "ticker": "079810",
    "name": "APS이노베이션",
-   "pnl_krw": -1631139.17
+   "pnl_krw": -1631138.57
   },
   {
    "ticker": "007210",
    "name": "벽산",
-   "pnl_krw": -1631634.02
+   "pnl_krw": -1631312.2
   },
   {
    "ticker": "031980",
    "name": "피에스케이홀딩스",
-   "pnl_krw": -1718634.83
+   "pnl_krw": -1718268.42
   },
   {
    "ticker": "054950",
    "name": "제이브이엠",
-   "pnl_krw": -1722207.51
+   "pnl_krw": -1721857.66
   },
   {
    "ticker": "247540",
    "name": "에코프로비엠",
-   "pnl_krw": -1760717.17
+   "pnl_krw": -1760361.16
   },
   {
    "ticker": "084730",
    "name": "팅크웨어",
-   "pnl_krw": -1762746.81
+   "pnl_krw": -1762371.06
   },
   {
    "ticker": "054040",
    "name": "한국컴퓨터",
-   "pnl_krw": -1768985.09
+   "pnl_krw": -1768598.57
   },
   {
    "ticker": "054780",
    "name": "키이스트",
-   "pnl_krw": -1774860.65
+   "pnl_krw": -1774773.91
   },
   {
    "ticker": "100090",
    "name": "SK오션플랜트",
-   "pnl_krw": -1802294.61
+   "pnl_krw": -1801933.47
   },
   {
    "ticker": "310200",
    "name": "애니플러스",
-   "pnl_krw": -1829566.74
+   "pnl_krw": -1829205.88
   },
   {
    "ticker": "368600",
    "name": "아이씨에이치",
-   "pnl_krw": -1842009.45
+   "pnl_krw": -1841645.03
   },
   {
    "ticker": "005290",
    "name": "동진쎄미켐",
-   "pnl_krw": -1894649.06
+   "pnl_krw": -1894233.66
   },
   {
    "ticker": "000120",
    "name": "CJ대한통운",
-   "pnl_krw": -1903454.45
+   "pnl_krw": -1903038.55
   },
   {
    "ticker": "336260",
    "name": "두산퓨얼셀",
-   "pnl_krw": -1908726.78
+   "pnl_krw": -1908313.71
   },
   {
    "ticker": "067160",
    "name": "SOOP",
-   "pnl_krw": -1974902.76
+   "pnl_krw": -1974585.66
   },
   {
    "ticker": "128940",
    "name": "한미약품",
-   "pnl_krw": -2011159.37
+   "pnl_krw": -2010752.72
   },
   {
    "ticker": "STRL",
    "name": "STRL",
-   "pnl_krw": -2060283.7
+   "pnl_krw": -2059844.81
   },
   {
    "ticker": "010690",
    "name": "화신",
-   "pnl_krw": -2154692.78
+   "pnl_krw": -2154263.18
   },
   {
    "ticker": "095610",
    "name": "테스",
-   "pnl_krw": -2192515.32
+   "pnl_krw": -2192045.34
   },
   {
    "ticker": "012510",
    "name": "더존비즈온",
-   "pnl_krw": -2215437.54
+   "pnl_krw": -2214966.42
   },
   {
    "ticker": "020120",
    "name": "키다리스튜디오",
-   "pnl_krw": -2313905.52
+   "pnl_krw": -2313437.65
   },
   {
    "ticker": "020150",
    "name": "롯데에너지머티리얼즈",
-   "pnl_krw": -2393502.18
+   "pnl_krw": -2392991.88
   },
   {
    "ticker": "003670",
    "name": "포스코퓨처엠",
-   "pnl_krw": -2486423.18
+   "pnl_krw": -2486045.44
   },
   {
    "ticker": "293490",
    "name": "카카오게임즈",
-   "pnl_krw": -2626484.88
+   "pnl_krw": -2626362.87
   },
   {
    "ticker": "INMD",
    "name": "INMD",
-   "pnl_krw": -2633574.97
+   "pnl_krw": -2633359.25
   },
   {
    "ticker": "018670",
    "name": "SK가스",
-   "pnl_krw": -2649022.73
+   "pnl_krw": -2648454.24
   },
   {
    "ticker": "025860",
    "name": "남해화학",
-   "pnl_krw": -2657365.31
+   "pnl_krw": -2656843.86
   },
   {
    "ticker": "352820",
    "name": "하이브",
-   "pnl_krw": -2681438.0
+   "pnl_krw": -2681230.33
   },
   {
    "ticker": "FLNC",
    "name": "FLNC",
-   "pnl_krw": -2810823.22
+   "pnl_krw": -2810218.14
   },
   {
    "ticker": "322310",
    "name": "오로스테크놀로지",
-   "pnl_krw": -2830156.24
+   "pnl_krw": -2829557.91
   },
   {
    "ticker": "112610",
    "name": "씨에스윈드",
-   "pnl_krw": -2870531.49
+   "pnl_krw": -2869847.46
   },
   {
    "ticker": "348210",
    "name": "넥스틴",
-   "pnl_krw": -2955658.78
+   "pnl_krw": -2954719.77
   },
   {
    "ticker": "RIG",
    "name": "RIG",
-   "pnl_krw": -2979094.43
+   "pnl_krw": -2978459.39
   },
   {
    "ticker": "337930",
    "name": "젝시믹스",
-   "pnl_krw": -3116425.82
+   "pnl_krw": -3115763.1
   },
   {
    "ticker": "014680",
    "name": "한솔케미칼",
-   "pnl_krw": -3123386.61
+   "pnl_krw": -3122720.78
   },
   {
    "ticker": "241710",
    "name": "코스메카코리아",
-   "pnl_krw": -3162059.68
+   "pnl_krw": -3161385.6
   },
   {
    "ticker": "008770",
    "name": "호텔신라",
-   "pnl_krw": -3248762.14
+   "pnl_krw": -3248069.49
   },
   {
    "ticker": "110990",
    "name": "디아이티",
-   "pnl_krw": -3399175.24
+   "pnl_krw": -3398456.14
   },
   {
    "ticker": "039440",
    "name": "에스티아이",
-   "pnl_krw": -3464130.37
+   "pnl_krw": -3463398.02
   },
   {
    "ticker": "036190",
    "name": "금화피에스시",
-   "pnl_krw": -3473081.91
+   "pnl_krw": -3472341.56
   },
   {
    "ticker": "062040",
    "name": "산일전기",
-   "pnl_krw": -3496640.83
+   "pnl_krw": -3495895.59
   },
   {
    "ticker": "047050",
    "name": "포스코인터내셔널",
-   "pnl_krw": -3577453.82
+   "pnl_krw": -3576691.22
   },
   {
    "ticker": "009830",
    "name": "한화솔루션",
-   "pnl_krw": -3718730.56
+   "pnl_krw": -3717985.72
   },
   {
    "ticker": "003720",
    "name": "삼영",
-   "pnl_krw": -4235459.51
+   "pnl_krw": -4234552.4
   },
   {
    "ticker": "083650",
    "name": "비에이치아이",
-   "pnl_krw": -4439596.44
+   "pnl_krw": -4437943.6
   },
   {
    "ticker": "007700",
    "name": "F&F홀딩스",
-   "pnl_krw": -4662080.57
+   "pnl_krw": -4661086.76
   },
   {
    "ticker": "298040",
    "name": "효성중공업",
-   "pnl_krw": -4709434.88
+   "pnl_krw": -4708428.21
   },
   {
    "ticker": "CLS",
    "name": "CLS",
-   "pnl_krw": -4792184.54
+   "pnl_krw": -4791162.97
   },
   {
    "ticker": "064760",
    "name": "티씨케이",
-   "pnl_krw": -4852114.95
+   "pnl_krw": -4851085.41
   },
   {
    "ticker": "006280",
    "name": "녹십자",
-   "pnl_krw": -5550512.11
+   "pnl_krw": -5549328.91
   },
   {
    "ticker": "066970",
    "name": "엘앤에프",
-   "pnl_krw": -5691467.95
+   "pnl_krw": -5692571.2
   },
   {
    "ticker": "032350",
    "name": "롯데관광개발",
-   "pnl_krw": -5785274.14
+   "pnl_krw": -5784040.89
   },
   {
    "ticker": "FIX",
    "name": "FIX",
-   "pnl_krw": -5910598.24
+   "pnl_krw": -5909336.58
   },
   {
    "ticker": "257720",
    "name": "실리콘투",
-   "pnl_krw": -6145632.01
+   "pnl_krw": -6144321.95
   },
   {
    "ticker": "011070",
    "name": "LG이노텍",
-   "pnl_krw": -6464836.33
+   "pnl_krw": -6463532.61
   },
   {
    "ticker": "445090",
    "name": "에이직랜드",
-   "pnl_krw": -6524895.5
+   "pnl_krw": -6523505.19
   },
   {
    "ticker": "098120",
    "name": "마이크로컨텍솔",
-   "pnl_krw": -6613776.6
+   "pnl_krw": -6612366.63
   },
   {
    "ticker": "036890",
    "name": "진성티이씨",
-   "pnl_krw": -6636040.48
+   "pnl_krw": -6634557.28
   },
   {
    "ticker": "222800",
    "name": "심텍",
-   "pnl_krw": -6789616.2
+   "pnl_krw": -6788287.95
   },
   {
    "ticker": "170920",
    "name": "엘티씨",
-   "pnl_krw": -7733731.03
+   "pnl_krw": -7732082.46
   },
   {
    "ticker": "119850",
    "name": "지엔씨에너지",
-   "pnl_krw": -9892864.48
+   "pnl_krw": -9890755.58
   },
   {
    "ticker": "079550",
    "name": "LIG디펜스앤에어로스페이스",
-   "pnl_krw": -10529349.37
+   "pnl_krw": -10527104.88
   },
   {
    "ticker": "122640",
    "name": "예스티",
-   "pnl_krw": -10854417.42
+   "pnl_krw": -10852444.64
   },
   {
    "ticker": "078600",
    "name": "대주전자재료",
-   "pnl_krw": -17762496.51
+   "pnl_krw": -17759088.03
   }
  ],
- "top5_positive_pnl_share_pct": 31.291761312189827,
+ "top5_positive_pnl_share_pct": 31.290984195063203,
  "scenarios": [
   {
    "id": "baseline",
@@ -1399,9 +1399,9 @@
     "start": "2020-01-02",
     "end": "2026-12-11",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 385369333.72,
-    "pnl_krw": 285369333.72,
-    "total_return_pct": 285.37,
+    "final_nav_krw": 385287184.69,
+    "pnl_krw": 285287184.69,
+    "total_return_pct": 285.29,
     "cagr_pct": 21.45,
     "sharpe": 0.71,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
@@ -1415,10 +1415,10 @@
    "in_sample": {
     "start": "2020-01-02",
     "end": "2023-12-29",
-    "total_return_pct": 125.78,
-    "cagr_pct": 22.65,
+    "total_return_pct": 125.73,
+    "cagr_pct": 22.64,
     "sharpe": 0.85,
-    "mdd_pct": -31.94
+    "mdd_pct": -31.95
    },
    "out_of_sample": {
     "start": "2024-01-02",
@@ -1428,7 +1428,7 @@
     "sharpe": 0.61,
     "mdd_pct": -43.27
    },
-   "fees_krw": 25993315.757729933
+   "fees_krw": 25988738.48198408
   },
   {
    "id": "exclude_top_1",
@@ -1441,10 +1441,10 @@
     "start": "2020-01-02",
     "end": "2026-12-11",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 335777895.24,
-    "pnl_krw": 235777895.24,
-    "total_return_pct": 235.78,
-    "cagr_pct": 19.07,
+    "final_nav_krw": 335706335.32,
+    "pnl_krw": 235706335.32,
+    "total_return_pct": 235.71,
+    "cagr_pct": 19.06,
     "sharpe": 0.64,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -43.98,
@@ -1457,10 +1457,10 @@
    "in_sample": {
     "start": "2020-01-02",
     "end": "2023-12-29",
-    "total_return_pct": 125.78,
-    "cagr_pct": 22.65,
+    "total_return_pct": 125.73,
+    "cagr_pct": 22.64,
     "sharpe": 0.85,
-    "mdd_pct": -31.94
+    "mdd_pct": -31.95
    },
    "out_of_sample": {
     "start": "2024-01-02",
@@ -1470,7 +1470,7 @@
     "sharpe": 0.47,
     "mdd_pct": -43.98
    },
-   "fees_krw": 24614332.820610717
+   "fees_krw": 24610049.666880265
   },
   {
    "id": "exclude_top_3",
@@ -1485,10 +1485,10 @@
     "start": "2020-01-02",
     "end": "2026-12-11",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 268693585.83,
-    "pnl_krw": 168693585.83,
-    "total_return_pct": 168.69,
-    "cagr_pct": 15.31,
+    "final_nav_krw": 268640179.66,
+    "pnl_krw": 168640179.66,
+    "total_return_pct": 168.64,
+    "cagr_pct": 15.3,
     "sharpe": 0.54,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -41.62,
@@ -1501,10 +1501,10 @@
    "in_sample": {
     "start": "2020-01-02",
     "end": "2023-12-29",
-    "total_return_pct": 111.17,
-    "cagr_pct": 20.61,
+    "total_return_pct": 111.12,
+    "cagr_pct": 20.6,
     "sharpe": 0.78,
-    "mdd_pct": -32.34
+    "mdd_pct": -32.35
    },
    "out_of_sample": {
     "start": "2024-01-02",
@@ -1514,7 +1514,7 @@
     "sharpe": 0.32,
     "mdd_pct": -41.62
    },
-   "fees_krw": 21645510.25808298
+   "fees_krw": 21642023.375511706
   },
   {
    "id": "exclude_top_5",
@@ -1531,9 +1531,9 @@
     "start": "2020-01-02",
     "end": "2026-12-11",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 229563854.55,
-    "pnl_krw": 129563854.55,
-    "total_return_pct": 129.56,
+    "final_nav_krw": 229518310.99,
+    "pnl_krw": 129518310.99,
+    "total_return_pct": 129.52,
     "cagr_pct": 12.72,
     "sharpe": 0.46,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
@@ -1547,10 +1547,10 @@
    "in_sample": {
     "start": "2020-01-02",
     "end": "2023-12-29",
-    "total_return_pct": 108.43,
+    "total_return_pct": 108.39,
     "cagr_pct": 20.21,
     "sharpe": 0.77,
-    "mdd_pct": -32.33
+    "mdd_pct": -32.34
    },
    "out_of_sample": {
     "start": "2024-01-02",
@@ -1560,7 +1560,7 @@
     "sharpe": 0.17,
     "mdd_pct": -44.11
    },
-   "fees_krw": 21050729.674103417
+   "fees_krw": 21047348.062320568
   },
   {
    "id": "delay_1",
@@ -1571,10 +1571,10 @@
     "start": "2020-01-02",
     "end": "2026-12-11",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 391238919.39,
-    "pnl_krw": 291238919.39,
-    "total_return_pct": 291.24,
-    "cagr_pct": 21.72,
+    "final_nav_krw": 390771633.38,
+    "pnl_krw": 290771633.38,
+    "total_return_pct": 290.77,
+    "cagr_pct": 21.7,
     "sharpe": 0.72,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -43.61,
@@ -1587,20 +1587,20 @@
    "in_sample": {
     "start": "2020-01-02",
     "end": "2023-12-29",
-    "total_return_pct": 117.2,
+    "total_return_pct": 117.16,
     "cagr_pct": 21.46,
     "sharpe": 0.81,
-    "mdd_pct": -29.72
+    "mdd_pct": -29.73
    },
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-11",
-    "total_return_pct": 80.3,
-    "cagr_pct": 22.2,
+    "total_return_pct": 80.11,
+    "cagr_pct": 22.15,
     "sharpe": 0.67,
     "mdd_pct": -43.61
    },
-   "fees_krw": 25616715.916701168
+   "fees_krw": 25593994.981316153
   },
   {
    "id": "delay_3",
@@ -1611,10 +1611,10 @@
     "start": "2020-01-02",
     "end": "2026-12-11",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 303326834.96,
-    "pnl_krw": 203326834.96,
-    "total_return_pct": 203.33,
-    "cagr_pct": 17.34,
+    "final_nav_krw": 303290111.87,
+    "pnl_krw": 203290111.87,
+    "total_return_pct": 203.29,
+    "cagr_pct": 17.33,
     "sharpe": 0.6,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -49.47,
@@ -1627,10 +1627,10 @@
    "in_sample": {
     "start": "2020-01-02",
     "end": "2023-12-29",
-    "total_return_pct": 89.52,
+    "total_return_pct": 89.5,
     "cagr_pct": 17.38,
     "sharpe": 0.68,
-    "mdd_pct": -30.22
+    "mdd_pct": -30.23
    },
    "out_of_sample": {
     "start": "2024-01-02",
@@ -1640,7 +1640,7 @@
     "sharpe": 0.56,
     "mdd_pct": -49.47
    },
-   "fees_krw": 23583752.6352868
+   "fees_krw": 23581422.158231564
   },
   {
    "id": "delay_5",
@@ -1651,10 +1651,10 @@
     "start": "2020-01-02",
     "end": "2026-12-11",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 309265414.03,
-    "pnl_krw": 209265414.03,
-    "total_return_pct": 209.27,
-    "cagr_pct": 17.67,
+    "final_nav_krw": 309215935.5,
+    "pnl_krw": 209215935.5,
+    "total_return_pct": 209.22,
+    "cagr_pct": 17.66,
     "sharpe": 0.6,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -48.58,
@@ -1667,10 +1667,10 @@
    "in_sample": {
     "start": "2020-01-02",
     "end": "2023-12-29",
-    "total_return_pct": 96.87,
-    "cagr_pct": 18.51,
+    "total_return_pct": 96.84,
+    "cagr_pct": 18.5,
     "sharpe": 0.71,
-    "mdd_pct": -35.0
+    "mdd_pct": -35.01
    },
    "out_of_sample": {
     "start": "2024-01-02",
@@ -1680,7 +1680,7 @@
     "sharpe": 0.53,
     "mdd_pct": -48.58
    },
-   "fees_krw": 25787030.31000969
+   "fees_krw": 25783763.752979316
   }
  ],
  "historical_reference": {
