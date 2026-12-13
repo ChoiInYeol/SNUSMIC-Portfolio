@@ -72,6 +72,19 @@ def test_scheduled_refresh_failures_alert_without_a_telegram_request(env, monkey
     assert "https://github.com/owner/repo/actions/runs/1234" in calls[0][0][0]
 
 
+def test_failure_alert_names_the_failed_step_and_a_skipped_fallback_is_silent(env, monkeypatch):
+    monkeypatch.delenv("TELEGRAM_REQUEST_ID", raising=False)
+    monkeypatch.setenv("GITHUB_RUN_ID", "1234")
+    calls = []
+    monkeypatch.setattr(notify, "deliver", lambda chunks, **kw: calls.append(chunks) or 0)
+    monkeypatch.setenv("REFRESH_RESULT", "skipped")
+    assert notify.main() == 0 and calls == []
+    monkeypatch.setenv("REFRESH_RESULT", "failure")
+    monkeypatch.setenv("FAILED_STEP", "Rebuild strategy research and accounts")
+    assert notify.main() == 0
+    assert "실패 단계: Rebuild strategy research and accounts" in calls[0][0]
+
+
 def test_unconfigured_scheduled_failure_warns_without_attempting_delivery(env, monkeypatch, capsys):
     monkeypatch.delenv("TELEGRAM_REQUEST_ID", raising=False)
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN")
