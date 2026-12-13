@@ -121,11 +121,11 @@ def main(argv=None) -> int:
     if args.source == "sota":
         from sota_portfolio import validate
         doc = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
-        model = json.loads((lake.WEB_DATA / "strategy-backtest.json").read_text(encoding="utf-8"))
+        model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
         validate(doc, model)
         chunks = sota_messages(doc, day)
     else:
-        doc = json.loads(lake.PAPER_PORTFOLIO.read_text(encoding="utf-8"))
+        doc = json.loads(lake.GOLD_PAPER_PORTFOLIO.read_text(encoding="utf-8"))
         chunks = messages(doc, day)
     if args.dry_run:
         print("\n\n".join(chunks)); return 0

@@ -15,7 +15,7 @@ from .warehouse import load_prices
 
 def load(as_of, reference=None):
     import backtest_momentum as bt
-    source = reference or lake.WEB_DATA / "strategy-backtest.json"
+    source = reference or lake.GOLD_BACKTEST
     model = json.loads(Path(source).read_text(encoding="utf-8"))
     perf = pd.read_csv(lake.GOLD_REPORT_PERFORMANCE, encoding="utf-8-sig")
     perf = perf[perf.ticker.notna() & perf.report_date.notna() & (perf.rating_class == "buy") &

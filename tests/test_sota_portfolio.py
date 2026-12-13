@@ -151,10 +151,10 @@ def test_default_sender_uses_sota_validates_source_and_deduplicates_without_touc
     book = tmp_path / "sota.json"
     web = tmp_path / "web"; web.mkdir()
     monkeypatch.setattr(lake, "GOLD_SOTA_PORTFOLIO", book)
-    monkeypatch.setattr(lake, "WEB_DATA", web)
-    monkeypatch.setattr(lake, "PAPER_PORTFOLIO", tmp_path / "must-not-read-paper.json")
+    monkeypatch.setattr(lake, "GOLD_BACKTEST", web / "backtest.json")
+    monkeypatch.setattr(lake, "GOLD_PAPER_PORTFOLIO", tmp_path / "must-not-read-paper.json")
     model, result, prices, calendar = inputs
-    (web / "strategy-backtest.json").write_text(json.dumps(model), encoding="utf-8")
+    (web / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
     sota.write(model, result, prices=prices, calendar=calendar)
     assert sota.main(["--check"]) == 0
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
@@ -175,7 +175,7 @@ def test_default_sender_uses_sota_validates_source_and_deduplicates_without_touc
     count = len(calls)
     assert sender.main(["--receipt", str(receipt)]) == 0 and len(calls) == count
     model["generated_at"] = "2026-10-28T10:00:00+00:00"
-    (web / "strategy-backtest.json").write_text(json.dumps(model), encoding="utf-8")
+    (web / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
     with pytest.raises(ValueError, match="differs from current backtest"):
         sender.main(["--force", "--receipt", str(receipt)])
     assert len(calls) == count

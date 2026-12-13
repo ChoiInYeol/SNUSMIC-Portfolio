@@ -115,11 +115,11 @@ def write(check: bool = False) -> dict:
     docs = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
     result = replay_execution(docs)
     if check:
-        for target in (lake.SILVER_PAPER_LEDGER, lake.PAPER_PORTFOLIO):
+        for target in (lake.SILVER_PAPER_LEDGER, lake.GOLD_PAPER_PORTFOLIO):
             if not target.exists() or json.loads(target.read_text(encoding="utf-8")) != result:
                 raise ValueError(f"paper portfolio drift: {target.name}")
         return result
-    for target in (lake.SILVER_PAPER_LEDGER, lake.PAPER_PORTFOLIO):
+    for target in (lake.SILVER_PAPER_LEDGER, lake.GOLD_PAPER_PORTFOLIO):
         replace_atomic(target, lambda fh: json.dump(result, fh, ensure_ascii=False, indent=1, allow_nan=False))
     return result
 

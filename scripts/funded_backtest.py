@@ -204,7 +204,7 @@ def load_inputs(availability: str) -> tuple[list[dict], dict, dict, pd.Series, d
     perf = perf[perf["ticker"].notna() & perf["report_date"].notna() & (perf["rating_class"] == "buy")].copy()
     perf["ticker_key"] = [str(t).zfill(6) if str(m) == "KR" else str(t) for t, m in zip(perf["ticker"], perf["market"])]
     clubs = point_in_time_school_counts(perf)
-    first_seen = json.loads((lake.WEB_DATA / "report-first-seen.json").read_text(encoding="utf-8"))["first_seen"]
+    first_seen = json.loads(lake.SILVER_REPORT_FIRST_SEEN.read_text(encoding="utf-8"))["first_seen"]
     reports, prices = [], {}
     for row in perf.itertuples():
         try:

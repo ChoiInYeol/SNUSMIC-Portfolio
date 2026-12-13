@@ -8,13 +8,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))  # lake.py: medallion paths
-from lake import GOLD_CACHE, GOLD_REPORT_PERFORMANCE, SILVER_PRICES  # noqa: E402
+from lake import GOLD_BACKTEST, GOLD_CACHE, GOLD_REPORT_PERFORMANCE, GOLD_STRATEGY_TRADES, SILVER_PRICES  # noqa: E402
 
 PRICE_DIR = SILVER_PRICES
 REPORT_PERFORMANCE_CSV = GOLD_REPORT_PERFORMANCE
-OUT_PATH = ROOT / "src" / "data" / "strategy-backtest.json"
-CSV_PATH = ROOT / "public" / "strategy-trades.csv"
-PUBLIC_DIR = ROOT / "public"
+OUT_PATH = GOLD_BACKTEST
+TRADES_DIR = GOLD_STRATEGY_TRADES  # {strategy_key}.csv
 
 # Universe filter — reports from 2019-07 onwards feed the signal queue
 UNIVERSE_START = dt.date(2019, 7, 1)

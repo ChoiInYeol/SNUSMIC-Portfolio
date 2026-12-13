@@ -1,0 +1,269 @@
+# -*- coding: utf-8 -*-
+"""Write the website's page models from the gold layer.
+
+The only writer of apps/web/data/. Each file is shaped for one page, carries schema_version,
+and is parsed with zod by the web build (apps/web/lib/schemas.ts), so a bad file fails the build.
+
+  reports.json   every report, one compact row each (home archive, club pages)
+  clubs.json     club scorecards and yearly results
+  stats.json     what the reports looked like before they doubled
+  strategy.json  headline strategy, all variants, model portfolio, forward record, robustness
+
+Run after the pipeline: uv run python scripts/export_web.py
+"""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import statistics
+import sys
+
+import lake
+from lake_prices import replace_atomic
+from strategy_catalog import BENCHMARKS, CLUBS, FAMILIES, STRATEGIES
+
+SCHEMA_VERSION = "1"
+MODERN_START = "2019-07-01"
+RECENT_FILLS = 60
+
+
+def _load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _write(name: str, payload: dict) -> None:
+    path = lake.WEB_DATA / name
+    replace_atomic(path, lambda fh: json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
+    print(f"  wrote {lake.rel(path)} ({path.stat().st_size // 1024} KB)")
+
+
+def _r(value, digits=2):
+    return None if value is None else round(float(value), digits)
+
+
+def _median(values):
+    values = [v for v in values if v is not None]
+    return round(statistics.median(values), 2) if values else None
+
+
+def _pct(part, whole):
+    return round(part / whole * 100, 1) if whole else None
+
+
+# ── reports ──────────────────────────────────────────────────────────────────
+
+def report_row(r: dict) -> dict:
+    return {
+        "id": hashlib.sha1(r["source_file"].encode("utf-8")).hexdigest()[:12],
+        "club": r["school"],
+        "date": r["report_date"],
+        "modern": r["era"] == "modern",
+        "name": r["display_name"] or r["company"] or r["ticker"],
+        "ticker": r["ticker"],
+        "market": r["market"],
+        "rating": r["rating"],
+        "stance": r["rating_class"],
+        "target": _r(r["target_price"]),
+        "price": _r(r["report_current_price"]),
+        "upside_pct": _r(r["stated_upside_pct"], 1),
+        "return_pct": _r(r["return_latest_pct"], 1),
+        "return_1y_pct": _r(r["return_365d_pct"], 1),
+        "alpha_pct": _r(r["alpha_latest_pct"], 1),
+        "peak_pct": _r(r["peak_return_24m_pct"], 1),
+        "target_hit": r["target_hit_until_latest"] if r["target_price"] is not None and r["return_latest_pct"] is not None else None,
+        "days_to_target": r["days_to_target"],
+        "issue": r["data_issue"],
+        "pdf_url": r["source_pdf_url"],
+        "text_path": lake.current_rel(r["source_file"]),
+    }
+
+
+def scorecard(rows: list[dict]) -> dict:
+    """Headline numbers count modern buy calls only: archive reports and soft/sell calls are shown, not scored."""
+    scored = [r for r in rows if r["modern"] and r["stance"] == "buy" and r["date"]]
+    priced = [r for r in scored if r["return_pct"] is not None]
+    targeted = [r for r in priced if r["target_hit"] is not None]
+    return {
+        "reports": len(scored),
+        "priced": len(priced),
+        "with_target": len(targeted),
+        "target_hits": sum(1 for r in targeted if r["target_hit"]),
+        "hit_rate_pct": _pct(sum(1 for r in targeted if r["target_hit"]), len(targeted)),
+        "win_rate_pct": _pct(sum(1 for r in priced if r["return_pct"] > 0), len(priced)),
+        "median_return_pct": _median(r["return_pct"] for r in priced),
+        "median_alpha_pct": _median(r["alpha_pct"] for r in priced),
+        "median_return_1y_pct": _median(r["return_1y_pct"] for r in priced),
+        "matured_1y": sum(1 for r in priced if r["return_1y_pct"] is not None),
+    }
+
+
+def build_reports(dataset: dict) -> tuple[dict, dict]:
+    unknown = {r["school"] for r in dataset["records"]} - CLUBS.keys()
+    if unknown:
+        raise ValueError(f"clubs missing from strategy_catalog.CLUBS: {sorted(unknown)}")
+    rows = [report_row(r) for r in dataset["records"] if r["report_type"] == "company"]
+    rows.sort(key=lambda r: (r["date"] or "", r["id"]), reverse=True)
+    if len({r["id"] for r in rows}) != len(rows):
+        raise ValueError("report ids collide")
+    as_of = max(r["latest_trade_date"] for r in dataset["records"] if r["latest_trade_date"])  # last priced session, not the run date
+    reports = {"schema_version": SCHEMA_VERSION, "as_of": as_of, "modern_start": MODERN_START, "reports": rows}
+
+    clubs = []
+    for key, label in CLUBS.items():
+        mine = [r for r in rows if r["club"] == key]
+        dated = sorted(r["date"] for r in mine if r["date"])
+        years = sorted({r["date"][:4] for r in mine if r["date"] and r["modern"]})
+        clubs.append({
+            "key": key, "label": label,
+            "first_date": dated[0] if dated else None, "last_date": dated[-1] if dated else None,
+            "total_reports": len(mine), "archive_reports": sum(1 for r in mine if not r["modern"]),
+            "score": scorecard(mine),
+            "yearly": [{"year": int(y), **scorecard([r for r in mine if r["date"] and r["date"][:4] == y])} for y in years],
+        })
+    return reports, {"schema_version": SCHEMA_VERSION, "as_of": as_of, "modern_start": MODERN_START,
+                     "all": scorecard(rows), "clubs": clubs}
+
+
+# ── stats ────────────────────────────────────────────────────────────────────
+
+def build_stats(stats: dict) -> dict:
+    out = {k: v for k, v in stats.items() if k not in {"generated_at"}}
+    for c in out["candidates"]:
+        c.pop("slug", None)
+    for e in out["consensus"]["episodes"]:
+        e.pop("slug", None)
+    return {"schema_version": SCHEMA_VERSION, **out}
+
+
+# ── strategy ─────────────────────────────────────────────────────────────────
+
+def _period(m: dict) -> dict:
+    return {"start": m["start"], "end": m["end"], "total_return_pct": m["total_return_pct"], "cagr_pct": m["cagr_pct"],
+            "sharpe": m["sharpe"], "mdd_pct": m["mdd_pct"]}
+
+
+def _walk(w: dict | None) -> dict | None:
+    if not w:
+        return None
+    return {"windows": w["n_windows"], "positive_pct": w["positive_pct"], "beat_kospi_pct": w["beat_kospi_pct"],
+            "median_sharpe": w["median_sharpe"], "worst_return_pct": w["worst_window_return_pct"]}
+
+
+def build_strategy(model: dict, book: dict, forward: dict, robustness: dict) -> dict:
+    ms = model["multi_strategy"]
+    headline = ms["headline_key"]
+    keys = [s["key"] for s in ms["strategies"]]
+    missing = set(keys) - STRATEGIES.keys()
+    if missing:
+        raise ValueError(f"strategies missing from strategy_catalog.STRATEGIES: {sorted(missing)}")
+    if book["strategy"] != headline:
+        raise ValueError(f"model portfolio follows {book['strategy']}, backtest headline is {headline}")
+
+    strategies = []
+    for s in ms["strategies"]:
+        name, family, rule = STRATEGIES[s["key"]]
+        m = s["metrics"]
+        strategies.append({
+            "key": s["key"], "name": name, "family": family, "rule": rule,
+            "verdict": s["verdict"], "verdict_reason": s["verdict_reason"], "curated": s["key"] in ms["curated_keys"],
+            "full": {**_period(m), "trades": m["trades"], "win_rate_pct": m["win_rate_pct"], "avg_hold_days": m["avg_hold_days"]},
+            "in_sample": _period(s["in_sample"]), "out_of_sample": _period(s["out_of_sample"]),
+            "vs_kospi_dca": s["kospi_dca_ratio"], "vs_allweather_dca": s["aw_dca_ratio"],
+            "top_decile_pnl_share_pct": s["top_decile_pnl_share_pct"],
+            "best_trade": {"name": s["best_trade_name"], "return_pct": s["max_single_return_pct"]},
+            "dsr": s["dsr"]["dsr"], "deflated_significant": s["dsr"]["significant_after_deflation"],
+            "walkforward": _walk(s.get("walkforward")),
+        })
+
+    equity = ms["equity_by_strategy"]
+    dates = [p["date"] for p in equity[headline]]
+    for key in keys:
+        if [p["date"] for p in equity[key]] != dates:
+            raise ValueError(f"equity dates differ for {key}")
+    wealth_sims = ms["strategy_wealth_sims"]
+    months = [p["date"] for p in wealth_sims[headline]["series"]]
+    years = sorted({y["year"] for key in keys for y in ms["yearly_by_strategy"][key]})
+
+    positions = sorted(book["positions"], key=lambda p: -p["weight_pct"])
+    portfolio = {
+        "as_of": book["as_of"], "start": book["simulation_start"], "initial_krw": book["initial_capital_krw"],
+        "nav_krw": book["nav_krw"], "return_pct": book["return_pct"],
+        "stocks_weight_pct": round(100 - book["parked_weight_pct"] - book["cash_weight_pct"], 2),
+        "parked_weight_pct": book["parked_weight_pct"], "parking_name": book["parking_name"], "cash_weight_pct": book["cash_weight_pct"],
+        "slots": book["slots"], "regime": book["regime"],
+        "positions": [{
+            "ticker": p["ticker"], "market": p["market"], "name": p["name"], "entry_date": p["entry_date"],
+            "entry_price": p["entry_price"], "price": p["current_price"], "quote_date": p["quote_date"],
+            "weight_pct": round(p["weight_pct"], 2), "return_pct": round(p["return_pct"], 2), "pnl_krw": round(p["pnl_krw"]),
+            "stop": _r(p["stop_level"]), "to_stop_pct": _r(p["dist_to_stop_pct"]), "exit_pending": p["exit_pending"],
+        } for p in positions],
+        "buy_candidates": [{"ticker": b["ticker"], "market": b["market"], "name": b["display_name"],
+                            "basis_date": b["entry_basis_date"], "reason": b["entry_reason"]} for b in book["buy_candidates"]],
+        "fills": [{
+            "date": f["date"], "side": f["side"], "ticker": f["ticker"], "market": f["market"], "name": f["name"],
+            "price": f["price"], "entry_date": f["entry_date"], "entry_price": f["entry_price"],
+            "return_pct": _r(f["return_pct"]), "pnl_krw": None if f["pnl_krw"] is None else round(f["pnl_krw"]), "reason": f["reason"],
+        } for f in book["fills"][-RECENT_FILLS:][::-1]],
+    }
+
+    head = next(s for s in model["multi_strategy"]["strategies"] if s["key"] == headline)
+    cost = model["cost_model"]
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "as_of": model["signals"]["as_of"],
+        "headline": headline,
+        "periods": {"in_sample": model["params"]["is_period"],
+                    "out_of_sample": model["params"]["oos_period"].replace("present", "현재")},
+        "families": list(FAMILIES),
+        "strategies": strategies,
+        "equity": {"dates": dates, "nav": {key: [p["nav"] for p in equity[key]] for key in keys}},
+        "wealth": {
+            "dates": months,
+            "contributed": [p["contributed"] for p in wealth_sims[headline]["series"]],
+            "benchmarks": {b: {"label": label, "values": [p[f"{b}_value"] for p in wealth_sims[headline]["series"]]}
+                           for b, label in BENCHMARKS.items()},
+            "strategies": {key: [p["strategy_value"] for p in wealth_sims[key]["series"]] for key in keys},
+            "schedule": model["wealth_sim"]["schedule_desc"].split(".")[0] + ".",
+        },
+        "yearly": {"years": years, "returns": {key: {str(y["year"]): y["return_pct"] for y in ms["yearly_by_strategy"][key]} for key in keys}},
+        "walkforward": [{"start": w["start"], "end": w["end"], "return_pct": w["return_pct"], "kospi_return_pct": w["kospi_return_pct"],
+                         "sharpe": w["sharpe"], "oos": w["oos"]} for w in ms["walkforward_by_strategy"][headline]],
+        "portfolio": portfolio,
+        "forward": {"summary": forward["summary"], "method": forward["method"],
+                    "entries": [{k: e[k] for k in ("signal_date", "ticker", "market", "name", "entry_date", "entry_price",
+                                                   "current_price", "return_pct", "peak_pct", "days", "status", "trigger_schools",
+                                                   "headline_strategy")} for e in forward["entries"]]},
+        "robustness": {
+            "as_of": robustness["as_of"], "strategy": robustness["strategy"], "method": robustness["method"],
+            "top5_positive_pnl_share_pct": robustness["top5_positive_pnl_share_pct"],
+            "scenarios": [{"id": s["id"], "kind": s["kind"], "excluded": s["excluded_tickers"], "delay_sessions": s["extra_entry_sessions"],
+                           "cagr_pct": s["metrics"]["cagr_pct"], "sharpe": s["metrics"]["sharpe"],
+                           "mdd_pct": s["metrics"]["mdd_pct"], "oos_sharpe": s["out_of_sample"]["sharpe"]}
+                          for s in robustness["scenarios"]],
+        },
+        "notes": {
+            "sharpe": head["metrics"]["sharpe_definition"],
+            "verdict_rules": ms["verdict_rules"],
+            "deflated_sharpe": ms["dsr_note"],
+            "overfitting": model["params"]["anti_overfit_note"],
+            "costs": f"매매비용 편도 {model['params']['cost_per_side'] * 100:.2f}%, 유휴 현금 연 {cost['cash_yield_annual_pct']}% 일복리.",
+            "fx": model["wealth_sim"]["fx_assumption"],
+        },
+    }
+
+
+def main() -> int:
+    dataset = _load(lake.GOLD_REPORT_DATASET)
+    reports, clubs = build_reports(dataset)
+    model = _load(lake.GOLD_BACKTEST)
+    strategy = build_strategy(model, _load(lake.GOLD_SOTA_PORTFOLIO), _load(lake.GOLD_FORWARD_RECORD), _load(lake.GOLD_ROBUSTNESS))
+    stats = build_stats(_load(lake.GOLD_REPORT_STATS))
+    generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy)):
+        _write(name, {**payload, "generated_at": generated_at})
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

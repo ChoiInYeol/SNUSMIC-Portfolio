@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Write src/data/report-first-seen.json: the date the pipeline first held each report.
+"""Write data/silver/reports/first_seen.json: the date the pipeline first held each report.
 
 A report's `report_date` is the date printed on it, but several clubs (ewha, kuvic, ...) publish or are
 collected months later. Any point-in-time view ("what could a reader have known on day D") must use the
@@ -9,7 +9,7 @@ Join: manifest rows (`file` = PDF path, legacy `data/pdfs/...` or current, resol
 lake.current_rel) to report-performance records (`source_file` = transcript path) by (school, file stem).
 Reports without a manifest row are omitted, never guessed.
 
-Contract (consumed by the web through zod; do not rename fields):
+Contract (read by funded_backtest.py; do not rename fields):
   {"schema_version": "1.0", "generated_at": <ISO>, "method": "...", "first_seen": {"<source_file>": "YYYY-MM-DD"}}
 
 Deterministic: an unchanged result keeps the previous generated_at, so a no-op run leaves no diff.
@@ -34,8 +34,8 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 SCHEMA_VERSION = "1.0"
-OUTPUT = lake.WEB_DATA / "report-first-seen.json"
-REPORTS = lake.WEB_DATA / "report-performance.json"
+OUTPUT = lake.SILVER_REPORT_FIRST_SEEN
+REPORTS = lake.GOLD_REPORT_DATASET
 METHOD = ("first_seen = UTC date of min(downloaded_at) over bronze manifest rows for the report's source PDF; "
           "reports with no manifest row are omitted")
 

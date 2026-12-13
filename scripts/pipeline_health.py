@@ -28,8 +28,11 @@ import datetime as dt
 import json
 import math
 import os
+import re
 import sys
 from pathlib import Path
+
+import requests
 
 import lake
 from market_clock import closed_bar_end
@@ -39,10 +42,10 @@ ROOT = lake.ROOT
 HEALTH_PATH = lake.GOLD_HEALTH
 MANIFEST_PATH = lake.BRONZE_REPORT_MANIFEST
 MARKDOWN_DIR = lake.SILVER_MARKDOWN
-BACKTEST_PATH = ROOT / "src" / "data" / "strategy-backtest.json"
-SIGNALS_LATEST = ROOT / "public" / "api" / "v1" / "signals" / "latest.json"
-REPORT_STATS_PATHS = (ROOT / "src" / "data" / "forward-record.json", ROOT / "src" / "data" / "stats.json")
-REPORT_PERFORMANCE_PATH = ROOT / "src" / "data" / "report-performance.json"
+BACKTEST_PATH = lake.GOLD_BACKTEST
+SIGNALS_LATEST = lake.GOLD_SIGNALS / "latest.json"
+REPORT_STATS_PATHS = (lake.GOLD_FORWARD_RECORD, lake.GOLD_REPORT_STATS)
+REPORT_PERFORMANCE_PATH = lake.GOLD_REPORT_DATASET
 
 PARSE_ISSUE_SPIKE = 15   # 직전 대비 이 행수 이상 증가하면 경고
 MAX_MISSED_SESSIONS = 2  # distinct completed KR/US trading dates, excluding holidays
@@ -263,9 +266,9 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
             issues.append(f"{_LABELS[key]} 집계 실패 — 산출물 누락 또는 포맷 변경")
 
     if not metrics.get("signals_latest_exists"):
-        issues.append("signals/latest.json 없음 — export_signals_api 실패")
+        issues.append("signals/latest.json 없음 — snapshot_signals 실패")
     if not metrics.get("backtest_json_valid"):
-        issues.append("strategy-backtest.json invalid JSON or non-finite value")
+        issues.append("backtest.json invalid JSON or non-finite value")
     if not metrics.get("signals_json_valid"):
         issues.append("signals/latest.json invalid JSON or non-finite value")
     if not metrics.get("report_performance_json_valid"):
@@ -284,7 +287,7 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
         except (TypeError, ValueError) as exc:
             issues.append(f"backtest 신선도 판정 불가: {as_of!r}: {exc}")
     else:
-        issues.append("backtest as_of 없음 — strategy-backtest.json 점검 필요")
+        issues.append("backtest as_of 없음 — backtest.json 점검 필요")
 
     # The backtest as_of is the newest day of either market, so one stalled feed hid behind the other.
     for market, last in (metrics.get("latest_bar") or {}).items():
@@ -321,9 +324,25 @@ def warnings_for(metrics: dict, prev: dict | None) -> list[str]:
     return notes
 
 
-def compose_message(metrics: dict, issues: list[str], blocking: bool = True) -> str:
-    from send_telegram_signals import esc
+_MDV2_SPECIALS = re.compile(r"([_*\[\]()~`>#+\-=|{}.!\\])")
 
+
+def esc(text: object) -> str:
+    """Escape every Telegram MarkdownV2 special character in dynamic text."""
+    return _MDV2_SPECIALS.sub(r"\\\1", str(text))
+
+
+def send_message(token: str, chat_id: str, text: str) -> bool:
+    resp = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", timeout=30,
+                         json={"chat_id": chat_id, "text": text, "parse_mode": "MarkdownV2",
+                               "disable_web_page_preview": True})
+    if resp.status_code != 200:
+        print(f"ERROR: Telegram API {resp.status_code}: {resp.text[:300]}", file=sys.stderr)
+        return False
+    return True
+
+
+def compose_message(metrics: dict, issues: list[str], blocking: bool = True) -> str:
     lines = [f"*{esc('⚠️ 판결 아카이브 파이프라인 ' + ('이상 감지 — 게시 중단' if blocking else '경고 (게시는 진행)'))}*", ""]
     for issue in issues:
         lines.append(esc(f"• {issue}"))
@@ -383,7 +402,6 @@ def main(argv: list[str] | None = None) -> int:
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if token and chat_id:
-        from send_telegram_signals import send_message
         send_message(token, chat_id, message)
     else:
         print("TELEGRAM secrets not set — console report only.")
