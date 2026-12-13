@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   refresh-daily:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # playwright 1.60 has no chromium build for ubuntu-latest (26.04) — failed daily since 2026-11-17
     timeout-minutes: 60  # +publication gate; 45 already timed out on 2026-10-14/15
     steps:
       - uses: actions/checkout@v4
