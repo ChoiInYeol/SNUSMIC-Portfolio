@@ -106,20 +106,16 @@ jobs:
             uv run python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"
           fi
 
-      # A failed collector only means no new reports from that club today; prices still refresh.
+      # One lane per club site, all at once (va.py COLLECT_LANES). A failed lane only means no new reports
+      # from that club today; prices still refresh.
       - name: Collect new reports (incremental, or every page with full=true)
         env:
           FULL: ${{ inputs.full && '--full' || '' }}
         run: |
-          set +e
-          failed=""
-          for spec in "kuvic:uv run python scripts/collect_kuvic_browser.py" "reports:uv run python scripts/collect_reports.py --source all" "smic:uv run python scripts/collect_smic.py" "ewha:uv run python scripts/collect_ewha.py" "voera:uv run python scripts/collect_voera.py"; do
-            name="${spec%%:*}"; cmd="${spec#*:}"
-            bash -lc "$cmd $FULL"; rc=$?
-            [ "$rc" -eq 0 ] || { echo "::warning::collector $name failed (exit $rc)"; failed="$failed $name"; }
-          done
+          uv run scripts/va.py collect $FULL --failed-to "$RUNNER_TEMP/failed-collectors"
+          failed="$(cat "$RUNNER_TEMP/failed-collectors")"
+          for name in $failed; do echo "::warning::collector $name failed"; done
           echo "FAILED_COLLECTORS=$failed" >> "$GITHUB_ENV"  # reported by the health check, not fatal
-          exit 0
 
       - uses: actions/setup-node@v4
         with:
@@ -176,7 +172,20 @@ jobs:
           uv run python scripts/pipeline_health.py
 
       # The build zod-parses apps/web/data, so a broken export never reaches main or Vercel.
-      - run: npm ci
+      # Installed packages are cached on the lockfile (npm ci took 46s); Next's build cache rolls forward.
+      - name: Restore web dependencies
+        id: web-deps
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: web-deps-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.web-deps.outputs.cache-hit != 'true'
+        run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.run_id }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Production build
         run: npm run build
