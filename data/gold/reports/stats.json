@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-13T12:14:07",
+ "generated_at": "2026-12-13T22:25:10",
  "as_of": "2026-12-13",
  "universe": {
   "n_reports": 876,
@@ -143,10 +143,10 @@
    "unit": "%",
    "desc": "목표가 ÷ 발간 시점 가격 − 1 (리포트 기재)",
    "n": 838,
-   "monotone": true,
-   "direction": 1,
-   "lift_spread": 0.04,
-   "best_bin_lift": 1.05,
+   "monotone": false,
+   "direction": -1,
+   "lift_spread": 0.0,
+   "best_bin_lift": 1.04,
    "is_top": false
   },
   {
@@ -601,35 +601,35 @@
    },
    "Multibagger": {
     "n": 65,
-    "median": 54.96,
-    "q1": 39.39,
-    "q3": 71.95,
-    "p10": 27.28,
-    "p90": 104.05
+    "median": 51.16,
+    "q1": 38.28,
+    "q3": 70.73,
+    "p10": 23.7,
+    "p90": 99.49
    },
    "Double": {
     "n": 212,
-    "median": 49.59,
-    "q1": 34.75,
-    "q3": 84.38,
-    "p10": 24.49,
-    "p90": 143.61
+    "median": 47.65,
+    "q1": 34.65,
+    "q3": 71.89,
+    "p10": 24.71,
+    "p90": 99.96
    },
    "Winner": {
     "n": 259,
-    "median": 49.08,
-    "q1": 34.8,
-    "q3": 76.01,
-    "p10": 23.13,
-    "p90": 118.57
+    "median": 47.5,
+    "q1": 34.0,
+    "q3": 70.14,
+    "p10": 23.37,
+    "p90": 99.94
    },
    "Positive": {
     "n": 290,
-    "median": 52.13,
-    "q1": 37.34,
-    "q3": 78.06,
-    "p10": 28.73,
-    "p90": 120.68
+    "median": 50.17,
+    "q1": 36.99,
+    "q3": 73.1,
+    "p10": 28.64,
+    "p90": 98.82
    }
   },
   "n_clubs_18m": {
@@ -1002,29 +1002,29 @@
     {
      "label": "하위 ⅓",
      "lo": 0.09,
-     "hi": 40.52,
+     "hi": 39.71,
      "n": 280,
-     "success": 93,
-     "p_pct": 33.2,
-     "lift": 0.97
+     "success": 95,
+     "p_pct": 33.9,
+     "lift": 0.99
     },
     {
      "label": "중위 ⅓",
-     "lo": 40.52,
-     "hi": 63.68,
-     "n": 279,
-     "success": 100,
-     "p_pct": 35.8,
-     "lift": 1.05
+     "lo": 39.71,
+     "hi": 60.61,
+     "n": 278,
+     "success": 99,
+     "p_pct": 35.6,
+     "lift": 1.04
     },
     {
      "label": "상위 ⅓",
-     "lo": 63.68,
+     "lo": 60.61,
      "hi": 808.0,
-     "n": 279,
-     "success": 96,
-     "p_pct": 34.4,
-     "lift": 1.01
+     "n": 280,
+     "success": 95,
+     "p_pct": 33.9,
+     "lift": 0.99
     }
    ]
   },
@@ -1111,47 +1111,47 @@
  ],
  "logit": {
   "n": 770,
-  "auc_in_sample": 0.598,
+  "auc_in_sample": 0.594,
   "coefs": [
    {
     "key": "ret_6m",
     "label": "직전 6개월 수익률",
-    "coef": -0.97
+    "coef": -0.994
    },
    {
     "key": "vs_ma200",
     "label": "200일선 이격",
-    "coef": 0.862
+    "coef": 0.883
    },
    {
     "key": "rs_6m",
     "label": "시장 대비 상대강도 6개월",
-    "coef": 0.743
+    "coef": 0.756
    },
    {
     "key": "ret_12m",
     "label": "직전 12개월 수익률",
-    "coef": -0.439
+    "coef": -0.457
    },
    {
     "key": "ret_1m",
     "label": "직전 1개월 수익률",
-    "coef": -0.247
+    "coef": -0.248
    },
    {
     "key": "vol_60d",
     "label": "변동성 (60일)",
-    "coef": -0.16
+    "coef": -0.162
    },
    {
     "key": "stated_upside_pct",
     "label": "리포트 제시 상승여력",
-    "coef": 0.14
+    "coef": 0.119
    },
    {
     "key": "prox_52w_high",
     "label": "52주 고가 근접도",
-    "coef": -0.112
+    "coef": -0.116
    },
    {
     "key": "n_clubs_18m",
@@ -1161,17 +1161,17 @@
    {
     "key": "mult_52w_low",
     "label": "52주 저가 배수",
-    "coef": 0.051
+    "coef": 0.076
    },
    {
     "key": "vol_trend",
     "label": "거래량 추세",
-    "coef": 0.021
+    "coef": 0.019
    },
    {
     "key": "ret_3m",
     "label": "직전 3개월 수익률",
-    "coef": 0.0
+    "coef": -0.008
    }
   ],
   "note": "L2 로지스틱 회귀, 피처 표준화(1SD당 로그오즈). in-sample 상관 요약이며 인과·예측력 주장이 아님. 결측 없는 표본만 사용."
@@ -3173,7 +3173,7 @@
    "report_date": "2026-12-09",
    "age_days": 4,
    "tier_now": "Positive",
-   "stated_upside_pct": 146.5,
+   "stated_upside_pct": 57.3,
    "return_since_pct": -0.4,
    "score": 0,
    "checks": [
@@ -3218,7 +3218,7 @@
    "report_date": "2026-12-09",
    "age_days": 4,
    "tier_now": "Positive",
-   "stated_upside_pct": 133.0,
+   "stated_upside_pct": 42.8,
    "return_since_pct": 0.0,
    "score": 0,
    "checks": [
@@ -3308,7 +3308,7 @@
    "report_date": "2026-12-09",
    "age_days": 4,
    "tier_now": "Positive",
-   "stated_upside_pct": 88.6,
+   "stated_upside_pct": 24.4,
    "return_since_pct": -4.3,
    "score": 0,
    "checks": [
