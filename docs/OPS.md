@@ -6,13 +6,13 @@
 
 | 워크플로 | 트리거 | 하는 일 |
 |---|---|---|
-| `refresh-daily` | Vercel Cron(평일 09:30 UTC = 18:30 KST), GitHub cron(같은 시각, 예비), 수동, Telegram `/refresh` | 수집 → 전사 → 파싱·시세·채점 → 백테스트 → export → 헬스 체크 → 빌드 → 봇 커밋 |
+| `refresh-daily` | Vercel Cron(평일 09:30 UTC = 18:30 KST), GitHub cron(같은 시각, 예비), 수동, Telegram `/refresh` | 수집 → 전사 → 파싱·시세·채점 → 백테스트 → 신호 스냅샷 → 통계 → `export_web` → 헬스 체크 → 빌드 → 봇 커밋 |
 | `portfolio-daily` | cron `0 11 * * *` | main의 SOTA 포트폴리오를 검증해 Telegram으로 전송. 평가일이 3일 넘게 묵으면 메시지에 표시 |
 | `funded-orders` | `refresh-daily` 성공 후(`workflow_run`), 수동 | 펀디드 계좌의 다음 시가 주문 계획을 Telegram으로 전송 |
-| `tests` | main push, PR | pytest, node 테스트, lint, build |
+| `tests` | main push, PR | pytest, `npm test`, lint, typecheck, build |
 | `telegram-webhook-setup` | 수동 | Vercel 환경변수와 Telegram webhook 등록 |
 
-- **정시 실행은 Vercel Cron이 맡는다.** `vercel.json`이 평일 09:30 UTC에 `/api/cron/refresh`를 호출하고, 이 라우트가 `refresh-daily`를 dispatch한다(이미 실행 중이면 건너뜀). GitHub의 예약 실행은 지연이 2026-08 0.6시간에서 2026-12 14시간(중앙값)까지 늘어 예비로만 둔다. 예비 실행은 보통 다음 날 오전 KST에 돌아 미국 종가를 반영한다.
+- **정시 실행은 Vercel Cron이 맡는다.** `apps/web/vercel.json`이 평일 09:30 UTC에 `/api/cron/refresh`를 호출하고, 이 라우트가 `refresh-daily`를 dispatch한다(이미 실행 중이면 건너뜀). GitHub의 예약 실행은 지연이 2026-08 0.6시간에서 2026-12 14시간(중앙값)까지 늘어 예비로만 둔다. 예비 실행은 보통 다음 날 오전 KST에 돌아 미국 종가를 반영한다.
 - Vercel Cron이 동작하려면 Vercel 프로덕션 환경에 `CRON_SECRET`이 있어야 한다. `telegram-webhook-setup` 워크플로가 Telegram용 변수와 함께 생성해 넣는다. 없으면 라우트는 503을 돌려주고 아무것도 실행하지 않는다. Hobby 플랜에서는 지정한 시각이 아니라 그 시(09:00~09:59 UTC) 안의 임의 시점에 호출된다.
 - 모든 잡은 `ubuntu-24.04`에 고정한다. `ubuntu-latest`가 26.04로 바뀌면서 Playwright가 깨져 2026-11-17부터 4주간 갱신이 멈춘 적이 있다.
 - 봇 커밋은 `GITHUB_TOKEN`으로 올라가 `tests.yml`을 트리거하지 않는다. 게시 전 검증은 `refresh-daily` 안의 헬스 체크와 `npm run build`가 맡는다.
@@ -43,7 +43,7 @@ Repository variables는 쓰지 않는다.
 
 1. 파이프라인 스크립트의 예외(잘못된 생성물은 쓰지 않는다).
 2. `pipeline_health.py`의 차단 항목: 산출물 JSON 유효성과 형상, PDF·전사·파싱·성과 행 수의 **감소**, 완료 거래일 2세션 초과 누락.
-3. `npm run build`: 생성 JSON 전부를 zod로 검증한다.
+3. `npm run build`: `apps/web/data`의 페이지 모델을 zod로 검증한다. 빌드 없이 확인하려면 `npm run check:data`.
 
 다음은 Telegram 경고만 보내고 게시는 진행한다: 수집기 실패, 파싱 이슈 +15행 이상, 전략 수 변동. 이 셋은 "마지막으로 게시된 기준선"과 비교하므로, 차단하면 누군가 손으로 커밋할 때까지 매일 같은 이유로 실패한다.
 
@@ -62,9 +62,9 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 
 | 증상 | 확인 | 조치 |
 |---|---|---|
-| 사이트 상단에 "데이터가 오래되었습니다" | `gh run list --workflow refresh-daily.yml` | 실패 스텝 로그 확인 후 원인 수정, 수동 실행 |
-| Telegram "갱신 실패" 알림 | 같은 명령 | 같음. 알림에는 실패 스텝이 적혀 있지 않다(AUDIT OPS-7) |
-| `Rebuild report dataset and prices` 실패 | 로그의 `login_krx` | KRX 포털 점검이면 재실행. 3회 재시도 후에도 실패한 것 |
+| 페이지의 기준일이 며칠째 그대로 | `gh run list --workflow refresh-daily.yml` | 실패 스텝 로그 확인 후 원인 수정, 수동 실행 |
+| Telegram "갱신 실패" 알림 | 알림의 `실패 단계` | 그 스텝 로그를 보고 원인 수정, 수동 실행 |
+| `Rebuild report dataset and prices` 실패 | 로그의 `login_krx` | KRX 포털 점검이면 재실행. 1회 재시도 후에도 실패한 것 |
 | `Rebuild strategy research and accounts` 실패 | 로그 마지막 Traceback | `sota_portfolio`·`funded_account` 불변식 위반이면 계좌 장부 문제(AUDIT OPS-4) |
 | 헬스 "… 감소" | `data/gold/ops/health.json`과 비교 | 의도된 감소(중복 제거 등)면 `health.json`을 새 값으로 커밋 |
 | 수집기 경고가 며칠째 | 해당 학회 사이트 | 수집기 수정 후 `full=true`로 1회 실행 |
@@ -75,9 +75,10 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 |---|---|
 | 프로젝트 | `verdict-archive` |
 | 프로덕션 | https://verdict-archive.vercel.app |
+| Root Directory | `apps/web` (모노레포. 설치는 저장소 루트의 npm workspaces) |
 | 트리거 | `main` push마다 자동 빌드·배포 |
 
-페이지와 `.json` API는 정적으로 제공된다. `/api/v1/signals/latest` 별칭, `/api/metadata/schema`, `/api/cron/refresh`, Telegram webhook은 Next 요청 핸들러다.
+네 페이지(`/`, `/clubs`, `/stats`, `/strategy`)와 학회 상세 6개는 빌드 때 정적으로 만든다. 요청 핸들러는 `/api/cron/refresh`와 `/api/telegram/webhook` 두 개뿐이다. 공개 REST API(`/api/v1`, `/api/v2`)는 2026-12 재구축 때 없앴다.
 
 ## 보안 이력
 
