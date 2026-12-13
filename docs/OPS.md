@@ -6,13 +6,14 @@
 
 | 워크플로 | 트리거 | 하는 일 |
 |---|---|---|
-| `refresh-daily` | cron `30 9 * * 1-5`(평일 18:30 KST 예정), 수동, Telegram webhook | 수집 → 전사 → 파싱·시세·채점 → 백테스트 → export → 헬스 체크 → 빌드 → 봇 커밋 |
+| `refresh-daily` | Vercel Cron(평일 09:30 UTC = 18:30 KST), GitHub cron(같은 시각, 예비), 수동, Telegram `/refresh` | 수집 → 전사 → 파싱·시세·채점 → 백테스트 → export → 헬스 체크 → 빌드 → 봇 커밋 |
 | `portfolio-daily` | cron `0 11 * * *` | main의 SOTA 포트폴리오를 검증해 Telegram으로 전송. 평가일이 3일 넘게 묵으면 메시지에 표시 |
 | `funded-orders` | `refresh-daily` 성공 후(`workflow_run`), 수동 | 펀디드 계좌의 다음 시가 주문 계획을 Telegram으로 전송 |
 | `tests` | main push, PR | pytest, node 테스트, lint, build |
 | `telegram-webhook-setup` | 수동 | Vercel 환경변수와 Telegram webhook 등록 |
 
-- **cron은 정시에 돌지 않는다.** GitHub 예약 실행의 지연이 2026-08 0.6시간에서 2026-12 14시간(중앙값)까지 늘었다. 실제 갱신은 다음 날 오전 KST인 경우가 많고, 지연이 길면 `funded-orders`가 "시가가 이미 지남"으로 계획을 보내지 않는다(AUDIT OPS-3).
+- **정시 실행은 Vercel Cron이 맡는다.** `vercel.json`이 평일 09:30 UTC에 `/api/cron/refresh`를 호출하고, 이 라우트가 `refresh-daily`를 dispatch한다(이미 실행 중이면 건너뜀). GitHub의 예약 실행은 지연이 2026-08 0.6시간에서 2026-12 14시간(중앙값)까지 늘어 예비로만 둔다. 예비 실행은 보통 다음 날 오전 KST에 돌아 미국 종가를 반영한다.
+- Vercel Cron이 동작하려면 Vercel 프로덕션 환경에 `CRON_SECRET`이 있어야 한다. `telegram-webhook-setup` 워크플로가 Telegram용 변수와 함께 생성해 넣는다. 없으면 라우트는 503을 돌려주고 아무것도 실행하지 않는다. Hobby 플랜에서는 지정한 시각이 아니라 그 시(09:00~09:59 UTC) 안의 임의 시점에 호출된다.
 - 모든 잡은 `ubuntu-24.04`에 고정한다. `ubuntu-latest`가 26.04로 바뀌면서 Playwright가 깨져 2026-11-17부터 4주간 갱신이 멈춘 적이 있다.
 - 봇 커밋은 `GITHUB_TOKEN`으로 올라가 `tests.yml`을 트리거하지 않는다. 게시 전 검증은 `refresh-daily` 안의 헬스 체크와 `npm run build`가 맡는다.
 
@@ -32,7 +33,7 @@ gh run list --workflow refresh-daily.yml --limit 5
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | 헬스 경고, 실패 알림, 포트폴리오·주문 계획 전송 |
 | `TELEGRAM_ALLOWED_CHAT_IDS`, `TELEGRAM_ALLOWED_USER_ID` | Telegram 봇 명령 허용 대상 |
 | `TELEGRAM_ACTIONS_TOKEN` | Telegram 명령으로 `refresh-daily`를 dispatch |
-| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `telegram-webhook-setup` |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `telegram-webhook-setup` (Vercel 환경변수 `CRON_SECRET` 등 설정, 재배포) |
 
 Repository variables는 쓰지 않는다.
 
@@ -76,7 +77,7 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 | 프로덕션 | https://verdict-archive.vercel.app |
 | 트리거 | `main` push마다 자동 빌드·배포 |
 
-페이지와 `.json` API는 정적으로 제공된다. `/api/v1/signals/latest` 별칭, `/api/metadata/schema`, Telegram webhook은 Next 요청 핸들러다.
+페이지와 `.json` API는 정적으로 제공된다. `/api/v1/signals/latest` 별칭, `/api/metadata/schema`, `/api/cron/refresh`, Telegram webhook은 Next 요청 핸들러다.
 
 ## 보안 이력
 

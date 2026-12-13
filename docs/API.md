@@ -194,6 +194,10 @@ Field-level schemas, with an example for every response, are in `openapi.json`
   mdd_pct, win_rate_pct, avg_hold_days}, in_sample, out_of_sample, best_trade {ticker, name, return_pct},
   top_decile_pnl_share_pct, benchmarks {kospi_dca_ratio, kospi_dca_beats, aw_dca_ratio, aw_dca_beats},
   dsr {psr, dsr, sr0_annualized, n_trials, significant_after_deflation}, walkforward, walkforward_oos`.
+  Since 2026-12-13 every `sharpe` is computed on daily returns in excess of the 3% idle-cash rate, and
+  `kospi_dca_*` / `beat_kospi_pct` compare against KOSPI with dividends reinvested (KODEX 코스피TR, price index
+  before its 2020-07 listing). Field names and types are unchanged; values before that date used raw returns and
+  the price index.
 - `GET /api/v2/strategies/{id}/trades` — closed trades, oldest first:
   `ticker, market, name, entry_date, exit_date, entry_price, exit_price, return_pct, days, exit_reason,
   entry_reason, trigger_reports[], links.instrument`.

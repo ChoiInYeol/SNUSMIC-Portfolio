@@ -86,7 +86,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    cron[cron 평일 09:30 UTC<br/>실제 시작은 수 시간 뒤] --> daily[refresh-daily]
+    vcron[Vercel Cron 평일 09:30 UTC<br/>/api/cron/refresh] --> daily[refresh-daily]
+    cron[GitHub cron 예비<br/>실제 시작은 수 시간 뒤] --> daily
     manual[수동 · Telegram webhook dispatch] --> daily
     daily -->|성공| push[봇 커밋 push] --> vercel[Vercel 배포]
     daily -->|실패·취소| alert[telegram-result → Telegram]
