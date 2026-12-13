@@ -5,7 +5,8 @@ import { PageHeader } from "@/components/page-header"
 import { ReportTable } from "@/components/report-table"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
-import { clubsData, headline, reportsData, strategyData } from "@/lib/data"
+import { VerdictWall } from "@/components/verdict-wall"
+import { clubsData, headline, reportsData, strategyData, wallReports } from "@/lib/data"
 import { date, krw, num, pct } from "@/lib/format"
 
 export default function Home() {
@@ -30,6 +31,14 @@ export default function Home() {
           { label: "1년 수익률 (중앙값)", value: <Signed value={all.median_return_1y_pct} />, detail: `1년이 지난 ${num(all.matured_1y)}건 기준` },
         ]}
       />
+
+      <Section
+        id="wall"
+        title="리포트 한 건, 한 칸"
+        description="2019년 7월 이후 매수 리포트를 발간 순서대로 놓았습니다. 파랑은 발간 후 손실, 빨강은 수익, 금색은 +300% 이상. 범례와 학회를 눌러 걸러 볼 수 있습니다."
+      >
+        <VerdictWall reports={wallReports(reportsData.reports)} clubs={clubs} />
+      </Section>
 
       <div className="mt-12 grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">
         <Section

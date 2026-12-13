@@ -8,6 +8,10 @@ const maybe = num.nullable()
 const market = z.enum(["KR", "US"])
 const envelope = { schema_version: SCHEMA, as_of: day, generated_at: z.iso.datetime({ offset: true }) }
 
+export const BUCKETS = ["Wrecked", "Drawdown", "Positive", "Winner", "Double", "Multibagger", "Tenbagger", "No quote"] as const
+const Bucket = z.enum(BUCKETS)
+export type Bucket = (typeof BUCKETS)[number]
+
 export const ReportSchema = z.object({
   id: z.string().regex(/^[0-9a-f]{12}$/),
   club: z.string(),
@@ -22,6 +26,8 @@ export const ReportSchema = z.object({
   return_pct: maybe,
   alpha_pct: maybe,
   peak_pct: maybe,
+  bucket: Bucket,
+  bucket_peak: Bucket,
   target_hit: z.boolean().nullable(),
   days_to_target: z.number().int().nullable(),
   issue: z.string().nullable(),
