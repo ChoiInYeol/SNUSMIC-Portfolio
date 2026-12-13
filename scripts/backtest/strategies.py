@@ -1659,7 +1659,89 @@ MTT_RS_W12 = 0.2
 _RS_DAY_CACHE: dict[dt.date, dict[str, float]] = {}
 
 
+class _RSPanel:
+    """Every ticker's close on one date grid, built once per prices dict.
+
+    `raw` holds the close on the ticker's own dates (NaN elsewhere); `filled` carries the last close
+    forward, so filled[row] is exactly what asof_value returns for any date on or after that row.
+    """
+
+    def __init__(self, prices: dict[str, pd.DataFrame]) -> None:
+        self.prices = prices
+        self.tickers = list(prices)
+        stamps = [prices[t].index.values.view("i8") for t in self.tickers]
+        self.grid = np.unique(np.concatenate(stamps)) if stamps else np.array([], dtype="i8")
+        self.raw = np.full((len(self.grid), len(self.tickers)), np.nan)
+        for j, (t, ix) in enumerate(zip(self.tickers, stamps)):
+            self.raw[self.grid.searchsorted(ix), j] = prices[t]["close"].to_numpy(dtype=float)
+        self.filled = pd.DataFrame(self.raw).ffill().to_numpy()
+        # A NaN close on a ticker's own date would rank differently in the reference loop; keep that path.
+        self.exact = not any(np.isnan(prices[t]["close"].to_numpy(dtype=float)).any() for t in self.tickers)
+
+    def asof(self, day: dt.date) -> np.ndarray:
+        pos = int(self.grid.searchsorted(pd.Timestamp(day).value, side="right")) - 1
+        if pos < 0:
+            return np.zeros(len(self.tickers))
+        return np.nan_to_num(self.filled[pos], nan=0.0)
+
+
+_RS_PANELS: dict[int, _RSPanel] = {}
+
+
+def _rs_panel(prices: dict[str, pd.DataFrame]) -> _RSPanel:
+    # Strategies pass their own prices dicts in turn; one panel each (the panel holds the dict, so its id stays valid).
+    panel = _RS_PANELS.get(id(prices))
+    if panel is None or panel.prices is not prices:
+        panel = _RS_PANELS[id(prices)] = _RSPanel(prices)
+    return panel
+
+
 def _compute_rs_percentiles(
+    prices: dict[str, pd.DataFrame],
+    day: dt.date,
+) -> dict[str, float]:
+    """
+    Cross-sectional RS percentile for all tickers in prices on a given day.
+    weighted_rs = rank_pct(ret_3m)×0.5 + rank_pct(ret_6m)×0.3 + rank_pct(ret_12m)×0.2
+    Returns {ticker: rs_score 0..99} — empty dict if insufficient data.
+
+    Vectorised over tickers on a shared date grid; the values are bit-identical to the per-ticker
+    loop (`_compute_rs_percentiles_loop`, kept as the reference and for NaN closes).
+    """
+    cached = _RS_DAY_CACHE.get(day)
+    if cached is not None:
+        return cached
+    panel = _rs_panel(prices)
+    if not panel.exact:
+        return _compute_rs_percentiles_loop(prices, day)
+
+    row = int(panel.grid.searchsorted(pd.Timestamp(day).value))
+    if row >= len(panel.grid) or panel.grid[row] != pd.Timestamp(day).value:
+        _RS_DAY_CACHE[day] = {}
+        return {}
+    now = panel.raw[row]
+    c3 = panel.asof(day - dt.timedelta(days=int(MTT_RS_3M * 1.45)))
+    c6 = panel.asof(day - dt.timedelta(days=int(MTT_RS_6M * 1.45)))
+    c12 = panel.asof(day - dt.timedelta(days=int(MTT_RS_12M * 1.45)))
+    keep = ~np.isnan(now) & (now > 0) & (c3 > 0) & (c6 > 0) & (c12 > 0)
+    n = int(keep.sum())
+    if n < 5:
+        _RS_DAY_CACHE[day] = {}
+        return {}
+    now, c3, c6, c12 = now[keep], c3[keep], c6[keep], c12[keep]
+
+    def rank_pct(vals: np.ndarray) -> np.ndarray:
+        # sorted(vals).index(v): the count of strictly smaller values (ties share the lowest rank).
+        return np.sort(vals).searchsorted(vals, side="left") / max(n - 1, 1) * 99
+
+    score = rank_pct(now / c3 - 1) * MTT_RS_W3 + rank_pct(now / c6 - 1) * MTT_RS_W6 + rank_pct(now / c12 - 1) * MTT_RS_W12
+    tickers = [t for t, k in zip(panel.tickers, keep) if k]
+    result = {t: round(float(v), 2) for t, v in zip(tickers, score)}
+    _RS_DAY_CACHE[day] = result
+    return result
+
+
+def _compute_rs_percentiles_loop(
     prices: dict[str, pd.DataFrame],
     day: dt.date,
 ) -> dict[str, float]:

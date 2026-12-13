@@ -1292,6 +1292,9 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
                         *, cache_only: bool = False) -> pd.DataFrame:
     """일별 시세를 silver 시세(data/silver/prices/)에 캐시하고 누락 구간만 증분 조회한다."""
     as_of = closed_bar_end(market, as_of)
+    # Korean quotes are read from the local marcap archive; only network vendors need a pause between calls.
+    if market == "KR":
+        sleep = 0.0
     cache_path = PRICE_CACHE_DIR / f"{market}_{ticker}.csv"
     cached: pd.DataFrame | None = None
     if cache_path.exists():
