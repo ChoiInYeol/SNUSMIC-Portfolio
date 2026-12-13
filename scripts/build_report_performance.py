@@ -1306,8 +1306,16 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
         last = cached.index[-1].date()
         if last >= as_of:
             return cached
-        tail = fetch_prices(market, ticker, last + dt.timedelta(days=1), as_of)
+        # Refetch the last cached bar too: vendors restate the whole adjusted history after a split or
+        # dividend, so appending a new-basis tail to old-basis history fakes a price jump on that day.
+        tail = fetch_prices(market, ticker, last, as_of)
         time.sleep(sleep)
+        if not tail.empty and tail.index[0] == cached.index[-1] and \
+                abs(float(tail["close"].iloc[0]) / float(cached["close"].iloc[-1]) - 1) > 0.001:
+            full = fetch_prices(market, ticker, min(start, cached.index[0].date()), as_of)
+            time.sleep(sleep)
+            if not full.empty:
+                return write_silver_prices(f"{market}_{ticker}", full, out_dir=PRICE_CACHE_DIR)
         if not tail.empty:
             cached = pd.concat([cached, tail[tail.index > cached.index[-1]]])
             cached = write_silver_prices(f"{market}_{ticker}", cached, out_dir=PRICE_CACHE_DIR)

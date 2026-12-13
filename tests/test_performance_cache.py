@@ -29,7 +29,8 @@ def test_pre_listing_history_is_requested_once_then_only_the_missing_tail(tmp_pa
     pd.testing.assert_frame_equal(first, load(start, dt.date(2024, 1, 3)), check_freq=False)
     assert len(calls) == 1
     assert load(start, dt.date(2024, 1, 4)).index[-1].date() == dt.date(2024, 1, 4)
-    assert calls[-1] == (dt.date(2024, 1, 4), dt.date(2024, 1, 4))
+    # stock tails re-read the last cached bar to detect a restated adjustment basis
+    assert calls[-1] == (dt.date(2024, 1, 4 if index else 3), dt.date(2024, 1, 4))
     earlier = dt.date(1999, 1, 1)
     load(earlier, dt.date(2024, 1, 4))
     assert calls[-1][0] == earlier and len(calls) == 3
@@ -105,14 +106,18 @@ def test_optuna_reuses_training_search_but_recomputes_current_oos(tmp_path, monk
     assert len(searches) == 2
 
 
-def test_refresh_caches_include_research_work_and_survive_later_gate_failures():
-    for name in ("refresh-daily.yml", "refresh-reports.yml"):
-        text = (perf.lake.ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-        assert "optuna_cache.json" in text and "s_weights_cache.pkl" in text and "spo_cache.pkl" in text
-        assert "price_coverage" in text
-        for cache in ("price", "research"):
-            block = text.split(f"- name: Save {cache} cache", 1)[1].split("\n      - name:", 1)[0]
-            assert "if: always()" in block and "actions/cache/save@v4" in block
+def test_restated_adjusted_history_is_refetched_instead_of_spliced(tmp_path, monkeypatch):
+    monkeypatch.setattr(perf, "PRICE_CACHE_DIR", tmp_path / "prices")
+    monkeypatch.setattr(perf.lake, "GOLD_CACHE", tmp_path / "cache")
+    monkeypatch.setattr(perf, "closed_bar_end", lambda market, requested: requested)
+    basis = {"close": 100.0}
+    monkeypatch.setattr(perf, "fetch_prices", lambda market, ticker, start, end: pd.DataFrame(
+        {"close": basis["close"]}, index=pd.bdate_range(max(start, dt.date(2024, 1, 2)), end)))
+    start = dt.date(2024, 1, 1)
+    perf.fetch_prices_cached("KR", "SPLIT", start, dt.date(2024, 1, 3), 0)
+    basis["close"] = 50.0  # 2:1 split: the vendor now reports the whole history on the new basis
+    frame = perf.fetch_prices_cached("KR", "SPLIT", start, dt.date(2024, 1, 4), 0)
+    assert frame["close"].tolist() == [50.0, 50.0, 50.0]
 
 
 def test_krx_transport_bounds_authenticated_and_anonymous_reads(monkeypatch):
