@@ -24,6 +24,9 @@ ADMIN_COMMANDS = PUBLIC_COMMANDS + [
 ]
 
 
+WEB_ROOT = "apps/web"
+
+
 def api(method, url, *, label, **kwargs):
     """No exception bodies or URLs: Telegram URLs contain the bot token."""
     try:
@@ -78,6 +81,11 @@ def main():
     vh = {"Authorization": f"Bearer {vercel}"}
     params = {"teamId": team}
     project_doc = api("GET", f"https://api.vercel.com/v9/projects/{project}", label="Vercel project validation", headers=vh, params=params)
+    # The site is the apps/web workspace of the monorepo; Vercel installs from the repository root.
+    if project_doc.get("rootDirectory") != WEB_ROOT:
+        api("PATCH", f"https://api.vercel.com/v9/projects/{project}", label="Vercel root directory", headers=vh, params=params,
+            json={"rootDirectory": WEB_ROOT})
+        print(f"Vercel root directory set to {WEB_ROOT}.", flush=True)
     secret = secrets.token_urlsafe(32)
     env = {"TELEGRAM_BOT_TOKEN": bot, "TELEGRAM_CHAT_ID": chat, "TELEGRAM_ALLOWED_USER_ID": owner,
            "TELEGRAM_WEBHOOK_SECRET": secret, "TELEGRAM_GITHUB_REPOSITORY": repo,
