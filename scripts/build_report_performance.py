@@ -1186,6 +1186,7 @@ def build_display_name(market: str | None, company: str | None, ticker: str | No
 
 
 SMIC_BULK_IMPORT_DATES = ("2013-09-18", "2013-09-19")  # site migration upload dates, not publication dates
+INDICATOR_WARMUP_DAYS = 400  # ~275 sessions before the first report
 MAX_START_GAP_DAYS = 14  # longest holiday run plus a short halt; beyond it the entry price is not the report's
 
 
@@ -2124,8 +2125,9 @@ def main() -> int:
     for i, ((market, ticker), reports) in enumerate(groups.items()):
         min_date = min(date_from_string(r.report_date) for r in reports if date_from_string(r.report_date))
         assert min_date is not None
-        # YTD 계산을 위해 최소한 전년도 말 이전부터 확보
-        start = min(min_date, year_start) - dt.timedelta(days=10)
+        # YTD needs the prior year end; the backtest needs ATR(63)/MA200 to exist on the first entry day,
+        # otherwise every early position silently falls back to a fixed -25% stop.
+        start = min(min_date, year_start) - dt.timedelta(days=INDICATOR_WARMUP_DAYS)
         try:
             price_cache[(market, ticker)] = fetch_prices_cached(market, ticker, start, as_of, args.sleep,
                                                                **({"cache_only": True} if args.cached_prices_only else {}))
