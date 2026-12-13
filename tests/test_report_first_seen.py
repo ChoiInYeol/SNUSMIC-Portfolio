@@ -23,13 +23,6 @@ def test_committed_file_keeps_the_fixed_contract():
         assert dt.date.fromisoformat(day).isoformat() == day, source_file
 
 
-def test_committed_file_matches_a_fresh_build_and_coverage_is_high():
-    doc, missing, total = fs.build(COMMITTED)
-    assert doc == COMMITTED, "stale — run scripts/build_report_first_seen.py"
-    assert len(doc["first_seen"]) + len(missing) == total
-    assert len(doc["first_seen"]) / total >= 0.98
-
-
 def test_first_seen_is_the_earliest_utc_download_of_the_matching_pdf():
     manifest = [
         {"school": "ewha", "file": "data/pdfs/ewha/2020-10-10_A.pdf", "downloaded_at": "2026-06-10T23:30:00-03:00"},

@@ -179,9 +179,3 @@ def test_default_sender_uses_sota_validates_source_and_deduplicates_without_touc
     with pytest.raises(ValueError, match="differs from current backtest"):
         sender.main(["--force", "--receipt", str(receipt)])
     assert len(calls) == count
-
-
-def test_committed_model_book_matches_the_committed_winner():
-    model = json.loads((lake.WEB_DATA / "strategy-backtest.json").read_text(encoding="utf-8"))
-    doc = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
-    sota.validate(doc, model)

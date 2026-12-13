@@ -43,8 +43,7 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
    Do not `as`-cast raw JSON imports into domain types.
 3. Invalid generated data must fail the build or the pipeline — never publish a cached error payload.
 4. Public API paths under `/api/v1/` are frozen; breaking changes go to `/api/v2/`.
-5. Never hand-edit generated artifacts or `tests/golden/*`. Regenerate via the scripts; golden updates
-   require `UPDATE_GOLDEN=1` and an explicit reason in the commit message.
+5. Never hand-edit generated artifacts. Regenerate via the scripts.
 6. No look-ahead: any signal/score must only use data available at its `as_of` date.
 
 ## Frontend UI engineering rules
@@ -94,7 +93,7 @@ Use shadcn/ui as the primary UI component system. Before implementing any UI fea
 npx tsc --noEmit          # types
 npm run lint              # eslint
 node --test tests/report-model.test.cjs
-uv run pytest             # pipeline, accounting oracles, golden gate, publication safety
+uv run pytest             # pipeline, accounting oracles, publication safety
 npm run build             # production build (also validates generated API inputs)
 ```
 

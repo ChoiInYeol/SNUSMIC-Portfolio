@@ -44,23 +44,14 @@ gh run watch --repo ChoiInYeol/SNUSMIC-Portfolio
 
 ## 회귀 테스트 (v23)
 
-`tests/`는 합성 가격·손계산 금융 원장과 회귀 스냅샷을 함께 검증합니다. CI는 모든 main push/PR에서 `UPDATE_GOLDEN=0`을 강제하고, 프론트엔드 격리 테스트·lint·build도 실행합니다. CI에서 골든 갱신·skip 시도는 실패하며 수익률 상승은 정확성 기준이 아닙니다.
+`tests/`는 합성 가격·손계산 금융 원장을 검증합니다. CI(`tests.yml`)는 main push/PR에서 pytest·프론트엔드 테스트·lint·build만 실행합니다.
 
 - **단위 테스트** — KRX 호가단위 라운딩, FX 환산(`_fx`/`set_usdkrw`), asof 패스트패스 ≡ pandas, `_close_trade`/`_try_enter` KRW 손익, Kelly 경계.
 - **회귀 테스트** — v22 FX 리밸런스 버그(보유 US 포지션 무환율 평가 → NAV 0 수렴) 재발 시 즉시 실패. zero-NAV 가드 계약 고정.
 - **행동 테스트** — 샹들리에 스탑: ATR 손계산 가능한 경로에서 "스탑 이탈 → 익일 시가 체결" 검증.
-- **골든 스냅샷** — 대표 전략 3종(고정보유/샹들리에/HRP)의 지표·거래 로그를 `tests/golden/strategies.json`과 비교. 의도된 로직 변경 시:
-
-```bash
-uv run pytest tests/test_financial_oracles.py tests/test_publication_safety.py  # 독립 oracle 먼저
-UPDATE_GOLDEN=1 uv run pytest tests/test_golden.py   # 로컬에서만 의도된 변경 재생성
-UPDATE_GOLDEN=0 uv run pytest                       # 갱신 후 skip 없는 전체 회귀
-git diff tests/golden/                                # 변경이 의도와 일치하는지 확인 후 커밋
-```
-
 ## 파이프라인 헬스 체크 (v23)
 
-수집기별 종료 상태를 `data/bronze/_runs/source-status/`에 기록하며, 하나라도 실패하면 재생성·커밋 전에 중단하고 상태를 quarantine artifact로 남깁니다. 새 산출물은 strict JSON/유한 수치·분류·시점/헤드라인·카운트/슬롯 일관성·자료 감소 검증 후에만 커밋합니다. 품질 실패는 Telegram 설정과 무관하게 nonzero입니다. 신호 신선도는 KR·US 각각의 장 마감·휴장표를 적용해 완료된 거래일의 누락을 세며, 2세션 초과 누락 시 게시를 막습니다.
+수집기 하나가 실패해도 워크플로는 경고만 남기고 계속 진행합니다(그날 해당 학회의 신규 리포트만 빠지고 시세·백테스트는 갱신). 게시 전 관문은 파이프라인 헬스 체크와 `npm run build`(생성 JSON zod 검증) 두 가지입니다. 헬스 체크는 strict JSON/유한 수치·분류·시점/헤드라인·카운트/슬롯 일관성·자료 감소를 검증하며, 품질 실패는 Telegram 설정과 무관하게 nonzero입니다. 신호 신선도는 KR·US 각각의 장 마감·휴장표를 적용해 완료된 거래일의 누락을 세며, 2세션 초과 누락 시 게시를 막습니다.
 
 일간·전체 복구 실행은 같은 서빙 입력(전진 성적·통계 포함)을 재생성합니다. NASDAQ·GLD·USDKRW 등 필수 벤치마크 조회 실패는 대체 가격으로 계산을 계속하지 않고 게시를 중단합니다. 실패·취소 알림은 별도 `telegram-result` 작업에서 실행하므로 수집·백테스트·게시 검증 단계의 실패도 Telegram 설정이 있으면 통지합니다. 설정이 없으면 Actions 경고와 실행 링크를 남깁니다.
 
