@@ -22,7 +22,9 @@ import gzip
 import hashlib
 import json
 import os
+import pickle
 import signal
+import sys
 import tempfile
 import threading
 from importlib import metadata
@@ -30,7 +32,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from lake import BRONZE_PRICE_LOG, BRONZE_PRICES, SILVER_PRICES, SILVER_REJECTS
+from lake import BRONZE_PRICE_LOG, BRONZE_PRICES, GOLD_CACHE, SILVER_PRICES, SILVER_REJECTS
 
 PRICE_COLUMNS = ("open", "high", "low", "close", "volume")
 # Index header for new writes. Files written before the medallion layout carry `날짜` (pykrx) or
@@ -103,6 +105,43 @@ def replace_atomic(path: Path, write) -> None:
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
+
+
+# ── Parsed price files (perf only) ───────────────────────────────────────────
+
+_FRAMES_PATH = GOLD_CACHE / "report_price_frames.pkl"
+_FRAMES: dict[str, tuple[str, pd.DataFrame]] | None = None
+_FRAMES_DIRTY = False
+
+
+def read_price_csv(path: Path) -> pd.DataFrame:
+    """pd.read_csv(path, index_col=0, parse_dates=True), kept per file content: parsing 800 small files took
+    2s and most of them are unchanged since the last run. Callers must not change the frame in place."""
+    global _FRAMES, _FRAMES_DIRTY
+    if _FRAMES is None:
+        try:
+            with open(_FRAMES_PATH, "rb") as fh:
+                _FRAMES = pickle.load(fh)
+        except (OSError, pickle.UnpicklingError, EOFError, ValueError, AttributeError, ImportError):
+            _FRAMES = {}
+    data = path.read_bytes()
+    digest = hashlib.sha1(data).hexdigest()
+    held = _FRAMES.get(path.name)
+    if held is not None and held[0] == digest:
+        return held[1]
+    import io
+    frame = pd.read_csv(io.BytesIO(data), index_col=0, parse_dates=True)
+    _FRAMES[path.name] = (digest, frame)
+    _FRAMES_DIRTY = True
+    return frame
+
+
+def save_price_frames() -> None:
+    if _FRAMES_DIRTY and _FRAMES is not None:
+        try:
+            replace_atomic(_FRAMES_PATH, lambda fh: pickle.dump(_FRAMES, fh.buffer, protocol=pickle.HIGHEST_PROTOCOL))
+        except OSError as exc:
+            print(f"WARNING: price frame cache not written: {type(exc).__name__}", file=sys.stderr)
 
 
 # ── Bronze ──────────────────────────────────────────────────────────────────

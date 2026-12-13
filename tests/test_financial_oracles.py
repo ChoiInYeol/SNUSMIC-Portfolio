@@ -8,7 +8,7 @@ import pytest
 
 import backtest_momentum as bt
 import backtest.strategies as strategies
-from financial_oracle_vectors import BORROW_INTEREST, FX_EXIT, INITIAL_COST
+from financial_oracle_vectors import FX_EXIT, INITIAL_COST
 
 
 def test_initial_entry_cost_is_not_erased_from_metrics():
@@ -16,18 +16,6 @@ def test_initial_entry_cost_is_not_erased_from_metrics():
     assert result["metrics"]["total_return_pct"] == INITIAL_COST["total_return_pct"]
     assert result["yearly"][0]["return_pct"] == INITIAL_COST["initial_year_return_pct"]
     assert result["metrics"]["mdd_pct"] == INITIAL_COST["mdd_pct"]
-
-
-def test_leverage_interest_reduces_nav_exactly_once(monkeypatch):
-    monkeypatch.setattr(strategies, "CASH_YIELD_DAILY", 0.0)
-    monkeypatch.setattr(strategies, "BORROW_RATE_DAILY", BORROW_INTEREST["daily_rate"])
-    dates = pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-04"])
-    result = strategies.run_core_satellite_leverage(
-        pd.Series([1.0, 1.0, 1.0], index=dates),
-        pd.Series([100.0, 80.0, 80.0], index=dates),
-    )
-    assert result["nav_df"].iloc[-1] == pytest.approx(BORROW_INTEREST["ending_nav"])
-    assert result["nav_df"].iloc[-2] - result["nav_df"].iloc[-1] == BORROW_INTEREST["interest"]
 
 
 def test_fx_sale_proceeds_and_return_match_hand_ledger():
@@ -101,18 +89,6 @@ def test_open_momentum_decision_does_not_read_same_day_ma():
     assert cash == same_cash
 
 
-def test_tail_profit_share_uses_money_not_sum_of_percent_returns():
-    from backtest.metrics import compute_tail_stats
-    trades = [
-        {"ticker": "SMALL", "return_pct": 100.0, "pnl_krw": 100.0, "days": 1, "exit_reason": "closed"},
-        {"ticker": "LARGE", "return_pct": 10.0, "pnl_krw": 1000.0, "days": 1, "exit_reason": "closed"},
-    ]
-    result = compute_tail_stats(trades)
-    assert result["top_decile_pnl_share_pct"] == 9.1
-    del trades[0]["pnl_krw"]
-    assert compute_tail_stats(trades)["top_decile_pnl_share_pct"] is None
-
-
 def test_monthly_contribution_cannot_earn_return_before_it_is_deposited(monkeypatch):
     monkeypatch.setattr(bt, "DCA_INITIAL", 100.0)
     monkeypatch.setattr(bt, "DCA_BASE_MONTHLY", 10.0)
@@ -136,25 +112,6 @@ def test_benchmark_future_first_quote_is_not_backfilled_into_past():
         bt.compute_wealth_simulation_multi(nav, {"KOSPI": future_only}, dates[0].date(), dates[-1].date())
 
 
-def test_minervini_open_fill_is_invariant_to_that_days_close():
-    dates = pd.to_datetime(["2023-12-01", "2024-01-02", "2024-01-03"])
-    frame = pd.DataFrame({
-        "open": [100.0, 150.0, 100.0], "close": [100.0, 150.0, 10.0],
-        "ma50": [90.0, 100.0, 500.0], "ma150": [80.0, 90.0, 400.0],
-        "ma200": [70.0, 80.0, 300.0], "hi52w": [150.0, 150.0, 500.0],
-    }, index=dates)
-    reports = [(dt.date(2024, 1, 2), "KR0001", "oracle", 1)]
-    calendar = [dt.date(2024, 1, 2), dt.date(2024, 1, 3)]
-    first = strategies.run_minervini({"KR0001": frame}, reports, calendar, "oracle")
-    altered = frame.copy(deep=True)
-    altered.loc[dates[-1], ["close", "ma50", "ma150", "ma200", "hi52w"]] = [600, 100, 90, 85, 600]
-    second = strategies.run_minervini({"KR0001": altered}, reports, calendar, "oracle")
-    for result in (first, second):
-        assert len(result["trades"]) == 1
-        assert result["trades"][0]["entry_date"] == "2024-01-03"
-        assert result["trades"][0]["entry"] == 100.0
-
-
 def test_parking_regime_gate_does_not_read_same_day_close():
     dates = pd.to_datetime(["2024-01-02", "2024-01-03"])
     index = pd.Series([100.0, 100.0], index=dates)
@@ -165,19 +122,6 @@ def test_parking_regime_gate_does_not_read_same_day_close():
     ma200.loc[dates[-1]] = 500.0
     assert strategies._regime_risk_on(index, ma200, dt.date(2024, 1, 3))
     assert not strategies._regime_risk_on(index, ma200, dt.date(2024, 1, 4))
-
-
-def test_scaleout_parking_follows_index_on_a_same_day_regime_break():
-    # 210 rising weekdays ending Fri 2024-10-25, then a Monday crash far below the 200MA.
-    days = pd.bdate_range(end="2024-10-25", periods=210).append(pd.DatetimeIndex(["2024-10-28"]))
-    closes = [100.0 + i for i in range(210)] + [50.0]
-    kospi = pd.Series(closes, index=days)
-    calendar = [d.date() for d in days]
-    result = strategies.run_kospi_core_chandelier_scaleout({}, [], calendar, "oracle", kospi, 42, 3.0, 10)
-    nav = result["nav_df"]
-    # Decided on Friday's close (above its 200MA): Monday's parked balance takes the index
-    # return. A same-day gate would see 50 < 200MA and earn the cash yield instead.
-    assert nav.iloc[-1] / nav.iloc[-2] == pytest.approx(50.0 / 309.0, rel=1e-9)
 
 
 def test_regime_gate_reads_friday_close_on_monday():

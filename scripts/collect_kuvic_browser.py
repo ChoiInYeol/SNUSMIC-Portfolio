@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import argparse
+import os
 import re
 import sys
 import time
@@ -70,13 +71,14 @@ def main() -> int:
     previous = json.loads(OUT_PATH.read_text(encoding="utf-8")) if OUT_PATH.exists() else []
     collected: dict[str, dict] = {}
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(headless=True, channel=os.environ.get("PLAYWRIGHT_CHANNEL") or None)
         page = browser.new_page(user_agent=USER_AGENT, viewport={"width": 1440, "height": 2200})
         page.goto(URL, wait_until="domcontentloaded", timeout=60_000)
         page.wait_for_selector('div[role="listitem"]', timeout=30_000)
 
         for page_no in range(1, MAX_PAGES + 1):
-            time.sleep(PAGE_DELAY)
+            if page_no > 1:
+                time.sleep(PAGE_DELAY)  # the first page is already rendered (wait_for_selector)
             fresh = 0
             items = harvest_current_page(page)
             for item in items:

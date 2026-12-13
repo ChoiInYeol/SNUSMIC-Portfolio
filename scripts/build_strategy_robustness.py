@@ -6,13 +6,14 @@ not a deployable selection rule or an untouched holdout. Every variant replays t
 from __future__ import annotations
 
 import argparse
+import bisect
 import datetime as dt
 import hashlib
 import json
 from pathlib import Path
 
 import lake
-from backtest.accounting import build_pending_entries
+from backtest.accounting import build_pending_entries, ticker_sessions
 from backtest.parking_engine import ENGINE_VERSION
 from backtest.research_inputs import load
 from backtest.strategies import run_parking_core_chandelier
@@ -35,11 +36,10 @@ def ticker_contributions(result):
 def delayed_schedule(reports, calendar, prices, extra_sessions):
     base = build_pending_entries(reports, calendar, False, prices)
     result = {}
-    calendar_set = set(calendar)
-    days = {t: sorted(i.date() for i in f.index if i.date() in calendar_set) for t, f in prices.items()}
+    days = ticker_sessions(prices, calendar)
     for day, entries in base.items():
         for ticker, source, clubs in entries:
-            actual = days[ticker]; index = actual.index(day) + extra_sessions
+            actual = days[ticker]; index = bisect.bisect_left(actual, day) + extra_sessions
             if index < len(actual):
                 result.setdefault(actual[index], []).append((ticker, source, clubs))
     return result

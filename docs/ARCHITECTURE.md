@@ -15,7 +15,7 @@ flowchart LR
     subgraph gha[GitHub Actions · refresh-daily]
         collect[수집기 5개] --> transcribe[kordoc 전사]
         transcribe --> perf[build_report_performance.py<br/>파싱 · 시세 결합 · 채점]
-        perf --> bt[backtest_momentum.py<br/>26개 전략 · 선정 · 모델 장부]
+        perf --> bt[backtest_momentum.py<br/>채택 8개 전략 · 선정 · 모델 장부]
         bt --> gold[snapshot_signals · forward_record<br/>robustness · stats]
         gold --> export[export_web.py<br/>apps/web/data]
         export --> health[pipeline_health.py]
@@ -65,11 +65,15 @@ flowchart TD
 
 `refresh-daily.yml`의 스텝 순서가 의존 순서다.
 
-1. 캐시 복원(시세, 연구) → uv → Playwright(실패해도 계속)
-2. 수집기 5개(실패는 경고) → `transcribe_pdfs.py` → `build_report_performance.py`(1회 재시도) → `build_report_first_seen.py` → `build_benchmarks.py`(적립식 비교 지수, 월말 상위 10 구성)
-3. `backtest_momentum.py`: `backtest.json`을 먼저 쓰고 `sota_portfolio.write`(모델 장부) → `paper_portfolio.capture`(페이퍼·펀디드 관측)를 부른다. 장부나 계좌가 실패하면 어제 파일이 남고 `export_web`이 장부를 stale로 표시하며 헬스가 경고한다. 게시는 멈추지 않는다.
-4. `build_strategy_robustness.py` → `snapshot_signals.py` → `build_forward_record.py` → `build_stats.py` → `export_web.py`
-5. `pipeline_health.py`(차단) → `npm run build`(차단) → `git add data apps/web/data` 커밋·푸시 → 캐시 저장(`if: always()`)
+1. 캐시 복원(시세, 연구) → uv
+2. 수집 6갈래 동시(실패는 경고; 브라우저 수집기는 러너에 깔린 Chrome을 쓴다) → `transcribe_pdfs.py`(새 PDF가 있는 날만 kordoc 설치)
+3. **시세 배치**: 시세를 받는 단계는 여기뿐이다. `build_report_performance.py --fetch-prices-only`(리포트 종목·지수)
+   → `build_benchmarks.py`(적립식 비교 지수, 월말 상위 10 구성) → `warm_prices.py`(백테스트 지수 최신화, 파생 가격 프레임 준비)
+4. 분석: 저장된 시세만 읽는다. `build_report_performance.py --cached-prices-only`(채점) → `build_report_first_seen.py`
+   → `backtest_momentum.py`: `backtest.json`을 먼저 쓰고 `sota_portfolio.write`(모델 장부) → `paper_portfolio.capture`(페이퍼·펀디드 관측)를 부른다.
+   장부나 계좌가 실패하면 어제 파일이 남고 `export_web`이 장부를 stale로 표시하며 헬스가 경고한다. 게시는 멈추지 않는다.
+5. `build_strategy_robustness.py` → `snapshot_signals.py` → `build_forward_record.py` → `build_stats.py` → `export_web.py`
+6. `pipeline_health.py`(차단) → 빌드(차단) → 커밋·배포·푸시 → 캐시 저장(`if: always()`)
 
 ## 4. 웹
 

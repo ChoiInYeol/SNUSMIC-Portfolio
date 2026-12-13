@@ -81,7 +81,8 @@ def test_us_producer_bounds_the_vendor_request_before_recording_raw(monkeypatch)
         calls.append(kwargs)
         return pd.DataFrame({"Close": [123.]}, index=pd.to_datetime(["2026-10-16"]))
 
-    monkeypatch.setattr(pipeline.yf, "download", download)
+    import yfinance
+    monkeypatch.setattr(yfinance, "download", download)
     monkeypatch.setattr(pipeline, "record_raw_prices", lambda *args, **kwargs: calls.append(kwargs["request"]))
     result = pipeline.fetch_us_prices("MSFT", dt.date(2026, 10, 1), dt.date(2026, 10, 19))
     assert calls[0]["end"] == "2026-10-17"  # yfinance end is exclusive

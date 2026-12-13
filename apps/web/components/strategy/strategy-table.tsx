@@ -30,7 +30,6 @@ export function StrategyTable({ strategies, benchmarks, book }: {
   benchmarks: { key: string; label: string }[]
   book: string
 }) {
-  const [scope, setScope] = useState<"curated" | "all">("all")
   const [bench, setBench] = useState(benchmarks[0]?.key ?? "")
   const [sort, setSort] = useState<{ key: Key; desc: boolean }>({ key: "is", desc: true })
   const rows = useMemo(() => {
@@ -42,23 +41,14 @@ export function StrategyTable({ strategies, benchmarks, book }: {
       dca: (s) => s.vs_dca[bench] ?? 0,
       trades: (s) => s.full.trades,
     }
-    return strategies
-      .filter((s) => scope === "all" || s.curated)
-      .sort((a, b) => (sort.desc ? -1 : 1) * (value[sort.key](a) - value[sort.key](b)))
-  }, [strategies, scope, sort, bench])
+    return [...strategies].sort((a, b) => (sort.desc ? -1 : 1) * (value[sort.key](a) - value[sort.key](b)))
+  }, [strategies, sort, bench])
   const onSort = (key: Key) => setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: true }))
   const benchLabel = benchmarks.find((b) => b.key === bench)?.label ?? ""
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-x-6 gap-y-3">
-        <div className="flex flex-col gap-1.5">
-          <span id="strategy-scope-label" className="text-xs text-muted-foreground">보기</span>
-          <SegmentedControl aria-labelledby="strategy-scope-label" value={scope} onValueChange={(v) => v && setScope(v as "curated" | "all")}>
-            <SegmentedControlItem value="all">전체 {strategies.length}개</SegmentedControlItem>
-            <SegmentedControlItem value="curated">주요 {strategies.filter((s) => s.curated).length}개</SegmentedControlItem>
-          </SegmentedControl>
-        </div>
         <div className="flex max-w-full min-w-0 flex-col gap-1.5">
           <span id="strategy-bench-label" className="text-xs text-muted-foreground">적립식 비교 기준</span>
           <div className="max-w-full overflow-x-auto pb-1">

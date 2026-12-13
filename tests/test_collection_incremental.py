@@ -33,3 +33,22 @@ def test_completed_transcript_skips_pdf_download_on_a_fresh_runner(transcribed, 
     collector = importlib.import_module(module)
     monkeypatch.setattr(collector, "polite_get", lambda *a, **kw: pytest.fail("completed transcript must not download its missing PDF"))
     collector.download_pdf({"pdf_url": row["pdf_url"]}, [row], {row["pdf_url"]: row}, {})
+
+
+def test_incremental_yig_walk_stops_at_the_newest_known_post(monkeypatch):
+    import collect_reports
+
+    asked = []
+
+    class Response:
+        status_code = 404
+        url = ""
+        text = ""
+
+    monkeypatch.setattr(collect_reports, "yig_latest_id", lambda: 9)
+    monkeypatch.setattr(collect_reports, "polite_get", lambda url: asked.append(url) or Response())
+    collect_reports.collect_yig(None, {"yig-7", "yig-6"})  # yig-5 and below: older, never asked again
+    assert [u.rsplit("/", 1)[-1] for u in asked] == ["9", "8"]
+    asked.clear()
+    collect_reports.collect_yig(None, None)  # --full walks every post
+    assert len(asked) == 9

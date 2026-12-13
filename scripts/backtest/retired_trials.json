@@ -1,0 +1,24 @@
+{
+ "as_of": "2026-12-14",
+ "note": "Variants tested and retired on this date. Their daily excess Sharpe at retirement still counts as a trial in the deflated Sharpe ratio, so dropping them cannot make the headline look more significant.",
+ "daily_sharpe": {
+  "A_12mo": 0.021828,
+  "E_half_runner": 0.028803,
+  "G_dip_buy": -0.081107,
+  "H_minervini": 0.047394,
+  "I_supertrend": 0.018489,
+  "J_core_satellite": 0.034351,
+  "K_rr_trend": 0.0288,
+  "N_52w_high": 0.038533,
+  "O_mtt_alpha16": 0.020437,
+  "Q_kangto_trend": 0.006825,
+  "R_kelly_chandelier": 0.035088,
+  "S_hrp": 0.023034,
+  "S_mincvar": 0.003717,
+  "V_spo": -0.023723,
+  "V_ls": 0.013707,
+  "T_kospi_core_chandelier": 0.038218,
+  "T-_kospi_core_regime": 0.03246,
+  "U_chandelier_scaleout": 0.036064
+ }
+}

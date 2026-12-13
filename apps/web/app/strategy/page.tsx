@@ -52,7 +52,6 @@ export default function StrategyPage() {
   const benchmarks = Object.entries(wealth.benchmarks).map(([key, b]) => ({ key, label: b.label, values: b.values }))
   const ranked = [...d.strategies].sort((a, b) => b.in_sample.sharpe - a.in_sample.sharpe)
   const top = ranked.slice(0, TOP)
-  const curated = d.strategies.filter((s) => s.curated)
   const pending = [
     ...book.positions
       .filter((p) => p.exit_pending)
@@ -395,12 +394,12 @@ export default function StrategyPage() {
       <Section
         id="yearly"
         title="연도별 수익률"
-        description="주요 전략만. 마지막 해는 평가일까지."
+        description="마지막 해는 평가일까지."
       >
         <div className="rounded-xl border">
           <Table>
             <TableCaption className="sr-only">
-              주요 전략의 연도별 수익률
+              전략별 연도별 수익률
             </TableCaption>
             <TableHeader>
               <TableRow>
@@ -417,7 +416,7 @@ export default function StrategyPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {curated.map((s) => (
+              {d.strategies.map((s) => (
                 <TableRow key={s.key}>
                   <th
                     scope="row"

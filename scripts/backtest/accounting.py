@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import bisect
 import datetime as dt
 import math
 from pathlib import Path
@@ -9,7 +10,7 @@ import pandas as pd
 
 from .config import POSITION_WEIGHT, COST_PER_SIDE
 from .fx import _fx
-from .warehouse import _px, _has_day, asof_value
+from .warehouse import _px, _has_day, asof_value, frame_dates
 
 
 
@@ -133,10 +134,9 @@ def round_to_tick(price: float, market: str) -> float:
 
 
 def first_trading_day_after(target: dt.date, calendar: list[dt.date]) -> dt.date | None:
-    for d in calendar:
-        if d > target:
-            return d
-    return None
+    """First day after target in a sorted calendar."""
+    i = bisect.bisect_right(calendar, target)
+    return calendar[i] if i < len(calendar) else None
 
 
 def first_trading_day_on_or_after(target: dt.date, calendar: list[dt.date]) -> dt.date | None:
@@ -175,6 +175,22 @@ def _last_month_open(day: dt.date, calendar: list[dt.date]) -> dt.date | None:
 
 MAX_ENTRY_DELAY_DAYS = 14  # longest holiday run plus a short halt
 
+_SESSIONS: list = []  # [(prices, calendar, shape, result)]: the last few inputs, held so their ids stay unique
+
+
+def ticker_sessions(prices: dict[str, pd.DataFrame], calendar: list[dt.date]) -> dict[str, list[dt.date]]:
+    """Each ticker's own trading days inside the calendar. Every strategy of a run asks with the same
+    prices and calendar, so the answer is kept for those exact objects (and their current shape)."""
+    shape = (len(calendar), tuple((t, len(f)) for t, f in prices.items()))
+    for p, c, s, result in _SESSIONS:
+        if p is prices and c is calendar and s == shape:
+            return result
+    calendar_days = set(calendar)
+    result = {ticker: sorted({d for d in frame_dates(frame) if d in calendar_days}) for ticker, frame in prices.items()}
+    _SESSIONS.insert(0, (prices, calendar, shape, result))
+    del _SESSIONS[4:]
+    return result
+
 
 def build_pending_entries(
     reports: list[tuple[dt.date, str, str, int]],
@@ -184,11 +200,7 @@ def build_pending_entries(
 ) -> dict[dt.date, list[tuple[str, str, int]]]:
     """Queue reports on each ticker's next actual bar, not another market's day."""
     pending: dict[dt.date, list[tuple[str, str, int]]] = {}
-    calendar_days = set(calendar)
-    market_calendars = {
-        ticker: sorted({ts.date() for ts in frame.index if ts.date() in calendar_days})
-        for ticker, frame in prices.items()
-    }
+    market_calendars = ticker_sessions(prices, calendar)
     for rdate, ticker, source, n_clubs in reports:
         if consensus_only and n_clubs < 2:
             continue

@@ -35,8 +35,6 @@ MA200_MONTHLY_CHECK = True  # Faber (2007): check 200-day MA monthly
 # v18: 현금 이자 / 차입 비용 — 모두 일복리, 252 거래일 기준
 CASH_YIELD_ANNUAL = 0.03    # 유휴 현금 수익률 (한국 MMF/단기채 ETF 2020-26 평균 프록시, 가정)
 CASH_YIELD_DAILY = (1 + CASH_YIELD_ANNUAL) ** (1 / 252) - 1
-BORROW_RATE_ANNUAL = 0.06   # J 레버리지 차입 비용 (연)
-BORROW_RATE_DAILY = (1 + BORROW_RATE_ANNUAL) ** (1 / 252) - 1
 
 # DCA params
 DCA_INITIAL = 10_000_000

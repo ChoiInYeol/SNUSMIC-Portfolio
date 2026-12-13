@@ -14,7 +14,6 @@ from lake_prices import record_raw_prices, write_silver_prices  # noqa: E402
 from market_clock import closed_bar_end  # noqa: E402
 
 
-
 # ──────────────────────────────────────────────────────────────────────────────
 # Data loading helpers
 # ──────────────────────────────────────────────────────────────────────────────
@@ -28,8 +27,6 @@ def _index_close(frame: pd.DataFrame, name: str, end: dt.date) -> pd.Series:
 def _fetch_index_yf(ticker: str, cache_name: str) -> pd.Series:
     """yfinance로 지수 종가 다운로드, silver 시세(PRICE_DIR)에 캐시. 원본 응답은 bronze에 기록."""
     cache_path = PRICE_DIR / f"IDX_{cache_name}.csv"
-    import yfinance as yf  # type: ignore
-
     end = closed_bar_end("KR" if ticker == "^KS11" or ticker.endswith(".KS") else "FX" if cache_name == "USDKRW" else "US")
     exclusive_end = (end + dt.timedelta(days=1)).isoformat()
     if cache_path.exists():
@@ -40,6 +37,7 @@ def _fetch_index_yf(ticker: str, cache_name: str) -> pd.Series:
             if last_date >= end:
                 return _index_close(df, cache_name, end)
             start_upd = last_date + dt.timedelta(days=1)
+            import yfinance as yf  # only when a download is due (0.4s import)
             raw = yf.download(ticker, start=start_upd.isoformat(), end=exclusive_end, progress=False, auto_adjust=True, threads=False)
             record_raw_prices("yfinance", f"IDX_{cache_name}", raw, library="yfinance",
                               request={"ticker": ticker, "start": start_upd.isoformat(), "end": end.isoformat(), "adjusted": True})
@@ -54,6 +52,7 @@ def _fetch_index_yf(ticker: str, cache_name: str) -> pd.Series:
                     return _index_close(combined, cache_name, end)
             return _index_close(df, cache_name, end)
 
+    import yfinance as yf
     raw = yf.download(ticker, start="2007-01-01", end=exclusive_end, progress=False, auto_adjust=True, threads=False)
     record_raw_prices("yfinance", f"IDX_{cache_name}", raw, library="yfinance",
                       request={"ticker": ticker, "start": "2007-01-01", "end": end.isoformat(), "adjusted": True})
@@ -66,32 +65,6 @@ def _fetch_index_yf(ticker: str, cache_name: str) -> pd.Series:
         raw.columns = [c.lower() for c in raw.columns]
     out = write_silver_prices(f"IDX_{cache_name}", raw[["close"]], out_dir=PRICE_DIR)
     return _index_close(out, cache_name, end)
-
-
-def _fetch_us_stock_yf(ticker: str) -> bool:
-    """US 주식 가격 yfinance로 다운로드 → silver US_{ticker}.csv 저장 (원본 응답은 bronze)."""
-    import yfinance as yf  # type: ignore
-    print(f"  Fetching US/{ticker} via yfinance...", flush=True)
-    try:
-        end = closed_bar_end("US")
-        raw = yf.download(ticker, start="2007-01-01", end=(end + dt.timedelta(days=1)).isoformat(), progress=False, auto_adjust=True, threads=False)
-        record_raw_prices("yfinance", f"US_{ticker}", raw, library="yfinance",
-                          request={"ticker": ticker, "start": "2007-01-01", "end": end.isoformat(), "adjusted": True})
-        if raw.empty:
-            print(f"    WARNING: empty data for {ticker}", flush=True)
-            return False
-        raw.index = pd.to_datetime(raw.index)
-        if isinstance(raw.columns, pd.MultiIndex):
-            raw.columns = [c[0].lower() for c in raw.columns]
-        else:
-            raw.columns = [c.lower() for c in raw.columns]
-        needed = [c for c in ["open", "high", "low", "close", "volume"] if c in raw.columns]
-        out = write_silver_prices(f"US_{ticker}", raw[needed], out_dir=PRICE_DIR)
-        print(f"    Saved US_{ticker}.csv ({len(out)} rows)", flush=True)
-        return True
-    except Exception as e:
-        print(f"    ERROR fetching {ticker}: {e}", flush=True)
-        return False
 
 
 def load_kospi() -> pd.Series:
@@ -149,12 +122,10 @@ def load_usdkrw() -> pd.Series:
 # float64 bit-exactly, so cached frames are identical to freshly computed ones.
 _PRICE_CACHE_DIR = GOLD_CACHE / "price_frames"
 # Bump when load_prices indicator logic changes (invalidates all cached frames)
-_PRICE_CACHE_VERSION = "v2"
-
+_PRICE_CACHE_VERSION = "v3"
 
 
 def _load_prices_uncached(path: Path) -> pd.DataFrame | None:
-    from .strategies import Q_BREAKOUT_DAYS
     try:
         df = pd.read_csv(path, index_col=0, parse_dates=True).sort_index()
     except Exception:
@@ -175,60 +146,13 @@ def _load_prices_uncached(path: Path) -> pd.DataFrame | None:
         axis=1,
     ).max(axis=1)
     df["atr"] = tr.rolling(ATR_PERIOD, min_periods=ATR_PERIOD // 2).mean()
-    # ATR(20) for K R:R strategy
+    # ATR(20)/ATR(63) for the D+ search space and the paper accounts
     df["atr20"] = tr.rolling(20, min_periods=10).mean()
-    # ATR(63) for strategies that explicitly select the long lookback.
     df["atr63"] = tr.rolling(63, min_periods=63).mean()
-    # ATR(14) for extension gauge (U 과열 스케일아웃)
+    # ATR(14) and the 50-day average for the extension gauge on open positions
     df["atr14"] = tr.rolling(14, min_periods=7).mean()
-    ret = df["close"].pct_change()
-    df["sharpe90"] = ret.rolling(90, min_periods=45).mean() / ret.rolling(90, min_periods=45).std() * math.sqrt(252)
-    # Moving averages for various strategies
-    df["ma50"]  = df["close"].rolling(50,  min_periods=25).mean()
-    df["ma150"] = df["close"].rolling(150, min_periods=75).mean()
+    df["ma50"] = df["close"].rolling(50, min_periods=25).mean()
     df["ma200"] = df["close"].rolling(200, min_periods=100).mean()
-    # 52-week high/low
-    df["hi52w"] = df["high"].rolling(252, min_periods=126).max()
-    df["lo52w"] = df["low"].rolling(252, min_periods=126).min()
-    # Q 깡토: 60d-high breakout / 20d avg volume — precomputed once here instead of
-    # rebuilding the full rolling series per ticker per day inside run_kangto_trend.
-    # Same rolling ops on the same data → identical values.
-    df["hi60"] = df["close"].rolling(Q_BREAKOUT_DAYS, min_periods=30).max()
-    if "volume" in df.columns:
-        df["vol20avg"] = df["volume"].rolling(20, min_periods=10).mean()
-    # Supertrend(10, 3): standard Supertrend indicator
-    #   basic upper/lower bands = hl2 ± multiplier * ATR(period)
-    _atr10 = tr.rolling(10, min_periods=5).mean()
-    _hl2 = (df["high"] + df["low"]) / 2
-    _upper = _hl2 + 3.0 * _atr10
-    _lower = _hl2 - 3.0 * _atr10
-    # Supertrend state: True=bullish, False=bearish
-    # Recurrence identical to the original .iloc loop, run on numpy arrays
-    # (same float64 values, same min/max/comparison semantics — just faster).
-    up = _upper.to_numpy()
-    lo = _lower.to_numpy()
-    cl_arr = df["close"].to_numpy()
-    fu = up.copy()
-    fl = lo.copy()
-    trend = np.ones(len(df), dtype=bool)
-    for i in range(1, len(df)):
-        prev_fu = fu[i - 1]
-        prev_fl = fl[i - 1]
-        cu = up[i]
-        cl = lo[i]
-        pc = cl_arr[i - 1]
-        # Adjust bands
-        fu[i] = min(cu, prev_fu) if pc <= prev_fu else cu
-        fl[i] = max(cl, prev_fl) if pc >= prev_fl else cl
-        # Determine trend
-        close_now = cl_arr[i]
-        if trend[i - 1]:
-            trend[i] = close_now >= fl[i]
-        else:
-            trend[i] = close_now > fu[i]
-    df["supertrend_bull"] = pd.Series(trend, index=df.index)
-    df["supertrend_upper"] = pd.Series(fu, index=df.index)
-    df["supertrend_lower"] = pd.Series(fl, index=df.index)
     return df
 
 
@@ -294,12 +218,13 @@ def asof_value(series: pd.Series, day: dt.date) -> float:
 
 class _FastFrame:
     """Per-DataFrame numpy views: {timestamp→row position} + column arrays."""
-    __slots__ = ("df", "pos", "cols")
+    __slots__ = ("df", "pos", "cols", "dates")
 
     def __init__(self, df: pd.DataFrame) -> None:
         self.df = df
         self.pos = {int(v): i for i, v in enumerate(df.index.values.view("i8"))}
         self.cols: dict[str, np.ndarray] = {}
+        self.dates: list[dt.date] | None = None
 
 
 _FAST_FRAMES: dict[int, _FastFrame] = {}
@@ -323,6 +248,14 @@ def _px(df: pd.DataFrame, day_ts: pd.Timestamp, col: str) -> float | None:
     if arr is None:
         arr = ff.cols[col] = df[col].to_numpy()
     return float(arr[i])
+
+
+def frame_dates(df: pd.DataFrame) -> list[dt.date]:
+    """[ts.date() for ts in df.index], converted once per frame."""
+    ff = _fast_frame(df)
+    if ff.dates is None:
+        ff.dates = list(df.index.date)
+    return ff.dates
 
 
 def _has_day(df: pd.DataFrame, day_ts: pd.Timestamp) -> bool:

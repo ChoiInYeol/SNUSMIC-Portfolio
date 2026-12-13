@@ -1,4 +1,4 @@
-"""회계 코어 단위 테스트 — 틱, 환율, 달력, 체결, Kelly.
+"""회계 코어 단위 테스트 — 틱, 환율, 달력, 체결.
 
 여기 있는 함수들이 모든 전략의 손익 숫자를 만든다.
 v22 FX 버그(MDD −100%)급 사고는 전부 이 레이어에서 났다.
@@ -196,25 +196,6 @@ def test_try_enter_rejects_when_cash_below_half_slot(tmp_path):
     assert cash == thin_cash
 
 
-# ── Kelly 사이징 경계 ─────────────────────────────────────────────────────────
-
-def test_kelly_fallback_when_too_few_trades():
-    assert bt._kelly_fraction([5.0] * 9) == bt.R_KELLY_FALLBACK
-
-
-def test_kelly_clamped_between_floor_and_cap():
-    # 전승에 가까운 시퀀스 → cap, 전패에 가까운 시퀀스 → floor
-    hot = [10.0] * 30 + [-1.0] * 2
-    cold = [-10.0] * 30 + [1.0] * 2
-    assert bt._kelly_fraction(hot) == bt.R_KELLY_CAP
-    assert bt._kelly_fraction(cold) == bt.R_KELLY_FLOOR
-
-
-def test_kelly_known_value():
-    # p=0.5, b=2 → kelly = 0.5 − 0.5/2 = 0.25 → × safety, clamp [floor, cap]
-    rets = ([20.0] * 10 + [-10.0] * 10) * 2  # 40개, 최근 R_KELLY_LOOKBACK 윈도
-    expected = max(bt.R_KELLY_FLOOR, min(0.25 * bt.R_KELLY_SAFETY, bt.R_KELLY_CAP))
-    assert bt._kelly_fraction(rets) == pytest.approx(expected)
 
 
 def test_entries_need_a_session_soon_after_the_report_not_a_history_that_resumes_later():
@@ -283,7 +264,7 @@ def test_monthly_rebalance_waits_for_a_day_both_markets_trade():
     calendar = sorted({d.date() for d in us_days})
     reports = [(dt.date(2023, 12, 27), "005930", "kr.pdf", 1), (dt.date(2023, 12, 27), "AAPL", "us.pdf", 1)]
     schedule = {dt.date(2023, 12, 29): {"005930": 0.5, "AAPL": 0.5}}
-    result = strategies.run_portfolio_opt(prices, reports, calendar, label="S_test", variant="hrp",
+    result = strategies.run_portfolio_opt(prices, reports, calendar, label="S_test", variant="msharpe",
                                           weight_schedule=schedule)
     buys = {f["ticker"]: f["date"] for f in result["execution"]["fills"] if f["side"] == "buy"}
     assert buys == {"005930": "2024-01-02", "AAPL": "2024-01-02"}

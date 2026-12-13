@@ -133,7 +133,7 @@ export const StatsSchema = z.object({
 export type Stats = z.infer<typeof StatsSchema>
 
 const Period = z.object({ start: day, end: day, total_return_pct: num, cagr_pct: num, sharpe: num, mdd_pct: num })
-const Verdict = z.enum(["SOTA", "채택", "연구용", "기각"])
+const Verdict = z.enum(["SOTA", "채택"])
 
 export const StrategySchema = z.object({
   key: z.string(),
@@ -142,7 +142,6 @@ export const StrategySchema = z.object({
   rule: z.string(),
   verdict: Verdict,
   verdict_reason: z.string(),
-  curated: z.boolean(),
   full: Period.extend({ trades: z.number().int(), win_rate_pct: maybe, avg_hold_days: maybe }),
   in_sample: Period,
   out_of_sample: Period,
