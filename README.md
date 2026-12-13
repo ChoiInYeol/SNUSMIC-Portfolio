@@ -53,26 +53,21 @@ flowchart LR
 npm install && npm run dev                      # http://localhost:3000, 커밋된 데이터로 바로 뜬다
 
 uv sync
-uv run pytest                                   # 파이프라인·회계 테스트
-npm test && npm run lint && npm run typecheck   # 웹
+uv run scripts/va.py check                      # CI와 같은 검사: pytest, 웹 테스트, lint, 타입, 빌드
 ```
 
 파이프라인을 직접 돌리려면 `.env`에 `KRX_ID`, `KRX_PW`(KRX 데이터 포털 계정)가 필요하다. 국내 시세와 지수를 받는 `pykrx`가 로그인을 요구한다.
 
 ```bash
-uv run python scripts/collect_smic.py                         # 수집 (학회별 collect_*.py, 요청 간 2.5초 지연)
-npm ci --prefix tools/kordoc && uv run python scripts/transcribe_pdfs.py
-uv run python scripts/build_report_performance.py             # 파싱 + 시세 + 채점 (첫 실행은 약 20분)
-uv run python scripts/build_report_first_seen.py
-uv run python scripts/backtest_momentum.py                    # 전략 백테스트 (약 10분)
-uv run python scripts/build_strategy_robustness.py
-uv run python scripts/snapshot_signals.py && uv run python scripts/build_forward_record.py
-uv run python scripts/build_stats.py
-uv run python scripts/export_web.py                           # gold → apps/web/data
-npm run build                                                 # 페이지 모델을 zod로 검증한 뒤 빌드
+uv run scripts/va.py collect                      # 6개 학회 수집 (요청 간 2.5초 지연)
+npm ci --prefix tools/kordoc && uv run scripts/va.py transcribe
+uv run scripts/va.py refresh                      # 파싱·시세·채점 → 백테스트 → … → export → 헬스 체크
+uv run scripts/va.py refresh --from backtest      # 시세는 그대로 두고 백테스트부터
+uv run scripts/va.py web                          # export 후 로컬 서버 (http://localhost:3000)
+uv run scripts/va.py steps                        # 단계 목록
 ```
 
-전체 순서는 `refresh-daily.yml`의 스텝과 같다.
+첫 실행의 `reports` 단계는 시세를 처음부터 받아 약 20분, `backtest`는 약 10분 걸린다. 단계 순서는 `refresh-daily.yml`과 같고 `tests/test_va.py`가 둘이 어긋나지 않는지 검사한다.
 
 ## 자동 갱신
 

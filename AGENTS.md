@@ -56,10 +56,10 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
 ## Verification (before claiming a task is done)
 
 ```bash
-uv run pytest                 # pipeline, accounting, publication safety
-npm test                      # web unit tests (Telegram bot)
-npm run lint && npm run typecheck
-npm run build                 # zod-parses apps/web/data, prerenders every page
+uv run scripts/va.py check    # pytest, npm test, lint, typecheck, build (zod-parses apps/web/data)
 ```
+
+Pipeline entry point: `scripts/va.py` (Typer). `va refresh [--from STEP] [--to STEP]` runs the publish steps in the
+order of `refresh-daily.yml`; add a new step to both (enforced by `tests/test_va.py`).
 
 For UI work also check 375px width, dark mode and keyboard-only navigation.
