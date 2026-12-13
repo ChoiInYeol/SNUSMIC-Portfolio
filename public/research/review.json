@@ -1,6 +1,6 @@
 {
  "schema_version": "1.0",
- "as_of": "2026-11-16",
+ "as_of": "2026-12-13",
  "records": [
   {
    "id": "data/silver/reports/markdown/2020-10-31_equity-research-지트리비앤티.md",
@@ -5214,12 +5214,327 @@
    "detail_url": "/research/reviews/031a4289034882b7643ae6a6fec24ca6cda6352d2c8bce262c02a1bd73db0755.json"
   },
   {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, CJ 제일제당.md",
+   "school": "smic",
+   "values": {
+    "ticker": "097950",
+    "company": "CJ제일제당",
+    "report_date": "2012-05-04",
+    "rating": "Buy",
+    "target_price": 469000.0,
+    "report_current_price": 370000.0,
+    "stated_upside_pct": 27.0
+   },
+   "transcript_sha256": "376b6d58bdbab55a844f228da3b3e2e667937d5217d73ac7d74928fe4a31f7d0",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-cj-%ec%a0%9c%ec%9d%bc%ec%a0%9c%eb%8b%b9/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20CJ%20%EC%A0%9C%EC%9D%BC%EC%A0%9C%EB%8B%B9.md",
+   "correction": {},
+   "detail_url": "/research/reviews/e30500ca2c3c4729c7918ac0d79d4e6fa96fe282749de409709f5c474e159f96.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, GS리테일.md",
+   "school": "smic",
+   "values": {
+    "ticker": "007070",
+    "company": "GS리테일",
+    "report_date": "2013-05-11",
+    "rating": "Hold",
+    "target_price": 31500.0,
+    "report_current_price": 30050.0,
+    "stated_upside_pct": 5.0
+   },
+   "transcript_sha256": "eb2503f5338329fd07c59b6b1c120e82d8bc1b95d141dbaeb2da67fe3d9f965b",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-gs%eb%a6%ac%ed%85%8c%ec%9d%bc/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20GS%EB%A6%AC%ED%85%8C%EC%9D%BC.md",
+   "correction": {},
+   "detail_url": "/research/reviews/6c52d887a45da296089ae7b51a6dcce1719490a21f2a859fc75682f6635a63ed.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, KAI 한국항공우주.md",
+   "school": "smic",
+   "values": {
+    "ticker": "047810",
+    "company": "한국항공우주",
+    "report_date": "2012-04-20",
+    "rating": "Buy",
+    "target_price": 38900.0,
+    "report_current_price": 31150.0,
+    "stated_upside_pct": 25.0
+   },
+   "transcript_sha256": "95d8f1dd6632c033a8ff68b005a704142615e82d57588b0a869d3523c0193959",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-kai-%ed%95%9c%ea%b5%ad%ed%95%ad%ea%b3%b5%ec%9a%b0%ec%a3%bc/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20KAI%20%ED%95%9C%EA%B5%AD%ED%95%AD%EA%B3%B5%EC%9A%B0%EC%A3%BC.md",
+   "correction": {},
+   "detail_url": "/research/reviews/4dbe3a17adce469db10368b3798ad221036d4ff49dc225388ab69444fb213c4d.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, KH바텍.md",
+   "school": "smic",
+   "values": {
+    "ticker": "060720",
+    "company": "KH바텍",
+    "report_date": "2013-05-23",
+    "rating": "Buy",
+    "target_price": 32000.0,
+    "report_current_price": 26700.0,
+    "stated_upside_pct": 20.0
+   },
+   "transcript_sha256": "68f5e56908cf0a3306a4b364beddd8a6b32a471a53720131d5763074ae39c2cb",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-kh%eb%b0%94%ed%85%8d/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20KH%EB%B0%94%ED%85%8D.md",
+   "correction": {},
+   "detail_url": "/research/reviews/6649b5741fbba80e51a1a828e5e138df11c08c0bf2c0632dfed758092e548ba1.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, LG디스플레이.md",
+   "school": "smic",
+   "values": {
+    "ticker": "034220",
+    "company": "LG디스플레이",
+    "report_date": "2012-11-03",
+    "rating": "Buy",
+    "target_price": 48900.0,
+    "report_current_price": 34350.0,
+    "stated_upside_pct": 42.5
+   },
+   "transcript_sha256": "4b6bb0a3562b90a02b696c3c7c7e8978c915c426cf22b84eae12f17458b1b335",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-lg%eb%94%94%ec%8a%a4%ed%94%8c%eb%a0%88%ec%9d%b4/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20LG%EB%94%94%EC%8A%A4%ED%94%8C%EB%A0%88%EC%9D%B4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/f7b166b456feff24ffdc0ec496fc63ba759087e7d731db37af587f3387b80a73.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, LG전자.md",
+   "school": "smic",
+   "values": {
+    "ticker": "066570",
+    "company": "LG전자",
+    "report_date": "2013-05-11",
+    "rating": "Buy",
+    "target_price": 95800.0,
+    "report_current_price": 83300.0,
+    "stated_upside_pct": 15.0
+   },
+   "transcript_sha256": "8e322243ac3f7b557f571ab7980628e01eb49d24861d6bc63ddffc6801f2314a",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-lg%ec%a0%84%ec%9e%90/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20LG%EC%A0%84%EC%9E%90.md",
+   "correction": {},
+   "detail_url": "/research/reviews/cbbf3a929982929e79250160e3d030dfb4b967c072f656d794229900e3980e47.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, MDS테크놀로지.md",
+   "school": "smic",
+   "values": {
+    "ticker": "086960",
+    "company": "MDS테크",
+    "report_date": "2012-05-25",
+    "rating": "Buy",
+    "target_price": 18950.0,
+    "report_current_price": 13450.0,
+    "stated_upside_pct": 41.0
+   },
+   "transcript_sha256": "ed9e23966f687b7d0526bf2149f3a8fa9f2d90971d8cd41ad225093d290fd1ab",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-mds%ed%85%8c%ed%81%ac%eb%86%80%eb%a1%9c%ec%a7%80/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20MDS%ED%85%8C%ED%81%AC%EB%86%80%EB%A1%9C%EC%A7%80.md",
+   "correction": {},
+   "detail_url": "/research/reviews/6334c0b03475bd0c8175d3b0442ba5d48f5a92fdb0fea2244d2392b666801393.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, SBI액시즈.md",
+   "school": "smic",
+   "values": {
+    "ticker": "950110",
+    "company": "SBI핀테크솔루션즈",
+    "report_date": "2013-04-13",
+    "rating": "Buy",
+    "target_price": 5304.0,
+    "report_current_price": 3850.0,
+    "stated_upside_pct": 38.0
+   },
+   "transcript_sha256": "300c80b619c96bb962b679fbd4f96338e643de687c93446286184fafd7215b88",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-sbi%ec%95%a1%ec%8b%9c%ec%a6%88/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20SBI%EC%95%A1%EC%8B%9C%EC%A6%88.md",
+   "correction": {},
+   "detail_url": "/research/reviews/73f11daf381c1ada9c5191dc405bd066613a513d69137b264c90c8281ede0deb.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, SJM.md",
+   "school": "smic",
+   "values": {
+    "ticker": "123700",
+    "company": "SJM",
+    "report_date": "2012-05-05",
+    "rating": "Buy",
+    "target_price": 11690.0,
+    "report_current_price": 7180.0,
+    "stated_upside_pct": 63.0
+   },
+   "transcript_sha256": "050562f21a10dda8cafff34db077c6a1130242355785569f751635f6f0f6c86a",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-sjm/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20SJM.md",
+   "correction": {},
+   "detail_url": "/research/reviews/fa6b50aec4f332457e52ee74ad56e2c0bec2da8ed3611782ece05219e24665ab.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, SK텔레콤.md",
+   "school": "smic",
+   "values": {
+    "ticker": "017670",
+    "company": "SK텔레콤",
+    "report_date": "2013-04-12",
+    "rating": "Buy",
+    "target_price": 242300.0,
+    "report_current_price": null,
+    "stated_upside_pct": 34.0
+   },
+   "transcript_sha256": "9b7f8e0a710d5e638eaa90254bc310bef7eedc82ee4b0dc866bb7383b044d788",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-sk%ed%85%94%eb%a0%88%ec%bd%a4/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20SK%ED%85%94%EB%A0%88%EC%BD%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/a771bf665d0db8dd32290e47773c394792c784756773856290715580cea88004.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, SM엔터테인먼트.md",
+   "school": "smic",
+   "values": {
+    "ticker": "041510",
+    "company": "에스엠",
+    "report_date": "2012-04-20",
+    "rating": "Buy",
+    "target_price": 51700.0,
+    "report_current_price": 40900.0,
+    "stated_upside_pct": 26.0
+   },
+   "transcript_sha256": "3132502e96fa0fe4e26eb5f616ccc385cda21babf6d1e3f5faa1e7a6ef39a9ea",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-sm%ec%97%94%ed%84%b0%ed%85%8c%ec%9d%b8%eb%a8%bc%ed%8a%b8/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20SM%EC%97%94%ED%84%B0%ED%85%8C%EC%9D%B8%EB%A8%BC%ED%8A%B8.md",
+   "correction": {},
+   "detail_url": "/research/reviews/a029dba366174a2f0a32fe3d9d52a425c7fb303c7682c4339c7b39fdd1ae05ca.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 고려아연.md",
+   "school": "smic",
+   "values": {
+    "ticker": "010130",
+    "company": "고려아연",
+    "report_date": "2012-11-02",
+    "rating": "Buy",
+    "target_price": 499300.0,
+    "report_current_price": 438000.0,
+    "stated_upside_pct": 14.0
+   },
+   "transcript_sha256": "c4f56e73ca95439fabcce9e1fc75c202151172f72f65a56f3c62a6aef48ecd5f",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ea%b3%a0%eb%a0%a4%ec%95%84%ec%97%b0-2/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EA%B3%A0%EB%A0%A4%EC%95%84%EC%97%B0.md",
+   "correction": {},
+   "detail_url": "/research/reviews/99d859e47a3a5e8662c935960123b0ea04211f30dc049bf698847e717a271c3c.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 골프존.md",
+   "school": "smic",
+   "values": {
+    "ticker": "121440",
+    "company": "골프존홀딩스",
+    "report_date": "2012-05-04",
+    "rating": "Buy",
+    "target_price": 87400.0,
+    "report_current_price": 67000.0,
+    "stated_upside_pct": 31.0
+   },
+   "transcript_sha256": "9bb30b96d570c838186934ba15e1e61f8af501ea24a733cbce78e4544a6af035",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ea%b3%a8%ed%94%84%ec%a1%b4/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EA%B3%A8%ED%94%84%EC%A1%B4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/73ad75d36bbd36c1674d68b7da6b6e866bf988b00064dfaac00fcdf623e85467.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 넥센타이어.md",
+   "school": "smic",
+   "values": {
+    "ticker": "002350",
+    "company": "넥센타이어",
+    "report_date": "2012-05-18",
+    "rating": "Buy",
+    "target_price": 25000.0,
+    "report_current_price": 17950.0,
+    "stated_upside_pct": 39.0
+   },
+   "transcript_sha256": "37191f027069911b399f7913a29abe4ab5bed3eb5270f26148ae691eae55b806",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%eb%84%a5%ec%84%bc%ed%83%80%ec%9d%b4%ec%96%b4-2/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EB%84%A5%EC%84%BC%ED%83%80%EC%9D%B4%EC%96%B4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/e1d2a100869e94be8c93ea91d5c7adab1810637afaf369c8e5a5999f100922c3.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 동일금속.md",
+   "school": "smic",
+   "values": {
+    "ticker": "109860",
+    "company": "동일금속",
+    "report_date": "2012-11-16",
+    "rating": "Buy",
+    "target_price": 18451.0,
+    "report_current_price": 13000.0,
+    "stated_upside_pct": 42.0
+   },
+   "transcript_sha256": "a1c5de59be993db1739ef85ffad02568f4ed2b4d2566979869e5187396508e55",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%eb%8f%99%ec%9d%bc%ea%b8%88%ec%86%8d/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EB%8F%99%EC%9D%BC%EA%B8%88%EC%86%8D.md",
+   "correction": {},
+   "detail_url": "/research/reviews/fd40fb82a8c1932602162766e8fbbd5fd74344139e7cb3ccb6208adb718d44df.json"
+  },
+  {
    "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 롯데푸드.md",
    "school": "smic",
    "values": {
     "ticker": null,
     "company": null,
-    "report_date": "2013-09-19",
+    "report_date": "2013-04-12",
     "rating": "Buy",
     "target_price": 1101168.0,
     "report_current_price": 809000.0,
@@ -5227,7 +5542,8 @@
    },
    "transcript_sha256": "ce2cd3aeb1cfde22fa3fdfc95adca1e2b2658f94b3da004990da1a7d0da75576",
    "reasons": [
-    "non_us_kr_or_unparsed_market;missing_ticker"
+    "non_us_kr_or_unparsed_market;missing_ticker",
+    "report_date_from_filename"
    ],
    "pdf_url": null,
    "markdown_url": null,
@@ -5235,12 +5551,222 @@
    "detail_url": "/research/reviews/ab88695ca02a21eebd0560e508606deba2cedb950b8b1ffc5e220a3928707116.json"
   },
   {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 리노공업.md",
+   "school": "smic",
+   "values": {
+    "ticker": "058470",
+    "company": "리노공업",
+    "report_date": "2012-05-18",
+    "rating": "Buy",
+    "target_price": 26450.0,
+    "report_current_price": 21000.0,
+    "stated_upside_pct": 26.0
+   },
+   "transcript_sha256": "c0a1249fbde23b70ac5a3f0aa5e4c4d91b2f29362ef1efacf22fac4be711e47c",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%eb%a6%ac%eb%85%b8%ea%b3%b5%ec%97%85-2/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EB%A6%AC%EB%85%B8%EA%B3%B5%EC%97%85.md",
+   "correction": {},
+   "detail_url": "/research/reviews/faa39e2535d229d5bd0665190e4ebbb409fae3f08847cb656393cd0d9c3661a4.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 리드코프.md",
+   "school": "smic",
+   "values": {
+    "ticker": "012700",
+    "company": "리드코프",
+    "report_date": "2012-05-18",
+    "rating": "Buy",
+    "target_price": 6920.0,
+    "report_current_price": 4575.0,
+    "stated_upside_pct": 51.0
+   },
+   "transcript_sha256": "a7426d8c26dfa9e22f48e2bd41ba2499ef32e1429c21b6c927d98b04081a12d3",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%eb%a6%ac%eb%93%9c%ec%bd%94%ed%94%84/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EB%A6%AC%EB%93%9C%EC%BD%94%ED%94%84.md",
+   "correction": {},
+   "detail_url": "/research/reviews/1fa637513a09aad9cbe1f7a5f19420f9677377bc9af14b9cee324b102d835d9a.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 미원에스씨.md",
+   "school": "smic",
+   "values": {
+    "ticker": "107590",
+    "company": "미원홀딩스",
+    "report_date": "2013-04-27",
+    "rating": "Buy",
+    "target_price": 478000.0,
+    "report_current_price": 307000.0,
+    "stated_upside_pct": 56.0
+   },
+   "transcript_sha256": "4deef4529594b207ace34341e6f65956dfb2ff9b13381d2ed1d7dd6294c9c097",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/5514-2/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EB%AF%B8%EC%9B%90%EC%97%90%EC%8A%A4%EC%94%A8.md",
+   "correction": {},
+   "detail_url": "/research/reviews/bdda2b4b4f15abd011c9c0b1d81e03041a619c431be08a78457a886848f52a8b.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 바이오랜드.md",
+   "school": "smic",
+   "values": {
+    "ticker": "052260",
+    "company": "현대바이오랜드",
+    "report_date": "2012-11-16",
+    "rating": "Buy",
+    "target_price": 17750.0,
+    "report_current_price": 15000.0,
+    "stated_upside_pct": 18.0
+   },
+   "transcript_sha256": "d247bc7a07656b2ec22332e3584e39126ccba3cdfa11c2ea83b954935e608f1f",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%eb%b0%94%ec%9d%b4%ec%98%a4%eb%9e%9c%eb%93%9c-2/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EB%B0%94%EC%9D%B4%EC%98%A4%EB%9E%9C%EB%93%9C.md",
+   "correction": {},
+   "detail_url": "/research/reviews/ed0c58c588027d29519a7b852ddc3f1bfeb93357d429ac2ceae1abce23698899.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 바이오톡스텍.md",
+   "school": "smic",
+   "values": {
+    "ticker": "086040",
+    "company": "바이오톡스텍",
+    "report_date": "2012-05-04",
+    "rating": "Buy",
+    "target_price": 8388.0,
+    "report_current_price": 5910.0,
+    "stated_upside_pct": 42.0
+   },
+   "transcript_sha256": "6fd8d8e917ae0c19d5de3173d2dda8b9a3401aff32cfb74ec8945ffdff603465",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%eb%b0%94%ec%9d%b4%ec%98%a4%ed%86%a1%ec%8a%a4%ed%85%8d/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EB%B0%94%EC%9D%B4%EC%98%A4%ED%86%A1%EC%8A%A4%ED%85%8D.md",
+   "correction": {},
+   "detail_url": "/research/reviews/df4bebaaac874702a7f9ec2abad9b827bf1c633ba2e70a178a390f5f5a50b046.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 삼기오토모티브.md",
+   "school": "smic",
+   "values": {
+    "ticker": "122350",
+    "company": "삼기",
+    "report_date": "2013-05-24",
+    "rating": "Buy",
+    "target_price": 6245.0,
+    "report_current_price": 4825.0,
+    "stated_upside_pct": 29.0
+   },
+   "transcript_sha256": "5e55d700009bb7273f6eadad77d22ede5e81c0514423218a0acd05ee213afdc8",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%82%bc%ea%b8%b0%ec%98%a4%ed%86%a0%eb%aa%a8%ed%8b%b0%eb%b8%8c/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%82%BC%EA%B8%B0%EC%98%A4%ED%86%A0%EB%AA%A8%ED%8B%B0%EB%B8%8C.md",
+   "correction": {},
+   "detail_url": "/research/reviews/1b7f25b8f36160fa8bf48d04bff8d900606d06f877f01126b0704b4c6724c241.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 서흥캅셀.md",
+   "school": "smic",
+   "values": {
+    "ticker": "008490",
+    "company": "서흥",
+    "report_date": "2012-10-13",
+    "rating": "Buy",
+    "target_price": 25706.0,
+    "report_current_price": 19850.0,
+    "stated_upside_pct": 29.0
+   },
+   "transcript_sha256": "394a1978bda0355dd4ae51e7e751190b62146355f5663c006d25289a173cd185",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%84%9c%ed%9d%a5%ec%ba%85%ec%85%80-2/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%84%9C%ED%9D%A5%EC%BA%85%EC%85%80.md",
+   "correction": {},
+   "detail_url": "/research/reviews/2412963004b25592ab0d28e837476c69edbbfc648bcb77df6fde428139317f11.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 쎌바이오텍.md",
+   "school": "smic",
+   "values": {
+    "ticker": "049960",
+    "company": "쎌바이오텍",
+    "report_date": "2012-05-04",
+    "rating": "Buy",
+    "target_price": 9960.0,
+    "report_current_price": 6660.0,
+    "stated_upside_pct": 50.0
+   },
+   "transcript_sha256": "6c3b74c496d62eb8e361eeb94a74da46056bfa8cce583fdba8c8a5ad89e36e0c",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%8e%8c%eb%b0%94%ec%9d%b4%ec%98%a4%ed%85%8d/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%8E%8C%EB%B0%94%EC%9D%B4%EC%98%A4%ED%85%8D.md",
+   "correction": {},
+   "detail_url": "/research/reviews/3764009ea675166f811ce3c2073294274b80dae376667dff3e6c0784d9b4bc59.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 씨티씨바이오.md",
+   "school": "smic",
+   "values": {
+    "ticker": "060590",
+    "company": "씨티씨바이오",
+    "report_date": "2012-05-18",
+    "rating": "Buy",
+    "target_price": 12600.0,
+    "report_current_price": 10400.0,
+    "stated_upside_pct": null
+   },
+   "transcript_sha256": "d9a3bf70a833e631be83e2698956d2ccce971ed7a0e67a88d0c102a2c7298226",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%94%a8%ed%8b%b0%ec%94%a8%eb%b0%94%ec%9d%b4%ec%98%a4/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%94%A8%ED%8B%B0%EC%94%A8%EB%B0%94%EC%9D%B4%EC%98%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/1e2eb27977b8f37a108ae1a0751fe8faa4ae73d28e9b5017005c076b8f08bd6b.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 엔텔스.md",
+   "school": "smic",
+   "values": {
+    "ticker": "069410",
+    "company": "엔텔스",
+    "report_date": "2012-11-16",
+    "rating": "Strong Buy",
+    "target_price": 12280.0,
+    "report_current_price": 6111.0,
+    "stated_upside_pct": 101.0
+   },
+   "transcript_sha256": "b9c0566ced81bf4459abf8f3fec0385311abc434606c15e582ba02735804072a",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%97%94%ed%85%94%ec%8a%a4/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%97%94%ED%85%94%EC%8A%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/7c64b7f7487725d5b05798876ab55d9d8cc9b2c5dc8b6254dcbb93f2265b4e3b.json"
+  },
+  {
    "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 우리파이낸셜.md",
    "school": "smic",
    "values": {
     "ticker": null,
     "company": null,
-    "report_date": "2013-09-19",
+    "report_date": "2012-11-16",
     "rating": "Buy",
     "target_price": 22714.0,
     "report_current_price": 16500.0,
@@ -5248,7 +5774,8 @@
    },
    "transcript_sha256": "1bfc779c4a3943bf56f936887161db7db4483dd922c679f589ba499eb7a3f36d",
    "reasons": [
-    "non_us_kr_or_unparsed_market;missing_ticker"
+    "non_us_kr_or_unparsed_market;missing_ticker",
+    "report_date_from_filename"
    ],
    "pdf_url": null,
    "markdown_url": null,
@@ -5256,12 +5783,243 @@
    "detail_url": "/research/reviews/006c2028079f80e26b96454cb7a3c08900fb94c4214856435f58cb3f3d315886.json"
   },
   {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 웅진케미칼.md",
+   "school": "smic",
+   "values": {
+    "ticker": "008000",
+    "company": "도레이케미칼",
+    "report_date": "2012-10-12",
+    "rating": "Buy",
+    "target_price": 734.0,
+    "report_current_price": 573.0,
+    "stated_upside_pct": 28.0
+   },
+   "transcript_sha256": "c4180764fd1a8d555db98156ffec0f4296b553acddb6068ba01af11c91ceb9ff",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%9b%85%ec%a7%84%ec%bc%80%eb%af%b8%ec%b9%bc/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%9B%85%EC%A7%84%EC%BC%80%EB%AF%B8%EC%B9%BC.md",
+   "correction": {},
+   "detail_url": "/research/reviews/a68de48bcc2414a647539778fd8b1168f06d027db4d2fe1a46c34bcdb423774d.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 원익머트리얼즈.md",
+   "school": "smic",
+   "values": {
+    "ticker": "104830",
+    "company": "원익머트리얼즈",
+    "report_date": "2012-04-06",
+    "rating": "Buy",
+    "target_price": 55600.0,
+    "report_current_price": 41700.0,
+    "stated_upside_pct": 33.0
+   },
+   "transcript_sha256": "2ac04344c552130df76bf579ccb6b3f0e824b7976e46ea3db60232b0218cd2a5",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%9b%90%ec%9d%b5%eb%a8%b8%ed%8a%b8%eb%a6%ac%ec%96%bc%ec%a6%88/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%9B%90%EC%9D%B5%EB%A8%B8%ED%8A%B8%EB%A6%AC%EC%96%BC%EC%A6%88.md",
+   "correction": {},
+   "detail_url": "/research/reviews/43978121aa19a26d193b8e9ed9da971d62a6bc642197bef1d8c956b4114bae1c.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 유아이디.md",
+   "school": "smic",
+   "values": {
+    "ticker": "069330",
+    "company": "유아이디",
+    "report_date": "2012-11-03",
+    "rating": "Buy",
+    "target_price": 11942.0,
+    "report_current_price": 8780.0,
+    "stated_upside_pct": 36.0
+   },
+   "transcript_sha256": "467c38edbd07835a608837117787e01cd4b463946b17d2e2d7824f99658cc42d",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%9c%a0%ec%95%84%ec%9d%b4%eb%94%94/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%9C%A0%EC%95%84%EC%9D%B4%EB%94%94.md",
+   "correction": {},
+   "detail_url": "/research/reviews/57ead602f086bf0203d560c6d97c220b74d0ff1739e1c56d40c5c8c71bc2e6ea.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 이노와이어.md",
+   "school": "smic",
+   "values": {
+    "ticker": "073490",
+    "company": "LIG아큐버",
+    "report_date": "2012-11-23",
+    "rating": "Buy",
+    "target_price": 28550.0,
+    "report_current_price": 19350.0,
+    "stated_upside_pct": 48.0
+   },
+   "transcript_sha256": "ed1f96d397ea9abc22b3ac11a592ec1645fb50911a4c6af2c9338f496169230d",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%9d%b4%eb%85%b8%ec%99%80%ec%9d%b4%ec%96%b4/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%9D%B4%EB%85%B8%EC%99%80%EC%9D%B4%EC%96%B4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/36c9a63fda2278fe314c9146cd3a3cc903b5b37a258f38537fbc651034c84a41.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 이수페타시스.md",
+   "school": "smic",
+   "values": {
+    "ticker": "007660",
+    "company": "이수페타시스",
+    "report_date": "2012-04-06",
+    "rating": "Buy",
+    "target_price": 6240.0,
+    "report_current_price": 4925.0,
+    "stated_upside_pct": 27.0
+   },
+   "transcript_sha256": "886bb90d9c72255be2aff55c95a4eea7bbb1d4f22065b03cb0474f866c4b8601",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%9d%b4%ec%88%98%ed%8e%98%ed%83%80%ec%8b%9c%ec%8a%a4/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%9D%B4%EC%88%98%ED%8E%98%ED%83%80%EC%8B%9C%EC%8A%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/00076620a364b9e158f34dbad790245ab26ffc23b3f6b325601345bcbc49b8dd.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 이오테크닉스.md",
+   "school": "smic",
+   "values": {
+    "ticker": "039030",
+    "company": "이오테크닉스",
+    "report_date": "2013-04-26",
+    "rating": "Buy",
+    "target_price": 46983.0,
+    "report_current_price": 39000.0,
+    "stated_upside_pct": 20.0
+   },
+   "transcript_sha256": "9e0c5daef83b8e59e9060d29161f8eca8baf623eb40830971a41e67318f3102f",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%9d%b4%ec%98%a4%ed%85%8c%ed%81%ac%eb%8b%89%ec%8a%a4/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%9D%B4%EC%98%A4%ED%85%8C%ED%81%AC%EB%8B%89%EC%8A%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/837a07d8e3c413d9eef8c1518912db3563df2df072d7b8481a070ae637f318b7.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 제일모직.md",
+   "school": "smic",
+   "values": {
+    "ticker": "001300",
+    "company": "제일모직",
+    "report_date": "2013-04-27",
+    "rating": "Sell",
+    "target_price": 78700.0,
+    "report_current_price": 95000.0,
+    "stated_upside_pct": -16.3
+   },
+   "transcript_sha256": "807465a6ff9d343863fb6f5884a9b6ce80a87b4abd0cd088bcf7ae58a739d375",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%a0%9c%ec%9d%bc%eb%aa%a8%ec%a7%81/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%A0%9C%EC%9D%BC%EB%AA%A8%EC%A7%81.md",
+   "correction": {},
+   "detail_url": "/research/reviews/adc591654d1d835216ce6c5213231dfa9c3f4c19e33aa85b41745ffe9a62627b.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 코라오홀딩스.md",
+   "school": "smic",
+   "values": {
+    "ticker": "900140",
+    "company": "엘브이엠씨홀딩스",
+    "report_date": "2012-10-12",
+    "rating": "Buy",
+    "target_price": 35900.0,
+    "report_current_price": 20950.0,
+    "stated_upside_pct": 71.31
+   },
+   "transcript_sha256": "3a60db1d2aae5dfa1a199744977f5787f9e3dfeb62cd6d4e4acc18452cc38320",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%bd%94%eb%9d%bc%ec%98%a4%ed%99%80%eb%94%a9%ec%8a%a4/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%BD%94%EB%9D%BC%EC%98%A4%ED%99%80%EB%94%A9%EC%8A%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/34046fff09bc49859ba160c1e1f40915cf1a9434227ca81f18af756a2d7f149f.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 코텍.md",
+   "school": "smic",
+   "values": {
+    "ticker": "052330",
+    "company": "코텍",
+    "report_date": "2012-04-20",
+    "rating": "Buy",
+    "target_price": 16353.0,
+    "report_current_price": 10700.0,
+    "stated_upside_pct": 53.0
+   },
+   "transcript_sha256": "37d05d9148987752fbcde2a3784789aa06dfe0ee4ef7643adeabd2c0dba532e9",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ec%bd%94%ed%85%8d-3/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%EC%BD%94%ED%85%8D.md",
+   "correction": {},
+   "detail_url": "/research/reviews/8dc8e6fd7d9caf76d9ed1cc3e2a24e044cabd6add8b8c1c9b6e3f93c89577793.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 하이비젼시스템.md",
+   "school": "smic",
+   "values": {
+    "ticker": "126700",
+    "company": "하이비젼시스템",
+    "report_date": "2013-04-13",
+    "rating": "Buy",
+    "target_price": 5600.0,
+    "report_current_price": 4455.0,
+    "stated_upside_pct": 26.0
+   },
+   "transcript_sha256": "cd06097531dc7648b480bbf5fad9e02ab7537cb828e28015a0ea2adac25f5954",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ed%95%98%ec%9d%b4%eb%b9%84%ec%a0%bc%ec%8b%9c%ec%8a%a4%ed%85%9c/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%ED%95%98%EC%9D%B4%EB%B9%84%EC%A0%BC%EC%8B%9C%EC%8A%A4%ED%85%9C.md",
+   "correction": {},
+   "detail_url": "/research/reviews/f28efd34514fdae68226e3419d6361203cc4480aad321fb2fc810ba4f15a5cc1.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 한국기업평가.md",
+   "school": "smic",
+   "values": {
+    "ticker": "034950",
+    "company": "한국기업평가",
+    "report_date": "2012-05-18",
+    "rating": "Buy",
+    "target_price": 35738.0,
+    "report_current_price": 27550.0,
+    "stated_upside_pct": 29.72
+   },
+   "transcript_sha256": "6d2bda7d42122a64e8f9d719c95d9e4c94aaa967c7c6a14e63bd3b514d706b9c",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ed%95%9c%ea%b5%ad%ea%b8%b0%ec%97%85%ed%8f%89%ea%b0%80/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%ED%95%9C%EA%B5%AD%EA%B8%B0%EC%97%85%ED%8F%89%EA%B0%80.md",
+   "correction": {},
+   "detail_url": "/research/reviews/c68efd17b4fbe2e6c4e0b61ffd58fe43efa26ad618a99352195df246fc9e5b4e.json"
+  },
+  {
    "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 한국콜마홀딩스.md",
    "school": "smic",
    "values": {
     "ticker": null,
     "company": null,
-    "report_date": "2013-09-19",
+    "report_date": "2012-11-02",
     "rating": "Hold",
     "target_price": 12840.0,
     "report_current_price": 12400.0,
@@ -5269,7 +6027,8 @@
    },
    "transcript_sha256": "7e5b91400809fad2cefe2ed7e7256604165f4576aca0f5fb89777d4231113b01",
    "reasons": [
-    "non_us_kr_or_unparsed_market;missing_ticker"
+    "non_us_kr_or_unparsed_market;missing_ticker",
+    "report_date_from_filename"
    ],
    "pdf_url": null,
    "markdown_url": null,
@@ -5277,12 +6036,117 @@
    "detail_url": "/research/reviews/32fa7abe140452e30e2a559cbbbd328f2d5e64fe570b454b8dd11ba94b0e73e4.json"
   },
   {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 한글과컴퓨터.md",
+   "school": "smic",
+   "values": {
+    "ticker": "030520",
+    "company": "한글과컴퓨터",
+    "report_date": "2012-04-07",
+    "rating": "Buy",
+    "target_price": 16405.0,
+    "report_current_price": 12150.0,
+    "stated_upside_pct": 35.0
+   },
+   "transcript_sha256": "ae4164b951a96d0ac26d75377a576e1f676e6e25b8ed0c752052864df5de25f2",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ed%95%9c%ea%b8%80%ea%b3%bc%ec%bb%b4%ed%93%a8%ed%84%b0/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%ED%95%9C%EA%B8%80%EA%B3%BC%EC%BB%B4%ED%93%A8%ED%84%B0.md",
+   "correction": {},
+   "detail_url": "/research/reviews/68f027e5ce018ba002deb9531282e9beb35539a9e75da06be646940c8111fd9b.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 한솔케미칼.md",
+   "school": "smic",
+   "values": {
+    "ticker": "014680",
+    "company": "한솔케미칼",
+    "report_date": "2013-05-25",
+    "rating": "Buy",
+    "target_price": 33410.0,
+    "report_current_price": 27900.0,
+    "stated_upside_pct": 20.0
+   },
+   "transcript_sha256": "fc6bdf54f9225eb5b89c55baa7ce3ab40819dbbad028296bfc6d1add0975ca2a",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/5535-2/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%ED%95%9C%EC%86%94%EC%BC%80%EB%AF%B8%EC%B9%BC.md",
+   "correction": {},
+   "detail_url": "/research/reviews/d7b1e84da7aab9f04419f59af00c6466e112e0002144c5022ad6e7d957064f98.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 현대백화점.md",
+   "school": "smic",
+   "values": {
+    "ticker": "069960",
+    "company": "현대백화점",
+    "report_date": "2012-04-20",
+    "rating": "Buy",
+    "target_price": 211341.0,
+    "report_current_price": 173500.0,
+    "stated_upside_pct": 22.0
+   },
+   "transcript_sha256": "5a3a5c3a09cbc98ffe9b22f3b7736574104cf2ec4a2aab26361a7d4dc9baa217",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ed%98%84%eb%8c%80%eb%b0%b1%ed%99%94%ec%a0%90/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%ED%98%84%EB%8C%80%EB%B0%B1%ED%99%94%EC%A0%90.md",
+   "correction": {},
+   "detail_url": "/research/reviews/50e700a6af97cb3683a46d4f8beae9459cc34936dd844d0de0c13970dfa85701.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 현대위아.md",
+   "school": "smic",
+   "values": {
+    "ticker": "011210",
+    "company": "현대위아",
+    "report_date": "2012-04-06",
+    "rating": "Buy",
+    "target_price": 181043.0,
+    "report_current_price": 151000.0,
+    "stated_upside_pct": 21.0
+   },
+   "transcript_sha256": "8245d7d056efd03b8a7c32ed0a54666be5f1f2dd311f2d8f4a9c5de00480efa8",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ed%98%84%eb%8c%80%ec%9c%84%ec%95%84/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%ED%98%84%EB%8C%80%EC%9C%84%EC%95%84.md",
+   "correction": {},
+   "detail_url": "/research/reviews/ae6649ec04c2bd97b3ffc3494779058bd8823c4fd4bed51ecc1672d068b238ca.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 후성.md",
+   "school": "smic",
+   "values": {
+    "ticker": "093370",
+    "company": "후성",
+    "report_date": "2012-04-06",
+    "rating": "Buy",
+    "target_price": 8800.0,
+    "report_current_price": 6550.0,
+    "stated_upside_pct": 35.0
+   },
+   "transcript_sha256": "52d00e027226615708ff2501fe9a6108961b72a68ecba645726e48ea7d177b52",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ed%9b%84%ec%84%b1/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%ED%9B%84%EC%84%B1.md",
+   "correction": {},
+   "detail_url": "/research/reviews/d9adb9836326155d4422f69ba201ff94bc598cbf52bd161c625340971a3db0e4.json"
+  },
+  {
    "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 휴켐스.md",
    "school": "smic",
    "values": {
     "ticker": "069260",
     "company": "TKG휴켐스",
-    "report_date": "2013-09-19",
+    "report_date": "2013-05-10",
     "rating": "Buy",
     "target_price": 34250.0,
     "report_current_price": 22950.0,
@@ -5290,7 +6154,7 @@
    },
    "transcript_sha256": "382c49af02e64f8727a8fff6da06ef7cd9529bbcfb702b7be9cdb4b375dc2a51",
    "reasons": [
-    "가격·상승여력 불일치 (원문 단위·기준일 확인 필요)"
+    "report_date_from_filename"
    ],
    "pdf_url": "http://snusmic.com/equity-research-%ed%9c%b4%ec%bc%90%ec%8a%a4/",
    "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%ED%9C%B4%EC%BC%90%EC%8A%A4.md",
@@ -5298,12 +6162,33 @@
    "detail_url": "/research/reviews/92501c75f1cf5a23524f488e89bbbdd808451f27c166c04d109ade15f1ac6ec7.json"
   },
   {
+   "id": "data/silver/reports/markdown/smic/2013-09-19_Equity Research, 흥아해운.md",
+   "school": "smic",
+   "values": {
+    "ticker": "003280",
+    "company": "흥아해운",
+    "report_date": "2013-04-27",
+    "rating": "Buy",
+    "target_price": 3460.0,
+    "report_current_price": 1860.0,
+    "stated_upside_pct": 86.0
+   },
+   "transcript_sha256": "80f2311f1bd13d0b89fba2a1bbdcb4ab62936a192d0602129486561c128aad60",
+   "reasons": [
+    "report_date_from_filename"
+   ],
+   "pdf_url": "http://snusmic.com/equity-research-%ed%9d%a5%ec%95%84%ed%95%b4%ec%9a%b4/",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/smic/2013-09-19_Equity%20Research%2C%20%ED%9D%A5%EC%95%84%ED%95%B4%EC%9A%B4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/6d15049dbda0dcb0b98cb94a3b010462c4c20b36d9279f275d6590a2343795bd.json"
+  },
+  {
    "id": "data/silver/reports/markdown/smic/2013-09-19_Industry Report, 미디어 산업.md",
    "school": "smic",
    "values": {
     "ticker": null,
     "company": null,
-    "report_date": "2013-09-19",
+    "report_date": "2012-11-23",
     "rating": "Buy",
     "target_price": 6360.0,
     "report_current_price": 4620.0,
@@ -5311,7 +6196,8 @@
    },
    "transcript_sha256": "5b5e6855b3d2e63310d3997b49a431c819639249f9f5ff0ce168017be47a94c4",
    "reasons": [
-    "non_us_kr_or_unparsed_market;missing_ticker"
+    "non_us_kr_or_unparsed_market;missing_ticker",
+    "report_date_from_filename"
    ],
    "pdf_url": null,
    "markdown_url": null,
@@ -5324,7 +6210,7 @@
    "values": {
     "ticker": null,
     "company": null,
-    "report_date": "2013-09-19",
+    "report_date": "2012-10-19",
     "rating": "Buy",
     "target_price": 2360.0,
     "report_current_price": 1780.0,
@@ -5332,7 +6218,8 @@
    },
    "transcript_sha256": "35cb364417040717fe9667b560417f94db51a3d9607c2b0e3eb53c3e93f5fae5",
    "reasons": [
-    "non_us_kr_or_unparsed_market;missing_ticker"
+    "non_us_kr_or_unparsed_market;missing_ticker",
+    "report_date_from_filename"
    ],
    "pdf_url": null,
    "markdown_url": null,
@@ -5345,7 +6232,7 @@
    "values": {
     "ticker": null,
     "company": null,
-    "report_date": "2013-09-19",
+    "report_date": "2012-10-19",
     "rating": "Buy",
     "target_price": 329200.0,
     "report_current_price": 242000.0,
@@ -5353,7 +6240,8 @@
    },
    "transcript_sha256": "d83ef4996c836bff0600049caaf94cd87532e499b9c45a0440d2e819a60ee43e",
    "reasons": [
-    "non_us_kr_or_unparsed_market;missing_ticker"
+    "non_us_kr_or_unparsed_market;missing_ticker",
+    "report_date_from_filename"
    ],
    "pdf_url": null,
    "markdown_url": null,
@@ -5366,7 +6254,7 @@
    "values": {
     "ticker": null,
     "company": null,
-    "report_date": "2013-09-19",
+    "report_date": "2012-10-20",
     "rating": "Buy",
     "target_price": 12551.0,
     "report_current_price": 9870.0,
@@ -5374,7 +6262,8 @@
    },
    "transcript_sha256": "4da36d506f183e6aad50567e1f3b43f9542c0fe7284d908c6182f0aa459ce787",
    "reasons": [
-    "non_us_kr_or_unparsed_market;missing_ticker"
+    "non_us_kr_or_unparsed_market;missing_ticker",
+    "report_date_from_filename"
    ],
    "pdf_url": null,
    "markdown_url": null,
@@ -7382,6 +8271,48 @@
    "detail_url": "/research/reviews/140c2a4a6d885fdd4516f8f084da6e19f95234877767378ded15d57472bbbb53.json"
   },
   {
+   "id": "data/silver/reports/markdown/star/2022-03-15_STAR_삼성전기.md",
+   "school": "star",
+   "values": {
+    "ticker": "009150",
+    "company": "삼성전기",
+    "report_date": "2022-03-15",
+    "rating": "Buy",
+    "target_price": 267000.0,
+    "report_current_price": 187500.0,
+    "stated_upside_pct": 42.4
+   },
+   "transcript_sha256": "769205752d8c1ca2d46ef793dc38f473ccd8563b87300572e728b750c2f28ad9",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=4",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2022-03-15_STAR_%EC%82%BC%EC%84%B1%EC%A0%84%EA%B8%B0.md",
+   "correction": {},
+   "detail_url": "/research/reviews/a9e2e81e45ba9463ed65bd8ef1ab3f24226a869daeaa55fa733d99ae0cd5d84b.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2022-03-15_STAR_아세아제지.md",
+   "school": "star",
+   "values": {
+    "ticker": "002310",
+    "company": "아세아제지",
+    "report_date": "2022-03-15",
+    "rating": "Buy",
+    "target_price": 63400.0,
+    "report_current_price": 43600.0,
+    "stated_upside_pct": 45.4
+   },
+   "transcript_sha256": "9925971e37c2b77c12b49a7a7c1a45b389cfb3651af3d83f8e09fafb95b8ab41",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=6",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2022-03-15_STAR_%EC%95%84%EC%84%B8%EC%95%84%EC%A0%9C%EC%A7%80.md",
+   "correction": {},
+   "detail_url": "/research/reviews/888d06cdb7365364319c3ff5157bb85e7ddea9eafab04e8bd7bea2756111bb09.json"
+  },
+  {
    "id": "data/silver/reports/markdown/star/2022-03-15_STAR_해성디에스.md",
    "school": "star",
    "values": {
@@ -7395,7 +8326,7 @@
    },
    "transcript_sha256": "ac75ff8dfaa2ee40d9413790db28bf5252729f5f3871f0efd676cf2d96414b7d",
    "reasons": [
-    "ocr_fallback"
+    "ocr_fallback;report_date_far_from_upload"
    ],
    "pdf_url": "http://starskku.com/board/board_view?code=research&no=5",
    "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2022-03-15_STAR_%ED%95%B4%EC%84%B1%EB%94%94%EC%97%90%EC%8A%A4.md",
@@ -7437,12 +8368,139 @@
    },
    "transcript_sha256": "cdc92f6e52794c5705b09ab5991edb07be9abb30fc65091ebf938f6d7c616df3",
    "reasons": [
-    "missing_target_price"
+    "missing_target_price",
+    "report_date_far_from_upload"
    ],
    "pdf_url": "http://starskku.com/board/board_view?code=research&no=17",
    "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2022-05-28_STAR_%EC%95%94%ED%98%B8%ED%99%94%ED%8F%90%ED%88%AC%EC%9E%90%EC%A0%84%EB%9E%B5.md",
    "correction": {},
    "detail_url": "/research/reviews/139fb995c9acd682cf8ff78475ba751314d1d7fe413b768d8fea415091c9fa4a.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2022-10-31_STAR_삼양패키징.md",
+   "school": "star",
+   "values": {
+    "ticker": "272550",
+    "company": "삼양패키징",
+    "report_date": "2022-10-31",
+    "rating": "Buy",
+    "target_price": 25800.0,
+    "report_current_price": 19300.0,
+    "stated_upside_pct": 33.8
+   },
+   "transcript_sha256": "0b93c8668f9fe6a1cf4ec21a25ffe1d80ed6fdf5bd70ad25643be6932a902227",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=28",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2022-10-31_STAR_%EC%82%BC%EC%96%91%ED%8C%A8%ED%82%A4%EC%A7%95.md",
+   "correction": {},
+   "detail_url": "/research/reviews/04c91eff0fc2f48518f210f922a31a81bbbea059cc159a66abd3612b19ff287e.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-02-14_STAR_레인보우로보틱스.md",
+   "school": "star",
+   "values": {
+    "ticker": "277810",
+    "company": "레인보우로보틱스",
+    "report_date": "2023-02-14",
+    "rating": "Buy",
+    "target_price": 48100.0,
+    "report_current_price": 30300.0,
+    "stated_upside_pct": 58.1
+   },
+   "transcript_sha256": "728cc0330f4bb4b4116415a6dce23a7757f9060499bc4c5e876a0bd0f933ee14",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=29",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-02-14_STAR_%EB%A0%88%EC%9D%B8%EB%B3%B4%EC%9A%B0%EB%A1%9C%EB%B3%B4%ED%8B%B1%EC%8A%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/b6b5e259b9104f514513e33c3189634d7872c31bafe3f4d6d7ab88e599d8ff4f.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-02-14_STAR_삼성엔지니어링.md",
+   "school": "star",
+   "values": {
+    "ticker": "028050",
+    "company": "삼성E&A",
+    "report_date": "2023-02-14",
+    "rating": "Buy",
+    "target_price": 35250.0,
+    "report_current_price": 24350.0,
+    "stated_upside_pct": 44.8
+   },
+   "transcript_sha256": "701422eafcf19f8ecb6baea72b9268c4f0fe1c809ea282a6fcf677eae4f2fec8",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=32",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-02-14_STAR_%EC%82%BC%EC%84%B1%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4%EB%A7%81.md",
+   "correction": {},
+   "detail_url": "/research/reviews/1f77d135c301f6a47a244c6cbde8b1a0040f17c0921c3b524e6a46b6c7ddebc3.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-02-14_STAR_슈피겐코리아.md",
+   "school": "star",
+   "values": {
+    "ticker": "192440",
+    "company": "슈피겐코리아",
+    "report_date": "2023-02-14",
+    "rating": "Buy",
+    "target_price": 72740.0,
+    "report_current_price": 33000.0,
+    "stated_upside_pct": 120.4
+   },
+   "transcript_sha256": "c070b41187b80e0c1825f8ab91bd72c4b0026dc5fabd361c759aa59b5a823318",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=31",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-02-14_STAR_%EC%8A%88%ED%94%BC%EA%B2%90%EC%BD%94%EB%A6%AC%EC%95%84.md",
+   "correction": {},
+   "detail_url": "/research/reviews/ad928c9c47983707e9e14f4214a4f12e1df2a721810673284c0aea79c28ab159.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-02-16_STAR_DN오토모티브.md",
+   "school": "star",
+   "values": {
+    "ticker": "007340",
+    "company": "DN오토모티브",
+    "report_date": "2023-02-16",
+    "rating": "Buy",
+    "target_price": 131700.0,
+    "report_current_price": 64700.0,
+    "stated_upside_pct": 103.6
+   },
+   "transcript_sha256": "382c44e69702d67bd289915496ca62575afada02b77bf2ed6182ab0abc63ce69",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=33",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-02-16_STAR_DN%EC%98%A4%ED%86%A0%EB%AA%A8%ED%8B%B0%EB%B8%8C.md",
+   "correction": {},
+   "detail_url": "/research/reviews/3c6d0f90cdd66bd1826f4e7e2351e39e8e153c304260f1293c956406e615ab4c.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-02-16_STAR_ISC.md",
+   "school": "star",
+   "values": {
+    "ticker": "095340",
+    "company": "ISC",
+    "report_date": "2023-02-16",
+    "rating": "Buy",
+    "target_price": 51000.0,
+    "report_current_price": 34900.0,
+    "stated_upside_pct": 46.1
+   },
+   "transcript_sha256": "2670d4db292925db09e2b3a6c19804216060e9db1439b3c45a24d952f855b754",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=34",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-02-16_STAR_ISC.md",
+   "correction": {},
+   "detail_url": "/research/reviews/a3ef59a587675c5b4898e35949dc3930ee728250a26309065c118a4430ffd9d5.json"
   },
   {
    "id": "data/silver/reports/markdown/star/2023-02-16_STAR_백광산업.md",
@@ -7466,6 +8524,27 @@
    "detail_url": "/research/reviews/cdc363622426ca12b4c1b7f28710105a97a2653e5b8e39a9c9d57bcac95f9935.json"
   },
   {
+   "id": "data/silver/reports/markdown/star/2023-03-01_STAR_스튜디오드래곤.md",
+   "school": "star",
+   "values": {
+    "ticker": "253450",
+    "company": "스튜디오드래곤",
+    "report_date": "2023-03-01",
+    "rating": "Buy",
+    "target_price": 104800.0,
+    "report_current_price": 88300.0,
+    "stated_upside_pct": 18.7
+   },
+   "transcript_sha256": "8f271fa9b4128f64fd110c0d39bfc05f4575952cabe5772dc14d4825ae90c7fe",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=43",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-03-01_STAR_%EC%8A%A4%ED%8A%9C%EB%94%94%EC%98%A4%EB%93%9C%EB%9E%98%EA%B3%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/6804353f1713fae69ea637a311d35cbda950133b9622d85644f2c465c4791b54.json"
+  },
+  {
    "id": "data/silver/reports/markdown/star/2023-03-01_STAR_자율주행 자동차 산업, 살아남는 자가 강하다.md",
    "school": "star",
    "values": {
@@ -7479,12 +8558,55 @@
    },
    "transcript_sha256": "cac7dbc79dfc7dcb228e69692f6b613d034790cb3b9c96b30217f1e6558dcfe4",
    "reasons": [
-    "non_us_kr_or_unparsed_market;missing_ticker;missing_target_price"
+    "non_us_kr_or_unparsed_market;missing_ticker;missing_target_price",
+    "report_date_far_from_upload"
    ],
    "pdf_url": null,
    "markdown_url": null,
    "correction": {},
    "detail_url": "/research/reviews/3bc8f2c48de75e4cee4f46613227bf3aa981de20caa7165f906edff2ee4fa754.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-03-01_STAR_효성중공업.md",
+   "school": "star",
+   "values": {
+    "ticker": "298040",
+    "company": "효성중공업",
+    "report_date": "2023-03-01",
+    "rating": "Buy",
+    "target_price": 103150.0,
+    "report_current_price": 71700.0,
+    "stated_upside_pct": 43.9
+   },
+   "transcript_sha256": "a37b3b011e816856eb5a20da610ca083d86b0aceba517cabecef99fbc78dcd68",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=46",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-03-01_STAR_%ED%9A%A8%EC%84%B1%EC%A4%91%EA%B3%B5%EC%97%85.md",
+   "correction": {},
+   "detail_url": "/research/reviews/2afb89726ac319e3c96569564060c5f81e645088623e51b4307e4324160be9fd.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-04-22_STAR_티앤엘.md",
+   "school": "star",
+   "values": {
+    "ticker": "340570",
+    "company": "티앤엘",
+    "report_date": "2023-04-22",
+    "rating": "Buy",
+    "target_price": 63300.0,
+    "report_current_price": 44900.0,
+    "stated_upside_pct": 41.0
+   },
+   "transcript_sha256": "005d3ff1d2263dceda65e88a070caa961dc2ac0462ee721fe3d928d04494bf4e",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=55",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-04-22_STAR_%ED%8B%B0%EC%95%A4%EC%97%98.md",
+   "correction": {},
+   "detail_url": "/research/reviews/b0703d0f98fcad2e6858967c063c6854438a8d3177bbea32f20f7574bf245478.json"
   },
   {
    "id": "data/silver/reports/markdown/star/2023-06-12_STAR_신흥시장 투자 전략.md",
@@ -7529,6 +8651,111 @@
    "detail_url": "/research/reviews/55c98285af606aa4b877dc03e665be1947833f526ecc34a4a4dc2b2ae9b4ff1f.json"
   },
   {
+   "id": "data/silver/reports/markdown/star/2023-07-17_STAR_대덕전자.md",
+   "school": "star",
+   "values": {
+    "ticker": "353200",
+    "company": "대덕전자",
+    "report_date": "2023-07-17",
+    "rating": "Buy",
+    "target_price": 50300.0,
+    "report_current_price": 32950.0,
+    "stated_upside_pct": 52.6
+   },
+   "transcript_sha256": "6b39361c7464ab9caa4e7a3aa5ba0333212803405fb9ef906d284baed3f296c3",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=76",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-07-17_STAR_%EB%8C%80%EB%8D%95%EC%A0%84%EC%9E%90.md",
+   "correction": {},
+   "detail_url": "/research/reviews/ba4f2ee8314958f7047133e19dc4a6df8d1312aa38dc30fbc0e28016f26d1946.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-08-20_STAR_삼성바이오로직스.md",
+   "school": "star",
+   "values": {
+    "ticker": "207940",
+    "company": "삼성바이오로직스",
+    "report_date": "2023-08-20",
+    "rating": "Buy",
+    "target_price": 1307000.0,
+    "report_current_price": 741000.0,
+    "stated_upside_pct": 76.4
+   },
+   "transcript_sha256": "61fcc3012781836d0460e8f5f26daee72618e283a1f96ba17899000df8591d3a",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=79",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-08-20_STAR_%EC%82%BC%EC%84%B1%EB%B0%94%EC%9D%B4%EC%98%A4%EB%A1%9C%EC%A7%81%EC%8A%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/2189b7ba815978346fa770e8e0a9ebeb869f4078690e515c514c461b4232ea17.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-09-08_STAR_경동나비엔.md",
+   "school": "star",
+   "values": {
+    "ticker": "009450",
+    "company": "경동나비엔",
+    "report_date": "2023-09-08",
+    "rating": "Buy",
+    "target_price": 80300.0,
+    "report_current_price": 58700.0,
+    "stated_upside_pct": 36.8
+   },
+   "transcript_sha256": "5368f5c8b2e2f5eb6726ca1dddce71608d4de40af3aff21dce2923fe83568cb6",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=86",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-09-08_STAR_%EA%B2%BD%EB%8F%99%EB%82%98%EB%B9%84%EC%97%94.md",
+   "correction": {},
+   "detail_url": "/research/reviews/7b446f538dae610882811154d1aa56773a37bc62a4cf08727cc77e736d048d2d.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-10-04_STAR_바디텍메드.md",
+   "school": "star",
+   "values": {
+    "ticker": "206640",
+    "company": "바디텍메드",
+    "report_date": "2023-10-04",
+    "rating": "Buy",
+    "target_price": 33370.0,
+    "report_current_price": 18420.0,
+    "stated_upside_pct": 81.2
+   },
+   "transcript_sha256": "adf6fd0cb53f5e905effd2300e0d194678320ece5edc7a60840e7bfd9d902302",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=95",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-10-04_STAR_%EB%B0%94%EB%94%94%ED%85%8D%EB%A9%94%EB%93%9C.md",
+   "correction": {},
+   "detail_url": "/research/reviews/be2353984a96b6af9a235ef2e2abd6e6a3b1f138a3541013bcbb7d6e369b6eb7.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2023-10-04_STAR_보로노이.md",
+   "school": "star",
+   "values": {
+    "ticker": "310210",
+    "company": "보로노이",
+    "report_date": "2023-10-04",
+    "rating": "Buy",
+    "target_price": 100700.0,
+    "report_current_price": 56600.0,
+    "stated_upside_pct": 77.9
+   },
+   "transcript_sha256": "d0fb44b6c485eb1cabb2699c269786e2410a36d96ac67e3d6e5b50fd9326f8cd",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=96",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-10-04_STAR_%EB%B3%B4%EB%A1%9C%EB%85%B8%EC%9D%B4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/0c816aea8d250a30e19cbc729018fe6d7a90c37090f0186947dc7f0a5dc10096.json"
+  },
+  {
    "id": "data/silver/reports/markdown/star/2023-11-29_STAR_AI 산업.md",
    "school": "star",
    "values": {
@@ -7571,6 +8798,27 @@
    "detail_url": "/research/reviews/327727b6cc48a1d1ed0c211c9cb139ca21b7781d9c646aed3c5270b3856bb17b.json"
   },
   {
+   "id": "data/silver/reports/markdown/star/2023-11-29_STAR_넥스트칩, ADAS 안에 SoC.md",
+   "school": "star",
+   "values": {
+    "ticker": "396270",
+    "company": "넥스트칩",
+    "report_date": "2023-11-29",
+    "rating": "Buy",
+    "target_price": 20470.0,
+    "report_current_price": 14920.0,
+    "stated_upside_pct": 37.1
+   },
+   "transcript_sha256": "d6b823ef128be202278ee46af09f2d08b95ed074f23f4bd96ece835b194fff89",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=100",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2023-11-29_STAR_%EB%84%A5%EC%8A%A4%ED%8A%B8%EC%B9%A9%2C%20ADAS%20%EC%95%88%EC%97%90%20SoC.md",
+   "correction": {},
+   "detail_url": "/research/reviews/6b2ca4b1cf172f6c95bcb112667ca733f3ab65bd35ba3525ad54e7ec24e89d50.json"
+  },
+  {
    "id": "data/silver/reports/markdown/star/2023-11-29_STAR_바이오 산업.md",
    "school": "star",
    "values": {
@@ -7590,6 +8838,27 @@
    "markdown_url": null,
    "correction": {},
    "detail_url": "/research/reviews/981b61e48834bedcf07f7a1393b6f9e09ba92bd0cb1334c89afc827b7c1522d8.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2024-01-06_STAR_코스맥스엔비티.md",
+   "school": "star",
+   "values": {
+    "ticker": "222040",
+    "company": "코스맥스엔비티",
+    "report_date": "2024-01-06",
+    "rating": "Buy",
+    "target_price": 9660.0,
+    "report_current_price": 6210.0,
+    "stated_upside_pct": 55.6
+   },
+   "transcript_sha256": "e37cceaf0daa2fa1f2dc0d0af28d9990b54d603b21f2a853a459dcad938762bf",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=108",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2024-01-06_STAR_%EC%BD%94%EC%8A%A4%EB%A7%A5%EC%8A%A4%EC%97%94%EB%B9%84%ED%8B%B0.md",
+   "correction": {},
+   "detail_url": "/research/reviews/38e4a3004a99fa1ea266b57b05afb8994f304907aedef5aaff7f4ee9dc676ee6.json"
   },
   {
    "id": "data/silver/reports/markdown/star/2024-06-30_STAR_그리드 산업.md",
@@ -7634,6 +8903,27 @@
    "detail_url": "/research/reviews/c57c69b3929252a3c51a91f24672121158b3c61d84c9398683bed1655621d6fa.json"
   },
   {
+   "id": "data/silver/reports/markdown/star/2024-06-30_STAR_미원상사.md",
+   "school": "star",
+   "values": {
+    "ticker": "002840",
+    "company": "미원상사",
+    "report_date": "2024-06-30",
+    "rating": "Buy",
+    "target_price": 373000.0,
+    "report_current_price": 199200.0,
+    "stated_upside_pct": 87.0
+   },
+   "transcript_sha256": "c7abff08d5907de88eb3283b035aba2662a092ae4bc771a32af778095f912ba1",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=152",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2024-06-30_STAR_%EB%AF%B8%EC%9B%90%EC%83%81%EC%82%AC.md",
+   "correction": {},
+   "detail_url": "/research/reviews/b6d13836f3068961dd46707ce2b2cfec9fab54622b3fe2a52456681c5bd23718.json"
+  },
+  {
    "id": "data/silver/reports/markdown/star/2024-06-30_STAR_방위 산업.md",
    "school": "star",
    "values": {
@@ -7653,6 +8943,216 @@
    "markdown_url": null,
    "correction": {},
    "detail_url": "/research/reviews/febf871f2ab576088864471a47aba4b6f5f0560d45482e8f8351b72221ff2bab.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2024-06-30_STAR_테크윙.md",
+   "school": "star",
+   "values": {
+    "ticker": "089030",
+    "company": "테크윙",
+    "report_date": "2024-06-30",
+    "rating": "Buy",
+    "target_price": 60900.0,
+    "report_current_price": 32950.0,
+    "stated_upside_pct": 84.8
+   },
+   "transcript_sha256": "4b6ae6c3abe52a91ebc06e1cf4fd5861c9db1d48fbfd73ed6b7b05d258c37bc5",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=142",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2024-06-30_STAR_%ED%85%8C%ED%81%AC%EC%9C%99.md",
+   "correction": {},
+   "detail_url": "/research/reviews/facc7c8cdb6acea1fdfece2451507f6d407e23bf46215e2d49b1e7d030c57a61.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2024-09-11_STAR_리가켐바이오.md",
+   "school": "star",
+   "values": {
+    "ticker": "141080",
+    "company": "리가켐바이오",
+    "report_date": "2024-09-11",
+    "rating": "Buy",
+    "target_price": 126800.0,
+    "report_current_price": 72400.0,
+    "stated_upside_pct": 75.1
+   },
+   "transcript_sha256": "b0f10cdf8f8adff154812265329a4353e74c3007b54faec36d11eeb7986efd59",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=154",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2024-09-11_STAR_%EB%A6%AC%EA%B0%80%EC%BC%90%EB%B0%94%EC%9D%B4%EC%98%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/0b763d92f79ff1ab974ee11f3537d487de4e2548440176501269ea9b7c08e41a.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2024-09-11_STAR_서진시스템.md",
+   "school": "star",
+   "values": {
+    "ticker": "178320",
+    "company": "서진시스템",
+    "report_date": "2024-09-11",
+    "rating": "Buy",
+    "target_price": 46150.0,
+    "report_current_price": 27450.0,
+    "stated_upside_pct": 68.1
+   },
+   "transcript_sha256": "e81ba4124f981390f81b2dd6b121951d97b58fadd06dddd5852bb3d3dc573a44",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=162",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2024-09-11_STAR_%EC%84%9C%EC%A7%84%EC%8B%9C%EC%8A%A4%ED%85%9C.md",
+   "correction": {},
+   "detail_url": "/research/reviews/a36cb494817b776bf1a455e2a0a77d95a6b70c046c3cf87569bbd20cd8de74c9.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2024-09-11_STAR_한올바이오파마.md",
+   "school": "star",
+   "values": {
+    "ticker": "009420",
+    "company": "한올바이오파마",
+    "report_date": "2024-09-11",
+    "rating": "Buy",
+    "target_price": 54250.0,
+    "report_current_price": 35000.0,
+    "stated_upside_pct": 55.0
+   },
+   "transcript_sha256": "b6cd7e794d0c70ebc138b67bdb673968f9d4cf5a5646be102e0cb65207e61afe",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=169",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2024-09-11_STAR_%ED%95%9C%EC%98%AC%EB%B0%94%EC%9D%B4%EC%98%A4%ED%8C%8C%EB%A7%88.md",
+   "correction": {},
+   "detail_url": "/research/reviews/54887e8efbdaa0b3ec3461b859bd22878855c6b0845e0db5e32b6a75ddea4d3d.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2025-01-09_STAR_Astera Labs.md",
+   "school": "star",
+   "values": {
+    "ticker": "ALAB",
+    "company": "Astera Labs",
+    "report_date": "2025-01-09",
+    "rating": "Buy",
+    "target_price": 168.37,
+    "report_current_price": 114.68,
+    "stated_upside_pct": 46.8
+   },
+   "transcript_sha256": "0129c4750cc9b24da1e3e1ba386fe2ac351f2ad41bcbd0752f6fb18382255269",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=190",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-01-09_STAR_Astera%20Labs.md",
+   "correction": {},
+   "detail_url": "/research/reviews/c2b72353deb15d4e3f775938bb7a1bd8adc6a77945769beedcacdae0a2934932.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2025-01-09_STAR_HK이노엔.md",
+   "school": "star",
+   "values": {
+    "ticker": "195940",
+    "company": "HK이노엔",
+    "report_date": "2025-01-09",
+    "rating": "Buy",
+    "target_price": 63900.0,
+    "report_current_price": 48250.0,
+    "stated_upside_pct": 32.4
+   },
+   "transcript_sha256": "a985a385613386b2a26fcd545ad41df727116547bab06ac40e0fc41ba53c66d8",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=179",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-01-09_STAR_HK%EC%9D%B4%EB%85%B8%EC%97%94.md",
+   "correction": {},
+   "detail_url": "/research/reviews/2750a671c1ba1378328f21420a90d0b6c9c57677c49b64bf00e81aa734c9d3d4.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2025-01-09_STAR_KEYSS_SK바이오팜.md",
+   "school": "star",
+   "values": {
+    "ticker": "326030",
+    "company": "SK바이오팜",
+    "report_date": "2025-01-09",
+    "rating": "Buy",
+    "target_price": 161500.0,
+    "report_current_price": 97900.0,
+    "stated_upside_pct": 65.0
+   },
+   "transcript_sha256": "77a9c4603c4b2d3d7c8cee4df16c0561911991590fb1bc43749b6eb436e1983e",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=191",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-01-09_STAR_KEYSS_SK%EB%B0%94%EC%9D%B4%EC%98%A4%ED%8C%9C.md",
+   "correction": {},
+   "detail_url": "/research/reviews/22ac21b32f6eaae49cfb4a1798e10ded553d65cef6c6c88289089d97736b86c7.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2025-01-09_STAR_SK바이오팜.md",
+   "school": "star",
+   "values": {
+    "ticker": "326030",
+    "company": "SK바이오팜",
+    "report_date": "2025-01-09",
+    "rating": "Buy",
+    "target_price": 151000.0,
+    "report_current_price": 106300.0,
+    "stated_upside_pct": 42.1
+   },
+   "transcript_sha256": "4c5aa5a3ab416f37322bb68faa4fc2a790d1585e66b85c1e94a1a2347fd529eb",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": null,
+   "markdown_url": null,
+   "correction": {},
+   "detail_url": "/research/reviews/683ca5a3ee217dca96b131ffbff1f7982a866a11353fb3d31271d7e8ae5c8fd3.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2025-01-09_STAR_성광벤드.md",
+   "school": "star",
+   "values": {
+    "ticker": "014620",
+    "company": "성광벤드",
+    "report_date": "2025-01-09",
+    "rating": "Buy",
+    "target_price": 35650.0,
+    "report_current_price": 20950.0,
+    "stated_upside_pct": 70.2
+   },
+   "transcript_sha256": "781a43db62dd88bebc06cdca221b12fdb9b3823c33385bc837d5b0cb755305eb",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=185",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-01-09_STAR_%EC%84%B1%EA%B4%91%EB%B2%A4%EB%93%9C.md",
+   "correction": {},
+   "detail_url": "/research/reviews/1afa6bea1ee48dd5ce9362826d8f13e2ef4b718bcd823daf2f642a662ff196f9.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2025-01-09_STAR_엠아이텍.md",
+   "school": "star",
+   "values": {
+    "ticker": "179290",
+    "company": "엠아이텍",
+    "report_date": "2025-01-09",
+    "rating": "Buy",
+    "target_price": 14330.0,
+    "report_current_price": 8820.0,
+    "stated_upside_pct": 62.47
+   },
+   "transcript_sha256": "ef85f3dd2841a895ddb9492a6c81507e551823069ed43167acc7d17741fa5483",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=180",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-01-09_STAR_%EC%97%A0%EC%95%84%EC%9D%B4%ED%85%8D.md",
+   "correction": {},
+   "detail_url": "/research/reviews/2d5223c162eaf37b10d5dba178aa1c544e6ef1042dafbe76a40b222bf0f8cdba.json"
   },
   {
    "id": "data/silver/reports/markdown/star/2025-01-09_STAR_원자력 발전산업.md",
@@ -7676,6 +9176,90 @@
    "detail_url": "/research/reviews/5f45a3e46842903c7275c9fe9e0be88066f93be4b983e61484fdb4c37848c72c.json"
   },
   {
+   "id": "data/silver/reports/markdown/star/2025-01-09_STAR_이수페타시스.md",
+   "school": "star",
+   "values": {
+    "ticker": "007660",
+    "company": "이수페타시스",
+    "report_date": "2025-01-09",
+    "rating": "Buy",
+    "target_price": 51600.0,
+    "report_current_price": 37400.0,
+    "stated_upside_pct": 37.97
+   },
+   "transcript_sha256": "7ce941b86c3a748f89560b9711282779e188094a16db479ec3938f576769c3c3",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=176",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-01-09_STAR_%EC%9D%B4%EC%88%98%ED%8E%98%ED%83%80%EC%8B%9C%EC%8A%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/e496bd7524c6300876632ceb8815a0aab1cc3e6553733f6336c8130bdb4e826d.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2025-01-09_STAR_파마리서치.md",
+   "school": "star",
+   "values": {
+    "ticker": "214450",
+    "company": "파마리서치",
+    "report_date": "2025-01-09",
+    "rating": "Buy",
+    "target_price": 250000.0,
+    "report_current_price": 194600.0,
+    "stated_upside_pct": 28.5
+   },
+   "transcript_sha256": "d4a1ea42976bd6b2450d6babf87405d8752d8f1673a4227c87c2ccbb1640a510",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=173",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-01-09_STAR_%ED%8C%8C%EB%A7%88%EB%A6%AC%EC%84%9C%EC%B9%98.md",
+   "correction": {},
+   "detail_url": "/research/reviews/7709006fc930215058ef5a9fa6ecdcd21d76a7c4eaa3d27cbb8020fb7b3552a2.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2025-01-09_STAR_한국카본.md",
+   "school": "star",
+   "values": {
+    "ticker": "017960",
+    "company": "한국카본",
+    "report_date": "2025-01-09",
+    "rating": "Buy",
+    "target_price": 18100.0,
+    "report_current_price": 11320.0,
+    "stated_upside_pct": 59.8
+   },
+   "transcript_sha256": "67502796609cf57d53fe8a5959316bb2baf2436249224dd1dce8556105f8620f",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=178",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-01-09_STAR_%ED%95%9C%EA%B5%AD%EC%B9%B4%EB%B3%B8.md",
+   "correction": {},
+   "detail_url": "/research/reviews/79055a9f1f5a5393e398cbcbf601555d6254f9819e579b84f1c31200f00ff48d.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2025-01-09_STAR_휴젤.md",
+   "school": "star",
+   "values": {
+    "ticker": "145020",
+    "company": "휴젤",
+    "report_date": "2025-01-09",
+    "rating": "Buy",
+    "target_price": 317500.0,
+    "report_current_price": 244500.0,
+    "stated_upside_pct": 29.9
+   },
+   "transcript_sha256": "f7f4927704edaa68799969a4603af9fb44066a8c0d4746b64c250636cf615a9d",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=177",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-01-09_STAR_%ED%9C%B4%EC%A0%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/ea3da4465b8a06625b8c557ff9fcf09caca04466f3fc15bdc6f300b9450112d6.json"
+  },
+  {
    "id": "data/silver/reports/markdown/star/2025-02-02_STAR_비만치료제 산업.md",
    "school": "star",
    "values": {
@@ -7695,6 +9279,27 @@
    "markdown_url": null,
    "correction": {},
    "detail_url": "/research/reviews/fdd9e4d312c4fb92026e80e2b6b8fe10f887ebf57cc3303c043f582752c3d883.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2025-06-19_KEYSS_STAR_글로벌텍스프리.md",
+   "school": "star",
+   "values": {
+    "ticker": "204620",
+    "company": "글로벌텍스프리",
+    "report_date": "2025-06-19",
+    "rating": "Buy",
+    "target_price": 9110.0,
+    "report_current_price": 5940.0,
+    "stated_upside_pct": 53.4
+   },
+   "transcript_sha256": "0fd47cc3c777038e92373b5bd0c83c90d11d419cd591ce97694ed332f479d41e",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=224",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-06-19_KEYSS_STAR_%EA%B8%80%EB%A1%9C%EB%B2%8C%ED%85%8D%EC%8A%A4%ED%94%84%EB%A6%AC.md",
+   "correction": {},
+   "detail_url": "/research/reviews/189415def78bd4d9593c4fb5d9ca050c6bac8d540a78c3ff25ab5b6acd909831.json"
   },
   {
    "id": "data/silver/reports/markdown/star/2025-06-19_STAR_25_매크로시황.md",
@@ -7760,6 +9365,27 @@
    "detail_url": "/research/reviews/bc4335acb70125e878644fcee45bf92ed509d9741c067b9e9ca0ead471d0a8c2.json"
   },
   {
+   "id": "data/silver/reports/markdown/star/2025-08-31_STAR_코리아에프티 (1).md",
+   "school": "star",
+   "values": {
+    "ticker": "123410",
+    "company": "코리아에프티",
+    "report_date": "2025-08-31",
+    "rating": "Buy",
+    "target_price": 8450.0,
+    "report_current_price": 5850.0,
+    "stated_upside_pct": 44.4
+   },
+   "transcript_sha256": "8b075778e8885272a89b0abf039efb167bcadb9a95724877f478e591e022c86a",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=240",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2025-08-31_STAR_%EC%BD%94%EB%A6%AC%EC%95%84%EC%97%90%ED%94%84%ED%8B%B0%20%281%29.md",
+   "correction": {},
+   "detail_url": "/research/reviews/5b833efded1d99e85085e632b022ad4be41a134d4a3e4d7dd0ad4789a516be7e.json"
+  },
+  {
    "id": "data/silver/reports/markdown/star/2025-12-12_STAR_PGY.md",
    "school": "star",
    "values": {
@@ -7815,12 +9441,76 @@
    },
    "transcript_sha256": "6b70ae63cde4f25ff92a2118546a64953b6eaa016f569728b00c6f2aff651a45",
    "reasons": [
-    "non_us_kr_or_unparsed_market;missing_ticker"
+    "non_us_kr_or_unparsed_market;missing_ticker",
+    "report_date_far_from_upload"
    ],
    "pdf_url": null,
    "markdown_url": null,
    "correction": {},
    "detail_url": "/research/reviews/eda30d8af21c83614fc58177621ed95ee3cfc34922f911f5bc01b8885f1662b5.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2026-03-14_STAR_일동제약.md",
+   "school": "star",
+   "values": {
+    "ticker": "249420",
+    "company": "일동제약",
+    "report_date": "2026-03-14",
+    "rating": "Buy",
+    "target_price": 59200.0,
+    "report_current_price": 38500.0,
+    "stated_upside_pct": 53.8
+   },
+   "transcript_sha256": "a56ac77b771510b12a881d957f6313dff0d6d2b69e52ecbcb9108949967142b2",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=269",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2026-03-14_STAR_%EC%9D%BC%EB%8F%99%EC%A0%9C%EC%95%BD.md",
+   "correction": {},
+   "detail_url": "/research/reviews/d4f1026efeff7649bab6b93ac0c5737287c3f2304beb9b261edb955d2d01ec93.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2026-03-25_STAR_코웨이.md",
+   "school": "star",
+   "values": {
+    "ticker": "021240",
+    "company": "코웨이",
+    "report_date": "2026-03-25",
+    "rating": "Buy",
+    "target_price": 140000.0,
+    "report_current_price": 107900.0,
+    "stated_upside_pct": 29.8
+   },
+   "transcript_sha256": "ed1965e1b6ad9eeb89c5783bf78f021780ee96fef4bfb5a61c735d38538a4643",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=233",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2026-03-25_STAR_%EC%BD%94%EC%9B%A8%EC%9D%B4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/eedbbb101f3b5784d0b74ad8f4245332559ff15df7f0846919d63ba3ef8822be.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2026-06-12_KEYSS_STAR_OCI홀딩스.md",
+   "school": "star",
+   "values": {
+    "ticker": "010060",
+    "company": "OCI홀딩스",
+    "report_date": "2026-06-12",
+    "rating": "Buy",
+    "target_price": 576500.0,
+    "report_current_price": 360000.0,
+    "stated_upside_pct": 60.1
+   },
+   "transcript_sha256": "5e102c89c9cde52829315bee578af5c4b136d5a2f86821b4a56a4191bc1e96f7",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=307",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2026-06-12_KEYSS_STAR_OCI%ED%99%80%EB%94%A9%EC%8A%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/61133ce974786dcb08bbbafa9a6e4f03771d1c4c67476b6d627f67c6f8734dc9.json"
   },
   {
    "id": "data/silver/reports/markdown/star/2026-06-12_STAR_FANUC.md",
@@ -7884,6 +9574,27 @@
    "markdown_url": null,
    "correction": {},
    "detail_url": "/research/reviews/14d6bfabf44f7c16e119ceebed1434399eaaeaa21e8fdd8c004555643d13fef3.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/star/2026-06-13_KEYSS_STAR_OCI홀딩스.md",
+   "school": "star",
+   "values": {
+    "ticker": "010060",
+    "company": "OCI홀딩스",
+    "report_date": "2026-06-13",
+    "rating": "Buy",
+    "target_price": 576500.0,
+    "report_current_price": 360000.0,
+    "stated_upside_pct": 60.1
+   },
+   "transcript_sha256": "5e102c89c9cde52829315bee578af5c4b136d5a2f86821b4a56a4191bc1e96f7",
+   "reasons": [
+    "report_date_far_from_upload"
+   ],
+   "pdf_url": "http://starskku.com/board/board_view?code=research&no=318",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/star/2026-06-13_KEYSS_STAR_OCI%ED%99%80%EB%94%A9%EC%8A%A4.md",
+   "correction": {},
+   "detail_url": "/research/reviews/e9c70332c41e13a5f92499aaf6451fcd1ca5c17fd0e33c4a6203028844179a5c.json"
   },
   {
    "id": "data/silver/reports/markdown/star/2026-06-13_STAR_FANUC.md",
@@ -10262,6 +11973,27 @@
    "detail_url": "/research/reviews/8ff3d08526a0dac4a419d64899536f280effc4177ace9b5edfd531ae7eb23a29.json"
   },
   {
+   "id": "data/silver/reports/markdown/voera/undated_[BUY] CAT 사이클의 진성(眞性) 수혜주. 진성티이씨.md",
+   "school": "voera",
+   "values": {
+    "ticker": "036890",
+    "company": "진성티이씨",
+    "report_date": "2026-11-15",
+    "rating": "Buy",
+    "target_price": 12600.0,
+    "report_current_price": 9530.0,
+    "stated_upside_pct": 32.0
+   },
+   "transcript_sha256": "1b3ac95a70694e4d84477e0714cd0ab5c9805bff168e102db84a937f100b708f",
+   "reasons": [
+    "date_cover_only"
+   ],
+   "pdf_url": "https://www.voera.co.kr/forum/view/1574418",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/voera/undated_%5BBUY%5D%20CAT%20%EC%82%AC%EC%9D%B4%ED%81%B4%EC%9D%98%20%EC%A7%84%EC%84%B1%28%E7%9C%9E%E6%80%A7%29%20%EC%88%98%ED%98%9C%EC%A3%BC.%20%EC%A7%84%EC%84%B1%ED%8B%B0%EC%9D%B4%EC%94%A8.md",
+   "correction": {},
+   "detail_url": "/research/reviews/a28331d3ca2cc4b74618181402f892c6a9aa07e8ac3d9d30bbbf9fa125b4c269.json"
+  },
+  {
    "id": "data/silver/reports/markdown/voera/undated_[BUY] CJ대한통운, 올해도 운수대통!.md",
    "school": "voera",
    "values": {
@@ -10345,6 +12077,27 @@
    "markdown_url": null,
    "correction": {},
    "detail_url": "/research/reviews/4bce5f38150e745221f7da7c0575bb9cd77ce9ea5bed6468df7510c627aa9be8.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/voera/undated_[BUY] ESSEntial 배당주, KT&amp;G.md",
+   "school": "voera",
+   "values": {
+    "ticker": "033780",
+    "company": "KT&G",
+    "report_date": "2026-11-15",
+    "rating": "Buy",
+    "target_price": 236000.0,
+    "report_current_price": 176500.0,
+    "stated_upside_pct": 33.7
+   },
+   "transcript_sha256": "a901c09b0f2c31bf4bcd51b1aff900f1b22cad1a1956f05e0f45f26522a8647e",
+   "reasons": [
+    "date_cover_only"
+   ],
+   "pdf_url": "https://www.voera.co.kr/forum/view/1573118",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/voera/undated_%5BBUY%5D%20ESSEntial%20%EB%B0%B0%EB%8B%B9%EC%A3%BC%2C%20KT%26amp%3BG.md",
+   "correction": {},
+   "detail_url": "/research/reviews/3067846a6e32e817bd6cb794da2a385e7155adb76fc0750ce0dfb0650e463442.json"
   },
   {
    "id": "data/silver/reports/markdown/voera/undated_[BUY] F&amp;F 이름은 F, 학점은 A.md",
@@ -10556,6 +12309,27 @@
    "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/voera/undated_%5BBUY%5D%20No%20ALTEnertive%2C%20ALTEOGEN.md",
    "correction": {},
    "detail_url": "/research/reviews/af5ccd944c6559819df6a0dc52ac76d1dd1cecab3239beb1b57184354ee7f669.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/voera/undated_[BUY] No sell, Buy 셀트리온.md",
+   "school": "voera",
+   "values": {
+    "ticker": "068270",
+    "company": "셀트리온",
+    "report_date": "2026-11-09",
+    "rating": "Buy",
+    "target_price": 285500.0,
+    "report_current_price": 210000.0,
+    "stated_upside_pct": 36.0
+   },
+   "transcript_sha256": "4188b65f3913046a49a1c1b9784950a034af7fc810194f1d2f9364ac5b8a49cf",
+   "reasons": [
+    "date_cover_only"
+   ],
+   "pdf_url": "https://www.voera.co.kr/forum/view/1572648",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/voera/undated_%5BBUY%5D%20No%20sell%2C%20Buy%20%EC%85%80%ED%8A%B8%EB%A6%AC%EC%98%A8.md",
+   "correction": {},
+   "detail_url": "/research/reviews/30caf6bcac121cdb326c7f9cca6071e1ff2ae419babf38a32aa0c12ce816b3b4.json"
   },
   {
    "id": "data/silver/reports/markdown/voera/undated_[BUY] Pointer to the world, 포스코인터내셔널.md",
@@ -10919,6 +12693,27 @@
    "detail_url": "/research/reviews/7b8fc440d65a56131db7452bec00c6469dda7c056828a25a4eb30ab0bf66cf0a.json"
   },
   {
+   "id": "data/silver/reports/markdown/voera/undated_[BUY] 배도 고치고, 데이터센터도 고치고. HD현대마린솔루션.md",
+   "school": "voera",
+   "values": {
+    "ticker": "443060",
+    "company": "HD현대마린솔루션",
+    "report_date": "2026-11-15",
+    "rating": "Buy",
+    "target_price": 281000.0,
+    "report_current_price": 175100.0,
+    "stated_upside_pct": 60.5
+   },
+   "transcript_sha256": "d7108a8c1149867e5165a200c136f31bf2412b836a048fb2c5032e28e18aefe1",
+   "reasons": [
+    "date_cover_only"
+   ],
+   "pdf_url": "https://www.voera.co.kr/forum/view/1572830",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/voera/undated_%5BBUY%5D%20%EB%B0%B0%EB%8F%84%20%EA%B3%A0%EC%B9%98%EA%B3%A0%2C%20%EB%8D%B0%EC%9D%B4%ED%84%B0%EC%84%BC%ED%84%B0%EB%8F%84%20%EA%B3%A0%EC%B9%98%EA%B3%A0.%20HD%ED%98%84%EB%8C%80%EB%A7%88%EB%A6%B0%EC%86%94%EB%A3%A8%EC%85%98.md",
+   "correction": {},
+   "detail_url": "/research/reviews/35ae68ec9ce7d8cc385f110498cae38084b2f4e367b2eeb7beb338f96fbcd903.json"
+  },
+  {
    "id": "data/silver/reports/markdown/voera/undated_[BUY] 불닭의 질주는 계속된다! 삼양식품.md",
    "school": "voera",
    "values": {
@@ -11279,6 +13074,27 @@
    "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/voera/undated_%5BBUY%5D%20%EC%A0%84%EC%84%A4%EC%9D%98%20GS%EA%B1%B4%EC%84%A4.md",
    "correction": {},
    "detail_url": "/research/reviews/5381dc701c675a3faf606ecd36e0d024b0e69fb9c3604aa3715c6d6076f5e01c.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/voera/undated_[BUY] 제품 마진의 지속과 샤힌 투자 이후의 현금흐름, S-OIL.md",
+   "school": "voera",
+   "values": {
+    "ticker": "010950",
+    "company": "S-Oil",
+    "report_date": "2026-11-13",
+    "rating": "Buy",
+    "target_price": 175000.0,
+    "report_current_price": null,
+    "stated_upside_pct": 67.9
+   },
+   "transcript_sha256": "740750a9453c7cf478a90269591e3b7055feabaa7ab865cb36b6b7ed5cb08c5e",
+   "reasons": [
+    "date_cover_only"
+   ],
+   "pdf_url": "https://www.voera.co.kr/forum/view/1572716",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/voera/undated_%5BBUY%5D%20%EC%A0%9C%ED%92%88%20%EB%A7%88%EC%A7%84%EC%9D%98%20%EC%A7%80%EC%86%8D%EA%B3%BC%20%EC%83%A4%ED%9E%8C%20%ED%88%AC%EC%9E%90%20%EC%9D%B4%ED%9B%84%EC%9D%98%20%ED%98%84%EA%B8%88%ED%9D%90%EB%A6%84%2C%20S-OIL.md",
+   "correction": {},
+   "detail_url": "/research/reviews/f578fc65fef313e30d6457231979ee53e8223bd27ee6b14a0deef2c356b6197f.json"
   },
   {
    "id": "data/silver/reports/markdown/voera/undated_[BUY] 조선,대한으로 나아가라, 대한조선.md",
@@ -12077,6 +13893,28 @@
    "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/voera/undated_%5BBuy%5D%20%EC%9D%B4%EB%A7%88%ED%8A%B8%20%EC%9D%B4%EB%A7%88%ED%8A%B8%EC%9E%85%EB%8B%88%EB%8B%A4.%20%EC%A0%9C%EA%B0%80%20%EB%8F%8C%EC%95%84%EC%99%94%EC%8A%B5%EB%8B%88%EB%8B%A4.md",
    "correction": {},
    "detail_url": "/research/reviews/52def79cfd6e1ccd90ead96605364bea96f2b3e3d43ed7f84feb05f1040e793b.json"
+  },
+  {
+   "id": "data/silver/reports/markdown/voera/undated_[Buy] 인간시대의 끝이 도래했다, 로보티즈.md",
+   "school": "voera",
+   "values": {
+    "ticker": "108490",
+    "company": "로보티즈",
+    "report_date": null,
+    "rating": "Buy",
+    "target_price": 423000.0,
+    "report_current_price": 243000.0,
+    "stated_upside_pct": 74.1
+   },
+   "transcript_sha256": "050fc3b5eb68ecbf00fb72882abd937b3e0f0ebd7325705aa8814b56d8187317",
+   "reasons": [
+    "missing_report_date",
+    "ocr_fallback"
+   ],
+   "pdf_url": "https://www.voera.co.kr/forum/view/1574104",
+   "markdown_url": "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main/data/silver/reports/markdown/voera/undated_%5BBuy%5D%20%EC%9D%B8%EA%B0%84%EC%8B%9C%EB%8C%80%EC%9D%98%20%EB%81%9D%EC%9D%B4%20%EB%8F%84%EB%9E%98%ED%96%88%EB%8B%A4%2C%20%EB%A1%9C%EB%B3%B4%ED%8B%B0%EC%A6%88.md",
+   "correction": {},
+   "detail_url": "/research/reviews/a0ee9e990260f28957be99a8fc050917be56a83e9d8c889f7ba40f0e178c0453.json"
   },
   {
    "id": "data/silver/reports/markdown/voera/undated_[Buy] 인터로조, 렌즈는 인터로조로 조.md",

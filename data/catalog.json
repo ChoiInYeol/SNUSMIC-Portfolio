@@ -1,8 +1,8 @@
 {
  "datasets": [
   {
-   "bytes": 873300,
-   "files": 292,
+   "bytes": 1541620,
+   "files": 349,
    "format": "json",
    "id": "bronze.funded_account",
    "inputs": [],
@@ -17,7 +17,7 @@
    "updated_at": null
   },
   {
-   "bytes": 4624,
+   "bytes": 5004,
    "files": 1,
    "format": "jsonl",
    "id": "bronze.krx_name_observations",
@@ -27,7 +27,7 @@
    "producer": [
     "build_report_performance.py"
    ],
-   "rows": 24,
+   "rows": 26,
    "schema_version": null,
    "tracked_in_git": true,
    "updated_at": null
@@ -65,8 +65,8 @@
    "updated_at": null
   },
   {
-   "bytes": 647403,
-   "files": 5,
+   "bytes": 979811,
+   "files": 6,
    "format": "json",
    "id": "bronze.paper_execution",
    "inputs": [],
@@ -129,7 +129,7 @@
    "updated_at": null
   },
   {
-   "bytes": 1778026,
+   "bytes": 1788985,
    "files": 1,
    "format": "json",
    "id": "bronze.report_manifest",
@@ -144,10 +144,10 @@
     "collect_smic.py",
     "collect_voera.py"
    ],
-   "rows": 2448,
+   "rows": 2465,
    "schema_version": null,
    "tracked_in_git": true,
-   "updated_at": "2026-11-15T18:45:09+00:00"
+   "updated_at": "2026-12-13T11:55:31+00:00"
   },
   {
    "bytes": null,
@@ -227,10 +227,10 @@
    "rows": null,
    "schema_version": null,
    "tracked_in_git": true,
-   "updated_at": "2026-11-16"
+   "updated_at": "2026-12-13"
   },
   {
-   "bytes": 620970,
+   "bytes": 627858,
    "files": 1,
    "format": "csv",
    "id": "gold.report_performance",
@@ -243,7 +243,7 @@
    "producer": [
     "build_report_performance.py"
    ],
-   "rows": 1491,
+   "rows": 1508,
    "schema_version": null,
    "tracked_in_git": true,
    "updated_at": null
@@ -266,7 +266,7 @@
    "updated_at": null
   },
   {
-   "bytes": 309271,
+   "bytes": 313721,
    "files": 1,
    "format": "json",
    "id": "gold.sota_portfolio",
@@ -284,11 +284,11 @@
    "rows": null,
    "schema_version": "2.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-16T20:03:22+00:00"
+   "updated_at": "2026-12-13T12:13:49+00:00"
   },
   {
-   "bytes": 9411117,
-   "files": 111,
+   "bytes": 10096348,
+   "files": 112,
    "format": "json",
    "id": "serving.api_v1",
    "inputs": [
@@ -304,11 +304,11 @@
    "rows": null,
    "schema_version": "1.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-16T20:03:33+00:00"
+   "updated_at": "2026-12-13T12:14:01+00:00"
   },
   {
-   "bytes": 237386700,
-   "files": 2212,
+   "bytes": 264838874,
+   "files": 2254,
    "format": "json",
    "id": "serving.api_v2",
    "inputs": [
@@ -326,10 +326,10 @@
    "rows": null,
    "schema_version": "2.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-16T20:03:34+00:00"
+   "updated_at": "2026-12-13T12:14:02+00:00"
   },
   {
-   "bytes": 15364,
+   "bytes": 16964,
    "files": 1,
    "format": "json",
    "id": "serving.forward_record",
@@ -345,11 +345,11 @@
    "rows": null,
    "schema_version": "1.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-16T20:03:34+00:00"
+   "updated_at": "2026-12-13T12:14:02+00:00"
   },
   {
-   "bytes": 58147129,
-   "files": 2187,
+   "bytes": 58926721,
+   "files": 2204,
    "format": "json/json.gz",
    "id": "serving.fulltext_index",
    "inputs": [
@@ -370,7 +370,7 @@
    "updated_at": null
   },
   {
-   "bytes": 562379,
+   "bytes": 587730,
    "files": 1,
    "format": "json",
    "id": "serving.funded_account",
@@ -386,10 +386,10 @@
    "rows": null,
    "schema_version": "1.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-16T20:03:23.633201+00:00"
+   "updated_at": "2026-12-13T12:13:50.501577+00:00"
   },
   {
-   "bytes": 19861,
+   "bytes": 30168,
    "files": 1,
    "format": "json",
    "id": "serving.paper_portfolio",
@@ -404,10 +404,10 @@
    "rows": null,
    "schema_version": "2.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-13"
+   "updated_at": "2026-12-11"
   },
   {
-   "bytes": 150712,
+   "bytes": 152468,
    "files": 1,
    "format": "json",
    "id": "serving.report_first_seen",
@@ -423,10 +423,10 @@
    "rows": null,
    "schema_version": "1.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-15T19:09:43+00:00"
+   "updated_at": "2026-12-13T12:05:22+00:00"
   },
   {
-   "bytes": 2826563,
+   "bytes": 2862724,
    "files": 1,
    "format": "json",
    "id": "serving.report_performance",
@@ -440,13 +440,13 @@
    "producer": [
     "build_report_performance.py"
    ],
-   "rows": 1491,
+   "rows": 1508,
    "schema_version": null,
    "tracked_in_git": true,
-   "updated_at": "2026-11-16T19:55:21.589926+00:00"
+   "updated_at": "2026-12-13T12:05:20.322166+00:00"
   },
   {
-   "bytes": 509913,
+   "bytes": 587971,
    "files": 1,
    "format": "json",
    "id": "serving.research_review",
@@ -461,14 +461,14 @@
    "producer": [
     "build_research_review.py"
    ],
-   "rows": 585,
+   "rows": 672,
    "schema_version": "1.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-16"
+   "updated_at": "2026-12-13"
   },
   {
-   "bytes": 10943856,
-   "files": 587,
+   "bytes": 12363643,
+   "files": 674,
    "format": "json",
    "id": "serving.review_evidence",
    "inputs": [
@@ -487,7 +487,7 @@
    "updated_at": null
   },
   {
-   "bytes": 274752,
+   "bytes": 274756,
    "files": 3,
    "format": "json",
    "id": "serving.schema_metadata",
@@ -504,10 +504,10 @@
    "rows": null,
    "schema_version": "1.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-15T19:17:50+00:00"
+   "updated_at": "2026-12-13T12:14:09+00:00"
   },
   {
-   "bytes": 515922,
+   "bytes": 522456,
    "files": 1,
    "format": "json",
    "id": "serving.search_index",
@@ -522,10 +522,10 @@
    "rows": null,
    "schema_version": "1.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-16"
+   "updated_at": "2026-12-13"
   },
   {
-   "bytes": 69058,
+   "bytes": 65572,
    "files": 1,
    "format": "json",
    "id": "serving.stats",
@@ -541,10 +541,10 @@
    "rows": null,
    "schema_version": null,
    "tracked_in_git": true,
-   "updated_at": "2026-11-16T20:03:38"
+   "updated_at": "2026-12-13T12:14:07"
   },
   {
-   "bytes": 16218914,
+   "bytes": 17411300,
    "files": 1,
    "format": "json",
    "id": "serving.strategy_backtest",
@@ -561,10 +561,10 @@
    "rows": null,
    "schema_version": null,
    "tracked_in_git": true,
-   "updated_at": "2026-11-16T20:03:22+00:00"
+   "updated_at": "2026-12-13T12:13:49+00:00"
   },
   {
-   "bytes": 31651,
+   "bytes": 31880,
    "files": 1,
    "format": "json",
    "id": "serving.strategy_robustness",
@@ -581,10 +581,10 @@
    "rows": null,
    "schema_version": "1.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-16"
+   "updated_at": "2026-12-11"
   },
   {
-   "bytes": 3390995,
+   "bytes": 3694757,
    "files": 27,
    "format": "csv",
    "id": "serving.strategy_trades_csv",
@@ -637,7 +637,7 @@
    "updated_at": null
   },
   {
-   "bytes": 562379,
+   "bytes": 587730,
    "files": 1,
    "format": "json",
    "id": "silver.funded_ledger",
@@ -652,7 +652,7 @@
    "rows": null,
    "schema_version": "1.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-16T20:03:23.633201+00:00"
+   "updated_at": "2026-12-13T12:13:50.501577+00:00"
   },
   {
    "bytes": 6001,
@@ -671,7 +671,7 @@
    "updated_at": null
   },
   {
-   "bytes": 19861,
+   "bytes": 30168,
    "files": 1,
    "format": "json",
    "id": "silver.paper_ledger",
@@ -686,7 +686,7 @@
    "rows": null,
    "schema_version": "2.0",
    "tracked_in_git": true,
-   "updated_at": "2026-11-13"
+   "updated_at": "2026-12-11"
   },
   {
    "bytes": null,
@@ -727,8 +727,8 @@
    "updated_at": null
   },
   {
-   "bytes": 141370830,
-   "files": 1674,
+   "bytes": 143276241,
+   "files": 1691,
    "format": "md",
    "id": "silver.report_markdown",
    "inputs": [
@@ -745,7 +745,7 @@
    "updated_at": null
   },
   {
-   "bytes": 46825,
+   "bytes": 47321,
    "files": 1,
    "format": "csv",
    "id": "silver.report_parse_issues",
@@ -757,13 +757,13 @@
    "producer": [
     "build_report_performance.py"
    ],
-   "rows": 209,
+   "rows": 210,
    "schema_version": null,
    "tracked_in_git": true,
    "updated_at": null
   },
   {
-   "bytes": 364516,
+   "bytes": 370630,
    "files": 1,
    "format": "csv",
    "id": "silver.report_parsed",
@@ -780,7 +780,7 @@
    "producer": [
     "build_report_performance.py"
    ],
-   "rows": 1672,
+   "rows": 1689,
    "schema_version": null,
    "tracked_in_git": true,
    "updated_at": null

@@ -22,3 +22,5 @@
 {"schema_version": "1.0", "collected_at": "2026-10-19T17:42:47.434329+00:00", "source": "pykrx.get_market_ticker_name", "library_version": "1.2.8", "ticker": "092460", "name": "한라IMS"}
 {"schema_version": "1.0", "collected_at": "2026-10-19T17:42:47.438305+00:00", "source": "pykrx.get_market_ticker_name", "library_version": "1.2.8", "ticker": "039200", "name": "오스코텍"}
 {"schema_version": "1.0", "collected_at": "2026-11-15T18:47:03.039421+00:00", "source": "pykrx.get_market_ticker_name", "library_version": "1.2.8", "ticker": "013580", "name": "계룡건설"}
+{"schema_version": "1.0", "collected_at": "2026-12-13T11:57:14.848916+00:00", "source": "pykrx.get_market_ticker_name", "library_version": "1.2.8", "ticker": "000990", "name": "DB하이텍"}
+{"schema_version": "1.0", "collected_at": "2026-12-13T11:57:14.850917+00:00", "source": "pykrx.get_market_ticker_name", "library_version": "1.2.8", "ticker": "003160", "name": "디아이"}

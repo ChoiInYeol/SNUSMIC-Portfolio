@@ -1,0 +1,10 @@
+{
+ "schema_version": "1.0",
+ "account_id": "funded-w50-v1",
+ "installment": 42,
+ "amount_krw": 3000000,
+ "scheduled_date": "2026-12-01",
+ "recorded_at": "2026-12-13T12:13:50.501577+00:00",
+ "rule_status": "user_confirmed",
+ "rule_label": "사용자 확정"
+}

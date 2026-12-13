@@ -11,169 +11,153 @@
   "cost_per_side": 0.003,
   "parking_cost": 0.0005
  },
- "as_of": "2026-11-13",
- "source_as_of": "2026-11-16",
+ "as_of": "2026-12-11",
+ "source_as_of": "2026-12-11",
  "started_at": "2026-10-20T11:14:52.781189+00:00",
  "strategy": "W_allweather_chandelier",
  "mode": "forward_paper",
  "initial_capital_krw": 100000000.0,
- "nav_krw": 86998385.07847254,
+ "nav_krw": 81402775.06997573,
  "cash_krw": 0.0,
  "cash_weight_pct": 0.0,
- "return_pct": -13.00161492152746,
- "daily_return_pct": 1.8854825081763282,
- "fees_krw": 395617.58256076183,
+ "return_pct": -18.597224930024268,
+ "daily_return_pct": -2.166312664991643,
+ "fees_krw": 478756.83877766505,
  "positions": [
-  {
-   "id": "US:MSFT",
-   "name": "MSFT",
-   "quote_date": "2026-11-13",
-   "value_krw": 4860334.849996823,
-   "weight_pct": 5.5866954836147835,
-   "return_pct": -2.744675337732405
-  },
   {
    "id": "KR:072710",
    "name": "농심홀딩스",
-   "quote_date": "2026-11-13",
-   "value_krw": 4782818.532999999,
-   "weight_pct": 5.497594614757386,
-   "return_pct": -4.2219701142857
+   "quote_date": "2026-12-11",
+   "value_krw": 5260531.680172413,
+   "weight_pct": 6.462349318742926,
+   "return_pct": 5.3444442857143
   },
   {
    "id": "KR:008770",
    "name": "호텔신라",
-   "quote_date": "2026-11-13",
-   "value_krw": 4625463.900065342,
-   "weight_pct": 5.316723863199499,
-   "return_pct": -7.373065359042541
+   "quote_date": "2026-12-11",
+   "value_krw": 4737957.299637747,
+   "weight_pct": 5.820387935871827,
+   "return_pct": -5.120335904255291
   },
   {
    "id": "KR:195870",
    "name": "해성디에스",
-   "quote_date": "2026-11-13",
-   "value_krw": 4739951.354920642,
-   "weight_pct": 5.448321081644454,
-   "return_pct": -5.080404076367373
+   "quote_date": "2026-12-11",
+   "value_krw": 4585890.097447599,
+   "weight_pct": 5.633579559794442,
+   "return_pct": -8.165548039215665
   },
   {
    "id": "KR:348210",
    "name": "넥스틴",
-   "quote_date": "2026-11-13",
-   "value_krw": 4433175.41231186,
-   "weight_pct": 5.0956985101656045,
-   "return_pct": -11.223726302931581
+   "quote_date": "2026-12-11",
+   "value_krw": 3622722.8689276082,
+   "weight_pct": 4.450367774088083,
+   "return_pct": -27.453392426710078
   },
   {
    "id": "KR:020000",
    "name": "한섬",
-   "quote_date": "2026-11-13",
-   "value_krw": 4337445.241739577,
-   "weight_pct": 4.985661788810449,
-   "return_pct": -13.140764776119395
-  },
-  {
-   "id": "KR:033780",
-   "name": "KT&G",
-   "quote_date": "2026-11-13",
-   "value_krw": 4531968.657332034,
-   "weight_pct": 5.209256072103176,
-   "return_pct": -9.245348426212562
+   "quote_date": "2026-12-11",
+   "value_krw": 4404289.432108851,
+   "weight_pct": 5.41049052482894,
+   "return_pct": -11.802180671641782
   },
   {
    "id": "KR:036190",
    "name": "금화피에스시",
-   "quote_date": "2026-11-13",
-   "value_krw": 4645458.8628950585,
-   "weight_pct": 5.339707005716089,
-   "return_pct": -6.972657496135993
-  },
-  {
-   "id": "KR:044490",
-   "name": "태웅",
-   "quote_date": "2026-11-13",
-   "value_krw": 3903415.472630871,
-   "weight_pct": 4.486767736102217,
-   "return_pct": -21.832400452898536
+   "quote_date": "2026-12-11",
+   "value_krw": 5037707.872841496,
+   "weight_pct": 6.18861932963706,
+   "return_pct": 0.8823002318392836
   },
   {
    "id": "KR:119850",
    "name": "지엔씨에너지",
-   "quote_date": "2026-11-13",
-   "value_krw": 4774611.887614578,
-   "weight_pct": 5.488161513926814,
-   "return_pct": -4.386311772151874
+   "quote_date": "2026-12-11",
+   "value_krw": 3754180.3232431244,
+   "weight_pct": 4.611857912725878,
+   "return_pct": -24.82089949367088
   },
   {
    "id": "KR:031980",
    "name": "피에스케이홀딩스",
-   "quote_date": "2026-11-13",
-   "value_krw": 4145911.082784943,
-   "weight_pct": 4.765503496467585,
-   "return_pct": -16.97631995637948
+   "quote_date": "2026-12-11",
+   "value_krw": 3388902.449213608,
+   "weight_pct": 4.163128893702246,
+   "return_pct": -32.13574844601962
   },
   {
    "id": "KR:042520",
    "name": "한스바이오메드",
-   "quote_date": "2026-11-13",
-   "value_krw": 3315720.0597911216,
-   "weight_pct": 3.8112432280212354,
-   "return_pct": -33.60125775456919
+   "quote_date": "2026-12-11",
+   "value_krw": 3167604.038311424,
+   "weight_pct": 3.8912727920988903,
+   "return_pct": -36.56734577023498
   },
   {
    "id": "KR:290650",
    "name": "엘앤씨바이오",
-   "quote_date": "2026-11-13",
-   "value_krw": 3165865.172135514,
-   "weight_pct": 3.638993033353325,
-   "return_pct": -36.60216732480881
+   "quote_date": "2026-12-11",
+   "value_krw": 3212651.3569453983,
+   "weight_pct": 3.9466115917838525,
+   "return_pct": -35.66525354143161
   },
   {
    "id": "KR:091580",
    "name": "상신이디피",
-   "quote_date": "2026-11-13",
-   "value_krw": 4486245.972681733,
-   "weight_pct": 5.156700286603182,
-   "return_pct": -10.160965154440138
-  },
-  {
-   "id": "KR:064290",
-   "name": "인텍플러스",
-   "quote_date": "2026-11-13",
-   "value_krw": 4827505.441548996,
-   "weight_pct": 5.548959830914776,
-   "return_pct": -3.3270952548330346
+   "quote_date": "2026-12-11",
+   "value_krw": 4130804.6429403536,
+   "weight_pct": 5.07452557899828,
+   "return_pct": -17.278833011582996
   },
   {
    "id": "KR:267260",
    "name": "HD현대일렉트릭",
-   "quote_date": "2026-11-13",
-   "value_krw": 4214061.170627523,
-   "weight_pct": 4.843838384846386,
-   "return_pct": -15.611584684684665
+   "quote_date": "2026-12-11",
+   "value_krw": 5210293.125858616,
+   "weight_pct": 6.40063329705864,
+   "return_pct": 4.338395295295316
   },
   {
    "id": "KR:011070",
    "name": "LG이노텍",
-   "quote_date": "2026-11-13",
-   "value_krw": 3507995.324485051,
-   "weight_pct": 4.032253381853973,
-   "return_pct": -29.75086160822248
+   "quote_date": "2026-12-11",
+   "value_krw": 3893092.5813753484,
+   "weight_pct": 4.782505974800926,
+   "return_pct": -22.039120858524775
   },
   {
    "id": "KR:222800",
    "name": "심텍",
-   "quote_date": "2026-11-13",
-   "value_krw": 4948750.860226038,
-   "weight_pct": 5.688324968058045,
-   "return_pct": -0.8991027952755637
+   "quote_date": "2026-12-11",
+   "value_krw": 3890823.1228855546,
+   "weight_pct": 4.779718037303902,
+   "return_pct": -22.084567755905493
+  },
+  {
+   "id": "KR:010140",
+   "name": "삼성중공업",
+   "quote_date": "2026-12-11",
+   "value_krw": 4089832.1312617958,
+   "weight_pct": 5.024192514009602,
+   "return_pct": -5.97912530048077
+  },
+  {
+   "id": "KR:028050",
+   "name": "삼성E&A",
+   "quote_date": "2026-12-11",
+   "value_krw": 4127088.3835811857,
+   "weight_pct": 5.069960305448363,
+   "return_pct": -5.12264383164005
   },
   {
    "id": "INDEX:AllWeather",
    "name": "올웨더 합성지수",
-   "quote_date": "2026-11-13",
-   "value_krw": 8751685.82168484,
-   "weight_pct": 10.059595719841028,
+   "quote_date": "2026-12-11",
+   "value_krw": 14888403.663223607,
+   "weight_pct": 18.28979865910614,
    "return_pct": null
   }
  ],
@@ -317,6 +301,146 @@
    "daily_return_pct": 1.8854825081763282,
    "return_pct": -13.00161492152746,
    "rebalanced": true
+  },
+  {
+   "as_of": "2026-11-16",
+   "nav_krw": 81897619.69363768,
+   "daily_return_pct": -5.863057550130346,
+   "return_pct": -18.10238030636232,
+   "rebalanced": true
+  },
+  {
+   "as_of": "2026-11-17",
+   "nav_krw": 80205512.50125444,
+   "daily_return_pct": -2.06612499693285,
+   "return_pct": -19.79448749874556,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-11-18",
+   "nav_krw": 81347954.31725878,
+   "daily_return_pct": 1.4243931375495844,
+   "return_pct": -18.652045682741225,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-11-19",
+   "nav_krw": 82870891.52056856,
+   "daily_return_pct": 1.8721272293711344,
+   "return_pct": -17.12910847943143,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-11-20",
+   "nav_krw": 77208790.557284,
+   "daily_return_pct": -6.8324364072748445,
+   "return_pct": -22.791209442716,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-11-23",
+   "nav_krw": 76527781.12825333,
+   "daily_return_pct": -0.8820361310094671,
+   "return_pct": -23.472218871746676,
+   "rebalanced": true
+  },
+  {
+   "as_of": "2026-11-24",
+   "nav_krw": 77265155.3814823,
+   "daily_return_pct": 0.9635380019619388,
+   "return_pct": -22.7348446185177,
+   "rebalanced": true
+  },
+  {
+   "as_of": "2026-11-25",
+   "nav_krw": 75482553.01811564,
+   "daily_return_pct": -2.307123249238807,
+   "return_pct": -24.517446981884362,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-11-26",
+   "nav_krw": 76587577.58927976,
+   "daily_return_pct": 1.4639470009697675,
+   "return_pct": -23.412422410720247,
+   "rebalanced": true
+  },
+  {
+   "as_of": "2026-11-27",
+   "nav_krw": 80337539.9870699,
+   "daily_return_pct": 4.896306314713694,
+   "return_pct": -19.662460012930094,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-11-30",
+   "nav_krw": 83301816.76544346,
+   "daily_return_pct": 3.6897778782504886,
+   "return_pct": -16.69818323455654,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-12-01",
+   "nav_krw": 84203641.89172226,
+   "daily_return_pct": 1.0825995894160556,
+   "return_pct": -15.796358108277742,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-12-02",
+   "nav_krw": 82770761.11279464,
+   "daily_return_pct": -1.7016850420438656,
+   "return_pct": -17.229238887205366,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-12-03",
+   "nav_krw": 86772035.60776988,
+   "daily_return_pct": 4.834164191776091,
+   "return_pct": -13.227964392230119,
+   "rebalanced": true
+  },
+  {
+   "as_of": "2026-12-04",
+   "nav_krw": 83292812.34425895,
+   "daily_return_pct": -4.009613511013899,
+   "return_pct": -16.707187655741052,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-12-07",
+   "nav_krw": 82413178.97340944,
+   "daily_return_pct": -1.0560735627629825,
+   "return_pct": -17.58682102659056,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-12-08",
+   "nav_krw": 83615929.65131335,
+   "daily_return_pct": 1.4594154635048984,
+   "return_pct": -16.384070348686652,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-12-09",
+   "nav_krw": 82953643.66308649,
+   "daily_return_pct": -0.7920571965038925,
+   "return_pct": -17.046356336913515,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-12-10",
+   "nav_krw": 83205261.18087643,
+   "daily_return_pct": 0.3033230448705515,
+   "return_pct": -16.794738819123566,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-12-11",
+   "nav_krw": 81402775.06997573,
+   "daily_return_pct": -2.166312664991643,
+   "return_pct": -18.597224930024268,
+   "rebalanced": false
   }
  ],
  "fills": [
@@ -579,13 +703,115 @@
    "cash_flow_krw": 3893370.4734688075,
    "fees_krw": 13668.776817125268,
    "reason": "prior_close_stop"
+  },
+  {
+   "date": "2026-11-16",
+   "ticker": "010140",
+   "market": "KR",
+   "side": "buy",
+   "price": 16640.0,
+   "fx": 1.0,
+   "shares": 260.49886186380866,
+   "gross_krw": 4334701.061413776,
+   "cash_flow_krw": -4349919.253923628,
+   "fees_krw": 15218.192509851418,
+   "reason": "2026-09-21_STAR_삼성중공업.md"
+  },
+  {
+   "date": "2026-11-16",
+   "ticker": "028050",
+   "market": "KR",
+   "side": "buy",
+   "price": 68900.0,
+   "fx": 1.0,
+   "shares": 62.91293267654247,
+   "gross_krw": 4334701.061413776,
+   "cash_flow_krw": -4349919.253923628,
+   "fees_krw": 15218.192509851418,
+   "reason": "2026-11-06_삼성E&A - 플랜에이는 이앤에이.md"
+  },
+  {
+   "date": "2026-11-23",
+   "ticker": "MSFT",
+   "market": "US",
+   "side": "sell",
+   "price": 506.05999755859375,
+   "fx": 1334.7900390625,
+   "shares": 6.955849189340206,
+   "gross_krw": 4698563.748068243,
+   "cash_flow_krw": 4682125.822795627,
+   "fees_krw": 16437.925272616558,
+   "reason": "prior_close_stop"
+  },
+  {
+   "date": "2026-11-24",
+   "ticker": "044490",
+   "market": "KR",
+   "side": "sell",
+   "price": 16320.0,
+   "fx": 1.0,
+   "shares": 180.29632668040975,
+   "gross_krw": 2942436.0514242873,
+   "cash_flow_krw": 2932141.9388983794,
+   "fees_krw": 10294.11252590781,
+   "reason": "prior_close_stop"
+  },
+  {
+   "date": "2026-11-26",
+   "ticker": "064290",
+   "market": "KR",
+   "side": "sell",
+   "price": 35000.0,
+   "fx": 1.0,
+   "shares": 87.4548087237137,
+   "gross_krw": 3060918.3053299794,
+   "cash_flow_krw": 3050209.6826387825,
+   "fees_krw": 10708.622691196855,
+   "reason": "prior_close_stop"
+  },
+  {
+   "date": "2026-12-03",
+   "ticker": "033780",
+   "market": "KR",
+   "side": "sell",
+   "price": 169900.0,
+   "fx": 1.0,
+   "shares": 25.676876245507273,
+   "gross_krw": 4362501.274111685,
+   "cash_flow_krw": 4347239.063404206,
+   "fees_krw": 15262.210707479157,
+   "reason": "prior_close_stop"
   }
  ],
  "data_issues": [
+  "late bar ignored after session seal: 000720 2026-11-06",
+  "late bar ignored after session seal: 000720 2026-11-09",
+  "late bar ignored after session seal: 000720 2026-11-10",
+  "late bar ignored after session seal: 000720 2026-11-11",
+  "late bar ignored after session seal: 000720 2026-11-12",
+  "late bar ignored after session seal: 000720 2026-11-13",
+  "late bar ignored after session seal: 000990 2026-11-06",
+  "late bar ignored after session seal: 000990 2026-11-09",
+  "late bar ignored after session seal: 000990 2026-11-10",
+  "late bar ignored after session seal: 000990 2026-11-11",
+  "late bar ignored after session seal: 000990 2026-11-12",
+  "late bar ignored after session seal: 000990 2026-11-13",
+  "late bar ignored after session seal: 003160 2026-11-06",
+  "late bar ignored after session seal: 003160 2026-11-09",
+  "late bar ignored after session seal: 003160 2026-11-10",
+  "late bar ignored after session seal: 003160 2026-11-11",
+  "late bar ignored after session seal: 003160 2026-11-12",
+  "late bar ignored after session seal: 003160 2026-11-13",
   "late bar ignored after session seal: 010140 2026-10-20",
   "late bar ignored after session seal: 010140 2026-10-21",
   "late bar ignored after session seal: 010140 2026-10-22",
   "late bar ignored after session seal: 010140 2026-10-23",
+  "late bar ignored after session seal: 010950 2026-11-06",
+  "late bar ignored after session seal: 010950 2026-11-09",
+  "late bar ignored after session seal: 010950 2026-11-10",
+  "late bar ignored after session seal: 010950 2026-11-11",
+  "late bar ignored after session seal: 010950 2026-11-12",
+  "late bar ignored after session seal: 010950 2026-11-13",
   "late bar ignored after session seal: 013580 2026-10-20",
   "late bar ignored after session seal: 013580 2026-10-21",
   "late bar ignored after session seal: 013580 2026-10-22",
@@ -594,10 +820,28 @@
   "late bar ignored after session seal: 028050 2026-10-21",
   "late bar ignored after session seal: 028050 2026-10-22",
   "late bar ignored after session seal: 028050 2026-10-23",
+  "late bar ignored after session seal: 036890 2026-11-06",
+  "late bar ignored after session seal: 036890 2026-11-09",
+  "late bar ignored after session seal: 036890 2026-11-10",
+  "late bar ignored after session seal: 036890 2026-11-11",
+  "late bar ignored after session seal: 036890 2026-11-12",
+  "late bar ignored after session seal: 036890 2026-11-13",
   "late bar ignored after session seal: 062040 2026-10-20",
   "late bar ignored after session seal: 062040 2026-10-21",
   "late bar ignored after session seal: 062040 2026-10-22",
   "late bar ignored after session seal: 062040 2026-10-23",
+  "late bar ignored after session seal: 067310 2026-11-06",
+  "late bar ignored after session seal: 067310 2026-11-09",
+  "late bar ignored after session seal: 067310 2026-11-10",
+  "late bar ignored after session seal: 067310 2026-11-11",
+  "late bar ignored after session seal: 067310 2026-11-12",
+  "late bar ignored after session seal: 067310 2026-11-13",
+  "late bar ignored after session seal: 068270 2026-11-06",
+  "late bar ignored after session seal: 068270 2026-11-09",
+  "late bar ignored after session seal: 068270 2026-11-10",
+  "late bar ignored after session seal: 068270 2026-11-11",
+  "late bar ignored after session seal: 068270 2026-11-12",
+  "late bar ignored after session seal: 068270 2026-11-13",
   "late bar ignored after session seal: 086450 2026-10-20",
   "late bar ignored after session seal: 086450 2026-10-21",
   "late bar ignored after session seal: 086450 2026-10-22",
@@ -626,10 +870,40 @@
   "late bar ignored after session seal: 290550 2026-10-21",
   "late bar ignored after session seal: 290550 2026-10-22",
   "late bar ignored after session seal: 290550 2026-10-23",
+  "late bar ignored after session seal: 322000 2026-11-06",
+  "late bar ignored after session seal: 322000 2026-11-09",
+  "late bar ignored after session seal: 322000 2026-11-10",
+  "late bar ignored after session seal: 322000 2026-11-11",
+  "late bar ignored after session seal: 322000 2026-11-12",
+  "late bar ignored after session seal: 322000 2026-11-13",
+  "late bar ignored after session seal: 326030 2026-11-06",
+  "late bar ignored after session seal: 326030 2026-11-09",
+  "late bar ignored after session seal: 326030 2026-11-10",
+  "late bar ignored after session seal: 326030 2026-11-11",
+  "late bar ignored after session seal: 326030 2026-11-12",
+  "late bar ignored after session seal: 326030 2026-11-13",
+  "late bar ignored after session seal: 443060 2026-11-06",
+  "late bar ignored after session seal: 443060 2026-11-09",
+  "late bar ignored after session seal: 443060 2026-11-10",
+  "late bar ignored after session seal: 443060 2026-11-11",
+  "late bar ignored after session seal: 443060 2026-11-12",
+  "late bar ignored after session seal: 443060 2026-11-13",
   "late bar ignored after session seal: CLS 2026-10-20",
   "late bar ignored after session seal: CLS 2026-10-21",
   "late bar ignored after session seal: CLS 2026-10-22",
   "late bar ignored after session seal: CLS 2026-10-23",
+  "late bar ignored after session seal: FIGR 2026-11-06",
+  "late bar ignored after session seal: FIGR 2026-11-09",
+  "late bar ignored after session seal: FIGR 2026-11-10",
+  "late bar ignored after session seal: FIGR 2026-11-11",
+  "late bar ignored after session seal: FIGR 2026-11-12",
+  "late bar ignored after session seal: FIGR 2026-11-13",
+  "late bar ignored after session seal: MTCH 2026-11-06",
+  "late bar ignored after session seal: MTCH 2026-11-09",
+  "late bar ignored after session seal: MTCH 2026-11-10",
+  "late bar ignored after session seal: MTCH 2026-11-11",
+  "late bar ignored after session seal: MTCH 2026-11-12",
+  "late bar ignored after session seal: MTCH 2026-11-13",
   "late bar ignored after session seal: NBIS 2026-10-20",
   "late bar ignored after session seal: NBIS 2026-10-21",
   "late bar ignored after session seal: NBIS 2026-10-22",
@@ -638,10 +912,28 @@
   "late bar ignored after session seal: NTRA 2026-10-21",
   "late bar ignored after session seal: NTRA 2026-10-22",
   "late bar ignored after session seal: NTRA 2026-10-23",
+  "late bar ignored after session seal: PGNY 2026-11-06",
+  "late bar ignored after session seal: PGNY 2026-11-09",
+  "late bar ignored after session seal: PGNY 2026-11-10",
+  "late bar ignored after session seal: PGNY 2026-11-11",
+  "late bar ignored after session seal: PGNY 2026-11-12",
+  "late bar ignored after session seal: PGNY 2026-11-13",
   "late bar ignored after session seal: QCOM 2026-10-20",
   "late bar ignored after session seal: QCOM 2026-10-21",
   "late bar ignored after session seal: QCOM 2026-10-22",
   "late bar ignored after session seal: QCOM 2026-10-23",
+  "late bar ignored after session seal: RBLX 2026-11-06",
+  "late bar ignored after session seal: RBLX 2026-11-09",
+  "late bar ignored after session seal: RBLX 2026-11-10",
+  "late bar ignored after session seal: RBLX 2026-11-11",
+  "late bar ignored after session seal: RBLX 2026-11-12",
+  "late bar ignored after session seal: RBLX 2026-11-13",
+  "late bar ignored after session seal: RBRK 2026-11-06",
+  "late bar ignored after session seal: RBRK 2026-11-09",
+  "late bar ignored after session seal: RBRK 2026-11-10",
+  "late bar ignored after session seal: RBRK 2026-11-11",
+  "late bar ignored after session seal: RBRK 2026-11-12",
+  "late bar ignored after session seal: RBRK 2026-11-13",
   "late bar ignored after session seal: RIG 2026-10-20",
   "late bar ignored after session seal: RIG 2026-10-21",
   "late bar ignored after session seal: RIG 2026-10-22",
@@ -649,83 +941,83 @@
  ],
  "target_positions": [
   {
-   "id": "KR:010140",
-   "name": "삼성중공업",
+   "id": "KR:068270",
+   "name": "셀트리온",
    "weight_pct": 5.0
   },
   {
-   "id": "KR:028050",
-   "name": "삼성E&A",
+   "id": "KR:010950",
+   "name": "S-Oil",
    "weight_pct": 5.0
   },
   {
-   "id": "KR:229640",
-   "name": "LS에코에너지",
+   "id": "KR:033780",
+   "name": "KT&G",
    "weight_pct": 5.0
   },
   {
-   "id": "KR:290550",
-   "name": "디케이티",
+   "id": "KR:036890",
+   "name": "진성티이씨",
    "weight_pct": 5.0
   },
   {
-   "id": "KR:062040",
-   "name": "산일전기",
+   "id": "KR:443060",
+   "name": "HD현대마린솔루션",
    "weight_pct": 5.0
   },
   {
-   "id": "US:CLS",
-   "name": "CLS",
+   "id": "US:FIGR",
+   "name": "FIGR",
    "weight_pct": 5.0
   },
   {
-   "id": "US:NBIS",
-   "name": "NBIS",
+   "id": "US:MTCH",
+   "name": "MTCH",
    "weight_pct": 5.0
   },
   {
-   "id": "US:NTRA",
-   "name": "NTRA",
+   "id": "US:PGNY",
+   "name": "PGNY",
    "weight_pct": 5.0
   },
   {
-   "id": "US:QCOM",
-   "name": "QCOM",
+   "id": "US:RBLX",
+   "name": "RBLX",
    "weight_pct": 5.0
   },
   {
-   "id": "KR:086450",
-   "name": "동국제약",
+   "id": "US:RBRK",
+   "name": "RBRK",
    "weight_pct": 5.0
   },
   {
-   "id": "KR:126340",
-   "name": "비나텍",
+   "id": "KR:000720",
+   "name": "현대건설",
    "weight_pct": 5.0
   },
   {
-   "id": "KR:251970",
-   "name": "펌텍코리아",
+   "id": "KR:000990",
+   "name": "DB하이텍",
    "weight_pct": 5.0
   },
   {
-   "id": "KR:252990",
-   "name": "샘씨엔에스",
+   "id": "KR:003160",
+   "name": "디아이",
    "weight_pct": 5.0
   },
   {
-   "id": "KR:013580",
-   "name": "계룡건설",
+   "id": "KR:067310",
+   "name": "하나마이크론",
    "weight_pct": 5.0
   },
   {
-   "id": "KR:226950",
-   "name": "올릭스",
+   "id": "KR:322000",
+   "name": "HD현대에너지솔루션",
    "weight_pct": 5.0
   },
   {
-   "id": "US:RIG",
-   "name": "RIG",
+   "id": "KR:326030",
+   "name": "SK바이오팜",
    "weight_pct": 5.0
   }
  ],
