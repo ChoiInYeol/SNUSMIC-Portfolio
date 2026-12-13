@@ -86,4 +86,4 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 
 ## 릴리스
 
-현행 릴리스는 `v1.0.0`부터다. 새 릴리스는 `gh release create vX.Y.Z --target <sha>`.
+브랜치는 `main` 하나만 둔다. 릴리스는 2026-12-13 재구축본 `v2.0.0`부터이며 이전 태그·릴리스는 삭제했다. 새 릴리스는 `gh release create vX.Y.Z --target <sha> --latest`.
