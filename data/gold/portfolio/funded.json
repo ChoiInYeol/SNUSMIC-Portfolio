@@ -35,8 +35,8 @@
   "cash_policy": "미투자 잔액은 무이자 원화 현금. W 백테스트의 올웨더 합성지수 파킹은 주문 불가라 적용하지 않음"
  },
  "marks": {
-  "KR": "2026-12-14",
-  "US": "2026-12-11"
+  "KR": "2026-12-15",
+  "US": "2026-12-14"
  },
  "performance": {
   "scope": "combined_backtest_and_live",
@@ -44,13 +44,13 @@
   "contributions_krw": 102000000.0,
   "installments_applied": 42,
   "principal_krw": 152000000.0,
-  "nav_krw": 262718347.35,
-  "cash_krw": 15644632.11,
-  "cash_weight_pct": 5.9549065655256515,
-  "investment_pnl_krw": 110718347.35,
-  "realized_pnl_krw": 80297230.15,
-  "fees_krw": 6704746.9,
-  "twr_pct": 105.874022,
+  "nav_krw": 262855357.46,
+  "cash_krw": 87960.04,
+  "cash_weight_pct": 0.03346328522273539,
+  "investment_pnl_krw": 110855357.46,
+  "realized_pnl_krw": 78321956.22,
+  "fees_krw": 6800247.42,
+  "twr_pct": 105.981387,
   "xirr_pct": null
  },
  "segments": {
@@ -80,17 +80,17 @@
    "start_principal_krw": 146000000.0,
    "contributions_krw": 6000000,
    "installments_applied": 2,
-   "nav_krw": 262718347.35,
-   "investment_pnl_krw": -28103321.07,
-   "twr_pct": -9.928344,
-   "xirr_pct": -50.237556331798274
+   "nav_krw": 262855357.46,
+   "investment_pnl_krw": -27966310.96,
+   "twr_pct": -9.881371,
+   "xirr_pct": -49.4140518034221
   },
   "combined": {
    "label": "백테스트+실전 합산",
    "principal_krw": 152000000.0,
-   "nav_krw": 262718347.35,
-   "investment_pnl_krw": 110718347.35,
-   "twr_pct": 105.874022
+   "nav_krw": 262855357.46,
+   "investment_pnl_krw": 110855357.46,
+   "twr_pct": 105.981387
   }
  },
  "seed": {
@@ -127,7 +127,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 33491600.0,
-   "weight_pct": 12.748100899012984,
+   "weight_pct": 12.741456108821003,
    "cost_krw": 13686276.02,
    "unrealized_pnl_krw": 19805323.98,
    "entry_date": "2026-09-09",
@@ -152,7 +152,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 19619600.0,
-   "weight_pct": 7.467921520568595,
+   "weight_pct": 7.46402895868291,
    "cost_krw": 13526658.6,
    "unrealized_pnl_krw": 6092941.4,
    "entry_date": "2026-03-26",
@@ -177,7 +177,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 17534000.0,
-   "weight_pct": 6.674067562113894,
+   "weight_pct": 6.670588786802287,
    "cost_krw": 13725052.0,
    "unrealized_pnl_krw": 3808948.0,
    "entry_date": "2026-08-31",
@@ -202,7 +202,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 16404500.0,
-   "weight_pct": 6.244139461771265,
+   "weight_pct": 6.240884781173612,
    "cost_krw": 13055830.34,
    "unrealized_pnl_krw": 3348669.66,
    "entry_date": "2026-08-24",
@@ -227,7 +227,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 15744620.0,
-   "weight_pct": 5.992965530957548,
+   "weight_pct": 5.989841771670071,
    "cost_krw": 13607540.52,
    "unrealized_pnl_krw": 2137079.48,
    "entry_date": "2026-10-21",
@@ -252,13 +252,38 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 14152100.0,
-   "weight_pct": 5.386795457157068,
+   "weight_pct": 5.383987656536139,
    "cost_krw": 12257061.2,
    "unrealized_pnl_krw": 1895038.8,
    "entry_date": "2026-11-16",
    "entry_price": 89200.0,
    "stop": 63638.9880952381,
    "halted": true,
+   "pending_exit": false
+  },
+  {
+   "id": "US:FIGR",
+   "ticker": "FIGR",
+   "market": "US",
+   "name": "FIGR",
+   "instrument": {
+    "symbol": "US:FIGR",
+    "venue": "NYSE/NASDAQ",
+    "currency": "USD",
+    "lot": 1
+   },
+   "shares": 385,
+   "last_close": 26.729999542236328,
+   "fx": 1323.3199462890625,
+   "quote_date": "2026-12-14",
+   "value_krw": 13618351.5,
+   "weight_pct": 5.180929782758181,
+   "cost_krw": 13107374.0,
+   "unrealized_pnl_krw": 510977.5,
+   "entry_date": "2026-12-14",
+   "entry_price": 25.600000381469727,
+   "stop": 15.47615382784889,
+   "halted": false,
    "pending_exit": false
   },
   {
@@ -277,7 +302,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 13392000.0,
-   "weight_pct": 5.097474209640086,
+   "weight_pct": 5.094817214147156,
    "cost_krw": 12262276.8,
    "unrealized_pnl_krw": 1129723.2,
    "entry_date": "2026-11-16",
@@ -302,7 +327,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 13360000.0,
-   "weight_pct": 5.085293865053132,
+   "weight_pct": 5.082643218414427,
    "cost_krw": 13632776.0,
    "unrealized_pnl_krw": -272776.0,
    "entry_date": "2026-09-09",
@@ -327,7 +352,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 13335000.0,
-   "weight_pct": 5.075777970844575,
+   "weight_pct": 5.073132284248231,
    "cost_krw": 12254052.2,
    "unrealized_pnl_krw": 1080947.8,
    "entry_date": "2026-11-16",
@@ -352,7 +377,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 12936000.0,
-   "weight_pct": 4.923904299275997,
+   "weight_pct": 4.921337774955765,
    "cost_krw": 12230080.5,
    "unrealized_pnl_krw": 705919.5,
    "entry_date": "2026-11-16",
@@ -377,7 +402,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 12826000.0,
-   "weight_pct": 4.882034364758344,
+   "weight_pct": 4.879489664624508,
    "cost_krw": 13629967.6,
    "unrealized_pnl_krw": -803967.6,
    "entry_date": "2026-09-09",
@@ -402,7 +427,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 11689560.0,
-   "weight_pct": 4.44946465218342,
+   "weight_pct": 4.447145423671298,
    "cost_krw": 13610168.38,
    "unrealized_pnl_krw": -1920608.38,
    "entry_date": "2026-10-21",
@@ -427,7 +452,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 11611200.0,
-   "weight_pct": 4.419638033376117,
+   "weight_pct": 4.417334351620777,
    "cost_krw": 12231885.9,
    "unrealized_pnl_krw": -620685.9,
    "entry_date": "2026-11-16",
@@ -452,7 +477,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 11539500.0,
-   "weight_pct": 4.3923464487859745,
+   "weight_pct": 4.3900569924321315,
    "cost_krw": 12267091.2,
    "unrealized_pnl_krw": -727591.2,
    "entry_date": "2026-11-16",
@@ -477,13 +502,38 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 11364600.0,
-   "weight_pct": 4.3257732529029065,
+   "weight_pct": 4.323518497005433,
    "cost_krw": 12247231.8,
    "unrealized_pnl_krw": -882631.8,
    "entry_date": "2026-11-16",
    "entry_price": 43300.0,
    "stop": 20741.666666666664,
    "halted": true,
+   "pending_exit": false
+  },
+  {
+   "id": "US:MTCH",
+   "ticker": "MTCH",
+   "market": "US",
+   "name": "MTCH",
+   "instrument": {
+    "symbol": "US:MTCH",
+    "venue": "NYSE/NASDAQ",
+    "currency": "USD",
+    "lot": 1
+   },
+   "shares": 183,
+   "last_close": 42.290000915527344,
+   "fx": 1323.3199462890625,
+   "quote_date": "2026-12-14",
+   "value_krw": 10241265.92,
+   "weight_pct": 3.8961602371503936,
+   "cost_krw": 10610908.12,
+   "unrealized_pnl_krw": -369642.2,
+   "entry_date": "2026-12-14",
+   "entry_price": 43.59999847412109,
+   "stop": 35.43116576331002,
+   "halted": false,
    "pending_exit": false
   },
   {
@@ -502,7 +552,7 @@
    "fx": 1.0,
    "quote_date": "2026-12-11",
    "value_krw": 9907500.0,
-   "weight_pct": 3.7711488748513404,
+   "weight_pct": 3.769183210062944,
    "cost_krw": 12291765.0,
    "unrealized_pnl_krw": -2384265.0,
    "entry_date": "2026-10-27",
@@ -510,34 +560,9 @@
    "stop": 92127.38095238095,
    "halted": true,
    "pending_exit": false
-  },
-  {
-   "id": "US:MSFT",
-   "ticker": "MSFT",
-   "market": "US",
-   "name": "MSFT",
-   "instrument": {
-    "symbol": "US:MSFT",
-    "venue": "NYSE/NASDAQ",
-    "currency": "USD",
-    "lot": 1
-   },
-   "shares": 14,
-   "last_close": 439.9100036621094,
-   "fx": 1325.9100341796875,
-   "quote_date": "2026-12-11",
-   "value_krw": 8165935.23,
-   "weight_pct": 3.108247031221092,
-   "cost_krw": 10136883.98,
-   "unrealized_pnl_krw": -1970948.74,
-   "entry_date": "2026-10-12",
-   "entry_price": 537.530029296875,
-   "stop": 485.2803399222238,
-   "halted": false,
-   "pending_exit": true
   }
  ],
- "as_of": "2026-12-14T10:05:40.891324+00:00",
+ "as_of": "2026-12-15T06:56:46.495730+00:00",
  "contributions": [
   {
    "installment": 41,
@@ -570,25 +595,25 @@
    "account_id": "funded-w50-v1",
    "policy_version": "w-open-plan-v1",
    "market": "KR",
-   "trading_day": "2026-12-15",
-   "open_at": "2026-12-15T00:00:00+00:00",
-   "basis_session": "2026-12-14",
-   "basis_observed_at": "2026-12-14T10:05:40.891324+00:00",
+   "trading_day": "2026-12-16",
+   "open_at": "2026-12-16T00:00:00+00:00",
+   "basis_session": "2026-12-15",
+   "basis_observed_at": "2026-12-15T06:56:46.495730+00:00",
    "skipped_closures": [],
    "quantity_basis": "estimate_from_close",
    "account_snapshot": {
-    "nav_est_krw": 262718347.35,
-    "cash_krw": 15644632.11,
+    "nav_est_krw": 262855357.46,
+    "cash_krw": 87960.04,
     "incoming_contributions_krw": 0,
-    "reserved_for_earlier_plans_krw": 15644632.12,
+    "reserved_for_earlier_plans_krw": 0,
     "est_sell_proceeds_krw": 47156604.5,
-    "cash_after_plan_est_krw": 47156604.5,
-    "target_budget_krw": 13135917.37,
-    "position_count": 17,
+    "cash_after_plan_est_krw": 47244564.54,
+    "target_budget_krw": 13142767.87,
+    "position_count": 18,
     "slots_free": 15,
     "marks": {
-     "KR": "2026-12-14",
-     "US": "2026-12-11"
+     "KR": "2026-12-15",
+     "US": "2026-12-14"
     },
     "principal_krw": 152000000.0
    },
@@ -615,7 +640,7 @@
      "est_gross_krw": 13360000.0,
      "est_cost_krw": 40080.0,
      "est_cash_flow_krw": 13319920.0,
-     "current_weight_pct": 5.085293865053132,
+     "current_weight_pct": 5.082643218414427,
      "planned_weight_pct": 0.0,
      "atr_prior": null,
      "conditions": [
@@ -623,7 +648,7 @@
       "시가 없음·거래정지 시 미체결, 다음 거래일 계획에서 재시도"
      ],
      "seq": 1,
-     "order_id": "e4e46a9df0a41c8a-01"
+     "order_id": "296201d9347df663-01"
     },
     {
      "side": "sell",
@@ -646,7 +671,7 @@
      "est_gross_krw": 17534000.0,
      "est_cost_krw": 52602.0,
      "est_cash_flow_krw": 17481398.0,
-     "current_weight_pct": 6.674067562113894,
+     "current_weight_pct": 6.670588786802287,
      "planned_weight_pct": 0.0,
      "atr_prior": null,
      "conditions": [
@@ -654,7 +679,7 @@
       "시가 없음·거래정지 시 미체결, 다음 거래일 계획에서 재시도"
      ],
      "seq": 2,
-     "order_id": "e4e46a9df0a41c8a-02"
+     "order_id": "296201d9347df663-02"
     },
     {
      "side": "sell",
@@ -677,7 +702,7 @@
      "est_gross_krw": 16404500.0,
      "est_cost_krw": 49213.5,
      "est_cash_flow_krw": 16355286.5,
-     "current_weight_pct": 6.244139461771265,
+     "current_weight_pct": 6.240884781173612,
      "planned_weight_pct": 0.0,
      "atr_prior": null,
      "conditions": [
@@ -685,7 +710,7 @@
       "시가 없음·거래정지 시 미체결, 다음 거래일 계획에서 재시도"
      ],
      "seq": 3,
-     "order_id": "e4e46a9df0a41c8a-03"
+     "order_id": "296201d9347df663-03"
     }
    ],
    "excluded": [
@@ -694,7 +719,7 @@
      "name": "태경비케이",
      "signal_id": "b3a1c4c5f763baa1389d051cac72896909dc2a3bdcdce0889c4a72c3bb5add41",
      "reason_code": "no_close",
-     "reason": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+     "reason": "2026-12-15 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
      "final": false
     },
     {
@@ -702,7 +727,7 @@
      "name": "SK바이오팜",
      "signal_id": "5f6054ed773257d184e2bbe81cb4e9db7937bee131466b409426df38e432c8c1",
      "reason_code": "no_close",
-     "reason": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+     "reason": "2026-12-15 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
      "final": false
     },
     {
@@ -710,7 +735,7 @@
      "name": "글로벌텍스프리",
      "signal_id": "aa2ce7900caca84ad37dd11dd1658152b8cc2211245984f6c16074fa73fddf2e",
      "reason_code": "no_close",
-     "reason": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+     "reason": "2026-12-15 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
      "final": false
     },
     {
@@ -718,7 +743,7 @@
      "name": "저스템",
      "signal_id": "b986dd7c97413cbc565252a3f46c3268298648016b9373ed07d046b2b34a2d68",
      "reason_code": "no_close",
-     "reason": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+     "reason": "2026-12-15 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
      "final": false
     },
     {
@@ -726,16 +751,16 @@
      "name": "예스티",
      "signal_id": "8d133ad87802d38f40114820c6daa6842713cde89f7616e649239a6634ec7eab",
      "reason_code": "no_close",
-     "reason": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+     "reason": "2026-12-15 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
      "final": false
     }
    ],
    "no_trade_reason": null,
    "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
    "status": "active",
-   "plan_id": "e4e46a9df0a41c8a",
+   "plan_id": "296201d9347df663",
    "revision": 1,
-   "frozen_at": "2026-12-14T10:05:40.891324+00:00",
+   "frozen_at": "2026-12-15T06:56:46.495730+00:00",
    "supersedes": null,
    "revision_reason": null,
    "outcome": "awaiting_open",
@@ -746,180 +771,48 @@
    "account_id": "funded-w50-v1",
    "policy_version": "w-open-plan-v1",
    "market": "US",
-   "trading_day": "2026-12-14",
-   "open_at": "2026-12-14T14:30:00+00:00",
-   "basis_session": "2026-12-11",
-   "basis_observed_at": "2026-12-13T12:13:50.501577+00:00",
+   "trading_day": "2026-12-15",
+   "open_at": "2026-12-15T14:30:00+00:00",
+   "basis_session": "2026-12-14",
+   "basis_observed_at": "2026-12-15T06:56:46.495730+00:00",
    "skipped_closures": [],
    "quantity_basis": "estimate_from_close",
    "account_snapshot": {
-    "nav_est_krw": 262718347.35,
-    "cash_krw": 15644632.11,
+    "nav_est_krw": 262855357.46,
+    "cash_krw": 87960.04,
     "incoming_contributions_krw": 0,
     "reserved_for_earlier_plans_krw": 0,
-    "est_sell_proceeds_krw": 8141437.43,
-    "cash_after_plan_est_krw": 0.0,
-    "target_budget_krw": 13135917.37,
-    "position_count": 17,
+    "est_sell_proceeds_krw": 0,
+    "cash_after_plan_est_krw": 87960.04,
+    "target_budget_krw": 13142767.87,
+    "position_count": 18,
     "slots_free": 12,
     "marks": {
-     "KR": "2026-12-14",
-     "US": "2026-12-11"
+     "KR": "2026-12-15",
+     "US": "2026-12-14"
     },
     "principal_krw": 152000000.0
    },
    "contributions": [],
-   "orders": [
-    {
-     "side": "sell",
-     "ticker": "MSFT",
-     "market": "US",
-     "name": "MSFT",
-     "instrument": {
-      "symbol": "US:MSFT",
-      "venue": "NYSE/NASDAQ",
-      "currency": "USD",
-      "lot": 1
-     },
-     "signal_id": null,
-     "reason_code": "chandelier_stop",
-     "reason": "샹들리에 스탑: 2026-12-11 종가 439.91 < 스탑 485.28",
-     "budget_krw": null,
-     "est_price": 439.9100036621094,
-     "est_fx": 1325.9100341796875,
-     "est_shares": 14,
-     "est_gross_krw": 8165935.23,
-     "est_cost_krw": 24497.81,
-     "est_cash_flow_krw": 8141437.43,
-     "current_weight_pct": 3.108247031221092,
-     "planned_weight_pct": 0.0,
-     "atr_prior": null,
-     "conditions": [
-      "보유 전량을 시가에 매도(수량 확정, 금액은 종가 기준 추정)",
-      "시가 없음·거래정지 시 미체결, 다음 거래일 계획에서 재시도"
-     ],
-     "seq": 1,
-     "order_id": "ab7ed7ec7603f012-01"
-    },
-    {
-     "side": "buy",
-     "ticker": "FIGR",
-     "market": "US",
-     "name": "FIGR",
-     "instrument": {
-      "symbol": "US:FIGR",
-      "venue": "NYSE/NASDAQ",
-      "currency": "USD",
-      "lot": 1
-     },
-     "signal_id": "7930c591ccfbf5541aaae6d25522cb52b170a83242b92f53bbfd1aa77bfc933f",
-     "reason_code": "new_report",
-     "reason": "학회 매수 리포트 2026-12-02 (1개 학회) · 최초 관측 2026-12-13 21:13 KST",
-     "budget_krw": 13135917.37,
-     "est_price": 25.51000022888184,
-     "est_fx": 1325.9100341796875,
-     "est_shares": 387,
-     "est_gross_krw": 13089874.56,
-     "est_cost_krw": 39269.62,
-     "est_cash_flow_krw": -13129144.19,
-     "current_weight_pct": 0.0,
-     "planned_weight_pct": 4.982474461251341,
-     "atr_prior": 1.965285846165248,
-     "conditions": [
-      "수량은 2026-12-11 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
-      "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
-      "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
-      "실행 시 현금이 예산의 50% 미만이면 매수 생략",
-      "환율 1,325.91원(직전 관측) 기준 추정, 실제 환전율로 정산"
-     ],
-     "seq": 2,
-     "order_id": "ab7ed7ec7603f012-02"
-    },
-    {
-     "side": "buy",
-     "ticker": "MTCH",
-     "market": "US",
-     "name": "MTCH",
-     "instrument": {
-      "symbol": "US:MTCH",
-      "venue": "NYSE/NASDAQ",
-      "currency": "USD",
-      "lot": 1
-     },
-     "signal_id": "36827c5049af3cdffcd8f7d4c64f56c89015b141c4e3d2f4ea9e8534313be884",
-     "reason_code": "new_report",
-     "reason": "학회 매수 리포트 2026-12-02 (1개 학회) · 최초 관측 2026-12-13 21:13 KST",
-     "budget_krw": 10650152.18,
-     "est_price": 43.47999954223633,
-     "est_fx": 1325.9100341796875,
-     "est_shares": 184,
-     "est_gross_krw": 10607704.45,
-     "est_cost_krw": 31823.11,
-     "est_cash_flow_krw": -10639527.57,
-     "current_weight_pct": 0.0,
-     "planned_weight_pct": 4.037671734803897,
-     "atr_prior": 1.4206665584019247,
-     "conditions": [
-      "수량은 2026-12-11 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
-      "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
-      "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
-      "실행 시 현금이 예산의 50% 미만이면 매수 생략",
-      "환율 1,325.91원(직전 관측) 기준 추정, 실제 환전율로 정산"
-     ],
-     "seq": 3,
-     "order_id": "ab7ed7ec7603f012-03"
-    }
-   ],
+   "orders": [],
    "excluded": [
     {
      "ticker": "ROKU",
      "name": "ROKU",
      "signal_id": "04805b4600c5c21c0fc5f7a19b900ce4a0652a579545e9dc021cca84bb01a544",
      "reason_code": "no_close",
-     "reason": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+     "reason": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
      "final": false
-    },
-    {
-     "ticker": "PGNY",
-     "name": "PGNY",
-     "signal_id": "7ed23c33d26e4199f2b612bc8cc6d4e072c92e84adf9cde18d07861b70b7a2d1",
-     "reason_code": "insufficient_cash",
-     "reason": "가용 현금 0원 < 진입 예산의 50%",
-     "final": true
-    },
-    {
-     "ticker": "RBLX",
-     "name": "RBLX",
-     "signal_id": "ee8d45d012fdb40980514a7c86be62f577e7ee4f53176eae8c3b636f5c653eeb",
-     "reason_code": "insufficient_cash",
-     "reason": "가용 현금 0원 < 진입 예산의 50%",
-     "final": true
-    },
-    {
-     "ticker": "RBRK",
-     "name": "RBRK",
-     "signal_id": "425397b8885cc4a51aa047f5cd26f0cdfc0b97bd1e26de346f01b296fda87f55",
-     "reason_code": "insufficient_cash",
-     "reason": "가용 현금 0원 < 진입 예산의 50%",
-     "final": true
-    },
-    {
-     "ticker": "NBIS",
-     "name": "NBIS",
-     "signal_id": "5ffed13057d0c148ec05ac68ba7f31e1f6ac51e8a127d29b3eb43f402e1b3a28",
-     "reason_code": "insufficient_cash",
-     "reason": "가용 현금 0원 < 진입 예산의 50%",
-     "final": true
     }
    ],
-   "no_trade_reason": null,
+   "no_trade_reason": "스탑 매도 신호 없음 · 매수 후보 1건 모두 제외(사유 참조)",
    "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
    "status": "active",
-   "plan_id": "ab7ed7ec7603f012",
-   "revision": 3,
-   "frozen_at": "2026-12-14T10:05:40.891324+00:00",
-   "supersedes": "22a199cb1648b042",
-   "revision_reason": "새 관측으로 결정이 바뀌어 개정",
+   "plan_id": "78c5162e0bfbcf12",
+   "revision": 1,
+   "frozen_at": "2026-12-15T06:56:46.495730+00:00",
+   "supersedes": null,
+   "revision_reason": null,
    "outcome": "awaiting_open",
    "fills": []
   }
@@ -1019,6 +912,18 @@
    "frozen_at": "2026-12-14T10:05:40.891324+00:00",
    "basis_session": "2026-12-14",
    "orders": 3,
+   "outcome": "executed"
+  },
+  {
+   "plan_id": "296201d9347df663",
+   "market": "KR",
+   "trading_day": "2026-12-16",
+   "revision": 1,
+   "status": "active",
+   "supersedes": null,
+   "frozen_at": "2026-12-15T06:56:46.495730+00:00",
+   "basis_session": "2026-12-15",
+   "orders": 3,
    "outcome": "awaiting_open"
   },
   {
@@ -1067,6 +972,18 @@
    "frozen_at": "2026-12-14T10:05:40.891324+00:00",
    "basis_session": "2026-12-11",
    "orders": 3,
+   "outcome": "executed"
+  },
+  {
+   "plan_id": "78c5162e0bfbcf12",
+   "market": "US",
+   "trading_day": "2026-12-15",
+   "revision": 1,
+   "status": "active",
+   "supersedes": null,
+   "frozen_at": "2026-12-15T06:56:46.495730+00:00",
+   "basis_session": "2026-12-14",
+   "orders": 0,
    "outcome": "awaiting_open"
   }
  ],
@@ -1608,6 +1525,109 @@
    "gross_krw": 0.0,
    "fees_krw": 0.0,
    "cash_flow_krw": 0.0
+  },
+  {
+   "fill_id": "ab7ed7ec7603f012-01",
+   "plan_id": "ab7ed7ec7603f012",
+   "order_id": "ab7ed7ec7603f012-01",
+   "trading_day": "2026-12-14",
+   "market": "US",
+   "ticker": "MSFT",
+   "side": "sell",
+   "status": "filled",
+   "reason_code": null,
+   "price": 441.0,
+   "fx": 1325.9100341796875,
+   "shares": 14,
+   "gross_krw": 8186168.55,
+   "fees_krw": 24558.51,
+   "cash_flow_krw": 8161610.05,
+   "realized_pnl_krw": -1975273.93
+  },
+  {
+   "fill_id": "ab7ed7ec7603f012-02",
+   "plan_id": "ab7ed7ec7603f012",
+   "order_id": "ab7ed7ec7603f012-02",
+   "trading_day": "2026-12-14",
+   "market": "US",
+   "ticker": "FIGR",
+   "side": "buy",
+   "status": "filled",
+   "reason_code": null,
+   "price": 25.600000381469727,
+   "fx": 1325.9100341796875,
+   "shares": 385,
+   "gross_krw": 13068169.49,
+   "fees_krw": 39204.51,
+   "cash_flow_krw": -13107374.0
+  },
+  {
+   "fill_id": "ab7ed7ec7603f012-03",
+   "plan_id": "ab7ed7ec7603f012",
+   "order_id": "ab7ed7ec7603f012-03",
+   "trading_day": "2026-12-14",
+   "market": "US",
+   "ticker": "MTCH",
+   "side": "buy",
+   "status": "filled",
+   "reason_code": null,
+   "price": 43.59999847412109,
+   "fx": 1325.9100341796875,
+   "shares": 183,
+   "gross_krw": 10579170.61,
+   "fees_krw": 31737.51,
+   "cash_flow_krw": -10610908.12
+  },
+  {
+   "fill_id": "e4e46a9df0a41c8a-01",
+   "plan_id": "e4e46a9df0a41c8a",
+   "order_id": "e4e46a9df0a41c8a-01",
+   "trading_day": "2026-12-15",
+   "market": "KR",
+   "ticker": "033780",
+   "side": "sell",
+   "status": "unfilled",
+   "reason_code": "halt_or_missing_open",
+   "price": null,
+   "fx": null,
+   "shares": 0,
+   "gross_krw": 0.0,
+   "fees_krw": 0.0,
+   "cash_flow_krw": 0.0
+  },
+  {
+   "fill_id": "e4e46a9df0a41c8a-02",
+   "plan_id": "e4e46a9df0a41c8a",
+   "order_id": "e4e46a9df0a41c8a-02",
+   "trading_day": "2026-12-15",
+   "market": "KR",
+   "ticker": "064290",
+   "side": "sell",
+   "status": "unfilled",
+   "reason_code": "halt_or_missing_open",
+   "price": null,
+   "fx": null,
+   "shares": 0,
+   "gross_krw": 0.0,
+   "fees_krw": 0.0,
+   "cash_flow_krw": 0.0
+  },
+  {
+   "fill_id": "e4e46a9df0a41c8a-03",
+   "plan_id": "e4e46a9df0a41c8a",
+   "order_id": "e4e46a9df0a41c8a-03",
+   "trading_day": "2026-12-15",
+   "market": "KR",
+   "ticker": "091580",
+   "side": "sell",
+   "status": "unfilled",
+   "reason_code": "halt_or_missing_open",
+   "price": null,
+   "fx": null,
+   "shares": 0,
+   "gross_krw": 0.0,
+   "fees_krw": 0.0,
+   "cash_flow_krw": 0.0
   }
  ],
  "signals": [
@@ -1659,7 +1679,7 @@
    "report_date": "2020-12-05",
    "observed_at": "2026-10-20T16:33:50.074116+00:00",
    "status": "queued",
-   "outcome": "2026-11-13 종가 없음(거래정지·미수집) — 다음 계획에서 재평가"
+   "outcome": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가"
   },
   {
    "id": "04f176528d501f85f36f76491924178a6d481182c29817316cd027e0cbdb9cbe",
@@ -2258,8 +2278,8 @@
    "name": "MTCH",
    "report_date": "2026-12-02",
    "observed_at": "2026-12-13T12:13:50.501577+00:00",
-   "status": "queued",
-   "outcome": null
+   "status": "filled",
+   "outcome": "2026-12-14 시가 체결"
   },
   {
    "id": "37a5814a8d09fa9f5fd267da9c110773ab2f253900ecd3e0164e2c38e74cd51e",
@@ -2368,8 +2388,8 @@
    "name": "RBRK",
    "report_date": "2026-12-02",
    "observed_at": "2026-12-13T12:13:50.501577+00:00",
-   "status": "queued",
-   "outcome": null
+   "status": "dropped",
+   "outcome": "가용 현금 0원 < 진입 예산의 50%"
   },
   {
    "id": "42a226b4133b906c4869512ea684168816db116bf81173af216f95859b5e190b",
@@ -2759,7 +2779,7 @@
    "report_date": "2025-01-09",
    "observed_at": "2026-12-13T15:04:47.107068+00:00",
    "status": "queued",
-   "outcome": "시가 없음·거래정지"
+   "outcome": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가"
   },
   {
    "id": "5f838c2435b6943ebbad797668e7a8dd6adda941dcd2e6e801c61c856cd96be4",
@@ -2778,8 +2798,8 @@
    "name": "NBIS",
    "report_date": "2026-12-11",
    "observed_at": "2026-12-13T15:04:47.107068+00:00",
-   "status": "queued",
-   "outcome": null
+   "status": "dropped",
+   "outcome": "가용 현금 0원 < 진입 예산의 50%"
   },
   {
    "id": "623f0723d6ffdc981081059c9ca6e6190a0a1e76a21e3c6f54681290b6b28876",
@@ -2998,8 +3018,8 @@
    "name": "FIGR",
    "report_date": "2026-12-02",
    "observed_at": "2026-12-13T12:13:50.501577+00:00",
-   "status": "queued",
-   "outcome": null
+   "status": "filled",
+   "outcome": "2026-12-14 시가 체결"
   },
   {
    "id": "7952b52708a373867ae47b62fb5fbb7af1d772197240a1e26fb7fc581da21178",
@@ -3058,8 +3078,8 @@
    "name": "PGNY",
    "report_date": "2026-12-02",
    "observed_at": "2026-12-13T12:13:50.501577+00:00",
-   "status": "queued",
-   "outcome": null
+   "status": "dropped",
+   "outcome": "가용 현금 0원 < 진입 예산의 50%"
   },
   {
    "id": "8110a55612049b4592ef2887d15670a01adbf2024602baca0a663b6814e42a6b",
@@ -3199,7 +3219,7 @@
    "report_date": "2026-08-19",
    "observed_at": "2026-12-13T15:04:47.107068+00:00",
    "status": "queued",
-   "outcome": "시가 없음·거래정지"
+   "outcome": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가"
   },
   {
    "id": "8e928aeca55129cce9740a67cac02b09fe02ac1a50c5d9435519adb1247d7772",
@@ -3459,7 +3479,7 @@
    "report_date": "2025-06-19",
    "observed_at": "2026-12-13T15:04:47.107068+00:00",
    "status": "queued",
-   "outcome": "시가 없음·거래정지"
+   "outcome": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가"
   },
   {
    "id": "ab9c95e3fece6a7f4843c89dd8ce68bac013c2ad4c498348005ce42e2b15e2ad",
@@ -3559,7 +3579,7 @@
    "report_date": "2023-02-16",
    "observed_at": "2026-12-13T15:04:47.107068+00:00",
    "status": "queued",
-   "outcome": "시가 없음·거래정지"
+   "outcome": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가"
   },
   {
    "id": "b533558abcc842f01a8cfee3d149cf22c28208c343419b16716ff4c12c9fb43a",
@@ -3649,7 +3669,7 @@
    "report_date": "2026-08-13",
    "observed_at": "2026-12-13T15:04:47.107068+00:00",
    "status": "queued",
-   "outcome": "시가 없음·거래정지"
+   "outcome": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가"
   },
   {
    "id": "bb59238750fc28d284a632fdf7e81b97521b233afc104efc5f3ddf5c7dd79869",
@@ -4088,8 +4108,8 @@
    "name": "RBLX",
    "report_date": "2026-12-02",
    "observed_at": "2026-12-13T12:13:50.501577+00:00",
-   "status": "queued",
-   "outcome": null
+   "status": "dropped",
+   "outcome": "가용 현금 0원 < 진입 예산의 50%"
   },
   {
    "id": "f18cdf0cea3e9d96a2109eba760e117e7c9633ac992478a8ad4a9b906c500991",
@@ -23161,6 +23181,28 @@
    "principal_krw": 152000000.0,
    "investment_pnl_krw": 110718347.35,
    "twr_pct": -9.928344,
+   "segment": "live"
+  },
+  {
+   "at": "2026-12-14T21:00:00+00:00",
+   "market": "US",
+   "session": "2026-12-14",
+   "nav_krw": 262855357.46,
+   "cash_krw": 87960.04,
+   "principal_krw": 152000000.0,
+   "investment_pnl_krw": 110855357.46,
+   "twr_pct": -9.881371,
+   "segment": "live"
+  },
+  {
+   "at": "2026-12-15T06:30:00+00:00",
+   "market": "KR",
+   "session": "2026-12-15",
+   "nav_krw": 262855357.46,
+   "cash_krw": 87960.04,
+   "principal_krw": 152000000.0,
+   "investment_pnl_krw": 110855357.46,
+   "twr_pct": -9.881371,
    "segment": "live"
   }
  ],

@@ -11,25 +11,25 @@
   "cost_per_side": 0.003,
   "parking_cost": 0.0005
  },
- "as_of": "2026-12-11",
- "source_as_of": "2026-12-11",
+ "as_of": "2026-12-14",
+ "source_as_of": "2026-12-14",
  "started_at": "2026-10-20T11:14:52.781189+00:00",
  "strategy": "W_allweather_chandelier",
  "mode": "forward_paper",
  "initial_capital_krw": 100000000.0,
- "nav_krw": 81402775.06997573,
+ "nav_krw": 81164416.54139495,
  "cash_krw": 0.0,
  "cash_weight_pct": 0.0,
- "return_pct": -18.597224930024268,
- "daily_return_pct": -2.166312664991643,
- "fees_krw": 478756.83877766505,
+ "return_pct": -18.835583458605054,
+ "daily_return_pct": -0.2928137626461602,
+ "fees_krw": 530843.9189934516,
  "positions": [
   {
    "id": "KR:072710",
    "name": "농심홀딩스",
    "quote_date": "2026-12-11",
    "value_krw": 5260531.680172413,
-   "weight_pct": 6.462349318742926,
+   "weight_pct": 6.481327537775708,
    "return_pct": 5.3444442857143
   },
   {
@@ -37,7 +37,7 @@
    "name": "호텔신라",
    "quote_date": "2026-12-11",
    "value_krw": 4737957.299637747,
-   "weight_pct": 5.820387935871827,
+   "weight_pct": 5.837480883289939,
    "return_pct": -5.120335904255291
   },
   {
@@ -45,7 +45,7 @@
    "name": "해성디에스",
    "quote_date": "2026-12-11",
    "value_krw": 4585890.097447599,
-   "weight_pct": 5.633579559794442,
+   "weight_pct": 5.650123900180732,
    "return_pct": -8.165548039215665
   },
   {
@@ -53,7 +53,7 @@
    "name": "넥스틴",
    "quote_date": "2026-12-11",
    "value_krw": 3622722.8689276082,
-   "weight_pct": 4.450367774088083,
+   "weight_pct": 4.46343733288586,
    "return_pct": -27.453392426710078
   },
   {
@@ -61,7 +61,7 @@
    "name": "한섬",
    "quote_date": "2026-12-11",
    "value_krw": 4404289.432108851,
-   "weight_pct": 5.41049052482894,
+   "weight_pct": 5.426379711437467,
    "return_pct": -11.802180671641782
   },
   {
@@ -69,7 +69,7 @@
    "name": "금화피에스시",
    "quote_date": "2026-12-11",
    "value_krw": 5037707.872841496,
-   "weight_pct": 6.18861932963706,
+   "weight_pct": 6.206793675738674,
    "return_pct": 0.8823002318392836
   },
   {
@@ -77,7 +77,7 @@
    "name": "지엔씨에너지",
    "quote_date": "2026-12-11",
    "value_krw": 3754180.3232431244,
-   "weight_pct": 4.611857912725878,
+   "weight_pct": 4.625401725555979,
    "return_pct": -24.82089949367088
   },
   {
@@ -85,7 +85,7 @@
    "name": "피에스케이홀딩스",
    "quote_date": "2026-12-11",
    "value_krw": 3388902.449213608,
-   "weight_pct": 4.163128893702246,
+   "weight_pct": 4.1753549075107586,
    "return_pct": -32.13574844601962
   },
   {
@@ -93,7 +93,7 @@
    "name": "한스바이오메드",
    "quote_date": "2026-12-11",
    "value_krw": 3167604.038311424,
-   "weight_pct": 3.8912727920988903,
+   "weight_pct": 3.9027004360906155,
    "return_pct": -36.56734577023498
   },
   {
@@ -101,7 +101,7 @@
    "name": "엘앤씨바이오",
    "quote_date": "2026-12-11",
    "value_krw": 3212651.3569453983,
-   "weight_pct": 3.9466115917838525,
+   "weight_pct": 3.9582017512648573,
    "return_pct": -35.66525354143161
   },
   {
@@ -109,7 +109,7 @@
    "name": "상신이디피",
    "quote_date": "2026-12-11",
    "value_krw": 4130804.6429403536,
-   "weight_pct": 5.07452557899828,
+   "weight_pct": 5.089428124988229,
    "return_pct": -17.278833011582996
   },
   {
@@ -117,7 +117,7 @@
    "name": "HD현대일렉트릭",
    "quote_date": "2026-12-11",
    "value_krw": 5210293.125858616,
-   "weight_pct": 6.40063329705864,
+   "weight_pct": 6.419430272379641,
    "return_pct": 4.338395295295316
   },
   {
@@ -125,7 +125,7 @@
    "name": "LG이노텍",
    "quote_date": "2026-12-11",
    "value_krw": 3893092.5813753484,
-   "weight_pct": 4.782505974800926,
+   "weight_pct": 4.796550936074084,
    "return_pct": -22.039120858524775
   },
   {
@@ -133,7 +133,7 @@
    "name": "심텍",
    "quote_date": "2026-12-11",
    "value_krw": 3890823.1228855546,
-   "weight_pct": 4.779718037303902,
+   "weight_pct": 4.793754811138428,
    "return_pct": -22.084567755905493
   },
   {
@@ -141,7 +141,7 @@
    "name": "삼성중공업",
    "quote_date": "2026-12-11",
    "value_krw": 4089832.1312617958,
-   "weight_pct": 5.024192514009602,
+   "weight_pct": 5.038947245035546,
    "return_pct": -5.97912530048077
   },
   {
@@ -149,15 +149,47 @@
    "name": "삼성E&A",
    "quote_date": "2026-12-11",
    "value_krw": 4127088.3835811857,
-   "weight_pct": 5.069960305448363,
+   "weight_pct": 5.084849444431495,
    "return_pct": -5.12264383164005
+  },
+  {
+   "id": "US:FIGR",
+   "name": "FIGR",
+   "quote_date": "2026-12-14",
+   "value_krw": 4226656.483658506,
+   "weight_pct": 5.207524015777103,
+   "return_pct": 3.8455133753160675
+  },
+  {
+   "id": "US:MTCH",
+   "name": "MTCH",
+   "quote_date": "2026-12-14",
+   "value_krw": 3926351.6534008617,
+   "weight_pct": 4.837528341497248,
+   "return_pct": -3.53273214517128
+  },
+  {
+   "id": "US:PGNY",
+   "name": "PGNY",
+   "quote_date": "2026-12-14",
+   "value_krw": 3943210.6531687863,
+   "weight_pct": 4.858299758931546,
+   "return_pct": -3.11852022786423
+  },
+  {
+   "id": "US:RBLX",
+   "name": "RBLX",
+   "quote_date": "2026-12-14",
+   "value_krw": 2553826.344414673,
+   "weight_pct": 3.146485188016089,
+   "return_pct": -4.636357071214325
   },
   {
    "id": "INDEX:AllWeather",
    "name": "올웨더 합성지수",
-   "quote_date": "2026-12-11",
-   "value_krw": 14888403.663223607,
-   "weight_pct": 18.28979865910614,
+   "quote_date": "2026-12-14",
+   "value_krw": 0.0,
+   "weight_pct": 0.0,
    "return_pct": null
   }
  ],
@@ -441,6 +473,13 @@
    "daily_return_pct": -2.166312664991643,
    "return_pct": -18.597224930024268,
    "rebalanced": false
+  },
+  {
+   "as_of": "2026-12-14",
+   "nav_krw": 81164416.54139495,
+   "daily_return_pct": -0.2928137626461602,
+   "return_pct": -18.835583458605054,
+   "rebalanced": true
   }
  ],
  "fills": [
@@ -781,6 +820,58 @@
    "cash_flow_krw": 4347239.063404206,
    "fees_krw": 15262.210707479157,
    "reason": "prior_close_stop"
+  },
+  {
+   "date": "2026-12-14",
+   "ticker": "FIGR",
+   "market": "US",
+   "side": "buy",
+   "price": 25.600000381469727,
+   "fx": 1325.9100341796875,
+   "shares": 119.49043510912823,
+   "gross_krw": 4055899.373069672,
+   "cash_flow_krw": -4070138.753498787,
+   "fees_krw": 14239.380429115146,
+   "reason": "2026-12-02_Equity Research, figure technology solutions.md"
+  },
+  {
+   "date": "2026-12-14",
+   "ticker": "MTCH",
+   "market": "US",
+   "side": "buy",
+   "price": 43.59999847412109,
+   "fx": 1325.9100341796875,
+   "shares": 70.15952503281207,
+   "gross_krw": 4055899.373069672,
+   "cash_flow_krw": -4070138.753498787,
+   "fees_krw": 14239.380429115146,
+   "reason": "2026-12-02_Equity Research, IBJ inc.md"
+  },
+  {
+   "date": "2026-12-14",
+   "ticker": "PGNY",
+   "market": "US",
+   "side": "buy",
+   "price": 36.31999969482422,
+   "fx": 1325.9100341796875,
+   "shares": 84.22233507924788,
+   "gross_krw": 4055899.373069672,
+   "cash_flow_krw": -4070138.753498787,
+   "fees_krw": 14239.380429115146,
+   "reason": "2026-12-02_Equity Research, progyny.md"
+  },
+  {
+   "date": "2026-12-14",
+   "ticker": "RBLX",
+   "market": "US",
+   "side": "buy",
+   "price": 73.5250015258789,
+   "fx": 1325.9100341796875,
+   "shares": 27.373944794228375,
+   "gross_krw": 2668618.463798805,
+   "cash_flow_krw": -2677987.4027272463,
+   "fees_krw": 9368.938928441145,
+   "reason": "2026-12-02_Equity Research, roblox corporation.md"
   }
  ],
  "data_issues": [
@@ -1065,31 +1156,6 @@
    "weight_pct": 5.0
   },
   {
-   "id": "US:FIGR",
-   "name": "FIGR",
-   "weight_pct": 5.0
-  },
-  {
-   "id": "US:MTCH",
-   "name": "MTCH",
-   "weight_pct": 5.0
-  },
-  {
-   "id": "US:PGNY",
-   "name": "PGNY",
-   "weight_pct": 5.0
-  },
-  {
-   "id": "US:RBLX",
-   "name": "RBLX",
-   "weight_pct": 5.0
-  },
-  {
-   "id": "US:RBRK",
-   "name": "RBRK",
-   "weight_pct": 5.0
-  },
-  {
    "id": "KR:000720",
    "name": "현대건설",
    "weight_pct": 5.0
@@ -1182,11 +1248,6 @@
   {
    "id": "KR:327260",
    "name": "RF머트리얼즈",
-   "weight_pct": 5.0
-  },
-  {
-   "id": "US:NBIS",
-   "name": "NBIS",
    "weight_pct": 5.0
   }
  ],
