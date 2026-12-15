@@ -1,6 +1,6 @@
 {
  "schema_version": "1.0",
- "generated_at": "2026-12-14T10:05:43+00:00",
+ "generated_at": "2026-12-15T06:56:48+00:00",
  "method": "신호 스냅샷(append-only, 커밋 시점 박제)의 매수 신호를 이후 실현 시세로 채점. 진입 = 신호일 익일 시가, 수익률 = 로컬 통화 종가 기준, 시장+티커 7일 내 중복 신호 제외. 전략 규칙(스탑·슬롯) 재현이 아니라 공표된 신호 자체의 전진 성적; 가격 미가용은 unavailable로 보존.",
  "provenance": {
   "first_public_commit": "unknown",
@@ -10,20 +10,74 @@
   "coverage": "unknown"
  },
  "summary": {
-  "n_signals": 32,
+  "n_signals": 35,
   "n_tracking": 28,
   "n_unavailable": 0,
-  "n_pending": 4,
-  "coverage_pct": 87.5,
-  "avg_return_pct": -3.3,
+  "n_pending": 7,
+  "coverage_pct": 80.0,
+  "avg_return_pct": -3.25,
   "win_rate_pct": 21.4,
   "best_pct": 342.78,
   "worst_pct": -70.94,
   "first_snapshot": "2026-06-11",
-  "last_snapshot": "2026-12-11",
-  "n_snapshots": 81
+  "last_snapshot": "2026-12-14",
+  "n_snapshots": 82
  },
  "entries": [
+  {
+   "signal_date": "2026-12-14",
+   "ticker": "NBIS",
+   "market": "US",
+   "name": "NBIS",
+   "basis_price": 83.68,
+   "entry_date": null,
+   "entry_price": null,
+   "current_price": null,
+   "return_pct": null,
+   "peak_pct": null,
+   "days": 0,
+   "status": "pending",
+   "trigger_schools": [
+    "yig"
+   ],
+   "headline_strategy": "S_msharpe"
+  },
+  {
+   "signal_date": "2026-12-14",
+   "ticker": "000720",
+   "market": "KR",
+   "name": "현대건설",
+   "basis_price": 80900.0,
+   "entry_date": null,
+   "entry_price": null,
+   "current_price": null,
+   "return_pct": null,
+   "peak_pct": null,
+   "days": 0,
+   "status": "pending",
+   "trigger_schools": [
+    "star"
+   ],
+   "headline_strategy": "S_msharpe"
+  },
+  {
+   "signal_date": "2026-12-14",
+   "ticker": "000990",
+   "market": "KR",
+   "name": "DB하이텍",
+   "basis_price": 79900.0,
+   "entry_date": null,
+   "entry_price": null,
+   "current_price": null,
+   "return_pct": null,
+   "peak_pct": null,
+   "days": 0,
+   "status": "pending",
+   "trigger_schools": [
+    "star"
+   ],
+   "headline_strategy": "S_msharpe"
+  },
   {
    "signal_date": "2026-12-11",
    "ticker": "003160",
@@ -590,10 +644,10 @@
    "basis_price": null,
    "entry_date": "2026-06-15",
    "entry_price": 152.3468,
-   "current_price": 125.45,
-   "return_pct": -17.65,
+   "current_price": 127.6,
+   "return_pct": -16.24,
    "peak_pct": 10.74,
-   "days": 179,
+   "days": 182,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -682,6 +736,7 @@
   "2026-10-26": "W_allweather_chandelier",
   "2026-11-13": "W_allweather_chandelier",
   "2026-11-16": "W_allweather_chandelier",
-  "2026-12-11": "W_allweather_chandelier"
+  "2026-12-11": "W_allweather_chandelier",
+  "2026-12-14": "S_msharpe"
  }
 }
