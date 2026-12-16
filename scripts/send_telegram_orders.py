@@ -1,7 +1,8 @@
 """Next-open order plan digest for the funded account (funded-w50-v1). Mock account, not broker orders.
 
 Sends a market's plan only when it is today's: frozen from that market's latest completed session
-(own cutoff and holidays) and its targeted open has not started. A missing or older plan means the
+(own cutoff and holidays) and its targeted open has not started. A plan already delivered before its
+open needs nothing more. A missing, older or undelivered late plan means the
 pipeline or prices are not ready: nothing is sent for that market and the exit code is nonzero, so a
 stale plan is never re-sent as today's. Delivery, chunking, receipts and failure handling are the
 shared `send_telegram_portfolio` code; each plan revision is delivered at most once per recipient.
@@ -19,7 +20,7 @@ from zoneinfo import ZoneInfo
 import lake
 from backtest.parking_engine import market_open
 from funded_account import ACCOUNT_ID, MARKETS, expected_session
-from send_telegram_portfolio import chunk, deliver
+from send_telegram_portfolio import chunk, deliver, delivered
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -39,7 +40,7 @@ def validate(doc: dict) -> None:
         raise ValueError("NAV does not reconcile with cash and positions")
 
 
-def todays_plans(doc: dict, now: dt.datetime) -> tuple[list[dict], list[str]]:
+def todays_plans(doc: dict, now: dt.datetime, receipt: Path | None = None) -> tuple[list[dict], list[str]]:
     plans, problems = [], []
     for market in MARKETS:
         expected = expected_session(market, now).isoformat()
@@ -47,6 +48,8 @@ def todays_plans(doc: dict, now: dt.datetime) -> tuple[list[dict], list[str]]:
         if plan is None or plan["basis_session"] < expected:
             problems.append(f"{market}: {expected} 종가 기준 계획 없음(파이프라인·시세 미준비) — 전송하지 않음")
         elif market_open(dt.date.fromisoformat(plan["trading_day"]), market) <= now:
+            if receipt is not None and delivered(f"orders:{plan['plan_id']}", receipt):
+                continue  # the morning refresh runs in the Korean session, after the evening one sent this plan
             problems.append(f"{market}: {plan['trading_day']} 시가가 이미 지남 — 지난 계획을 재전송하지 않음")
         else:
             plans.append(plan)
@@ -128,7 +131,7 @@ def main(argv=None) -> int:
         print(f"{ACCOUNT_ID} has not started (no {args.data.name}); nothing to send."); return 0
     doc = json.loads(args.data.read_text(encoding="utf-8"))
     validate(doc)
-    plans, problems = todays_plans(doc, now)
+    plans, problems = todays_plans(doc, now, args.receipt)
     for problem in problems:
         print(problem)
     status = 0

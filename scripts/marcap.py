@@ -2,7 +2,7 @@
 
 The archive (one parquet per year of every KRX share's daily close, change and market cap, delisted
 names included) was deleted from GitHub between 2026-12-13 and 2026-12-14. The files in cache/marcap
-are the only copy and cannot be downloaded again. KRX itself is not queried: its terms forbid
+cannot be downloaded again; docs/OPS.md says how to restore them from the private backup. KRX itself is not queried: its terms forbid
 automated collection.
 
 Sessions after ARCHIVE_END are rebuilt in the archive's layout (unadjusted rows with the day's change)
@@ -59,7 +59,7 @@ def year(y: int) -> pd.DataFrame:
     """One year of the held archive."""
     path = lake.MARCAP_CACHE / f"marcap-{y}.parquet"
     if not path.exists():
-        raise FileNotFoundError(f"{path} is missing and its source no longer exists; restore it from a backup")
+        raise FileNotFoundError(f"{path} is missing and its source no longer exists; restore the backup (docs/OPS.md)")
     df = pd.read_parquet(path, columns=COLUMNS)
     df = df[df["Market"].isin(MARKETS)].astype({"Code": str, "Name": "category", "Market": "category"})
     df["Date"] = pd.to_datetime(df["Date"])

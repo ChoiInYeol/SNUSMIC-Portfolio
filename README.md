@@ -58,7 +58,7 @@ uv sync
 uv run scripts/va.py check                      # CI와 같은 검사: pytest, 웹 테스트, lint, 타입, 빌드
 ```
 
-파이프라인을 돌리는 데 계정이나 키는 필요 없다. 단, 2026-12-11까지의 국내 시세 아카이브(`cache/marcap/`, 약 400MB)는 원본이 삭제돼 백업에서 복원해야 한다.
+파이프라인을 돌리는 데 계정이나 키는 필요 없다. 단, 2026-12-11까지의 국내 시세 아카이브(`cache/marcap/`, 약 400MB)는 원본이 삭제돼 비공개 백업에서 복원해야 한다([docs/OPS.md](docs/OPS.md)).
 
 ```bash
 uv run scripts/va.py collect                      # 6개 학회를 동시에 수집 (사이트마다 요청 간 2.5초 지연)

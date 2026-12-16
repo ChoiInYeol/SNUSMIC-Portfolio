@@ -23,6 +23,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -158,7 +159,11 @@ def symbol(member: dict) -> str:
 
 def equal_weight_nav(snapshots: list[dict], prices: pd.DataFrame, calendar: pd.DatetimeIndex, label: str) -> pd.Series:
     """Hold the top TOP_N of each snapshot in equal weight from its close to the next snapshot's close."""
-    prices = prices.reindex(calendar).ffill()
+    prices = prices.reindex(calendar)
+    latest = [symbol(m) for m in snapshots[-1]["members"][:TOP_N]]
+    quoted = prices.reindex(columns=latest).notna().sum(axis=1)
+    calendar = calendar[:np.flatnonzero(quoted >= MIN_PRICED)[-1] + 1] if (quoted >= MIN_PRICED).any() else calendar
+    prices = prices.loc[calendar].ffill()  # a late vendor leaves the last sessions out instead of flat
     level, parts = 1.0, []
     for i, snap in enumerate(snapshots):
         start = pd.Timestamp(snap["date"])

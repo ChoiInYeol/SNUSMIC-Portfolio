@@ -379,6 +379,11 @@ def test_order_message_and_stale_plan_gate(lake_tmp, monkeypatch, capsys):
     assert orders.main(["--receipt", str(receipt)]) == 0
     sent = len(calls)
     assert sent >= 2 and orders.main(["--receipt", str(receipt)]) == 0 and len(calls) == sent
+    # The next morning's refresh finds the Korean plan sent the evening before: nothing is wrong with it.
+    # The US plan is a real problem there: no refresh froze one from the session that closed overnight.
+    morning = at("2026-10-21", dt.time(4, 30))
+    assert [p[:2] for p in orders.todays_plans(doc, morning)[1]] == ["KR", "US"]
+    assert [p[:2] for p in orders.todays_plans(doc, morning, receipt)[1]] == ["US"]
     assert "chat" not in receipt.read_text() and "secret-test-token" not in capsys.readouterr().out
 
 
