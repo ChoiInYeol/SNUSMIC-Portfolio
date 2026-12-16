@@ -26,6 +26,10 @@ from pathlib import Path
 
 import typer
 
+for _stream in (sys.stdout, sys.stderr):  # ✔ and ▶ do not exist in a Korean Windows console's cp949
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 ROOT = Path(__file__).resolve().parents[1]
 app = typer.Typer(add_completion=False, no_args_is_help=True, help=__doc__.split("\n\n")[0])
 
@@ -41,8 +45,8 @@ class Step:
 # Same order as refresh-daily.yml (collect and transcribe run before, as their own commands). The first three
 # are the price batch: the only steps that download quotes. Everything after reads what they stored.
 STEPS = (
-    Step("prices", "build_report_performance.py", ("--fetch-prices-only", "--sleep", "0.3"), "price batch: report tickers and indices"),
     Step("benchmarks", "build_benchmarks.py", (), "price batch: DCA comparison indices, month-end top-10 members"),
+    Step("prices", "build_report_performance.py", ("--fetch-prices-only", "--sleep", "0.3"), "price batch: indices and report tickers"),
     Step("price-frames", "warm_prices.py", (), "price batch: indices current, derived price frames ready"),
     Step("reports", "build_report_performance.py", ("--cached-prices-only",), "parse reports, score them on stored prices"),
     Step("first-seen", "build_report_first_seen.py", (), "date each report was first held"),
@@ -113,7 +117,7 @@ def steps() -> None:
 
 @app.command()
 def refresh(
-    start: str = typer.Option("prices", "--from", help="first step to run"),
+    start: str = typer.Option(STEPS[0].name, "--from", help="first step to run"),
     stop: str = typer.Option("health", "--to", help="last step to run"),
     send: bool = typer.Option(False, help="let the health check message Telegram and record its baseline"),
     separate: bool = typer.Option(False, help="run each step as its own process"),

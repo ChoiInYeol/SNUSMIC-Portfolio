@@ -54,9 +54,10 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 
 - `data/silver/prices/`, `data/bronze/prices/`, `data/gold/_cache/`는 git에 없고 **Actions 캐시에만** 있다. 캐시는 7일간 접근이 없으면 지워진다. 2026-11 장애 때 실제로 지워져 bronze 원본 조회 이력을 잃었다.
 - 그래서 캐시 복원이 `refresh-daily`의 첫 스텝이다. 실패하는 실행도 캐시를 건드려 축출을 막는다.
-- `cache/marcap/marcap-{연도}.parquet`(2026-12-11까지)과 그 뒤를 잇는 `recent.csv`는 원본 저장소가 삭제됐거나 소급 수정돼 **그대로 다시 받을 수 없다**. Actions 캐시와 개발 PC에만 있으므로 지우지 않는다.
+- `cache/marcap/marcap-{연도}.parquet`(2026-12-11까지)과 그 뒤를 잇는 `recent.csv`는 원본 저장소가 삭제됐거나 소급 수정돼 **그대로 다시 받을 수 없다**. 비공개 저장소 `ChoiInYeol/marcap-backup`의 릴리스에 백업이 있다(`recent.csv`는 2026-12-16 시점). 복원: `gh release download marcap-2026-12-11 -R ChoiInYeol/marcap-backup -D cache/marcap --clobber`. KRX 데이터라 공개하지 않는다.
 - 캐시가 없으면 (marcap 파일을 복원한 뒤) 약 800종목을 처음부터 다시 받는다(약 20분). 결과는 같아야 한다. 증분 조회는 마지막 캐시 봉을 함께 다시 받아, 분할·배당으로 수정주가 기준이 바뀌었으면 그 종목 전체를 다시 받는다.
-- KR 수정주가는 Naver `fchart`가 최근 3,000봉만 준다. 그보다 오래된 리포트는 채점하지 않는다(발간일과 첫 시세가 14일 넘게 벌어지면 미채점).
+- 발간일과 첫 시세가 14일 넘게 벌어진 리포트는 채점하지 않는다.
+- Yahoo는 짧은 시간에 많이 요청하면 막는다(약 2,000건에서 확인). 국내 배치가 약 700건이라 지수와 벤치마크를 먼저 받는다. 국내 종목의 5% 넘게 빠지면 1분, 3분 뒤 다시 받고, 그래도 안 되면 저장된 시세를 유지하며 헬스가 경고한다.
 
 ## 장애 대응
 
@@ -64,7 +65,8 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 |---|---|---|
 | 페이지의 기준일이 며칠째 그대로 | `gh run list --workflow refresh-daily.yml` | 실패 스텝 로그 확인 후 원인 수정, 수동 실행 |
 | Telegram "갱신 실패" 알림 | 알림의 `실패 단계` | 그 스텝 로그를 보고 원인 수정, 수동 실행 |
-| `Rebuild report dataset and prices` 실패 | 로그의 `login_krx` | KRX 포털 점검이면 재실행. 1회 재시도 후에도 실패한 것 |
+| 헬스 "KR 종목 시세가 N거래일 밀림" | 시세 배치 로그의 `KR prices:`와 `::warning::` | Yahoo 요청 제한이면 나중에 재실행. `KRX listing … unavailable`이 이어지면 `fdr_krx_data_cache` 저장소가 살아 있는지 확인 |
+| 시세 배치가 `marcap-…parquet is missing`으로 실패 | Actions 캐시 삭제 | 개발 PC에 백업을 복원하고 캐시를 다시 채운다(위 참고) |
 | `Rebuild strategy research and accounts` 실패 | 로그 마지막 Traceback | `sota_portfolio`·`funded_account` 불변식 위반이면 계좌 장부 문제(AUDIT OPS-4) |
 | 헬스 "… 감소" | `data/gold/ops/health.json`과 비교 | 의도된 감소(중복 제거 등)면 `health.json`을 새 값으로 커밋 |
 | 수집기 경고가 며칠째 | 해당 학회 사이트 | 수집기 수정 후 `full=true`로 1회 실행 |

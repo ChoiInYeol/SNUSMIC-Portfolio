@@ -141,12 +141,12 @@ jobs:
             uv run python scripts/transcribe_pdfs.py
           fi
 
-      # The price batch: the only steps that download quotes (va.py STEPS prices..price-frames). Korean quotes
+      # The price batch: the only steps that download quotes (va.py STEPS benchmarks..price-frames). Korean quotes
       # come from the held marcap archive through 2026-12-11 and from Yahoo with KRX base prices after it
       # (marcap.py), never from KRX directly: KRX's terms forbid automated collection. Month-end top-10
       # members are ranked once and frozen in bronze.
       - name: "Price batch: report tickers, indices, DCA benchmarks, derived price frames"
-        run: uv run scripts/va.py refresh --from prices --to price-frames
+        run: uv run scripts/va.py refresh --from benchmarks --to price-frames
 
       # Everything below reads the stored prices only, in one process (va.py STEPS reports..health): score
       # reports, first-seen dates, strategy research and accounts, robustness, today's signals, forward

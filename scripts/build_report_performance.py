@@ -1391,9 +1391,9 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
             if full.empty:
                 return cached  # retry tomorrow; splicing would store a fake jump for good
             return write_silver_prices(f"{market}_{ticker}", full, out_dir=PRICE_CACHE_DIR)
+        tail = tail[tail.index > cached.index[-1]]
         if not tail.empty:
-            cached = pd.concat([cached, tail[tail.index > cached.index[-1]]])
-            cached = write_silver_prices(f"{market}_{ticker}", cached, out_dir=PRICE_CACHE_DIR)
+            cached = write_silver_prices(f"{market}_{ticker}", pd.concat([cached, tail]), out_dir=PRICE_CACHE_DIR)
         return cached
 
     df = fetch_prices(market, ticker, start, as_of)
@@ -2296,6 +2296,13 @@ def main() -> int:
         # otherwise every early position silently falls back to a fixed -25% stop.
         return min(min_date, year_start) - dt.timedelta(days=INDICATOR_WARMUP_DAYS)
 
+    if args.fetch_prices_only:  # before the Korean batch, whose ~700 requests can use up Yahoo's allowance
+        min_report = min((d for r in company_reports if (d := date_from_string(r.report_date))), default=year_start)
+        for name in ("KOSPI", "KOSDAQ", "US"):
+            try:
+                fetch_index_cached(name, min(min_report, year_start) - dt.timedelta(days=10), as_of)
+            except Exception as exc:  # noqa: BLE001 - scoring reports the missing index
+                print(f"index error {name}: {exc}", file=sys.stderr)
     if not args.cached_prices_only:
         prefetch_us_prices({ticker: price_start(reports) for (market, ticker), reports in groups.items() if market == "US"}, as_of)
         marcap.load_recent([ticker for market, ticker in groups if market == "KR"], closed_bar_end("KR", as_of))
@@ -2312,12 +2319,6 @@ def main() -> int:
         if (i + 1) % 50 == 0:
             print(f"  prices {i + 1}/{len(groups)}", flush=True)
     if args.fetch_prices_only:
-        min_report = min((d for r in company_reports if (d := date_from_string(r.report_date))), default=year_start)
-        for name in ("KOSPI", "KOSDAQ", "US"):
-            try:
-                fetch_index_cached(name, min(min_report, year_start) - dt.timedelta(days=10), as_of)
-            except Exception as exc:  # noqa: BLE001 - scoring reports the missing index
-                print(f"index error {name}: {exc}", file=sys.stderr)
         print(f"price batch: {len(groups)} tickers and 3 indices current through {as_of}")
         return 0
 

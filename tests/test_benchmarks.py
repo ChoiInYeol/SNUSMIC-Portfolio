@@ -38,3 +38,12 @@ def test_a_month_without_enough_prices_fails(monkeypatch):
     prices = pd.DataFrame({"A": [10.0, 11.0]}, index=calendar)
     with pytest.raises(RuntimeError, match="members have a price"):
         bb.equal_weight_nav([snapshot("2020-01", "2020-01-31", ["A", "B"])], prices, calendar, "test")
+
+
+def test_sessions_the_vendor_has_not_delivered_are_left_out_not_flat(monkeypatch):
+    monkeypatch.setattr(bb, "TOP_N", 2)
+    monkeypatch.setattr(bb, "MIN_PRICED", 2)
+    calendar = pd.to_datetime(["2020-01-31", "2020-02-03", "2020-02-04", "2020-02-05"])
+    prices = pd.DataFrame({"A": [10, None, 20, None], "B": [10, 10, 10, None]}, index=calendar, dtype=float)
+    nav = bb.equal_weight_nav([snapshot("2020-01", "2020-01-31", ["A", "B"])], prices, calendar, "test")
+    assert nav.index[-1] == calendar[2] and nav.tolist() == pytest.approx([1.0, 1.0, 1.5])

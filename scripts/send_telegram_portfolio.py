@@ -89,13 +89,25 @@ def chunk(lines: list[str], continuation: str) -> list[str]:
     return [f"{continuation if i else ''}{text}\n\n📄 {i + 1}/{len(chunks)}" for i, text in enumerate(chunks)]
 
 
+def _receipts(receipt: Path) -> dict:
+    return json.loads(receipt.read_text(encoding="utf-8")) if receipt.exists() else {"schema_version": "1.0", "delivered": []}
+
+
+def _receipt_key(scope: str) -> str:
+    return hashlib.sha256(f"{scope}:{os.environ.get('TELEGRAM_CHAT_ID', '').strip()}".encode()).hexdigest()
+
+
+def delivered(scope: str, receipt: Path) -> bool:
+    return _receipt_key(scope) in _receipts(receipt)["delivered"]
+
+
 def deliver(chunks: list[str], *, scope: str, receipt: Path, force: bool = False) -> int:
     """Send once per recipient and `scope`; store a hashed receipt only after every chunk succeeded."""
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(); chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat:
         print("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID required. See docs/PORTFOLIO.md."); return 1
-    key = hashlib.sha256(f"{scope}:{chat}".encode()).hexdigest()
-    receipts = json.loads(receipt.read_text(encoding="utf-8")) if receipt.exists() else {"schema_version": "1.0", "delivered": []}
+    key = _receipt_key(scope)
+    receipts = _receipts(receipt)
     if key in receipts["delivered"] and not force:
         print("Already delivered for this recipient and scope."); return 0
     for text in chunks:
