@@ -313,12 +313,16 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
     return issues
 
 
-def warnings_for(metrics: dict, prev: dict | None) -> list[str]:
+def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None) -> list[str]:
     """Worth a look but not a reason to keep stale prices online: reported, never blocking.
 
     These compare against the last *published* baseline, so blocking on them deadlocks the pipeline
     until someone commits artifacts by hand (e.g. after adding a strategy or a long outage)."""
     notes: list[str] = []
+    instant = now or dt.datetime.now(dt.timezone.utc)
+    for market, last in (metrics.get("latest_bar") or {}).items():
+        if last and (behind := missed_sessions(last, (market,), instant)) and behind <= MAX_MISSED_SESSIONS:
+            notes.append(f"{market} 종목 시세가 {behind}거래일 밀림(마지막 {last}) — {MAX_MISSED_SESSIONS + 1}거래일부터 게시 차단")
     if metrics.get("book_stale"):
         notes.append("모델 포트폴리오 장부가 오늘 갱신되지 않음(어제 장부를 게시) — backtest 로그의 model book 오류 확인")
     if metrics.get("source_status_failures"):

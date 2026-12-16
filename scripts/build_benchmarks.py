@@ -11,8 +11,8 @@ each column 1.0 on the first month-end:
   KR_TOP10   ten largest Korean common stocks (KOSPI + KOSDAQ), same rule
 
 Top-10 membership uses only that month-end's data and is frozen in
-bronze/benchmarks/top10/{region}/{YYYY-MM}.json (append-only). KR ranks KRX market caps from the
-FinanceData/marcap archive. US ranks
+bronze/benchmarks/top10/{region}/{YYYY-MM}.json (append-only). KR ranks KRX share counts x the
+regular-session close. US ranks
 shares outstanding x split-adjusted close over US_POOL: every company that has been a US top 10
 since 2019. The pool is a superset, so the ranking itself uses no later data.
 """
@@ -78,12 +78,22 @@ def write_snapshot(region: str, month: str, date: pd.Timestamp, members: list[di
 
 
 def kr_members(date: pd.Timestamp) -> list[dict]:
-    """KRX market caps of common shares (codes ending in 0; preferred shares end in 5, 7, 9 or K)."""
-    day = marcap.year(date.year)
-    day = day[(day["Date"] == date) & day["Code"].str.endswith("0")]
-    if day.empty:
-        raise RuntimeError(f"marcap has no market caps for {date.date()} yet")
-    return top([{"ticker": r.Code, "market": marcap.MARKETS[r.Market], "mcap": int(r.Marcap)} for r in day.itertuples()])
+    """KRX market caps of common shares (codes ending in 0; preferred shares end in 5, 7, 9 or K).
+
+    The listing's own closes can be intraday, so they only shortlist; Yahoo's close ranks."""
+    import yfinance as yf
+    listing = marcap.latest_listing(date.date())
+    if listing is None:
+        raise RuntimeError(f"no KRX listing near {date.date()}")
+    common = listing[listing.index.str.endswith("0")]
+    common = common.loc[(common["Close"] * common["Stocks"]).nlargest(3 * KEEP).index]
+    rows = [{"ticker": r.Index, "market": marcap.MARKETS[r.Market], "stocks": r.Stocks} for r in common.itertuples()]
+    close = yf.download([symbol(r) for r in rows], start=date.date().isoformat(), auto_adjust=False, progress=False,
+                        end=(date + pd.Timedelta(days=1)).date().isoformat(), threads=False)["Close"].iloc[0]
+    if close.notna().sum() < len(rows) - 1:
+        raise RuntimeError(f"Yahoo has {close.notna().sum()} of {len(rows)} closes for {date.date()}")
+    return top([{"ticker": r["ticker"], "market": r["market"], "mcap": int(r["stocks"] * close[symbol(r)])}
+                for r in rows if pd.notna(close[symbol(r)])])
 
 
 def split_basis(counts: pd.Series, splits: pd.Series) -> pd.Series:
@@ -188,7 +198,7 @@ def top10(region: str, calendar: pd.DatetimeIndex, end: dt.date) -> pd.Series:
         try:
             if region == "kr":
                 for month, date in missing.items():
-                    write_snapshot(region, month, date, kr_members(date), "KRX market cap (FinanceData/marcap archive)")
+                    write_snapshot(region, month, date, kr_members(date), "KRX share count (FinanceData/fdr_krx_data_cache) x close (yfinance)")
             else:
                 for month, members in us_members(missing).items():
                     write_snapshot(region, month, missing[month], members, "shares outstanding (yfinance, SEC before it) x close")

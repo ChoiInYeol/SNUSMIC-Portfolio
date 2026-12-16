@@ -153,3 +153,5 @@ def test_one_stalled_market_blocks_even_when_the_other_is_current():
     metrics["latest_bar"]["KR"] = "2026-12-11"
     metrics["priced_rows"] = 985
     assert health.diagnose(metrics, {"priced_rows": 990}, now=now) == []
+    # 12:00 UTC is after Monday's Korean close: one session behind is worth a warning, not a block.
+    assert [note[:8] for note in health.warnings_for(metrics, None, now=now)] == ["KR 종목 시세"]

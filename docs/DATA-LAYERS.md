@@ -87,7 +87,8 @@ apps/web/data/{reports,clubs,stats,strategy}.json   서빙: 페이지 모델 (ex
   (열: `symbol`, 벤더 원본 열, `fetched_at`)로 쓰고, `_ingest.jsonl` 에 조회마다 `{vendor, symbol,
   request{ticker,start,end,adjusted}, fetched_at(UTC, μs), rows, sha256(원본 csv 바이트), library, library_version, run_id, file}`
   를 append 한다. 추가 네트워크 호출은 없다. vendor: `marcap`(수정 전 행과 그날의 대비, 조회 구간 안에서 수정), `yfinance`, `legacy_import`,
-  그리고 2026-12까지의 `pykrx_stock`, `pykrx_index`. marcap 연도 파일 자체는 `cache/marcap/`(git 제외)에 둔다.
+  그리고 2026-12까지의 `pykrx_stock`, `pykrx_index`. marcap 연도 파일은 `cache/marcap/`(git 제외)에 둔다. 원본 저장소가 삭제돼 2026-12-11까지만 있고 다시 받을 수 없다. 그 뒤의
+  `marcap` 행은 yfinance 시세에 `fdr_krx_data_cache`의 KRX 기준가를 붙여 같은 형식으로 만든 것이다(`marcap.load_recent`).
   - **bronze 는 silver 보다 뒤처지지 않는다**: `write_silver_prices` 가 쓰기 전에 기록기를 flush 한다(그래서 조회한 종목마다
     작은 gz 파일 하나가 생긴다). SIGTERM 은 실행 중인 코드를 풀고 종료하면서 flush 하고(종료 코드 143), 생산 스크립트
     (`build_report_performance.py`, `backtest_momentum.py`)는 끝에서 `flush_bronze()` 를 직접 불러 flush 실패가 nonzero 종료가
