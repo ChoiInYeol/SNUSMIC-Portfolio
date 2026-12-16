@@ -61,7 +61,7 @@ jobs:
       # Restored before anything can fail: Actions evicts a cache untouched for 7 days, and these are the
       # only copy of the git-ignored price lake (a 4-week outage in 2026-11 lost it).
       # Price lake (git-ignored): silver clean prices, bronze raw fetches, the derived price frames,
-      # and the marcap yearly files (KRX daily quotes; past years never change).
+      # and the marcap yearly files (KRX daily quotes through 2026-12-11; their source was deleted).
       - name: "Price batch: restore the price lake"
         uses: actions/cache/restore@v4
         with:
@@ -142,9 +142,9 @@ jobs:
           fi
 
       # The price batch: the only steps that download quotes (va.py STEPS prices..price-frames). Korean quotes
-      # come from the FinanceData/marcap archive, never from KRX directly: KRX's terms forbid automated
-      # collection. The archive lands the next morning, so KR closes lag a day. Month-end top-10 members are
-      # ranked once and frozen in bronze.
+      # come from the held marcap archive through 2026-12-11 and from Yahoo with KRX base prices after it
+      # (marcap.py), never from KRX directly: KRX's terms forbid automated collection. Month-end top-10
+      # members are ranked once and frozen in bronze.
       - name: "Price batch: report tickers, indices, DCA benchmarks, derived price frames"
         run: uv run scripts/va.py refresh --from prices --to price-frames
 

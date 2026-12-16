@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import marcap  # noqa: E402
@@ -37,3 +38,111 @@ def test_silver_replay_adjusts_a_marcap_fetch_like_the_live_fetcher():
     rows = raw([("2026-01-01", 100, 0), ("2026-01-02", 52, 2)])
     as_text = rows.astype(str)  # bronze stores the vendor's cells as text
     pd.testing.assert_frame_equal(rebuild_silver_prices.normalise("marcap", as_text), marcap.adjust(rows))
+
+
+DAYS = pd.to_datetime(["2026-12-14", "2026-12-15", "2026-12-16"])
+
+
+def yahoo(closes: dict[str, list], splits: dict[str, list] | None = None) -> pd.DataFrame:
+    fields = {f: pd.DataFrame(closes, index=DAYS, dtype=float) for f in ("Open", "High", "Low", "Close")}
+    fields["Volume"] = pd.DataFrame(1000.0, index=DAYS, columns=list(closes))
+    fields["Stock Splits"] = pd.DataFrame(splits or {}, index=DAYS, dtype=float).reindex(columns=list(closes)).fillna(0)
+    return pd.concat(fields, axis=1)
+
+
+def krx(rows: dict[str, tuple[float, float]]) -> pd.DataFrame:
+    return pd.DataFrame(rows, index=["Close", "Changes"], dtype=float).T
+
+
+def adjusted(rows: pd.DataFrame, before: float) -> list[float]:
+    """Closes adjusted over the archive's last session plus the rebuilt rows."""
+    held = raw([("2026-12-11", before, 0)])
+    return marcap.adjust(pd.concat([held, rows]))["close"].tolist()
+
+
+# Nine unremarkable shares, so that one corporate action leaves most base prices on the previous close.
+FLAT = {f"F{i}": [100, 100, 100] for i in range(9)}
+FLAT_KRX = {code: (100, 0) for code in FLAT}
+FLAT_BEFORE = {code: 100 for code in FLAT}
+
+
+def test_a_rights_issue_yahoo_misses_is_adjusted_from_a_listing_saved_mid_session():
+    # Base price 90 after a close of 100; the listing's close (95) is an intraday price, Yahoo's (99) is final.
+    out = marcap.raw_rows(yahoo({"A": [100, 99, 99], **FLAT}), {DAYS[1]: krx({"A": (95, 5), **FLAT_KRX})},
+                          pd.Series({"A": 100, **FLAT_BEFORE}), {})
+    assert out["A"]["Close"].tolist() == [100, 99, 99]
+    assert adjusted(out["A"], 100) == [90.0, 90.0, 99.0, 99.0]
+
+
+def test_a_split_yahoo_already_applied_is_undone_before_krx_adjustment():
+    # 2:1 on the 15th: Yahoo restates the 14th to 52, the unadjusted archive row is 104.
+    bars = yahoo({"A": [52, 54, 54], **FLAT}, {"A": [0, 2, 0]})
+    for listings in ({DAYS[1]: krx({"A": (54, 2), **FLAT_KRX})}, {}):  # with and without that day's listing
+        out = marcap.raw_rows(bars, listings, pd.Series({"A": 100, **FLAT_BEFORE}), {})
+        assert out["A"]["Close"].tolist() == [104, 54, 54]
+        assert adjusted(out["A"], 100) == [50.0, 52.0, 54.0, 54.0]
+
+
+def test_a_misdated_listing_is_ignored():
+    # Every base price is off the previous close: the file belongs to another session.
+    listing = krx({code: (110, 5) for code in ("A", *FLAT)})
+    out = marcap.raw_rows(yahoo({"A": [100, 110, 110], **FLAT}), {DAYS[1]: listing}, pd.Series({"A": 100, **FLAT_BEFORE}), {})
+    assert adjusted(out["A"], 100) == [100.0, 100.0, 110.0, 110.0]
+
+
+def test_bars_on_the_wrong_scale_are_dropped_and_the_gap_fakes_no_action():
+    out = marcap.raw_rows(yahoo({"A": [172, 172, 120], **FLAT}),
+                          {day: krx({"A": (close, change), **FLAT_KRX})
+                           for day, close, change in zip(DAYS, (110, 118, 120), (10, 8, 2))},
+                          pd.Series({"A": 100, **FLAT_BEFORE}), {})
+    assert out["A"].index.tolist() == [DAYS[2]]
+    assert adjusted(out["A"], 100) == [100.0, 120.0]
+
+
+@pytest.mark.parametrize("served, updated", [(20, True), (10, False)])
+def test_korean_prices_update_for_the_whole_market_or_not_at_all(tmp_path, monkeypatch, served, updated):
+    import yfinance
+    codes = [f"{i:06d}" for i in range(20)]
+    archive = pd.DataFrame({"Code": codes, "Market": "KOSPI", "Close": 100, "Date": pd.Timestamp(marcap.ARCHIVE_END)})
+    monkeypatch.setattr(marcap, "year", lambda y: archive)
+    monkeypatch.setattr(marcap, "listing", lambda day: None)
+    monkeypatch.setattr(marcap, "RETRY_WAITS", (0, 0))
+    monkeypatch.setattr(marcap, "_RECENT", {})
+    monkeypatch.setattr(marcap.lake, "MARCAP_CACHE", tmp_path)
+    monkeypatch.setattr(yfinance, "download", lambda symbols, **_: yahoo(
+        {s: [100 if int(s[:6]) < served else None] * 3 for s in symbols}))
+    marcap.load_recent(codes, DAYS[-1].date())
+    assert len(marcap._RECENT) == (20 if updated else 0)
+    assert (tmp_path / "recent.csv").exists() == updated
+
+
+def test_a_stored_session_survives_yahoo_restating_it(tmp_path, monkeypatch):
+    # Rights issue on the 16th: Yahoo lowers the 14th and 15th without an event; the base price shows it.
+    import yfinance
+    codes = ["000001", *(f"1000{i:02d}" for i in range(20))]
+    archive = pd.DataFrame({"Code": codes, "Market": "KOSPI", "Close": 100, "Date": pd.Timestamp(marcap.ARCHIVE_END)})
+    listing = krx({code: (100, 0) for code in codes}).assign(Market="KOSPI")
+    ex_rights = krx({"000001": (95, 5), **{code: (100, 0) for code in codes[1:]}}).assign(Market="KOSPI")
+    monkeypatch.setattr(marcap, "year", lambda y: archive)
+    monkeypatch.setattr(marcap, "listing", lambda day: ex_rights if day == DAYS[2].date() else listing)
+    monkeypatch.setattr(marcap.lake, "MARCAP_CACHE", tmp_path)
+    for first, through in (([100, 100, None], DAYS[1]), ([90, 90, 95], DAYS[2])):
+        monkeypatch.setattr(marcap, "_RECENT", {})
+        monkeypatch.setattr(yfinance, "download", lambda symbols, **_: yahoo(
+            {s: first if s.startswith("000001") else [100, 100, 100] for s in symbols}).loc[:through])
+        evening = (through + pd.Timedelta(hours=10)).tz_localize("UTC").to_pydatetime()
+        marcap.load_recent(codes, through.date(), now=evening)
+    assert marcap._RECENT["000001"]["Close"].tolist() == [100, 100, 95]
+    assert adjusted(marcap._RECENT["000001"], 100) == [90.0, 90.0, 90.0, 95.0]
+
+
+def test_a_bar_yahoo_filled_in_is_dropped_and_a_halt_is_carried():
+    bars = yahoo({"GAP": [100, 100, 130], "HALT": [None, 172, None], **FLAT})
+    bars.loc[DAYS[2], ("Close", "HALT")], bars.loc[DAYS[2], ("Volume", "HALT")] = 99.9, 0
+    bars.loc[DAYS[1], ("Volume", "GAP")] = 0  # traded at 120 that day, Yahoo repeats 100
+    listings = {DAYS[1]: krx({"GAP": (120, 20), "HALT": (100, 0), **FLAT_KRX}),
+                DAYS[2]: krx({"GAP": (130, 10), "HALT": (100, 0), **FLAT_KRX})}
+    out = marcap.raw_rows(bars, listings, pd.Series({"GAP": 100, "HALT": 100, **FLAT_BEFORE}), {})
+    assert out["GAP"]["Close"].tolist() == [100, 130]
+    assert adjusted(out["GAP"], 100) == [100.0, 100.0, 130.0]
+    assert out["HALT"][["Open", "Close", "Volume"]].values.tolist() == [[0, 100, 0], [0, 100, 0]]

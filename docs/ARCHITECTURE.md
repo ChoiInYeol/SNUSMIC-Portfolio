@@ -9,8 +9,8 @@
 flowchart LR
     subgraph ext[외부 소스]
         clubs[6개 학회 사이트]
-        naver[FinanceData/marcap<br/>KR 일별 시세·시가총액]
-        yf[yfinance<br/>US·환율·지수]
+        naver[fdr_krx_data_cache<br/>KR 기준가·종목명·주식수]
+        yf[yfinance<br/>KR·US·환율·지수]
     end
     subgraph gha[GitHub Actions · refresh-daily]
         collect[수집기 5개] --> transcribe[kordoc 전사]

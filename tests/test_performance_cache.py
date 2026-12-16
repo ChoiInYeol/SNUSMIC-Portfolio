@@ -145,3 +145,6 @@ def test_kr_history_check_compares_closes_on_the_archive_basis(monkeypatch):
     adjusted = pd.DataFrame({"close": [50.0, 54.0]}, index=raw.index)  # 2:1 split already applied
     assert not perf.kr_history_differs("X", adjusted, as_of)
     assert perf.kr_history_differs("X", adjusted.assign(close=[100.0, 54.0]), as_of)  # split not applied
+    # Yahoo served nothing after the archive: the stored later session must survive.
+    stored = pd.DataFrame({"close": [25.0, 27.0, 28.0]}, index=raw.index.append(pd.DatetimeIndex(["2026-12-14"])))
+    assert not perf.kr_history_differs("X", stored, dt.date(2026, 12, 14))

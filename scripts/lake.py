@@ -63,7 +63,7 @@ GOLD_SOTA_PORTFOLIO = GOLD / "portfolio" / "sota.json"         # headline holdin
 GOLD_PAPER_PORTFOLIO = GOLD / "portfolio" / "paper.json"       # forward paper account
 GOLD_FUNDED_ACCOUNT = GOLD / "portfolio" / "funded.json"       # funded account and order plans
 GOLD_HEALTH = GOLD / "ops" / "health.json"
-MARCAP_CACHE = ROOT / "cache" / "marcap"  # marcap-{year}.parquet, KRX daily quotes archive (git-ignored)
+MARCAP_CACHE = ROOT / "cache" / "marcap"  # marcap-{year}.parquet through 2026-12-11, not downloadable again; listing/{date}.csv (git-ignored)
 GOLD_CACHE = GOLD / "_cache"                                   # deterministic backtest stage caches (git-ignored)
 
 # ── Serving: page models for the website, written only by scripts/export_web.py ──

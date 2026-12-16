@@ -1154,7 +1154,7 @@ def canonicalize_kr_names(parsed: list[ParsedReport], *, lookup: bool = True) ->
     """KR 6자리 티커 보유 레코드의 회사명을 거래소 종목명으로 교정한다.
 
     기존 Bronze 종목명 스냅샷은 보존하고, 새 이름은 관측 로그에 추가한다 (없는 티커만).
-    이름은 marcap 아카이브의 올해 마지막 종목명이다. 올해 거래가 없으면(상장폐지) 기존 이름을 유지한다.
+    이름은 marcap.names(최신 KRX 종목 목록, 없으면 보관 아카이브)의 종목명이다. 올해 거래가 없으면(상장폐지) 기존 이름을 유지한다.
     US 레코드는 건드리지 않는다. lookup=False는 아카이브를 읽지 않고 기록된 이름만 쓴다: 시세 배치가 같은 날
     먼저 돌며 새 티커의 이름을 기록해 두므로 결과가 같다.
     """
@@ -1180,7 +1180,7 @@ def canonicalize_kr_names(parsed: list[ParsedReport], *, lookup: bool = True) ->
             from lake_prices import append_block
 
             observation = {"schema_version": "1.0", "collected_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-                           "source": "FinanceData/marcap", "library_version": marcap.URL,
+                           "source": "FinanceData/fdr_krx_data_cache", "library_version": marcap.LISTING_URL,
                            "ticker": r.ticker, "name": official}
             append_block(observations, (json.dumps(observation, ensure_ascii=False) + "\n").encode("utf-8"))
             cache[r.ticker] = official
@@ -1249,7 +1249,9 @@ def fetch_kr_prices(ticker: str, start: dt.date, end: dt.date) -> pd.DataFrame:
         return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
     raw = marcap.quotes(ticker, start, end)
     record_raw_prices("marcap", f"KR_{ticker}", raw, library="marcap",
-                      request={"ticker": ticker, "start": start.isoformat(), "end": end.isoformat(), "adjusted": False})
+                      request={"ticker": ticker, "start": start.isoformat(), "end": end.isoformat(), "adjusted": False,
+                               "source": f"FinanceData/marcap through {marcap.ARCHIVE_END}, then yfinance bars with "
+                                         "FinanceData/fdr_krx_data_cache base prices"})
     return marcap.adjust(raw)
 
 
@@ -1319,14 +1321,16 @@ KR_RECHECK_DAYS = 400
 
 
 def kr_history_differs(ticker: str, cached: pd.DataFrame, as_of: dt.date) -> bool:
-    """Whether the last ~year of cached KR closes disagrees with the archive, adjusted to today's basis.
+    """Whether the last ~year of cached KR closes disagrees with marcap.quotes, adjusted to today's basis.
 
-    The archive is a local file, so this costs no request. It catches a corporate action since the
+    Those rows are already in memory, so this costs no request. It catches a corporate action since the
     last bar, and closes stored before the switch to the archive: pykrx served something other than
     the regular-session close from 2026-09-14 (AUDIT D-17).
     """
     since = max(cached.index[0].date(), as_of - dt.timedelta(days=KR_RECHECK_DAYS))
     fresh = marcap.adjust(marcap.quotes(ticker, since, closed_bar_end("KR", as_of)))["close"]
+    if fresh.empty or fresh.index[-1] < cached.index[-1]:
+        return False  # sessions after the archive were not served this run; replacing the cache would lose them
     old = pd.to_numeric(cached["close"], errors="coerce")
     common = fresh.index.intersection(old.index)
     return bool(len(common)) and bool(((fresh[common] / old[common] - 1).abs() > 0.001).any())
@@ -1342,7 +1346,7 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
                         *, cache_only: bool = False) -> pd.DataFrame:
     """일별 시세를 silver 시세(data/silver/prices/)에 캐시하고 누락 구간만 증분 조회한다."""
     as_of = closed_bar_end(market, as_of)
-    # Korean quotes are read from the local marcap archive and US windows were batch-downloaded beforehand;
+    # Korean quotes (marcap.load_recent) and US windows were batch-downloaded beforehand;
     # only the odd single download (a restated history) is left, so no pause between calls.
     if market == "KR" or (market == "US" and _US_PREFETCH):
         sleep = 0.0
@@ -2294,6 +2298,7 @@ def main() -> int:
 
     if not args.cached_prices_only:
         prefetch_us_prices({ticker: price_start(reports) for (market, ticker), reports in groups.items() if market == "US"}, as_of)
+        marcap.load_recent([ticker for market, ticker in groups if market == "KR"], closed_bar_end("KR", as_of))
     for i, ((market, ticker), reports) in enumerate(groups.items()):
         start = price_start(reports)
         try:
