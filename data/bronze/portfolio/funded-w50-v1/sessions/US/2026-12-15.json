@@ -1,0 +1,56 @@
+{
+ "schema_version": "1.0",
+ "account_id": "funded-w50-v1",
+ "market": "US",
+ "session_date": "2026-12-15",
+ "observed_at": "2026-12-16T04:29:54.869989+00:00",
+ "bars": {
+  "ALGN": null,
+  "BABA": null,
+  "BILI": null,
+  "CHGG": null,
+  "CLS": null,
+  "EAF": null,
+  "EQIX": null,
+  "FIGR": null,
+  "GLW": null,
+  "INMD": null,
+  "MSFT": null,
+  "MTCH": null,
+  "NBIS": null,
+  "NTRA": null,
+  "OPEN": null,
+  "PGNY": null,
+  "PYPL": null,
+  "QCOM": null,
+  "RBLX": null,
+  "RBRK": null,
+  "RIG": null,
+  "ROKU": null,
+  "SBLK": null,
+  "STNG": null,
+  "WFG": null
+ },
+ "fx_usdkrw": [
+  {
+   "date": "2026-12-09",
+   "value": 1317.260009765625
+  },
+  {
+   "date": "2026-12-10",
+   "value": 1317.0999755859375
+  },
+  {
+   "date": "2026-12-11",
+   "value": 1325.9100341796875
+  },
+  {
+   "date": "2026-12-14",
+   "value": 1323.3199462890625
+  },
+  {
+   "date": "2026-12-15",
+   "value": 1323.239990234375
+  }
+ ]
+}
