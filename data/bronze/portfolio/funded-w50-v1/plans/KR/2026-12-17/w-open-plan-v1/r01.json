@@ -1,0 +1,181 @@
+{
+ "schema_version": "1.0",
+ "account_id": "funded-w50-v1",
+ "policy_version": "w-open-plan-v1",
+ "market": "KR",
+ "trading_day": "2026-12-17",
+ "open_at": "2026-12-17T00:00:00+00:00",
+ "basis_session": "2026-12-16",
+ "basis_observed_at": "2026-12-16T12:45:26.204798+00:00",
+ "skipped_closures": [],
+ "quantity_basis": "estimate_from_close",
+ "account_snapshot": {
+  "nav_est_krw": 260302082.71,
+  "cash_krw": 47204435.29,
+  "incoming_contributions_krw": 0,
+  "reserved_for_earlier_plans_krw": 0,
+  "est_sell_proceeds_krw": 0,
+  "cash_after_plan_est_krw": 0.0,
+  "target_budget_krw": 13015104.14,
+  "position_count": 15,
+  "slots_free": 11,
+  "marks": {
+   "KR": "2026-12-16",
+   "US": "2026-12-15"
+  },
+  "principal_krw": 152000000.0
+ },
+ "contributions": [],
+ "orders": [
+  {
+   "side": "buy",
+   "ticker": "014580",
+   "market": "KR",
+   "name": "태경비케이",
+   "instrument": {
+    "symbol": "KRX:014580",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": "b3a1c4c5f763baa1389d051cac72896909dc2a3bdcdce0889c4a72c3bb5add41",
+   "reason_code": "new_report",
+   "reason": "학회 매수 리포트 2023-02-16 (1개 학회) · 최초 관측 2026-12-14 00:04 KST",
+   "budget_krw": 13015104.14,
+   "est_price": 3210.0,
+   "est_fx": 1.0,
+   "est_shares": 4042,
+   "est_gross_krw": 12974820.0,
+   "est_cost_krw": 38924.46,
+   "est_cash_flow_krw": -13013744.46,
+   "current_weight_pct": 0.0,
+   "planned_weight_pct": 4.984524082594968,
+   "atr_prior": 98.61904761904762,
+   "conditions": [
+    "수량은 2026-12-16 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
+    "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
+    "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
+    "실행 시 현금이 예산의 50% 미만이면 매수 생략"
+   ],
+   "seq": 1,
+   "order_id": "6e1441753c511e10-01"
+  },
+  {
+   "side": "buy",
+   "ticker": "326030",
+   "market": "KR",
+   "name": "SK바이오팜",
+   "instrument": {
+    "symbol": "KRX:326030",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": "5f6054ed773257d184e2bbe81cb4e9db7937bee131466b409426df38e432c8c1",
+   "reason_code": "new_report",
+   "reason": "학회 매수 리포트 2025-01-09 (1개 학회) · 최초 관측 2026-12-14 00:04 KST",
+   "budget_krw": 13015104.14,
+   "est_price": 85400.0,
+   "est_fx": 1.0,
+   "est_shares": 151,
+   "est_gross_krw": 12895400.0,
+   "est_cost_krw": 38686.2,
+   "est_cash_flow_krw": -12934086.2,
+   "current_weight_pct": 0.0,
+   "planned_weight_pct": 4.9540133778114175,
+   "atr_prior": 4182.142857142857,
+   "conditions": [
+    "수량은 2026-12-16 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
+    "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
+    "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
+    "실행 시 현금이 예산의 50% 미만이면 매수 생략"
+   ],
+   "seq": 2,
+   "order_id": "6e1441753c511e10-02"
+  },
+  {
+   "side": "buy",
+   "ticker": "204620",
+   "market": "KR",
+   "name": "글로벌텍스프리",
+   "instrument": {
+    "symbol": "KRX:204620",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": "aa2ce7900caca84ad37dd11dd1658152b8cc2211245984f6c16074fa73fddf2e",
+   "reason_code": "new_report",
+   "reason": "학회 매수 리포트 2025-06-19 (3개 학회) · 최초 관측 2026-12-14 00:04 KST",
+   "budget_krw": 13015104.14,
+   "est_price": 6180.0,
+   "est_fx": 1.0,
+   "est_shares": 2099,
+   "est_gross_krw": 12971820.0,
+   "est_cost_krw": 38915.46,
+   "est_cash_flow_krw": -13010735.46,
+   "current_weight_pct": 0.0,
+   "planned_weight_pct": 4.983371575489066,
+   "atr_prior": 327.14285714285717,
+   "conditions": [
+    "수량은 2026-12-16 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
+    "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
+    "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
+    "실행 시 현금이 예산의 50% 미만이면 매수 생략"
+   ],
+   "seq": 3,
+   "order_id": "6e1441753c511e10-03"
+  },
+  {
+   "side": "buy",
+   "ticker": "417840",
+   "market": "KR",
+   "name": "저스템",
+   "instrument": {
+    "symbol": "KRX:417840",
+    "venue": "KRX",
+    "currency": "KRW",
+    "lot": 1
+   },
+   "signal_id": "b986dd7c97413cbc565252a3f46c3268298648016b9373ed07d046b2b34a2d68",
+   "reason_code": "new_report",
+   "reason": "학회 매수 리포트 2026-08-13 (1개 학회) · 최초 관측 2026-12-14 00:04 KST",
+   "budget_krw": 8159122.88,
+   "est_price": 9850.0,
+   "est_fx": 1.0,
+   "est_shares": 825,
+   "est_gross_krw": 8126250.0,
+   "est_cost_krw": 24378.75,
+   "est_cash_flow_krw": -8150628.75,
+   "current_weight_pct": 0.0,
+   "planned_weight_pct": 3.1218536231090184,
+   "atr_prior": 926.7857142857143,
+   "conditions": [
+    "수량은 2026-12-16 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
+    "갭상승으로 시가 기준 1주 미만이면 미체결(신호 소멸)",
+    "시가 없음·거래정지 시 미체결, 최대 5회 계획까지 재시도",
+    "실행 시 현금이 예산의 50% 미만이면 매수 생략"
+   ],
+   "seq": 4,
+   "order_id": "6e1441753c511e10-04"
+  }
+ ],
+ "excluded": [
+  {
+   "ticker": "122640",
+   "name": "예스티",
+   "signal_id": "8d133ad87802d38f40114820c6daa6842713cde89f7616e649239a6634ec7eab",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 0원 < 진입 예산의 50%",
+   "final": true
+  }
+ ],
+ "no_trade_reason": null,
+ "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
+ "status": "active",
+ "plan_id": "6e1441753c511e10",
+ "revision": 1,
+ "frozen_at": "2026-12-16T12:45:26.204798+00:00",
+ "supersedes": null,
+ "revision_reason": null
+}
