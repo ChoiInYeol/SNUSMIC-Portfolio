@@ -36,7 +36,7 @@
  },
  "marks": {
   "KR": "2026-12-15",
-  "US": "2026-12-14"
+  "US": "2026-12-15"
  },
  "performance": {
   "scope": "combined_backtest_and_live",
@@ -83,7 +83,7 @@
    "nav_krw": 262855357.46,
    "investment_pnl_krw": -27966310.96,
    "twr_pct": -9.881371,
-   "xirr_pct": -49.4140518034221
+   "xirr_pct": -48.784695959125635
   },
   "combined": {
    "label": "백테스트+실전 합산",
@@ -283,7 +283,7 @@
    "entry_date": "2026-12-14",
    "entry_price": 25.600000381469727,
    "stop": 15.47615382784889,
-   "halted": false,
+   "halted": true,
    "pending_exit": false
   },
   {
@@ -533,7 +533,7 @@
    "entry_date": "2026-12-14",
    "entry_price": 43.59999847412109,
    "stop": 35.43116576331002,
-   "halted": false,
+   "halted": true,
    "pending_exit": false
   },
   {
@@ -562,7 +562,7 @@
    "pending_exit": false
   }
  ],
- "as_of": "2026-12-15T06:56:46.495730+00:00",
+ "as_of": "2026-12-16T04:29:54.869989+00:00",
  "contributions": [
   {
    "installment": 41,
@@ -771,10 +771,10 @@
    "account_id": "funded-w50-v1",
    "policy_version": "w-open-plan-v1",
    "market": "US",
-   "trading_day": "2026-12-15",
-   "open_at": "2026-12-15T14:30:00+00:00",
-   "basis_session": "2026-12-14",
-   "basis_observed_at": "2026-12-15T06:56:46.495730+00:00",
+   "trading_day": "2026-12-16",
+   "open_at": "2026-12-16T14:30:00+00:00",
+   "basis_session": "2026-12-15",
+   "basis_observed_at": "2026-12-16T04:29:54.869989+00:00",
    "skipped_closures": [],
    "quantity_basis": "estimate_from_close",
    "account_snapshot": {
@@ -789,7 +789,7 @@
     "slots_free": 12,
     "marks": {
      "KR": "2026-12-15",
-     "US": "2026-12-14"
+     "US": "2026-12-15"
     },
     "principal_krw": 152000000.0
    },
@@ -801,16 +801,16 @@
      "name": "ROKU",
      "signal_id": "04805b4600c5c21c0fc5f7a19b900ce4a0652a579545e9dc021cca84bb01a544",
      "reason_code": "no_close",
-     "reason": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+     "reason": "2026-12-15 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
      "final": false
     }
    ],
    "no_trade_reason": "스탑 매도 신호 없음 · 매수 후보 1건 모두 제외(사유 참조)",
    "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
    "status": "active",
-   "plan_id": "78c5162e0bfbcf12",
+   "plan_id": "b73205b154278e3a",
    "revision": 1,
-   "frozen_at": "2026-12-15T06:56:46.495730+00:00",
+   "frozen_at": "2026-12-16T04:29:54.869989+00:00",
    "supersedes": null,
    "revision_reason": null,
    "outcome": "awaiting_open",
@@ -983,6 +983,18 @@
    "supersedes": null,
    "frozen_at": "2026-12-15T06:56:46.495730+00:00",
    "basis_session": "2026-12-14",
+   "orders": 0,
+   "outcome": "executed"
+  },
+  {
+   "plan_id": "b73205b154278e3a",
+   "market": "US",
+   "trading_day": "2026-12-16",
+   "revision": 1,
+   "status": "active",
+   "supersedes": null,
+   "frozen_at": "2026-12-16T04:29:54.869989+00:00",
+   "basis_session": "2026-12-15",
    "orders": 0,
    "outcome": "awaiting_open"
   }
@@ -1679,7 +1691,7 @@
    "report_date": "2020-12-05",
    "observed_at": "2026-10-20T16:33:50.074116+00:00",
    "status": "queued",
-   "outcome": "2026-12-11 종가 없음(거래정지·미수집) — 다음 계획에서 재평가"
+   "outcome": "2026-12-14 종가 없음(거래정지·미수집) — 다음 계획에서 재평가"
   },
   {
    "id": "04f176528d501f85f36f76491924178a6d481182c29817316cd027e0cbdb9cbe",
@@ -23197,6 +23209,17 @@
   {
    "at": "2026-12-15T06:30:00+00:00",
    "market": "KR",
+   "session": "2026-12-15",
+   "nav_krw": 262855357.46,
+   "cash_krw": 87960.04,
+   "principal_krw": 152000000.0,
+   "investment_pnl_krw": 110855357.46,
+   "twr_pct": -9.881371,
+   "segment": "live"
+  },
+  {
+   "at": "2026-12-15T21:00:00+00:00",
+   "market": "US",
    "session": "2026-12-15",
    "nav_krw": 262855357.46,
    "cash_krw": 87960.04,

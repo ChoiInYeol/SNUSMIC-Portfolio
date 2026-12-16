@@ -8,7 +8,7 @@
   "atr_mult": 5.75,
   "max_positions": 30
  },
- "input_fingerprint": "fb82b72ce6b0fdb6c271941912b35ada489e816b453120dae7604cb524dc922e",
+ "input_fingerprint": "aa0726dc3e80ab90090792827d46b085c89870768bd76c7cdc657fa1d773e2b2",
  "reoptimized": false,
  "method": "동일 입력·고정 파라미터로 전 구간 재실행. 최고 수익 종목 제외는 사후 진단이며 실전 종목선택 규칙이 아님. 진입 지연은 기본 익일 시가에 해당 종목 거래일 1/3/5일을 추가. 기존 OOS는 이미 검토된 역사 구간임.",
  "ranking": [
@@ -1428,7 +1428,7 @@
     "sharpe": 0.6,
     "mdd_pct": -43.27
    },
-   "fees_krw": 25988738.683270313
+   "fees_krw": 25988738.683270305
   },
   {
    "id": "exclude_top_1",
@@ -1470,7 +1470,7 @@
     "sharpe": 0.47,
     "mdd_pct": -43.98
    },
-   "fees_krw": 24610049.851352576
+   "fees_krw": 24610049.85135257
   },
   {
    "id": "exclude_top_3",
@@ -1514,7 +1514,7 @@
     "sharpe": 0.32,
     "mdd_pct": -41.62
    },
-   "fees_krw": 21642023.636276275
+   "fees_krw": 21642023.63627626
   },
   {
    "id": "exclude_top_5",
@@ -1560,7 +1560,7 @@
     "sharpe": 0.17,
     "mdd_pct": -44.11
    },
-   "fees_krw": 21047348.319799725
+   "fees_krw": 21047348.31979972
   },
   {
    "id": "delay_1",
@@ -1600,7 +1600,7 @@
     "sharpe": 0.66,
     "mdd_pct": -43.61
    },
-   "fees_krw": 25593995.291236587
+   "fees_krw": 25593995.291236576
   },
   {
    "id": "delay_3",
@@ -1640,7 +1640,7 @@
     "sharpe": 0.55,
     "mdd_pct": -49.47
    },
-   "fees_krw": 23581422.770481214
+   "fees_krw": 23581422.770481206
   },
   {
    "id": "delay_5",
@@ -1680,7 +1680,7 @@
     "sharpe": 0.52,
     "mdd_pct": -48.58
    },
-   "fees_krw": 25783763.943299655
+   "fees_krw": 25783763.943299647
   }
  ],
  "historical_reference": {

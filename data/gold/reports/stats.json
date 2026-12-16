@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-15T10:05:41",
- "as_of": "2026-12-15",
+ "generated_at": "2026-12-16T04:29:57",
+ "as_of": "2026-12-16",
  "universe": {
   "n_reports": 890,
   "n_by_tier": {
@@ -1187,7 +1187,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Winner",
    "stated_upside_pct": 54.5,
    "return_since_pct": 42.2,
@@ -1233,7 +1233,7 @@
     "kuvic"
    ],
    "report_date": "2026-11-06",
-   "age_days": 39,
+   "age_days": 40,
    "tier_now": "Positive",
    "stated_upside_pct": 43.8,
    "return_since_pct": 7.4,
@@ -1278,7 +1278,7 @@
     "yig"
    ],
    "report_date": "2026-11-17",
-   "age_days": 28,
+   "age_days": 29,
    "tier_now": "Winner",
    "stated_upside_pct": 61.2,
    "return_since_pct": 17.3,
@@ -1323,7 +1323,7 @@
     "smic"
    ],
    "report_date": "2026-12-02",
-   "age_days": 13,
+   "age_days": 14,
    "tier_now": "Positive",
    "stated_upside_pct": 81.8,
    "return_since_pct": -3.4,
@@ -1368,7 +1368,7 @@
     "smic"
    ],
    "report_date": "2026-12-02",
-   "age_days": 13,
+   "age_days": 14,
    "tier_now": "Positive",
    "stated_upside_pct": 32.9,
    "return_since_pct": 21.6,
@@ -1413,7 +1413,7 @@
     "smic"
    ],
    "report_date": "2026-11-07",
-   "age_days": 38,
+   "age_days": 39,
    "tier_now": "Winner",
    "stated_upside_pct": 53.3,
    "return_since_pct": 21.3,
@@ -1459,7 +1459,7 @@
     "yig"
    ],
    "report_date": "2026-09-21",
-   "age_days": 85,
+   "age_days": 86,
    "tier_now": "Positive",
    "stated_upside_pct": 57.5,
    "return_since_pct": -23.5,
@@ -1504,7 +1504,7 @@
     "kuvic"
    ],
    "report_date": "2026-11-06",
-   "age_days": 39,
+   "age_days": 40,
    "tier_now": "Positive",
    "stated_upside_pct": 69.9,
    "return_since_pct": 10.8,
@@ -1549,7 +1549,7 @@
     "smic"
    ],
    "report_date": "2026-12-02",
-   "age_days": 13,
+   "age_days": 14,
    "tier_now": "Positive",
    "stated_upside_pct": 65.3,
    "return_since_pct": -2.4,
@@ -1594,7 +1594,7 @@
     "kuvic"
    ],
    "report_date": "2026-08-06",
-   "age_days": 131,
+   "age_days": 132,
    "tier_now": "Positive",
    "stated_upside_pct": 48.7,
    "return_since_pct": -42.6,
@@ -1639,7 +1639,7 @@
     "yig"
    ],
    "report_date": "2026-08-13",
-   "age_days": 124,
+   "age_days": 125,
    "tier_now": "Winner",
    "stated_upside_pct": 39.9,
    "return_since_pct": -29.7,
@@ -1684,7 +1684,7 @@
     "yig"
    ],
    "report_date": "2026-08-19",
-   "age_days": 118,
+   "age_days": 119,
    "tier_now": "Positive",
    "stated_upside_pct": 97.0,
    "return_since_pct": -8.0,
@@ -1729,7 +1729,7 @@
     "ewha"
    ],
    "report_date": "2026-08-22",
-   "age_days": 115,
+   "age_days": 116,
    "tier_now": "Winner",
    "stated_upside_pct": 41.8,
    "return_since_pct": 12.0,
@@ -1774,7 +1774,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Positive",
    "stated_upside_pct": null,
    "return_since_pct": 1.9,
@@ -1819,7 +1819,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Winner",
    "stated_upside_pct": 46.9,
    "return_since_pct": -31.1,
@@ -1864,7 +1864,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Positive",
    "stated_upside_pct": 81.0,
    "return_since_pct": -3.8,
@@ -1909,7 +1909,7 @@
     "kuvic"
    ],
    "report_date": "2026-10-01",
-   "age_days": 75,
+   "age_days": 76,
    "tier_now": "Positive",
    "stated_upside_pct": 44.3,
    "return_since_pct": -37.2,
@@ -1955,7 +1955,7 @@
     "star"
    ],
    "report_date": "2026-10-08",
-   "age_days": 68,
+   "age_days": 69,
    "tier_now": "Positive",
    "stated_upside_pct": 44.1,
    "return_since_pct": -43.6,
@@ -2000,7 +2000,7 @@
     "smic"
    ],
    "report_date": "2026-10-18",
-   "age_days": 58,
+   "age_days": 59,
    "tier_now": "Positive",
    "stated_upside_pct": 93.2,
    "return_since_pct": -27.5,
@@ -2045,7 +2045,7 @@
     "yig"
    ],
    "report_date": "2026-11-17",
-   "age_days": 28,
+   "age_days": 29,
    "tier_now": "Positive",
    "stated_upside_pct": 49.8,
    "return_since_pct": 4.1,
@@ -2091,7 +2091,7 @@
     "yig"
    ],
    "report_date": "2026-11-30",
-   "age_days": 15,
+   "age_days": 16,
    "tier_now": "Positive",
    "stated_upside_pct": 50.3,
    "return_since_pct": -1.8,
@@ -2136,7 +2136,7 @@
     "kuvic"
    ],
    "report_date": "2026-08-06",
-   "age_days": 131,
+   "age_days": 132,
    "tier_now": "Winner",
    "stated_upside_pct": 112.8,
    "return_since_pct": -21.9,
@@ -2181,7 +2181,7 @@
     "voera"
    ],
    "report_date": "2026-08-21",
-   "age_days": 116,
+   "age_days": 117,
    "tier_now": "Positive",
    "stated_upside_pct": 124.2,
    "return_since_pct": -42.4,
@@ -2226,7 +2226,7 @@
     "voera"
    ],
    "report_date": "2026-08-21",
-   "age_days": 116,
+   "age_days": 117,
    "tier_now": "Winner",
    "stated_upside_pct": 201.0,
    "return_since_pct": -18.0,
@@ -2271,7 +2271,7 @@
     "ewha"
    ],
    "report_date": "2026-08-22",
-   "age_days": 115,
+   "age_days": 116,
    "tier_now": "Positive",
    "stated_upside_pct": 44.0,
    "return_since_pct": -42.3,
@@ -2316,7 +2316,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Positive",
    "stated_upside_pct": 61.5,
    "return_since_pct": -15.6,
@@ -2361,7 +2361,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Winner",
    "stated_upside_pct": 189.8,
    "return_since_pct": 16.5,
@@ -2406,7 +2406,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Positive",
    "stated_upside_pct": 55.9,
    "return_since_pct": -26.5,
@@ -2451,7 +2451,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Positive",
    "stated_upside_pct": 155.7,
    "return_since_pct": -43.4,
@@ -2496,7 +2496,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Positive",
    "stated_upside_pct": 5.7,
    "return_since_pct": -47.1,
@@ -2541,7 +2541,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Positive",
    "stated_upside_pct": 64.6,
    "return_since_pct": -35.9,
@@ -2586,7 +2586,7 @@
     "yig"
    ],
    "report_date": "2026-09-08",
-   "age_days": 98,
+   "age_days": 99,
    "tier_now": "Winner",
    "stated_upside_pct": 132.8,
    "return_since_pct": 6.7,
@@ -2632,7 +2632,7 @@
     "yig"
    ],
    "report_date": "2026-09-09",
-   "age_days": 97,
+   "age_days": 98,
    "tier_now": "Positive",
    "stated_upside_pct": 36.5,
    "return_since_pct": -27.4,
@@ -2677,7 +2677,7 @@
     "yig"
    ],
    "report_date": "2026-09-21",
-   "age_days": 85,
+   "age_days": 86,
    "tier_now": "Winner",
    "stated_upside_pct": 50.9,
    "return_since_pct": -17.0,
@@ -2722,7 +2722,7 @@
     "kuvic"
    ],
    "report_date": "2026-10-01",
-   "age_days": 75,
+   "age_days": 76,
    "tier_now": "Positive",
    "stated_upside_pct": 36.1,
    "return_since_pct": -46.9,
@@ -2767,7 +2767,7 @@
     "kuvic"
    ],
    "report_date": "2026-10-01",
-   "age_days": 75,
+   "age_days": 76,
    "tier_now": "Positive",
    "stated_upside_pct": 84.1,
    "return_since_pct": -39.5,
@@ -2812,7 +2812,7 @@
     "kuvic"
    ],
    "report_date": "2026-10-09",
-   "age_days": 67,
+   "age_days": 68,
    "tier_now": "Positive",
    "stated_upside_pct": 51.9,
    "return_since_pct": -19.8,
@@ -2857,7 +2857,7 @@
     "yig"
    ],
    "report_date": "2026-10-13",
-   "age_days": 63,
+   "age_days": 64,
    "tier_now": "Positive",
    "stated_upside_pct": 67.6,
    "return_since_pct": -26.5,
@@ -2902,7 +2902,7 @@
     "yig"
    ],
    "report_date": "2026-10-13",
-   "age_days": 63,
+   "age_days": 64,
    "tier_now": "Positive",
    "stated_upside_pct": 125.0,
    "return_since_pct": -22.1,
@@ -2947,7 +2947,7 @@
     "smic"
    ],
    "report_date": "2026-10-18",
-   "age_days": 58,
+   "age_days": 59,
    "tier_now": "Positive",
    "stated_upside_pct": 96.3,
    "return_since_pct": -31.5,
@@ -2992,7 +2992,7 @@
     "smic"
    ],
    "report_date": "2026-10-18",
-   "age_days": 58,
+   "age_days": 59,
    "tier_now": "Positive",
    "stated_upside_pct": 69.9,
    "return_since_pct": -33.0,
@@ -3037,7 +3037,7 @@
     "smic"
    ],
    "report_date": "2026-10-18",
-   "age_days": 58,
+   "age_days": 59,
    "tier_now": "Positive",
    "stated_upside_pct": 28.1,
    "return_since_pct": -14.0,
@@ -3082,7 +3082,7 @@
     "kuvic"
    ],
    "report_date": "2026-11-06",
-   "age_days": 39,
+   "age_days": 40,
    "tier_now": "Winner",
    "stated_upside_pct": 67.4,
    "return_since_pct": 5.8,
@@ -3128,7 +3128,7 @@
     "star"
    ],
    "report_date": "2026-11-07",
-   "age_days": 38,
+   "age_days": 39,
    "tier_now": "Winner",
    "stated_upside_pct": 214.8,
    "return_since_pct": 39.1,
@@ -3173,7 +3173,7 @@
     "smic"
    ],
    "report_date": "2026-11-07",
-   "age_days": 38,
+   "age_days": 39,
    "tier_now": "Positive",
    "stated_upside_pct": 132.8,
    "return_since_pct": -17.0,
@@ -3218,7 +3218,7 @@
     "voera"
    ],
    "report_date": "2026-11-13",
-   "age_days": 32,
+   "age_days": 33,
    "tier_now": "Positive",
    "stated_upside_pct": 67.9,
    "return_since_pct": -4.9,
@@ -3264,7 +3264,7 @@
     "voera"
    ],
    "report_date": "2026-11-15",
-   "age_days": 30,
+   "age_days": 31,
    "tier_now": "Positive",
    "stated_upside_pct": 34.1,
    "return_since_pct": -8.1,
@@ -3309,7 +3309,7 @@
     "voera"
    ],
    "report_date": "2026-11-15",
-   "age_days": 30,
+   "age_days": 31,
    "tier_now": "Positive",
    "stated_upside_pct": 32.5,
    "return_since_pct": -12.3,
@@ -3354,7 +3354,7 @@
     "voera"
    ],
    "report_date": "2026-11-15",
-   "age_days": 30,
+   "age_days": 31,
    "tier_now": "Positive",
    "stated_upside_pct": 60.5,
    "return_since_pct": 6.3,
@@ -3399,7 +3399,7 @@
     "yig"
    ],
    "report_date": "2026-11-17",
-   "age_days": 28,
+   "age_days": 29,
    "tier_now": "Winner",
    "stated_upside_pct": 55.0,
    "return_since_pct": 26.1,
@@ -3444,7 +3444,7 @@
     "smic"
    ],
    "report_date": "2026-12-02",
-   "age_days": 13,
+   "age_days": 14,
    "tier_now": "Positive",
    "stated_upside_pct": 61.2,
    "return_since_pct": -2.8,
@@ -3489,7 +3489,7 @@
     "smic"
    ],
    "report_date": "2026-12-02",
-   "age_days": 13,
+   "age_days": 14,
    "tier_now": "Positive",
    "stated_upside_pct": 65.3,
    "return_since_pct": 2.4,
@@ -3534,7 +3534,7 @@
     "star"
    ],
    "report_date": "2026-12-09",
-   "age_days": 6,
+   "age_days": 7,
    "tier_now": "Positive",
    "stated_upside_pct": 57.3,
    "return_since_pct": -2.3,
@@ -3579,7 +3579,7 @@
     "star"
    ],
    "report_date": "2026-12-09",
-   "age_days": 6,
+   "age_days": 7,
    "tier_now": "Positive",
    "stated_upside_pct": 42.8,
    "return_since_pct": -2.1,
@@ -3624,7 +3624,7 @@
     "star"
    ],
    "report_date": "2026-12-09",
-   "age_days": 6,
+   "age_days": 7,
    "tier_now": "Positive",
    "stated_upside_pct": 153.1,
    "return_since_pct": -4.1,
@@ -3669,7 +3669,7 @@
     "star"
    ],
    "report_date": "2026-12-09",
-   "age_days": 6,
+   "age_days": 7,
    "tier_now": "Positive",
    "stated_upside_pct": 24.4,
    "return_since_pct": -7.8,
@@ -3714,7 +3714,7 @@
     "star"
    ],
    "report_date": "2026-12-09",
-   "age_days": 6,
+   "age_days": 7,
    "tier_now": "Positive",
    "stated_upside_pct": 152.6,
    "return_since_pct": 0.8,
@@ -3760,7 +3760,7 @@
     "yig"
    ],
    "report_date": "2026-12-11",
-   "age_days": 4,
+   "age_days": 5,
    "tier_now": "Positive",
    "stated_upside_pct": 185.9,
    "return_since_pct": 0.1,
@@ -4217,11 +4217,11 @@
      872,
      871,
      868,
-     863,
+     864,
      857,
      857,
-     853,
-     849,
+     857,
+     850,
      847,
      844,
      842,
@@ -4248,7 +4248,7 @@
      772,
      770,
      767,
-     763,
+     764,
      761,
      743,
      740,
@@ -4262,7 +4262,7 @@
      733,
      733,
      724,
-     723
+     724
     ],
     "mean": [
      0.0,
@@ -4270,11 +4270,11 @@
      0.56,
      1.34,
      1.52,
-     1.61,
+     1.6,
      1.76,
      1.33,
-     1.63,
-     2.01,
+     1.51,
+     1.99,
      2.89,
      3.02,
      2.9,
@@ -4301,7 +4301,7 @@
      5.03,
      5.42,
      5.12,
-     5.36,
+     5.33,
      5.16,
      5.64,
      5.77,
@@ -4315,7 +4315,7 @@
      5.18,
      5.46,
      4.64,
-     4.7
+     4.8
     ],
     "median": [
      0.0,
@@ -4323,11 +4323,11 @@
      -0.65,
      -0.62,
      -1.11,
-     -1.18,
+     -1.21,
      -1.44,
      -1.51,
-     -1.84,
-     -1.25,
+     -1.88,
+     -1.27,
      -2.14,
      -2.35,
      -3.24,
@@ -4354,7 +4354,7 @@
      -6.91,
      -7.23,
      -7.12,
-     -7.57,
+     -7.59,
      -7.95,
      -7.59,
      -7.62,
@@ -4368,7 +4368,7 @@
      -9.01,
      -9.92,
      -10.16,
-     -11.4
+     -11.38
     ],
     "lo": [
      0.0,
@@ -4376,11 +4376,11 @@
      -0.3,
      0.42,
      0.38,
-     0.35,
+     0.33,
      0.33,
      -0.21,
-     -0.06,
-     0.19,
+     -0.19,
+     0.17,
      0.7,
      0.6,
      0.65,
@@ -4421,7 +4421,7 @@
      0.4,
      0.6,
      -0.19,
-     -0.33
+     -0.22
     ],
     "hi": [
      0.0,
@@ -4429,11 +4429,11 @@
      1.36,
      2.32,
      2.71,
-     2.94,
+     2.92,
      3.21,
      2.92,
-     3.27,
-     3.81,
+     3.15,
+     3.79,
      5.15,
      5.67,
      5.19,
@@ -4460,7 +4460,7 @@
      9.52,
      9.93,
      9.64,
-     10.05,
+     10.02,
      9.72,
      10.17,
      10.38,
@@ -4474,7 +4474,7 @@
      9.91,
      10.32,
      9.75,
-     10.02
+     10.09
     ]
    },
    {
@@ -4493,7 +4493,7 @@
      278,
      277,
      277,
-     276,
+     277,
      276,
      275,
      274,
@@ -4546,7 +4546,7 @@
      3.1,
      3.78,
      2.74,
-     3.14,
+     3.11,
      3.64,
      3.85,
      3.56,
@@ -4599,7 +4599,7 @@
      -1.17,
      -0.13,
      -1.3,
-     -0.89,
+     -1.12,
      0.29,
      -0.49,
      -1.62,
@@ -4705,7 +4705,7 @@
      5.42,
      6.29,
      5.26,
-     5.82,
+     5.78,
      6.79,
      7.02,
      6.98,
@@ -4767,7 +4767,7 @@
      273,
      273,
      273,
-     272,
+     273,
      271,
      270,
      268,
@@ -4808,7 +4808,7 @@
      235,
      235,
      230,
-     229
+     230
     ],
     "mean": [
      0.0,
@@ -4820,7 +4820,7 @@
      2.67,
      2.45,
      1.93,
-     2.88,
+     2.84,
      4.51,
      3.43,
      3.46,
@@ -4861,7 +4861,7 @@
      1.45,
      1.94,
      0.14,
-     -0.12
+     0.23
     ],
     "median": [
      0.0,
@@ -4873,7 +4873,7 @@
      -0.18,
      -0.39,
      -0.75,
-     -0.74,
+     -0.76,
      -2.14,
      -1.98,
      -1.41,
@@ -4914,7 +4914,7 @@
      -11.46,
      -12.01,
      -13.33,
-     -13.06
+     -12.85
     ],
     "lo": [
      0.0,
@@ -4967,7 +4967,7 @@
      -6.21,
      -5.84,
      -7.14,
-     -7.43
+     -7.18
     ],
     "hi": [
      0.0,
@@ -4979,7 +4979,7 @@
      5.01,
      5.07,
      4.79,
-     6.01,
+     5.96,
      8.11,
      7.01,
      7.14,
@@ -5020,7 +5020,7 @@
      9.7,
      10.24,
      7.47,
-     7.53
+     7.75
     ]
    },
    {
@@ -5036,10 +5036,10 @@
      275,
      275,
      274,
-     272,
+     273,
      269,
      269,
-     266,
+     269,
      263,
      263,
      262,
@@ -5067,7 +5067,7 @@
      224,
      223,
      222,
-     220,
+     221,
      220,
      213,
      211,
@@ -5089,10 +5089,10 @@
      0.35,
      0.95,
      1.04,
-     0.26,
+     0.23,
      -0.56,
      -0.59,
-     0.49,
+     0.15,
      0.32,
      1.08,
      2.96,
@@ -5120,7 +5120,7 @@
      5.59,
      6.36,
      6.09,
-     6.43,
+     6.31,
      5.77,
      5.53,
      5.2,
@@ -5142,10 +5142,10 @@
      -1.62,
      -1.5,
      -1.54,
-     -1.76,
+     -1.91,
      -3.26,
      -3.53,
-     -2.9,
+     -3.23,
      -2.63,
      -3.23,
      -2.6,
@@ -5173,7 +5173,7 @@
      -9.67,
      -9.64,
      -8.72,
-     -8.66,
+     -8.75,
      -8.73,
      -7.73,
      -8.52,
@@ -5195,10 +5195,10 @@
      -1.16,
      -0.95,
      -1.32,
-     -2.22,
+     -2.25,
      -3.3,
      -3.58,
-     -2.77,
+     -3.0,
      -3.13,
      -3.29,
      -2.25,
@@ -5226,7 +5226,7 @@
      -2.5,
      -2.22,
      -2.57,
-     -2.55,
+     -2.69,
      -2.8,
      -3.07,
      -3.62,
@@ -5248,10 +5248,10 @@
      2.03,
      2.8,
      3.44,
-     2.81,
+     2.78,
      2.26,
      2.53,
-     3.94,
+     3.64,
      3.9,
      6.22,
      9.94,
@@ -5279,7 +5279,7 @@
      14.0,
      15.41,
      14.9,
-     15.38,
+     15.14,
      14.16,
      14.01,
      13.81,
@@ -5298,14 +5298,14 @@
    }
   ],
   "year": {
-   "n": 723,
-   "mean": 4.7,
-   "median": -11.4,
-   "beat_pct": 41.1,
-   "lo": -0.33,
-   "hi": 10.02,
-   "skew": 2.25,
-   "mean_without_top_decile": -11.56
+   "n": 724,
+   "mean": 4.8,
+   "median": -11.38,
+   "beat_pct": 41.2,
+   "lo": -0.22,
+   "hi": 10.09,
+   "skew": 2.24,
+   "mean_without_top_decile": -11.42
   },
   "week": {
    "mean": 1.01,
@@ -5315,8 +5315,8 @@
   },
   "upside_rank": {
    "rho": -0.045,
-   "p": 0.237,
-   "n": 688
+   "p": 0.24,
+   "n": 689
   },
   "histogram": {
    "edges": [
@@ -5346,7 +5346,7 @@
     105,
     60,
     40,
-    20,
+    21,
     20,
     12,
     7,
