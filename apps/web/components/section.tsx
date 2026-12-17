@@ -14,7 +14,7 @@ export function Section({ id, title, description, action, className, children }:
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 id={headingId} className="text-lg font-semibold tracking-tight">{title}</h2>
-          {description && <p className="max-w-3xl text-xs/relaxed text-muted-foreground">{description}</p>}
+          {description && <p className="max-w-3xl text-xs/relaxed break-keep text-pretty text-muted-foreground">{description}</p>}
         </div>
         {action}
       </div>

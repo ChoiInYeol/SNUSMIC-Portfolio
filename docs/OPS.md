@@ -81,7 +81,7 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 | 트리거 | `main` push마다. 단 마지막 배포 이후 `apps/web`·`packages`·루트 패키지 파일이 그대로면 `vercel.json`의 `ignoreCommand`가 빌드를 건너뛴다(문서·파이프라인만 바뀐 커밋). 비교 기준을 못 찾으면 빌드한다 |
 | 일일 갱신 배포 | `refresh-daily`가 CI에서 `vercel build`로 만든 결과를 `vercel deploy --prebuilt --prod`로 올리고 `prune_deployments.py`로 이전 배포를 지운다. 그 커밋은 메시지 끝에 `[prebuilt]`가 붙어 Vercel이 다시 빌드하지 않는다. CLI 빌드나 배포가 실패했거나 실행 중에 `main`이 움직였으면 표시를 붙이지 않아 Vercel이 평소대로 빌드한다 |
 
-네 페이지(`/`, `/clubs`, `/stats`, `/strategy`)와 학회 상세 6개는 빌드 때 정적으로 만든다. 리포트 목록(`/data/reports.json`)은 `public/`의 정적 파일로 나가고 리포트 벽은 브라우저가 그린다.
+여섯 페이지(`/`, `/clubs`, `/stats`, `/strategy`, `/market`, `/lab`)와 학회 상세 6개는 빌드 때 정적으로 만든다. 리포트 목록(`/data/reports.json`)과 종목 순위(`/data/stocks.json`)는 `public/`의 정적 파일로 나가고 리포트 벽은 브라우저가 그린다.
 
 배포 저장 용량(Deployment Storage)은 프로젝트에 남아 있는 배포의 빌드 산출물을 날마다 재서 누적한다. 지운 배포도 이미 잰 날의 기록은 그대로다. `prune-deployments`가 라이브 배포 하나만 남기므로 배포 한 개(정적 산출물 약 9MB)만 쌓인다. 요청 핸들러는 `/api/cron/refresh`와 `/api/telegram/webhook` 두 개뿐이다. 공개 REST API(`/api/v1`, `/api/v2`)는 2026-12 재구축 때 없앴다.
 

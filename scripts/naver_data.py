@@ -3,13 +3,15 @@
     uv run scripts/va.py naver             # download the newest database, print two tables, open the screen
     uv run scripts/va.py naver --backtest  # also rerun scripts/naver_backtest.py (downloads the daily history)
     uv run scripts/va.py naver --offline   # use the copies already in cache/naver
+    uv run scripts/va.py naver --publish   # also write data/gold/market, which the website shows
 
 The screen is one local file, cache/naver/screen.html.
 
 A GitHub Actions job in naver-stock loads about 1,000 Korean and 1,000 US shares every evening and keeps the
-database in its releases. The rows are Naver's, so they stay in the git-ignored cache/naver: never write them,
-or anything that lets a reader rebuild them, into data/ or apps/web/data, which are public. No publish step
-reads this module.
+database in its releases. The rows are Naver's, so prices, minute bars and volumes stay in the git-ignored
+cache/naver: never write them, or anything that lets a reader rebuild them, into data/ or apps/web/data, which
+are public. publish() writes only what this project computes from them (RS, industry trends, period returns,
+backtest results), field by field. The daily publish steps do not read this module.
 
     import naver_data as nd
     nd.minutes("KR", "005930", 30)   # regular session, open/high/low/close/volume, exchange-local start times
@@ -40,6 +42,7 @@ from pathlib import Path
 import pandas as pd
 
 import lake
+from lake_prices import replace_atomic
 
 REPO = "ChoiInYeol/naver-stock"
 DB = lake.NAVER_CACHE / "tables.sqlite"
@@ -240,10 +243,34 @@ def screen(book: dict) -> Path:
     return out
 
 
+RS_FIELDS = ("market", "ticker", "name", "industry", "rs", "rs_month_ago", "return_1m", "return_3m", "return_12m", "from_high")
+INDUSTRY_FIELDS = ("market", "industry", "stage", "rs", "rs_month_ago", "return_1m", "return_3m")
+
+
+def publish() -> None:
+    """Write the computed results the website shows: no price, volume or bar leaves cache/naver."""
+    ranked, groups = scores().reset_index(), industries().reset_index()
+    ranked["name"] = ranked["name"].where(ranked["name"].fillna("") != "", ranked["ticker"])  # Naver leaves a few US names empty
+    ranked = ranked.dropna(subset=["rs"]).sort_values(["market", "rs", "ticker"], ascending=[True, False, True])
+    groups = groups.sort_values(["market", "rs", "industry"], ascending=[True, False, True])
+    rows = {name: json.loads(frame[list(fields)].to_json(orient="records", force_ascii=False))
+            for name, frame, fields in (("stocks", ranked, RS_FIELDS), ("industries", groups, INDUSTRY_FIELDS))}
+    _write_gold(lake.GOLD_MARKET_RS, {"as_of": ranked.groupby("market")["date"].max().to_dict(), **rows})
+    if BACKTEST.exists():
+        _write_gold(lake.GOLD_MARKET_TESTS, json.loads(BACKTEST.read_text(encoding="utf-8")))
+
+
+def _write_gold(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    replace_atomic(path, lambda fh: json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
+    print(f"  wrote {lake.rel(path)} ({path.stat().st_size // 1024} KB)")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--offline", action="store_true", help="use the copies already in cache/naver")
     parser.add_argument("--backtest", action="store_true", help="rerun the RS and industry backtests")
+    parser.add_argument("--publish", action="store_true", help="write data/gold/market for the website")
     parser.add_argument("--no-open", action="store_true", help="write the screen without opening it")
     args = parser.parse_args()
     if not args.offline:
@@ -261,6 +288,8 @@ def main() -> int:
     if len(costs):
         print(costs.groupby(["market", "side"])["cost_pct"].describe()[["count", "mean", "50%", "min", "max"]].round(2).to_string())
         print("양수는 시가 체결보다 불리했다는 뜻이다(%).")
+    if args.publish:
+        publish()
     page = screen(book)
     print(f"\n화면: {page}")
     if not args.no_open:

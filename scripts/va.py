@@ -202,9 +202,10 @@ def web(port: int = typer.Option(3000, help="dev server port")) -> None:
 @app.command()
 def naver(offline: bool = typer.Option(False, help="use the copies already in cache/naver"),
           backtest: bool = typer.Option(False, help="rerun the RS and industry backtests"),
+          publish: bool = typer.Option(False, help="write data/gold/market for the website (then run the export step)"),
           no_open: bool = typer.Option(False, help="write the screen without opening it")) -> None:
     """Fetch the private naver-stock database and open the private screen: RS, industries, minute bars, backtests."""
-    flags = {"--offline": offline, "--backtest": backtest, "--no-open": no_open}
+    flags = {"--offline": offline, "--backtest": backtest, "--publish": publish, "--no-open": no_open}
     raise typer.Exit(run("naver_data.py", *(flag for flag, on in flags.items() if on)))
 
 

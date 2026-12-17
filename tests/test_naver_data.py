@@ -1,7 +1,9 @@
 """scripts/naver_data.py on a small database shaped like naver-stock's."""
+import json
 import sqlite3
 from contextlib import closing
 
+import export_web
 import lake
 import naver_data as nd
 import pandas as pd
@@ -30,12 +32,12 @@ def database(tmp_path, monkeypatch):
         db.execute("CREATE TABLE bars_1d (market, code, date, adj_close)")
         db.executemany("INSERT INTO bars_1d VALUES (?,?,?,?)",
                        [("KR", "000001", "2026-12-15", 100), ("US", "BRKb", "2026-12-15", 53)])
-        db.execute("CREATE TABLE rs_scores (date, market, code, industry, rs, rs_month_ago)")
-        db.executemany("INSERT INTO rs_scores VALUES (?,?,?,?,?,?)",
+        db.execute("CREATE TABLE rs_scores (date, market, code, industry, rs, rs_month_ago, name, close, return_1m, return_3m, return_12m, from_high)")
+        db.executemany("INSERT INTO rs_scores VALUES (?,?,?,?,?,?,'',123.45,1,3,12,-5)",
                        [("2026-12-14", "US", "BRKb", "보험", 10, 10), ("2026-12-15", "US", "BRKb", "보험", 60, 40),
                         ("2026-12-16", "KR", "000001", "반도체", 70, 80)])
-        db.execute("CREATE TABLE industry_trends (date, market, industry, stage, rs)")
-        db.execute("INSERT INTO industry_trends VALUES ('2026-12-16', 'KR', '반도체', '둔화', 57)")
+        db.execute("CREATE TABLE industry_trends (date, market, industry, stage, rs, rs_month_ago, stocks, strong, return_1m, return_3m)")
+        db.execute("INSERT INTO industry_trends VALUES ('2026-12-16', 'KR', '반도체', '둔화', 57, 60, 1, 0, 1, 3)")
     monkeypatch.setattr(nd, "DB", path)
     nd._codes.cache_clear()
     yield path
@@ -87,7 +89,25 @@ def test_fill_costs_are_signed_by_side_and_skip_days_without_bars():
     assert out["cost_pct"].tolist() == pytest.approx([average - 100, 100 - average])
 
 
-def test_no_publish_step_reads_the_private_database():
+def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(lake, "GOLD_MARKET_RS", tmp_path / "rs.json")
+    monkeypatch.setattr(lake, "rel", str)
+    monkeypatch.setattr(nd, "BACKTEST", tmp_path / "missing.json")
+    nd.publish()
+    text = (tmp_path / "rs.json").read_text(encoding="utf-8")
+    assert "123.45" not in text and "close" not in text
+    out = json.loads(text)
+    assert out["as_of"] == {"KR": "2026-12-16", "US": "2026-12-15"}
+    assert {s["ticker"]: s["name"] for s in out["stocks"]} == {"000001": "000001", "BRK-B": "BRK-B"}  # an empty name becomes the ticker
+    book = {"strategy": "S", "as_of": "2026-12-16", "positions": [
+        {"market": "KR", "ticker": "000001", "name": "가", "weight_pct": 60, "return_pct": 1},
+        {"market": "US", "ticker": "NONE", "name": "NONE", "weight_pct": 40, "return_pct": 2}]}
+    market, stocks = export_web.build_market(out, book)
+    assert market["industries"][0]["spread"] == [70] and len(stocks["stocks"]) == 2
+    assert [(p["name"], p["rs"], p["stage"]) for p in market["book"]["positions"]] == [("가", 70, "둔화"), ("NONE", None, None)]
+
+
+def test_no_daily_publish_step_reads_the_private_database():
     users = {p.name for p in (lake.ROOT / "scripts").rglob("*.py") if "naver_data" in p.read_text(encoding="utf-8")}
     assert users == {"naver_data.py", "naver_backtest.py", "lake.py", "va.py"}  # lake: the path; va: the `naver` command
     assert "naver" not in {step.name for step in __import__("va").STEPS}

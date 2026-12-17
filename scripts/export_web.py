@@ -8,6 +8,9 @@ and is parsed with zod by the web build (apps/web/lib/schemas.ts), so a bad file
   clubs.json     club scorecards and yearly results
   stats.json     what the reports looked like before they doubled
   strategy.json  headline strategy, all variants, model portfolio, the owner's funded account, forward record, robustness
+  market.json    industries by relative strength, where the model book sits among them
+  stocks.json    every ranked share, one compact row each
+  lab.json       backtests of relative-strength rules and slot rotation (not the published strategies)
 
 Run after the pipeline: uv run python scripts/export_web.py
 """
@@ -292,15 +295,99 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
     }
 
 
+# ── market and lab ───────────────────────────────────────────────────────────
+
+LEADERS = 8
+CURVE_POINTS = 180  # per line; enough for a 1,100px chart
+
+
+def build_market(rs: dict, book: dict) -> tuple[dict, dict]:
+    """Industries with the RS of every share in them, the model book's place among them, and the share list."""
+    stocks = [{
+        "market": r["market"], "ticker": r["ticker"], "name": r["name"], "industry": r["industry"] or None, "rs": round(r["rs"]),
+        "rs_month_ago": None if r["rs_month_ago"] is None else round(r["rs_month_ago"]),
+        **{k: _r(r[k], 1) for k in ("return_1m", "return_3m", "return_12m", "from_high")},
+    } for r in rs["stocks"]]
+    members: dict[tuple, list[dict]] = {}
+    for s in stocks:  # already strongest first
+        members.setdefault((s["market"], s["industry"]), []).append(s)
+    industries = []
+    for g in rs["industries"]:
+        own = members[g["market"], g["industry"]]
+        industries.append({
+            "market": g["market"], "name": g["industry"], "stage": g["stage"], "stocks": len(own),
+            "rs": _r(g["rs"], 1), "rs_month_ago": _r(g["rs_month_ago"], 1), "return_1m": _r(g["return_1m"], 1),
+            "return_3m": _r(g["return_3m"], 1), "strong_pct": _pct(sum(s["rs"] >= 80 for s in own), len(own)),
+            "spread": [s["rs"] for s in own],
+            "leaders": [{"ticker": s["ticker"], "name": s["name"], "rs": s["rs"]} for s in own[:LEADERS]],
+        })
+    by_ticker = {(s["market"], s["ticker"]): s for s in stocks}
+    stage = {(g["market"], g["name"]): g["stage"] for g in industries}
+    positions = []
+    for p in sorted(book["positions"], key=lambda p: -p["weight_pct"]):
+        s = by_ticker.get((p["market"], p["ticker"]), {})
+        positions.append({
+            "market": p["market"], "ticker": p["ticker"], "name": s.get("name", p["name"]) if p["name"] == p["ticker"] else p["name"],
+            "weight_pct": _r(p["weight_pct"]), "return_pct": _r(p["return_pct"]), "rs": s.get("rs"), "rs_month_ago": s.get("rs_month_ago"),
+            "industry": s.get("industry"), "stage": stage.get((p["market"], s.get("industry"))),
+        })
+    as_of = max(rs["as_of"].values())
+    market = {"schema_version": SCHEMA_VERSION, "as_of": as_of, "as_of_by_market": rs["as_of"], "industries": industries,
+              "book": {"strategy": book["strategy"], "as_of": book["as_of"], "positions": positions}}
+    return market, {"schema_version": SCHEMA_VERSION, "as_of": as_of, "stocks": stocks}
+
+
+def _curves(test: dict, labels: dict[str, str]) -> dict:
+    """Evenly spaced points that keep the first and the last; weekly labels stop at the last priced session."""
+    n = len(test["dates"])
+    step = max(1, -(-n // CURVE_POINTS))
+    keep = sorted({*range(0, n, step), n - 1})
+    return {"dates": [min(test["dates"][i], test["end"]) for i in keep],
+            "lines": {key: [_r(test["curves"][key][i], 3) for i in keep] for key in labels}}
+
+
+def build_lab(tests: dict) -> dict:
+    low, base = tests["costs"]
+    rules = {}
+    for market, t in tests["rules"].items():
+        rows = [{"key": r["key"], "name": r["name"], "rule": r["rule"], "cagr_pct": _r(r["cagr"]), "low_cost_cagr_pct": _r(r["cheap_cagr"]),
+                 "mdd_pct": _r(r["mdd"]), "sharpe": _r(r["sharpe"]), "gap_month_pct": _r(r["gap_month"]), "t": _r(r["t"]),
+                 "beat_years": r["beat"], "turnover_pct": _r(100 * r["turnover"], 0)} for r in t["rows"]]
+        rules[market] = {"start": t["start"], "end": t["end"], "shares": t["shares"], "rows": rows, **_curves(t, {r["key"]: r["name"] for r in rows})}
+    slots = {}
+    for pool, t in tests["slots"].items():
+        rows = [{"key": r["key"], "pile": r["pile"], "margin": r["margin"], "cagr_pct": _r(r["cagr"]), "low_cost_cagr_pct": _r(r["cheap_cagr"]),
+                 "mdd_pct": _r(r["mdd"]), "sharpe": _r(r["sharpe"]), "halves_pct": [_r(v) for v in r["halves"]], "names": _r(r["names"], 1),
+                 "largest_pct": _r(r["largest"], 0), "turnover_pct": _r(100 * r["turnover"], 0),
+                 "shaken_pct": [_r(r["shaken"][0], 1), _r(r["shaken"][2], 1)], "wins": r["wins"]} for r in t["rows"]]
+        slots[pool] = {"start": t["start"], "end": t["end"], "rows": rows,
+                       "index": {"cagr_pct": _r(t["index"]["cagr"]), "mdd_pct": _r(t["index"]["mdd"]), "sharpe": _r(t["index"]["sharpe"])},
+                       "grid": [{"slots": g["slots"], "pile": g["pile"], "margin": g["margin"], "cagr_pct": _r(g["cagr"], 1)} for g in t["grid"]],
+                       **_curves(t, {r["key"]: r["key"] for r in rows} | {"index": "index"})}
+    rep = tests["reports"]
+    return {
+        "schema_version": SCHEMA_VERSION, "as_of": max(t["end"] for t in tests["rules"].values()),
+        "costs": {"sell_tax_pct": _r(100 * (base["sell"] - base["buy"])), "friction_pct": _r(100 * base["friction"]), "low_friction_pct": _r(100 * low["friction"])},
+        "rules": rules, "slots": slots, "draws": {"n": tests["draws"]["n"], "left_out_pct": _r(100 * tests["draws"]["left_out"], 0)},
+        "reports": {"days": rep["days"], "n": rep["n"], "rho": _r(rep["rho"], 3), "p": _r(rep["p"], 3),
+                    "groups": [{"label": g["label"], "tickers": g["tickers"], "beat_pct": _r(g["beat"], 1),
+                                **{k: g[k] for k in ("n", "mean", "median", "lo", "hi")}} for g in rep["groups"]]},
+    }
+
+
 def main() -> int:
     dataset = _load(lake.GOLD_REPORT_DATASET)
     reports, clubs = build_reports(dataset)
     model = _load(lake.GOLD_BACKTEST)
     funded = _load(lake.GOLD_FUNDED_ACCOUNT) if lake.GOLD_FUNDED_ACCOUNT.exists() else None
-    strategy = build_strategy(model, _load(lake.GOLD_SOTA_PORTFOLIO), _load(lake.GOLD_FORWARD_RECORD), _load(lake.GOLD_ROBUSTNESS), funded)
+    book = _load(lake.GOLD_SOTA_PORTFOLIO)
+    strategy = build_strategy(model, book, _load(lake.GOLD_FORWARD_RECORD), _load(lake.GOLD_ROBUSTNESS), funded)
     stats = build_stats(_load(lake.GOLD_REPORT_STATS))
+    market, stocks = build_market(_load(lake.GOLD_MARKET_RS), book)
+    lab = build_lab(_load(lake.GOLD_MARKET_TESTS))
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy)):
+    for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy),
+                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab)):
         _write(name, {**payload, "generated_at": generated_at})
     return 0
 

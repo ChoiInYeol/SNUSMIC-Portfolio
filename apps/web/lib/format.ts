@@ -30,6 +30,11 @@ export function ratio(value: number | null | undefined, digits = 2): string {
   return value == null ? DASH : `${value.toFixed(digits)}배`
 }
 
+/** Growth of 1: 12.3배, 0.45배, 0.003배. */
+export function times(value: number): string {
+  return `${value.toLocaleString("ko-KR", { maximumFractionDigits: value < 0.1 ? 3 : value < 1 ? 2 : 1 })}배`
+}
+
 export function date(value: string | null | undefined): string {
   return value ? value.replaceAll("-", ".") : DASH
 }
