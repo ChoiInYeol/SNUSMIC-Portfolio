@@ -254,7 +254,7 @@ function drawRules() {
   table(grid, "종목 수와 교체 주기", [{ text: "교체", left: 1 }, "종목 수", "연수익률", "최대 낙폭", "샤프", "연 회전율"],
     b.grid.map(g => ({ cells: [g.every, g.held, signed(g.cagr), num(g.mdd, 1) + "%", num(g.sharpe, 2), num(100 * g.turnover) + "%"] })));
   $("rules-body").replaceChildren(
-    el("p", { class: "sub" }, `${b.start}부터 ${b.end}까지. 월말 종가로 고르고 다음 거래일 시가에 산다. 거래마다 편도 0.3%를 뺐다. 배당과 환율은 넣지 않았다.`),
+    el("p", { class: "sub" }, `${b.start}부터 ${b.end}까지. 월말 종가로 고르고 다음 거래일 시가에 산다. 팔 때만 0.2%를 뺐다. 배당과 환율은 넣지 않았다.`),
     el("p", { class: "note" }, `수익률을 그대로 믿으면 안 된다. 지금 큰 회사 ${num(b.shares)}곳의 과거라서 그 사이 망하거나 작아진 회사가 빠져 있다. 같은 목록을 고르게 산 전체 균등과의 차이만 규칙의 효과로 볼 수 있고, 그 차이도 실제보다 좋게 나온다.`),
     legend(lines),
     lineChart(lines, b.dates, { log: true, ticks, fmt: v => v.toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "배", label: `${chosen.name}의 누적 가치` }),
