@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from .config import POSITION_WEIGHT, COST_PER_SIDE
+from . import costs
+from .config import POSITION_WEIGHT
 from .fx import _fx
 from .warehouse import _px, _has_day, asof_col, frame_dates
 
@@ -270,7 +271,7 @@ def _try_enter(
 
     # v19 FX: shares = KRW_budget / (local_price × USDKRW). KR: fx=1 → unchanged.
     entry_fx = _fx(market, day)
-    shares = budget * (1 - COST_PER_SIDE) / (entry_price * entry_fx)
+    shares = budget * (1 - costs.current().buy) / (entry_price * entry_fx)
     cash -= budget
 
     pos = {
@@ -322,7 +323,7 @@ def liquidate_unquoted(positions: dict, prices: dict[str, pd.DataFrame], day: dt
     for ticker, pos in list(positions.items()):
         if not quotes_stopped(prices.get(ticker), day):
             continue
-        cash += pos["shares"] * pos["last_close"] * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
+        cash += pos["shares"] * pos["last_close"] * _fx(pos.get("market", "KR"), day) * (1 - costs.current().sell)
         trades.append(_close_trade(ticker, pos, day, pos["last_close"], UNQUOTED_EXIT_REASON,
                                    ticker_reports, record_full_trades, None))
         del positions[ticker]
@@ -352,7 +353,7 @@ def _close_trade(
     if fx_rate is None:
         fx_rate = _fx(pos.get("market", "KR"), exit_date)
     exit_price_krw = exit_price * fx_rate
-    proceeds = shares * exit_price_krw * (1 - COST_PER_SIDE)
+    proceeds = shares * exit_price_krw * (1 - costs.current().sell)
     trade: dict = {
         "ticker": ticker,
         "market": pos.get("market", "KR"),

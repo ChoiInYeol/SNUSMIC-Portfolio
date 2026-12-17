@@ -24,7 +24,7 @@ import pandas as pd
 # Every name that used to live at backtest_momentum module level is re-exported
 # here so external scripts/tests keep importing it as backtest_momentum.<name>.
 from backtest import (  # noqa: F401
-    config, fx, warehouse, accounting, metrics, strategies, reporting,
+    config, costs, fx, warehouse, accounting, metrics, strategies, reporting,
 )
 import lake  # noqa: E402
 from backtest.config import *  # noqa: F401,F403
@@ -644,70 +644,92 @@ def main() -> int:
     # ══════════════════════════════════════════════════════════════════════════
     print("\n── Running strategies ──", flush=True)
 
-    def report(r: dict) -> dict:
-        print(f"   IS sharpe={r['in_sample'].get('sharpe')}  OOS sharpe={r['out_of_sample'].get('sharpe')}", flush=True)
-        return r
+    def run_strategies() -> tuple[dict[str, dict], dict]:
+        def report(r: dict) -> dict:
+            print(f"   IS sharpe={r['in_sample'].get('sharpe')}  OOS sharpe={r['out_of_sample'].get('sharpe')}", flush=True)
+            return r
 
-    common = dict(ticker_reports=ticker_reports, record_full_trades=True)
-    print("B. 36개월 보유...", flush=True)
-    result_B = report(run_fixed_hold(prices, reports, calendar, hold_months=36, label="B_36mo", **common))
-    print("C. 내러티브 홀드 (200MA thesis-break)...", flush=True)
-    result_C = report(run_narrative_hold(prices, reports, calendar, label="C_narrative", **common))
-    print("D. 샹들리에 래칫 (ATR×5)...", flush=True)
-    result_D = report(run_chandelier(prices, reports, calendar, label="D_chandelier", **common))
-    print("F. 모멘텀 필터 + 내러티브 홀드...", flush=True)
-    result_F = report(run_narrative_hold(prices, reports, calendar, label="F_momentum_narrative",
-                                         momentum_filter_entry=True, **common))
+        common = dict(ticker_reports=ticker_reports, record_full_trades=True)
+        print("B. 36개월 보유...", flush=True)
+        result_B = report(run_fixed_hold(prices, reports, calendar, hold_months=36, label="B_36mo", **common))
+        print("C. 내러티브 홀드 (200MA thesis-break)...", flush=True)
+        result_C = report(run_narrative_hold(prices, reports, calendar, label="C_narrative", **common))
+        print("D. 샹들리에 래칫 (ATR×5)...", flush=True)
+        result_D = report(run_chandelier(prices, reports, calendar, label="D_chandelier", **common))
+        print("F. 모멘텀 필터 + 내러티브 홀드...", flush=True)
+        result_F = report(run_narrative_hold(prices, reports, calendar, label="F_momentum_narrative",
+                                             momentum_filter_entry=True, **common))
 
-    # Monthly optimiser weights are a pure function of that month's return matrix: cached by its hash.
-    s_cache_key = strategies._research_code_fingerprint()
-    s_memo: dict = {}
-    if not strategies.FORCE_RETUNE and strategies.S_WEIGHTS_CACHE_PATH.exists():
+        # Monthly optimiser weights are a pure function of that month's return matrix: cached by its hash.
+        s_cache_key = strategies._research_code_fingerprint()
+        s_memo: dict = {}
+        if not strategies.FORCE_RETUNE and strategies.S_WEIGHTS_CACHE_PATH.exists():
+            try:
+                with open(strategies.S_WEIGHTS_CACHE_PATH, "rb") as fh:
+                    stored_key, stored = pickle.load(fh)
+                if stored_key == s_cache_key:
+                    s_memo = stored.get("msharpe", {})
+            except Exception:
+                pass
+        print("S. max-Sharpe 포트폴리오 최적화...", flush=True)
+        result_S = report(run_portfolio_opt(prices, reports, calendar, label="S_msharpe", variant="msharpe",
+                                            weights_memo=s_memo, **common))
         try:
-            with open(strategies.S_WEIGHTS_CACHE_PATH, "rb") as fh:
-                stored_key, stored = pickle.load(fh)
-            if stored_key == s_cache_key:
-                s_memo = stored.get("msharpe", {})
-        except Exception:
-            pass
-    print("S. max-Sharpe 포트폴리오 최적화...", flush=True)
-    result_S = report(run_portfolio_opt(prices, reports, calendar, label="S_msharpe", variant="msharpe",
-                                        weights_memo=s_memo, **common))
-    try:
-        strategies.S_WEIGHTS_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with open(strategies.S_WEIGHTS_CACHE_PATH, "wb") as fh:
-            pickle.dump((s_cache_key, {"msharpe": s_memo}), fh, protocol=pickle.HIGHEST_PROTOCOL)
-    except Exception as e:
-        print(f"  WARNING: S-weights cache write failed: {e}", flush=True)
+            strategies.S_WEIGHTS_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+            with open(strategies.S_WEIGHTS_CACHE_PATH, "wb") as fh:
+                pickle.dump((s_cache_key, {"msharpe": s_memo}), fh, protocol=pickle.HIGHEST_PROTOCOL)
+        except Exception as e:
+            print(f"  WARNING: S-weights cache write failed: {e}", flush=True)
 
-    print("D+. 샹들리에 (Optuna 파라미터)...", flush=True)
-    result_Dplus = run_optuna_chandelier(prices, reports, calendar, ticker_reports=ticker_reports)
-    result_Dplus["label"] = "D+_chandelier_optuna"
-    optuna_meta = result_Dplus["optuna_meta"]
+        print("D+. 샹들리에 (Optuna 파라미터)...", flush=True)
+        result_Dplus = run_optuna_chandelier(prices, reports, calendar, ticker_reports=ticker_reports)
+        result_Dplus["label"] = "D+_chandelier_optuna"
+        optuna_meta = result_Dplus["optuna_meta"]
+        best_params = optuna_meta["best_params"]
+        t_atr_period = int(best_params["atr_period"])
+        t_atr_mult = float(best_params["atr_mult"])
+        t_max_pos = int(best_params["max_positions"])
+
+        print(f"P. 딥바이 샹들리에 (ATR mult={t_atr_mult}, max_pos={t_max_pos})...", flush=True)
+        result_P = report(run_deepbuy_chandelier(prices, reports, calendar, label="P_deepbuy_chandelier",
+                                                 atr_mult=t_atr_mult, max_positions=t_max_pos, **common))
+        print("W. 올웨더-샹들리에 (idle cash → 올웨더 파킹)...", flush=True)
+        result_W = report(run_parking_core_chandelier(
+            prices, reports, calendar, label="W_allweather_chandelier", parking=all_weather,
+            atr_period=t_atr_period, atr_mult=t_atr_mult, max_positions=t_max_pos,
+            regime_aware=False, parking_name="올웨더", **common))
+
+        return {
+            "B_36mo": result_B,
+            "C_narrative": result_C,
+            "D_chandelier": result_D,
+            "F_momentum_narrative": result_F,
+            "P_deepbuy_chandelier": result_P,
+            "S_msharpe": result_S,
+            "D+_chandelier_optuna": result_Dplus,
+            "W_allweather_chandelier": result_W,
+        }, optuna_meta
+
+    all_strategies, optuna_meta = run_strategies()
     best_params = optuna_meta["best_params"]
-    t_atr_period = int(best_params["atr_period"])
-    t_atr_mult = float(best_params["atr_mult"])
+    t_atr_period, t_atr_mult = int(best_params["atr_period"]), float(best_params["atr_mult"])
     t_max_pos = int(best_params["max_positions"])
+    result_Dplus = all_strategies["D+_chandelier_optuna"]
 
-    print(f"P. 딥바이 샹들리에 (ATR mult={t_atr_mult}, max_pos={t_max_pos})...", flush=True)
-    result_P = report(run_deepbuy_chandelier(prices, reports, calendar, label="P_deepbuy_chandelier",
-                                             atr_mult=t_atr_mult, max_positions=t_max_pos, **common))
-    print("W. 올웨더-샹들리에 (idle cash → 올웨더 파킹)...", flush=True)
-    result_W = report(run_parking_core_chandelier(
-        prices, reports, calendar, label="W_allweather_chandelier", parking=all_weather,
-        atr_period=t_atr_period, atr_mult=t_atr_mult, max_positions=t_max_pos,
-        regime_aware=False, parking_name="올웨더", **common))
-
-    all_strategies: dict[str, dict] = {
-        "B_36mo": result_B,
-        "C_narrative": result_C,
-        "D_chandelier": result_D,
-        "F_momentum_narrative": result_F,
-        "P_deepbuy_chandelier": result_P,
-        "S_msharpe": result_S,
-        "D+_chandelier_optuna": result_Dplus,
-        "W_allweather_chandelier": result_W,
-    }
+    # The same strategies at every slippage assumption. Selection, trades and signals use the base case only.
+    cost_cases = []
+    for friction in costs.FRICTIONS:
+        case = costs.case(friction)
+        if case == costs.BASE:
+            runs = all_strategies
+        else:
+            print(f"\n── Again with slippage and commission of {friction:.2%} each way ──", flush=True)
+            with costs.using(case):
+                runs, _ = run_strategies()
+        cost_cases.append({"friction": friction, "buy": case.buy, "sell": case.sell, "base": case == costs.BASE,
+                           "strategies": {k: {"cagr_pct": r["metrics"]["cagr_pct"], "mdd_pct": r["metrics"]["mdd_pct"],
+                                              "is_sharpe": r["in_sample"].get("sharpe"),
+                                              "oos_sharpe": r["out_of_sample"].get("sharpe")} for k, r in runs.items()}})
 
     # ── Per-strategy KOSPI/올웨더 DCA ratio (final strategy wealth / benchmark DCA wealth)
     kospi_dca_ratios: dict[str, dict[str, float | None]] = {}
@@ -830,7 +852,6 @@ def main() -> int:
             "atr_period": ATR_PERIOD,
             "max_positions": MAX_POSITIONS,
             "position_weight": POSITION_WEIGHT,
-            "cost_per_side": COST_PER_SIDE,
             "headline_strategy": headline_label,
             "headline_key": headline_key,
             "chandelier_atr_mult": CHANDELIER_ATR_MULT,
@@ -877,6 +898,8 @@ def main() -> int:
         "open_positions": _serialize_open_positions(headline_open_pos_raw),
         "signals": today_signals,
         "cost_model": {
+            "sell_tax": costs.SELL_TAX,
+            "cases": cost_cases,
             "cash_yield_annual_pct": round(CASH_YIELD_ANNUAL * 100, 1),
             "cash_yield_note": (
                 "모든 전략의 유휴 현금에 연 3.0% 일복리 — (1.03)^(1/252)−1/거래일 — 적용. "

@@ -145,6 +145,7 @@ export const StrategySchema = z.object({
   full: Period.extend({ trades: z.number().int(), win_rate_pct: maybe, avg_hold_days: maybe }),
   in_sample: Period,
   out_of_sample: Period,
+  low_cost_cagr_pct: num,
   vs_dca: z.record(z.string(), num),
   top_decile_pnl_share_pct: num,
   best_trade: z.object({ name: z.string().nullable(), return_pct: maybe }),
@@ -231,7 +232,7 @@ export const StrategyPageSchema = z.object({
     })),
   }),
   notes: z.object({
-    sharpe: z.string(), verdict_rules: z.string(), deflated_sharpe: z.string(), overfitting: z.string(), costs: z.string(), fx: z.string(),
+    sharpe: z.string(), verdict_rules: z.string(), deflated_sharpe: z.string(), overfitting: z.string(), costs: z.string(), low_cost_label: z.string(), fx: z.string(),
   }),
 }).superRefine((doc, ctx) => {
   const issue = (message: string) => ctx.addIssue({ code: "custom", message })

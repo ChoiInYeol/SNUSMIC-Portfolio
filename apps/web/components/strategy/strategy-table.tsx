@@ -11,7 +11,7 @@ import { VerdictBadge } from "@/components/verdict-badge"
 import { num, pct, ratio } from "@/lib/format"
 import type { Strategy } from "@/lib/schemas"
 
-type Key = "is" | "oos" | "cagr" | "mdd" | "dca" | "trades"
+type Key = "is" | "oos" | "cagr" | "cheap" | "mdd" | "dca" | "trades"
 
 function Head({ label, column, sort, onSort }: { label: string; column: Key; sort: { key: Key; desc: boolean }; onSort: (k: Key) => void }) {
   const active = sort.key === column
@@ -25,10 +25,11 @@ function Head({ label, column, sort, onSort }: { label: string; column: Key; sor
   )
 }
 
-export function StrategyTable({ strategies, benchmarks, book }: {
+export function StrategyTable({ strategies, benchmarks, book, lowCostLabel }: {
   strategies: Strategy[]
   benchmarks: { key: string; label: string }[]
   book: string
+  lowCostLabel: string
 }) {
   const [bench, setBench] = useState(benchmarks[0]?.key ?? "")
   const [sort, setSort] = useState<{ key: Key; desc: boolean }>({ key: "is", desc: true })
@@ -37,6 +38,7 @@ export function StrategyTable({ strategies, benchmarks, book }: {
       is: (s) => s.in_sample.sharpe,
       oos: (s) => s.out_of_sample.sharpe,
       cagr: (s) => s.full.cagr_pct,
+      cheap: (s) => s.low_cost_cagr_pct,
       mdd: (s) => s.full.mdd_pct,
       dca: (s) => s.vs_dca[bench] ?? 0,
       trades: (s) => s.full.trades,
@@ -68,6 +70,7 @@ export function StrategyTable({ strategies, benchmarks, book }: {
               <Head label="표본 내 샤프" column="is" sort={sort} onSort={onSort} />
               <Head label="표본 외 샤프" column="oos" sort={sort} onSort={onSort} />
               <Head label="연복리" column="cagr" sort={sort} onSort={onSort} />
+              <Head label={lowCostLabel} column="cheap" sort={sort} onSort={onSort} />
               <Head label="최대 낙폭" column="mdd" sort={sort} onSort={onSort} />
               <Head label={`${benchLabel} 적립 대비`} column="dca" sort={sort} onSort={onSort} />
               <Head label="거래" column="trades" sort={sort} onSort={onSort} />
@@ -86,6 +89,7 @@ export function StrategyTable({ strategies, benchmarks, book }: {
                   <TableCell className="text-right align-top tabular-nums">{s.in_sample.sharpe.toFixed(2)}</TableCell>
                   <TableCell className="text-right align-top tabular-nums">{s.out_of_sample.sharpe.toFixed(2)}</TableCell>
                   <TableCell className="text-right align-top"><Signed value={s.full.cagr_pct} /></TableCell>
+                  <TableCell className="text-right align-top"><Signed value={s.low_cost_cagr_pct} /></TableCell>
                   <TableCell className="text-right align-top tabular-nums">{pct(s.full.mdd_pct)}</TableCell>
                   <TableCell className={cn("text-right align-top tabular-nums", vs != null && vs >= 1 && "font-semibold")}>{ratio(vs)}</TableCell>
                   <TableCell className="text-right align-top tabular-nums">{num(s.full.trades)}</TableCell>

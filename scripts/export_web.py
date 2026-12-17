@@ -195,6 +195,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
     if missing:
         raise ValueError(f"strategies missing from strategy_catalog.STRATEGIES: {sorted(missing)}")
 
+    base, cheap = sorted(model["cost_model"]["cases"], key=lambda case: not case["base"])
     wealth_sims = ms["strategy_wealth_sims"]
     strategies = []
     for s in ms["strategies"]:
@@ -206,6 +207,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
             "verdict": s["verdict"], "verdict_reason": s["verdict_reason"],
             "full": {**_period(m), "trades": m["trades"], "win_rate_pct": m["win_rate_pct"], "avg_hold_days": m["avg_hold_days"]},
             "in_sample": _period(s["in_sample"]), "out_of_sample": _period(s["out_of_sample"]),
+            "low_cost_cagr_pct": cheap["strategies"][s["key"]]["cagr_pct"],
             "vs_dca": {b: round(last["strategy_value"] / last[f"{b}_value"], 3) for b in BENCHMARKS},
             "top_decile_pnl_share_pct": s["top_decile_pnl_share_pct"],
             "best_trade": {"name": s["best_trade_name"], "return_pct": s["max_single_return_pct"]},
@@ -281,7 +283,10 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
             "verdict_rules": ms["verdict_rules"],
             "deflated_sharpe": ms["dsr_note"],
             "overfitting": model["params"]["anti_overfit_note"],
-            "costs": f"매매비용 편도 {model['params']['cost_per_side'] * 100:.2f}%, 유휴 현금 연 {cost['cash_yield_annual_pct']}% 일복리.",
+            "costs": (f"팔 때 증권거래세 {cost['sell_tax']:.2%}, 사고팔 때마다 슬리피지와 수수료 {base['friction']:.2%}. "
+                      f"슬리피지와 수수료를 {cheap['friction']:.2%}로 낮춘 연복리도 함께 싣는다. "
+                      f"유휴 현금 연 {cost['cash_yield_annual_pct']}% 일복리."),
+            "low_cost_label": f"비용 {cheap['friction'] * 10_000:.0f}bp 연복리",
             "fx": model["wealth_sim"]["fx_assumption"],
         },
     }

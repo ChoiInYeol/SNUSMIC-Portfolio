@@ -2,7 +2,7 @@
 
     uv run scripts/va.py naver --backtest    # run these, then show them on the private screen
 
-Two kinds of test, because they can be trusted to different degrees.
+Three kinds of test, because they can be trusted to different degrees.
 
 1. `rules`: monthly portfolios of the about 1,000 largest shares per market. The list is today's, so every
    company that has since shrunk or been delisted is missing and every absolute return is too high. `equal`
@@ -11,16 +11,20 @@ Two kinds of test, because they can be trusted to different degrees.
 2. `reports`: one-year excess return of the clubs' buy reports, split by the stock's RS on the report date.
    The reports were chosen at the time, so this one does not depend on today's list (only the ranking scale does).
 
+3. `slots`: Minervini's trend template with RS of 70 or more, traded in a fixed number of slots that better
+   shares may take over (backtest/slots.py). Run on the same two lists (flawed as in 1) and on shares with a
+   club buy report in the last 18 months (chosen at the time, in KRW, from 2020 like the published strategies).
+
 No look-ahead: scores and filters use closes up to the last session of a month; trades happen at the next open.
 Parameters were fixed before the first run and nothing here is tuned. Returns are in local currency and
-exclude dividends. Selling costs SELL_COST and buying nothing (the published engines charge
-COST_PER_SIDE both ways); idle cash earns CASH_YIELD_DAILY as it does there.
+exclude dividends. Costs are those of backtest/costs.py, every result at each slippage assumption;
+idle cash earns CASH_YIELD_DAILY. `slots` tries many settings at once, so its best row is partly luck.
 Research only: the results are derived from Naver's data and stay in the git-ignored cache/naver.
 """
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 import numpy as np
 import pandas as pd
@@ -28,7 +32,8 @@ import pandas as pd
 import event_study
 import lake
 import naver_data as nd
-from backtest.config import CASH_YIELD_DAILY
+from backtest import costs, slots
+from backtest.config import CASH_YIELD_DAILY, SIM_START
 from backtest.metrics import excess_sharpe
 
 INDEX_ETF = {"KR": "069500", "US": "SPY"}
@@ -38,7 +43,6 @@ MONTH, YEAR = 21, 252
 LIQUID = 300       # eligible: the most traded shares of the last LIQUID_DAYS, as known that day
 LIQUID_DAYS = 60
 HELD = 20
-SELL_COST = 0.002  # 20bp of what is sold
 FEWEST = 5         # shares an industry needs before its median means something
 STALE = 5          # sessions without a trade after which a share is not bought
 
@@ -49,6 +53,7 @@ class Market:
     name: str
     open: pd.DataFrame
     high: pd.DataFrame
+    low: pd.DataFrame
     close: pd.DataFrame
     volume: pd.DataFrame
     index: pd.Series          # the index ETF's close
@@ -57,14 +62,14 @@ class Market:
 
 def load(market: str) -> Market:
     bars = nd.long_daily(market)
-    wide = {name: bars[name].unstack("ticker") for name in ("open", "high", "close", "volume")}
+    wide = {name: bars[name].unstack("ticker") for name in ("open", "high", "low", "close", "volume")}
     fund = INDEX_ETF[market]
     sessions = wide["close"][fund].dropna().index
     wide = {name: frame.reindex(sessions) for name, frame in wide.items()}
     index = wide["close"][fund]
     shares = [c for c in wide["close"].columns if c not in FUNDS]
     industry = nd.scores().loc[market]["industry"].replace("", np.nan).reindex(shares)
-    return Market(market, *(wide[name][shares] for name in ("open", "high", "close", "volume")), index, industry)
+    return Market(market, *(wide[name][shares] for name in ("open", "high", "low", "close", "volume")), index, industry)
 
 
 def strength(closes: pd.DataFrame) -> pd.DataFrame:
@@ -149,7 +154,7 @@ def targets(m: Market, every: int | None = None) -> dict[pd.Timestamp, Signals]:
 
 
 def simulate(m: Market, signals: dict[pd.Timestamp, Signals], rule: Callable[[Signals], list[str]],
-             held: int = HELD) -> tuple[pd.Series, float]:
+             held: int = HELD, cost: costs.Costs = costs.BASE) -> tuple[pd.Series, float]:
     """Daily value of 1 invested at the first trade, and the yearly one-way turnover."""
     days = m.close.index
     close = m.close.ffill().to_numpy()
@@ -172,7 +177,8 @@ def simulate(m: Market, signals: dict[pd.Timestamp, Signals], rule: Callable[[Si
             now = shares * price
             left = worth
             for _ in range(20):
-                left = worth - SELL_COST * np.maximum(now - goal * left, 0).sum()
+                change = goal * left - now
+                left = worth - cost.buy * np.maximum(change, 0).sum() - cost.sell * np.maximum(-change, 0).sum()
             moved = np.abs(goal * left - now).sum()
             turnover += moved / 2 / worth if worth > 0 else 0.0
             shares = np.divide(goal * left, price, out=shares.copy(), where=price > 0)
@@ -202,8 +208,8 @@ def summarize(nav: pd.Series, base: pd.Series | None = None) -> dict:
     return out
 
 
-def rules(market: str) -> dict:
-    m = load(market)
+def rules(m: Market) -> dict:
+    market = m.name
     signals = targets(m)
     navs, turns = {}, {}
     for key, (_, _, rule) in RULES.items():
@@ -212,10 +218,13 @@ def rules(market: str) -> dict:
     index = m.index.reindex(base.index)
     # Bought at the same first open would need the ETF's open; its previous close is within a day of it.
     index = index / m.index.shift(1)[base.index[0]]
-    rows = [{"key": key, "name": name, "rule": text, "turnover": turns[key], **summarize(navs[key], base)}
-            for key, (name, text, _) in RULES.items()]
+    cheap = {key: simulate(m, signals, rule, LIQUID if key == "equal" else HELD, CHEAP)[0]
+             for key, (_, _, rule) in RULES.items()}
+    rows = [{"key": key, "name": name, "rule": text, "turnover": turns[key], **summarize(navs[key], base),
+             "cheap_cagr": summarize(cheap[key])["cagr"]} for key, (name, text, _) in RULES.items()]
     rows.append({"key": "index", "name": {"KR": "KODEX 200", "US": "SPY"}[market], "rule": "지수 ETF를 사서 보유(배당 제외)",
                  "turnover": 0.0, **summarize(index, base)})
+    rows[-1]["cheap_cagr"] = rows[-1]["cagr"]
     grid = []
     for every, label in ((5, "매주"), (None, "매달"), (63, "분기마다")):
         chosen = signals if every is None else targets(m, every)
@@ -242,7 +251,7 @@ def rank_in(strengths: pd.Series, value: float) -> float:
     return 1 + round(98 * np.searchsorted(known, value) / max(len(known), 1))
 
 
-def reports() -> dict:
+def reports(markets: dict[str, Market]) -> dict:
     """One-year excess return after the clubs' buy reports, by RS on the last close before publication."""
     table = pd.read_csv(lake.GOLD_REPORT_PERFORMANCE, encoding="utf-8-sig", dtype={"ticker": str})
     table = table[table["rating_class"] != "sell"].dropna(subset=["report_date", "ticker"])
@@ -256,8 +265,8 @@ def reports() -> dict:
 
     index = {name: closes(f"IDX_{name}") for name in ("KOSPI", "KOSDAQ", "US")}
     power = {}
-    for market in ("KR", "US"):
-        full = strength(load(market).close.ffill(limit=STALE))
+    for market, m in markets.items():
+        full = strength(m.close.ffill(limit=STALE))
         power[market] = full[full.notna().sum(axis=1) >= LIQUID]
     rows = []
     for row in table.itertuples():
@@ -290,8 +299,141 @@ def reports() -> dict:
             "start": str(table["report_date"].min())}
 
 
+# ── Slots ────────────────────────────────────────────────────────────────────
+
+CHEAP = costs.case(min(costs.FRICTIONS))
+RS_FLOOR = 70
+REPORT_MONTHS = 18  # how long a buy report keeps a share eligible, as in the published S strategy
+# How far slots may pile up on one share: label -> (spread, cap)
+PILES = {"한 종목 한 칸": (1.0, 1), "힘에 비례": (1.0, None), "힘의 제곱": (0.5, None), "한 종목 집중": (0.0, None)}
+MARGINS = {"교체 안 함": None, "50% 강하면": 0.5, "25% 강하면": 0.25, "조금이라도": 0.0}
+SLOTS = (5, 10, 20)
+DRAWS, LEFT_OUT, SEED = 20, 0.1, 7  # reruns without a random tenth of the shares: how much of a result is luck
+SLOT_ROWS = (("한 종목 한 칸", "교체 안 함"), ("한 종목 한 칸", "25% 강하면"), ("힘에 비례", "25% 강하면"),
+             ("힘의 제곱", "25% 강하면"), ("한 종목 집중", "25% 강하면"))
+
+
+def template(close: pd.DataFrame, high: pd.DataFrame, low: pd.DataFrame) -> pd.DataFrame:
+    """Minervini's trend template without its RS condition."""
+    ma50, ma150, ma200 = (close.rolling(n).mean() for n in (50, 150, 200))
+    top, bottom = high.rolling(YEAR).max(), low.rolling(YEAR).min()
+    return ((close > ma50) & (ma50 > ma150) & (ma150 > ma200) & (ma200 > ma200.shift(MONTH))
+            & (close >= 1.3 * bottom) & (close >= 0.75 * top))
+
+
+def market_panel(m: Market) -> tuple[slots.Panel, int]:
+    close = m.close.ffill(limit=STALE)
+    power = strength(close)
+    rs = percentile(power)
+    value = (m.close * m.volume).fillna(0).rolling(LIQUID_DAYS).median()
+    liquid = value.where(rs.notna()).rank(axis=1, ascending=False) <= LIQUID
+    traded = m.volume.fillna(0).rolling(STALE).sum() > 0
+    buyable = template(close, m.high, m.low) & (rs >= RS_FLOOR) & liquid & traded
+    # Without prices for STALE sessions nothing is known to have broken; the share waits until it trades.
+    intact = (close > close.rolling(50).mean()) | close.isna()
+    panel = slots.Panel(m.open.where(m.open > 0).to_numpy(), m.close.ffill().to_numpy(), power.to_numpy(),
+                        buyable.to_numpy(), intact.to_numpy())
+    return panel, int(np.argmax((rs.notna().sum(axis=1) >= LIQUID).to_numpy())) + 1
+
+
+def report_panel(markets: dict[str, Market]) -> tuple[slots.Panel, int, pd.DatetimeIndex]:
+    """Shares with a club buy report in the last REPORT_MONTHS, in KRW, on the union of both calendars."""
+    table = pd.read_csv(lake.GOLD_REPORT_PERFORMANCE, encoding="utf-8-sig", dtype={"ticker": str})
+    table = table[table["rating_class"] == "buy"].dropna(subset=["report_date", "ticker"])
+    ranks = {}
+    for market, m in markets.items():
+        full = strength(m.close.ffill(limit=STALE))
+        ranks[market] = {day: np.sort(row[~np.isnan(row)]) for day, row in zip(full.index, full.to_numpy(), strict=True)}
+    days = pd.DatetimeIndex(sorted(set(markets["KR"].close.index) | set(markets["US"].close.index)))
+    dollar = pd.read_csv(lake.SILVER_PRICES / "IDX_USDKRW.csv", index_col=0, parse_dates=True)["close"].sort_index()
+    dollar = dollar.reindex(dollar.index.union(days)).ffill().reindex(days)
+    columns: dict[str, list[pd.Series]] = {name: [] for name in ("open", "close", "strength", "buyable", "intact")}
+    for (market, ticker), group in table.groupby(["market", "ticker"]):
+        path = lake.SILVER_PRICES / f"{market}_{ticker}.csv"
+        if not path.exists():
+            continue
+        own = pd.read_csv(path, index_col=0, parse_dates=True).sort_index()
+        own = own[~own.index.duplicated(keep="last") & (own["close"] > 0)].loc[: days[-1]]
+        if len(own) <= YEAR:
+            continue
+        close = own["close"].astype(float)
+        power = strength(close.to_frame())["close"]
+        rank = pd.Series([1 + 98 * np.searchsorted(known, v) / len(known) if v == v and (known := ranks[market].get(d)) is not None
+                          and len(known) >= LIQUID else np.nan for d, v in power.items()], index=power.index)
+        covered = pd.Series(False, index=close.index)
+        for published in pd.to_datetime(group["report_date"]):
+            covered |= (close.index >= published) & (close.index <= published + pd.DateOffset(months=REPORT_MONTHS))
+        fits = template(close.to_frame(), own["high"].to_frame("close"), own["low"].to_frame("close"))["close"]
+        rate = dollar if market == "US" else pd.Series(1.0, index=days)
+        opened = own["open"].astype(float).where(own["open"] > 0).reindex(days) * rate.shift(1)
+        mark = close.reindex(days).ffill() * rate
+        # Quotes that stopped for a month are a delisting: sell at the last close, as the other engines do.
+        last = pd.Series(close.index, index=close.index).reindex(days).ffill()
+        gone = (days.to_series() - last).dt.days > 30
+        opened = opened.where(~gone, mark.shift(1))
+        recent = (days.to_series() - last).dt.days <= 7
+        for name, series in (("open", opened), ("close", mark), ("strength", power.reindex(days).ffill().where(recent)),
+                             ("buyable", (covered & fits & (rank >= RS_FLOOR)).astype(float).reindex(days).ffill().eq(1) & recent),
+                             ("intact", (close > close.rolling(50).mean()).astype(float).reindex(days).ffill().ne(0) & ~gone)):
+            columns[name].append(series)
+    frames = {name: np.column_stack([c.to_numpy(dtype=bool if name in ("buyable", "intact") else float) for c in parts])
+              for name, parts in columns.items()}
+    return slots.Panel(**frames), int(days.searchsorted(pd.Timestamp(SIM_START))), days
+
+
+def slot_tests(panel: slots.Panel, first: int, days: pd.DatetimeIndex, index: pd.Series) -> dict:
+    """The main rows at both costs with weekly curves, and every combination at the base cost."""
+    half = days[first + (len(days) - first) // 2]
+
+    def nav(result: dict) -> pd.Series:
+        return pd.Series(result["values"], index=days[first:])
+
+    def halves(series: pd.Series) -> list[float]:
+        late = series[series.index >= half]
+        return [summarize(series[series.index < half])["cagr"], summarize(late / series[series.index < half].iloc[-1])["cagr"]]
+
+    def shaken(policy: slots.Policy) -> np.ndarray:
+        rng = np.random.default_rng(SEED)  # the same draws for every policy, so they can be compared pairwise
+        out = []
+        for _ in range(DRAWS):
+            kept = np.sort(rng.permutation(panel.close.shape[1])[int(LEFT_OUT * panel.close.shape[1]):])
+            part = slots.Panel(*(getattr(panel, f.name)[:, kept] for f in fields(slots.Panel)))
+            out.append(summarize(nav(slots.run(part, policy, costs.BASE, first)))["cagr"])
+        return np.array(out)
+
+    rows, curves, plain = [], {}, None
+    for pile, margin in SLOT_ROWS:
+        spread, cap = PILES[pile]
+        policy = slots.Policy(10, MARGINS[margin], spread, cap)
+        result = slots.run(panel, policy, costs.BASE, first)
+        series = nav(result)
+        key = f"{pile}/{margin}"
+        curves[key] = series
+        draws = shaken(policy)
+        plain = draws if plain is None else plain  # the first row: one slot per share, never swapped
+        rows.append({"shaken": [float(v) for v in np.percentile(draws, [10, 50, 90])], "wins": int((draws > plain).sum()), "key": key, "pile": pile, "margin": margin, **summarize(series), "halves": halves(series),
+                     "cheap_cagr": summarize(nav(slots.run(panel, policy, CHEAP, first)))["cagr"],
+                     **{k: result[k] for k in ("turnover", "trades", "names", "largest", "largest_ever", "invested")}})
+    bench = index.reindex(index.index.union(days)).ffill().reindex(days)
+    curves["index"] = bench.iloc[first:] / bench.iloc[first - 1]
+    grid = [{"slots": n, "pile": pile, "margin": margin, "turnover": (r := slots.run(panel, slots.Policy(n, gap, spread, cap), costs.BASE, first))["turnover"],
+             "halves": halves(nav(r)), **summarize(nav(r))}
+            for n in SLOTS for pile, (spread, cap) in PILES.items() for margin, gap in MARGINS.items()]
+    weekly = pd.DataFrame(curves).resample("W-FRI").last().dropna(how="all")
+    return {"start": str(days[first].date()), "end": str(days[-1].date()), "half": str(half.date()), "rows": rows, "grid": grid,
+            "index": {**summarize(curves["index"]), "halves": halves(curves["index"])},
+            "dates": [str(d.date()) for d in weekly.index],
+            "curves": {key: [round(float(v), 4) for v in weekly[key]] for key in weekly}}
+
+
 DAYS = list(range(0, event_study.HORIZON + 1, event_study.STEP))
 
 
 def run() -> dict:
-    return {"rules": {market: rules(market) for market in ("KR", "US")}, "reports": reports()}
+    markets = {market: load(market) for market in ("KR", "US")}
+    kospi = pd.read_csv(lake.SILVER_PRICES / "IDX_KOSPI.csv", index_col=0, parse_dates=True)["close"].sort_index()
+    tested = {market: slot_tests(*market_panel(m), m.close.index, m.index) for market, m in markets.items()}
+    tested["REPORTS"] = slot_tests(*report_panel(markets), kospi)
+    return {"costs": [{"friction": f, "buy": costs.case(f).buy, "sell": costs.case(f).sell} for f in costs.FRICTIONS],
+            "rules": {market: rules(m) for market, m in markets.items()}, "reports": reports(markets), "slots": tested,
+            "draws": {"n": DRAWS, "left_out": LEFT_OUT}}

@@ -388,7 +388,7 @@ export default function StrategyPage() {
         title="전략 비교"
         description={`판정 기준: ${d.notes.verdict_rules}`}
       >
-        <StrategyTable strategies={d.strategies} benchmarks={benchmarks.map(({ key, label }) => ({ key, label }))} book={book.strategy} />
+        <StrategyTable strategies={d.strategies} benchmarks={benchmarks.map(({ key, label }) => ({ key, label }))} book={book.strategy} lowCostLabel={d.notes.low_cost_label} />
       </Section>
 
       <Section

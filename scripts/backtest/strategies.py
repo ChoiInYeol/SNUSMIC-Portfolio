@@ -12,10 +12,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import fx
+from . import costs, fx
 from .config import *  # noqa: F401,F403
 from .config import (ROOT, ATR_PERIOD, MAX_POSITIONS, POSITION_WEIGHT,
-    COST_PER_SIDE, REGIME_MA, CHANDELIER_ATR_MULT, MA200_MONTHLY_CHECK,
+    REGIME_MA, CHANDELIER_ATR_MULT, MA200_MONTHLY_CHECK,
     CASH_YIELD_DAILY, IS_END, OOS_START, PRICE_DIR, GOLD_CACHE)
 from .fx import _fx, set_usdkrw
 from .warehouse import (load_prices, load_kospi, _fast_asof_raw, asof_value, asof_col,
@@ -82,7 +82,7 @@ def run_fixed_hold(
             if q is None or float(q["open"]) <= 0:
                 continue
             exit_price = float(q["open"])
-            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
+            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - costs.current().sell)
             trades.append(_close_trade(ticker, pos, day, exit_price, f"{hold_months}개월_만기",
                                        ticker_reports, record_full_trades, None))
             del positions[ticker]
@@ -171,7 +171,7 @@ def run_narrative_hold(
             if q is None or float(q["open"]) <= 0:
                 continue
             exit_price = float(q["open"])
-            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
+            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - costs.current().sell)
             trades.append(_close_trade(ticker, pos, day, exit_price, "thesis_break_200MA",
                                        ticker_reports, record_full_trades, None))
             del positions[ticker]
@@ -263,7 +263,7 @@ def run_chandelier(
             if q is None or float(q["open"]) <= 0:
                 continue
             exit_price = float(q["open"])
-            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
+            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - costs.current().sell)
             trades.append(_close_trade(ticker, pos, day, exit_price, "chandelier_ATR5",
                                        ticker_reports, record_full_trades, None))
             del positions[ticker]
@@ -347,7 +347,7 @@ def run_chandelier_parametric(
             if q is None or float(q["open"]) <= 0:
                 continue
             exit_price = float(q["open"])
-            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
+            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - costs.current().sell)
             trades.append(_close_trade(ticker, pos, day, exit_price, f"chandelier_ATR{atr_mult}",
                                        ticker_reports, record_full_trades, None))
             del positions[ticker]
@@ -669,7 +669,7 @@ def run_deepbuy_chandelier(
             if q is None or float(q["open"]) <= 0:
                 continue
             exit_price = float(q["open"])
-            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - COST_PER_SIDE)
+            cash += pos["shares"] * exit_price * _fx(pos.get("market", "KR"), day) * (1 - costs.current().sell)
             trades.append(_close_trade(ticker, pos, day, exit_price,
                                        f"p_chandelier_ATR{atr_mult}",
                                        ticker_reports, record_full_trades, None))
@@ -694,7 +694,7 @@ def run_deepbuy_chandelier(
                     continue
                 # v19 FX: KRW budget / (USD price × USDKRW) for US positions
                 addon_fx = _fx(pos.get("market", "KR"), day)
-                addon_shares = addon_budget * (1 - COST_PER_SIDE) / (addon_price * addon_fx)
+                addon_shares = addon_budget * (1 - costs.current().buy) / (addon_price * addon_fx)
                 cash -= addon_budget
                 # Merge into existing position: weighted avg entry, combined shares/cost
                 old_shares = pos["shares"]
@@ -728,7 +728,7 @@ def run_deepbuy_chandelier(
                 budget = min(nav_now * POSITION_WEIGHT, cash)
                 if budget < nav_now * POSITION_WEIGHT * 0.5:
                     continue
-                shares = budget * (1 - COST_PER_SIDE) / (entry_price * _fx(watch["market"], day))
+                shares = budget * (1 - costs.current().buy) / (entry_price * _fx(watch["market"], day))
                 cash -= budget
                 atr_val = asof_col(df, "atr", day - dt.timedelta(days=1))
                 stop = entry_price - atr_mult * atr_val if atr_val else entry_price * 0.75
@@ -839,7 +839,7 @@ def run_deepbuy_chandelier(
 #   (sklearn if available, else λ=0.3 diagonal shrinkage), long-only w≤15%
 #
 # 월 리밸런스: 월말 종가로 가중치 계산, 다음 거래일 시가 체결.
-# 비용: 전체 NAV × 총 턴오버 × 편도 비용.
+# 비용: 실제로 산 금액과 판 금액에 costs.py의 비용.
 # ──────────────────────────────────────────────────────────────────────────────
 
 S_UNIVERSE_MONTHS   = 18
@@ -963,7 +963,7 @@ def run_portfolio_opt(
     유니버스: 18개월 내 buy report 종목.
     Trailing 252d 일별 수익률로 가중치 계산.
     월말 신호 → 다음 거래일 시가 체결.
-    비용: 총 NAV × 턴오버 × 편도 비용.
+    비용: 실제로 산 금액과 판 금액에 costs.py의 비용.
 
     weights_memo (perf cache): {month_end_iso:input_hash → filtered target_weights | None}.
     가중치는 그 달 수익률 행렬의 순수 함수 — 같은 행렬이면 캐시 재생이 재계산과 결과 동일.
@@ -1037,7 +1037,7 @@ def run_portfolio_opt(
                     q = _get_quote(prices, ticker, day)
                     exit_price = float(q["open"]) if (q is not None and float(q["open"]) > 0) else pos["last_close"]
                     _fx_s = _fx(pos.get("market", "KR"), day)
-                    proceeds = pos["shares"] * exit_price * _fx_s * (1 - COST_PER_SIDE)
+                    proceeds = pos["shares"] * exit_price * _fx_s * (1 - costs.current().sell)
                     new_cash += proceeds
                     total_turnover += pos["shares"] * exit_price * _fx_s / nav_now
                     trades.append(_close_trade(ticker, pos, day, exit_price, "s_rebalance_exit",
@@ -1082,7 +1082,7 @@ def run_portfolio_opt(
                         sell_value = min(-delta_value, cur_pos["shares"] * trade_price * fx_t)
                         sell_shares = sell_value / (trade_price * fx_t) if trade_price * fx_t > 0 else 0.0
                         if sell_shares > 0 and cur_pos["shares"] > 0:
-                            proceeds = sell_shares * trade_price * fx_t * (1 - COST_PER_SIDE)
+                            proceeds = sell_shares * trade_price * fx_t * (1 - costs.current().sell)
                             cash_after_close += proceeds
                             trades.append(_close_trade(ticker, cur_pos, day, trade_price,
                                                         "s_rebalance_trim",
@@ -1097,7 +1097,7 @@ def run_portfolio_opt(
                         if add_budget < 0:
                             add_budget = 0.0
                         cash_after_close -= add_budget
-                        add_shares = add_budget * (1 - COST_PER_SIDE) / (trade_price * fx_t)
+                        add_shares = add_budget * (1 - costs.current().buy) / (trade_price * fx_t)
                         new_shares = cur_pos["shares"] + add_shares
                         new_cost = cur_pos["cost"] + add_budget
                     if new_shares <= 0:
@@ -1130,7 +1130,7 @@ def run_portfolio_opt(
                         if past:
                             dn = past[-1]["display_name"]
                             mkt = past[0].get("market", "KR")
-                    act_shares = buy_budget * (1 - COST_PER_SIDE) / (trade_price * _fx(mkt, day))
+                    act_shares = buy_budget * (1 - costs.current().buy) / (trade_price * _fx(mkt, day))
                     new_positions[ticker] = {
                         "shares": act_shares,
                         "entry_price": trade_price,
@@ -1232,15 +1232,12 @@ def run_portfolio_opt(
 #   - 유휴 현금(비어있는 슬롯 현금 + DCA 기여금) → 모두 KOSPI 지수 익스포저로 주차.
 #   - NAV = 주식 포지션 + KOSPI 파킹 잔액.
 #   - 일별: 파킹 잔액은 KOSPI close-to-close 수익률을 반영.
-#   - 진입 시: 필요 금액만큼 KOSPI 익스포저 매도 (비용 0.05%/side 인덱스 ETF 가정)
-#             → 해당 금액으로 주식 매수 (비용 0.3%/side 기존과 동일).
-#   - 청산 시: 주식 매도 수익금(비용 0.3% 후) → KOSPI 익스포저 매수 (비용 0.05%).
+#   - 진입 시: 필요 금액만큼 KOSPI 익스포저 매도 → 해당 금액으로 주식 매수.
+#   - 청산 시: 주식 매도 수익금 → KOSPI 익스포저 매수. 비용은 모두 costs.py.
 #   - 이 설계에서 전략의 베이스라인 = KOSPI DCA.
 #     주식 픽은 KOSPI 대비 순 알파를 더하거나 뺄 뿐.
 #   - DCA 기여금: KOSPI 익스포저로 즉시 편입 (이 시뮬레이션은 NAV-only, DCA 없음,
 #     같은 START_CAPITAL 100M 사용 — DCA 비교는 wealth_sim에서 처리).
-#   - KOSPI 인덱스 ETF 편도 비용 0.05% 가정: 실제 KODEX200 기준 0.02~0.05% 스프레드.
-#     이 가정을 method note에 명시.
 #
 # T  (always-KOSPI): 항상 KOSPI 파킹.
 # T- (regime-aware): KOSPI < 200MA이면 파킹 이자율 0% (현금). Faber 레짐.

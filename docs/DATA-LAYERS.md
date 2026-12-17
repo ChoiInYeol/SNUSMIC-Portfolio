@@ -120,7 +120,9 @@ apps/web/data/{reports,clubs,stats,strategy}.json   서빙: 페이지 모델 (ex
 코드에서는 `scripts/naver_data.py`의 `minutes`, `long_daily`, `scores`, `industries`, `fill_costs`를 쓴다.
 
 `--backtest`를 붙이면 2016년부터의 일봉(`cache/naver/history.sqlite`)도 받아 `scripts/naver_backtest.py`를 다시 돌린다. RS·업종 규칙
-8개의 월간 포트폴리오와, 학회 리포트의 발간 직전 RS별 1년 초과수익이다. 대표 전략 선정에는 쓰지 않는다.
+8개의 월간 포트폴리오, 학회 리포트의 발간 직전 RS별 1년 초과수익, 추세 템플릿과 RS로 고른 종목을 정해진 슬롯 안에서 갈아타는
+시험(`scripts/backtest/slots.py`)이다. 대표 전략 선정에는 쓰지 않는다. 슬롯 시험은 48가지 조합을 한꺼번에 돌리므로, 그중 하나를 공개
+전략으로 올리려면 나머지 조합도 DSR 시도 수에 넣어야 한다.
 
 - **생존 편향**: 규칙 백테스트의 종목은 지금 큰 회사들이다. 망하거나 작아진 회사가 빠져 수익률이 실제보다 좋게 나온다. 리포트 쪽은
   그때 고른 종목이라 이 문제가 거의 없다.

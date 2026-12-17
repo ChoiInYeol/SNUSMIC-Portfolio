@@ -123,14 +123,14 @@ def test_close_trade_us_return_includes_fx_move():
     idx = pd.to_datetime(["2024-01-02", "2024-06-03"])
     bt.set_usdkrw(pd.Series([1300.0, 1400.0], index=idx))
     cost = 13_000_000.0  # 100주 × $100 × 1300 (비용 무시한 명목)
-    shares = cost * (1 - bt.COST_PER_SIDE) / (100.0 * 1300.0)
+    shares = cost * (1 - bt.costs.BASE.buy) / (100.0 * 1300.0)
     pos = _us_position(shares, 100.0, cost)
 
     trade = bt._close_trade(
         "US0001", pos, dt.date(2024, 6, 3), 110.0, "unit_exit",
         ticker_reports=None, record_full_trades=False, consensus_window=None,
     )
-    proceeds = shares * 110.0 * 1400.0 * (1 - bt.COST_PER_SIDE)
+    proceeds = shares * 110.0 * 1400.0 * (1 - bt.costs.BASE.sell)
     expected = round((proceeds / cost - 1) * 100, 2)
     assert trade["return_pct"] == expected
     # 환율 상승분이 빠졌다면 (1400 대신 1300) 수익률이 ~8%p 낮았을 것
@@ -145,7 +145,7 @@ def test_close_trade_kr_no_fx():
         "KR0001", pos, dt.date(2024, 6, 3), 11_000.0, "unit_exit",
         ticker_reports=None, record_full_trades=False, consensus_window=None,
     )
-    proceeds = 100.0 * 11_000.0 * (1 - bt.COST_PER_SIDE)
+    proceeds = 100.0 * 11_000.0 * (1 - bt.costs.BASE.sell)
     assert trade["return_pct"] == round((proceeds / 1_000_000.0 - 1) * 100, 2)
 
 
@@ -182,7 +182,7 @@ def test_try_enter_us_shares_divided_by_fx(tmp_path):
     pos, new_cash = bt._try_enter("T1", "TEST", 1, day, prices, {}, nav, nav, tr)
     assert pos is not None
     budget = nav * bt.POSITION_WEIGHT
-    assert pos["shares"] == pytest.approx(budget * (1 - bt.COST_PER_SIDE) / (100.0 * 1400.0))
+    assert pos["shares"] == pytest.approx(budget * (1 - bt.costs.BASE.buy) / (100.0 * 1400.0))
     assert pos["market"] == "US"
     assert new_cash == pytest.approx(nav - budget)
 
@@ -214,7 +214,7 @@ def test_entries_need_a_session_soon_after_the_report_not_a_history_that_resumes
 
 def test_a_holding_whose_quotes_stopped_is_sold_at_its_last_close_and_frees_its_slot():
     from backtest.accounting import UNQUOTED_EXIT_REASON, liquidate_unquoted, quotes_stopped
-    from backtest.config import COST_PER_SIDE
+    from backtest import costs
 
     bars = pd.DataFrame({"close": [100.0, 110.0]}, index=pd.to_datetime(["2023-08-10", "2023-08-11"]))
     assert not quotes_stopped(bars, dt.date(2023, 8, 11))
@@ -231,7 +231,7 @@ def test_a_holding_whose_quotes_stopped_is_sold_at_its_last_close_and_frees_its_
     cash = liquidate_unquoted(positions, {"048260": bars, "LIVE": live}, dt.date(2023, 9, 11), trades, None, False)
 
     assert list(positions) == ["LIVE"]
-    assert cash == pytest.approx(10 * 110.0 * (1 - COST_PER_SIDE))
+    assert cash == pytest.approx(10 * 110.0 * (1 - costs.BASE.sell))
     assert [(t["ticker"], t["exit_date"], t["exit"], t["exit_reason"]) for t in trades] == [
         ("048260", "2023-09-11", 110.0, UNQUOTED_EXIT_REASON)]
 

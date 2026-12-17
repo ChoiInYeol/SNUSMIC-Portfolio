@@ -24,8 +24,9 @@ SIM_START = dt.date(2020, 1, 1)
 ATR_PERIOD = 42
 MAX_POSITIONS = 20
 POSITION_WEIGHT = 0.05
-COST_PER_SIDE = 0.003
-KOSPI_PARK_COST = 0.0005  # shared synthetic parking conversion cost
+# Frozen when the two forward accounts opened (their Bronze records it). Backtests use costs.py.
+ACCOUNT_COST_PER_SIDE = 0.003
+ACCOUNT_PARK_COST = 0.0005
 REGIME_MA = 200
 
 # Literature-grounded, fixed parameters (no grid search)
