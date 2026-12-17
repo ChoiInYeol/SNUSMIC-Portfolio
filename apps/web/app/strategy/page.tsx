@@ -1,5 +1,6 @@
 import { IconAlertTriangle } from "@tabler/icons-react"
 import type { Metadata } from "next"
+import Link from "next/link"
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert"
 import {
   Table,
@@ -528,7 +529,7 @@ export default function StrategyPage() {
       <Section
         id="robustness"
         title="견고성 점검"
-        description={`${d.robustness.method} 수익 상위 5종목이 전체 이익에서 차지하는 비중은 ${pct(d.robustness.top5_positive_pnl_share_pct, 1, false)}입니다.`}
+        description={<>{d.robustness.method} 수익 상위 5종목이 전체 이익에서 차지하는 비중은 {pct(d.robustness.top5_positive_pnl_share_pct, 1, false)}입니다. 슬롯 수나 손절 폭 같은 값을 바꿔 본 결과는 <Link href="/lab/overfit" className="text-foreground underline underline-offset-4">과최적화 검사</Link>에 있습니다.</>}
       >
         <div className="rounded-xl border">
           <Table>

@@ -3,12 +3,13 @@ import "server-only"
 import clubsJson from "@/data/clubs.json"
 import labJson from "@/data/lab.json"
 import marketJson from "@/data/market.json"
+import overfitJson from "@/data/overfit.json"
 import reportsJson from "@/data/reports.json"
 import statsJson from "@/data/stats.json"
 import stocksJson from "@/data/stocks.json"
 import strategyJson from "@/data/strategy.json"
 import { defaultView, REPORT_PAGE } from "@/lib/report-rows"
-import { ClubsSchema, LabSchema, MarketSchema, ReportsSchema, StatsSchema, StocksSchema, StrategyPageSchema, type Report } from "@/lib/schemas"
+import { ClubsSchema, LabSchema, MarketSchema, OverfitSchema, ReportsSchema, StatsSchema, StocksSchema, StrategyPageSchema, type Report } from "@/lib/schemas"
 
 // Parsed once when the build loads this module: invalid data fails `next build`, never a page at runtime.
 export const reportsData = ReportsSchema.parse(reportsJson)
@@ -18,6 +19,7 @@ export const strategyData = StrategyPageSchema.parse(strategyJson)
 export const marketData = MarketSchema.parse(marketJson)
 export const stocksData = StocksSchema.parse(stocksJson)
 export const labData = LabSchema.parse(labJson)
+export const overfitData = OverfitSchema.parse(overfitJson)
 
 const labels = new Map(clubsData.clubs.map((c) => [c.key, c.label]))
 export const clubLabel = (key: string) => labels.get(key) ?? key

@@ -2,7 +2,7 @@
 """Limited capital in a fixed number of slots, each held by whichever share deserves it most today.
 
 A holding keeps its slot only while nothing better wants it. At every close the engine
-1. frees the slots of shares that broke their trend or fell STOP below the price paid,
+1. frees the slots of shares that broke their trend or fell `stop` below the price paid,
 2. gives every free slot to the candidate with the highest claim,
 3. with `margin`, takes a slot from the weakest holding when a candidate's claim is more than (1 + margin)
    times the holding's, and repeats until nothing qualifies. `margin=None` never swaps.
@@ -41,6 +41,7 @@ class Policy:
     margin: float | None = 0.25
     spread: float = 1.0
     cap: int | None = None
+    stop: float = STOP
 
 
 def run(p: Panel, policy: Policy, costs: Costs, first: int) -> dict:
@@ -63,7 +64,7 @@ def run(p: Panel, policy: Policy, costs: Costs, first: int) -> dict:
         keep = []
         for at, (i, _, paid) in enumerate(owned):
             i = int(i)
-            loss = p.close[t, i] < paid * (1 - STOP)
+            loss = p.close[t, i] < paid * (1 - policy.stop)
             if loss:
                 blocked[i] = t + COOLDOWN
             if loss or not p.intact[t, i]:

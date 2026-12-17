@@ -1,5 +1,6 @@
 import { IconAlertTriangle } from "@tabler/icons-react"
 import type { Metadata } from "next"
+import Link from "next/link"
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 
@@ -34,7 +35,7 @@ export default function LabPage() {
       <PageHeader
         title="더 강한 종목으로 갈아타면"
         description="살 수 있는 돈은 정해져 있습니다. 손절선에 닿지 않았어도 더 강한 종목이 나타나면 자리를 내주는 게 나을까요? 자리를 10칸으로 정해 두고 시험했습니다."
-        meta={`${date(d.as_of)}까지의 일봉. 전략 페이지의 순위와 모델 포트폴리오에는 쓰지 않는 연구입니다.`}
+        meta={<>{date(d.as_of)}까지의 일봉. 전략 페이지의 순위와 모델 포트폴리오에는 쓰지 않는 연구입니다. <Link href="/lab/overfit" className="underline underline-offset-4">이 값들이 우연인지 검사한 결과</Link></>}
       />
 
       <Section

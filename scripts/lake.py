@@ -65,6 +65,7 @@ GOLD_FUNDED_ACCOUNT = GOLD / "portfolio" / "funded.json"       # funded account 
 GOLD_MARKET = GOLD / "market"                                  # va.py naver --publish: RS, industries, RS backtests
 GOLD_MARKET_RS = GOLD_MARKET / "rs.json"
 GOLD_MARKET_TESTS = GOLD_MARKET / "tests.json"
+GOLD_PARAMETERS = GOLD_MARKET / "parameters.json"
 GOLD_HEALTH = GOLD / "ops" / "health.json"
 MARCAP_CACHE = ROOT / "cache" / "marcap"  # marcap-{year}.parquet through 2026-12-11, not downloadable again; listing/{date}.csv (git-ignored)
 NAVER_CACHE = ROOT / "cache" / "naver"    # naver-stock's database, private (git-ignored); scripts/naver_data.py

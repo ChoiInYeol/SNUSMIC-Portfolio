@@ -381,6 +381,23 @@ def build_lab(tests: dict) -> dict:
     }
 
 
+POOL_NAMES = {"REPORTS": "슬롯 교체, 학회 리포트", "KR": "슬롯 교체, 국내 대형", "US": "슬롯 교체, 미국 대형"}
+
+
+def build_overfit(tests: dict) -> dict:
+    """One entry per rule: its settings, how each pair of them changes the result, and the four checks."""
+    named = [(key, STRATEGIES[key][0], t) for key, t in tests["strategies"].items()]
+    named += [(key, POOL_NAMES[key], t) for key, t in tests["slots"].items()]
+    rules = []
+    for key, name, t in named:
+        walk = {k: v for k, v in t["walk_forward"].items() if k not in ("picked", "years")}
+        rules.append({"key": key, "name": name, "index": BENCHMARKS.get(t["index"], t["index"]), "krw": key in tests["strategies"],
+                      **{k: t[k] for k in ("start", "end", "settings", "axes", "cagr", "mdd", "index_cagr", "best", "best_at", "median", "rank",
+                                           "beat", "neighbours", "pbo", "bootstrap", "maps", "passed")},
+                      "walk_forward": {**walk, "since": t["walk_forward"]["years"][0]}})
+    return {"schema_version": SCHEMA_VERSION, "as_of": max(r["end"] for r in rules), "pass": tests["pass"], "rules": rules}
+
+
 def main() -> int:
     dataset = _load(lake.GOLD_REPORT_DATASET)
     reports, clubs = build_reports(dataset)
@@ -391,9 +408,10 @@ def main() -> int:
     stats = build_stats(_load(lake.GOLD_REPORT_STATS))
     market, stocks = build_market(_load(lake.GOLD_MARKET_RS), book)
     lab = build_lab(_load(lake.GOLD_MARKET_TESTS))
+    overfit = build_overfit(_load(lake.GOLD_PARAMETERS))
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy),
-                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab)):
+                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit)):
         _write(name, {**payload, "generated_at": generated_at})
     return 0
 

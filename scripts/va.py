@@ -210,6 +210,12 @@ def naver(offline: bool = typer.Option(False, help="use the copies already in ca
 
 
 @app.command()
+def params() -> None:
+    """Rerun every setting around the ones in use, for the overfitting page (by hand; needs cache/naver)."""
+    raise typer.Exit(run("parameter_tests.py"))
+
+
+@app.command()
 def check() -> None:
     """Run what CI runs: pytest, web tests, lint, types, production build."""
     pytest = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=ROOT).returncode
