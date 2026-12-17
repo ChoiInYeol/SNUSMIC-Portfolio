@@ -7,6 +7,8 @@
 
 ## 2026-12-17 — 연구용 분봉과 RS
 
+- `va naver --backtest`: 2016년부터의 일봉으로 RS·업종 규칙 8개와 리포트의 발간 직전 RS를 시험한다. 결과는 `va naver`가 여는
+  비공개 화면에 나온다.
 - `va naver`: 비공개 저장소 `naver-stock`의 5분봉, RS 점수, 업종 추세를 `cache/naver`에 받아 모델 장부와 전략 체결가를 본다.
   사이트와 일일 갱신은 이 데이터를 쓰지 않는다([DATA-LAYERS.md](DATA-LAYERS.md)).
 

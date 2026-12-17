@@ -6,7 +6,7 @@
     uv run scripts/va.py collect [--full]       # all collectors; one failure does not stop the rest
     uv run scripts/va.py transcribe             # new PDFs → markdown (needs tools/kordoc)
     uv run scripts/va.py web                    # export, then the local dev server
-    uv run scripts/va.py naver                  # private minute bars, RS scores (research, needs gh login)
+    uv run scripts/va.py naver [--backtest]     # private screen: RS, industries, minute bars (needs gh login)
     uv run scripts/va.py check                  # everything CI checks
 
 Every step is an existing script. `refresh` runs them one after another in this process (each step's
@@ -200,9 +200,12 @@ def web(port: int = typer.Option(3000, help="dev server port")) -> None:
 
 
 @app.command()
-def naver(offline: bool = typer.Option(False, help="use the copy already in cache/naver")) -> None:
-    """Fetch the private naver-stock database; show RS of the model book and minute-bar fills."""
-    raise typer.Exit(run("naver_data.py", *(("--offline",) if offline else ())))
+def naver(offline: bool = typer.Option(False, help="use the copies already in cache/naver"),
+          backtest: bool = typer.Option(False, help="rerun the RS and industry backtests"),
+          no_open: bool = typer.Option(False, help="write the screen without opening it")) -> None:
+    """Fetch the private naver-stock database and open the private screen: RS, industries, minute bars, backtests."""
+    flags = {"--offline": offline, "--backtest": backtest, "--no-open": no_open}
+    raise typer.Exit(run("naver_data.py", *(flag for flag, on in flags.items() if on)))
 
 
 @app.command()

@@ -1,0 +1,64 @@
+{
+ "_": "Days on which Naver's long daily history misses a split or spin-off (or has a wrong price). Values: the true close / previous close, from Yahoo (US) and silver (KR), compared 2026-12-17. Days where Naver is right and Yahoo ignores a special or stock dividend are not listed. `first`: earlier rows belong to another company.",
+ "ratios": {
+  "KR": {
+   "425040": {
+    "2023-12-28": 0.97358,
+    "2024-01-02": 0.97287
+   }
+  },
+  "US": {
+   "BAM": {
+    "2022-12-12": 1.0125
+   },
+   "BDX": {
+    "2026-02-10": 1.05298
+   },
+   "BEP": {
+    "2020-07-30": 0.92519
+   },
+   "BIP": {
+    "2020-03-31": 1.01426,
+    "2022-06-13": 0.98507
+   },
+   "CNH": {
+    "2022-01-03": 0.98993
+   },
+   "CPRT": {
+    "2022-11-04": 1.01208,
+    "2023-08-22": 1.0069
+   },
+   "DXCM": {
+    "2022-06-13": 0.92646
+   },
+   "FTI": {
+    "2021-02-16": 1.0546
+   },
+   "GE": {
+    "2023-01-04": 1.0582,
+    "2024-04-02": 0.97512
+   },
+   "GSK": {
+    "2022-07-19": 1.08661,
+    "2022-07-20": 0.94739
+   },
+   "IR": {
+    "2020-03-02": 1.0003
+   },
+   "NLY": {
+    "2022-09-26": 0.9115
+   },
+   "PCAR": {
+    "2023-02-08": 0.97856
+   },
+   "RJF": {
+    "2021-09-22": 1.01187
+   }
+  }
+ },
+ "first": {
+  "US": {
+   "FISV": "2023-06-07"
+  }
+ }
+}

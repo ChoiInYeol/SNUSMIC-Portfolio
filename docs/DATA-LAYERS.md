@@ -115,9 +115,17 @@ apps/web/data/{reports,clubs,stats,strategy}.json   서빙: 페이지 모델 (ex
 ## 연구용: 분봉과 RS (비공개)
 
 `cache/naver/tables.sqlite`(git 제외)는 비공개 저장소 `naver-stock`이 매일 저녁 쌓는 국내·미국 약 2,000종목의 5분봉, RS 점수,
-업종 추세다. `uv run scripts/va.py naver`가 최신본을 받고(그 저장소를 읽을 수 있는 `gh` 로그인 필요) 모델 장부 종목의 RS와 업종 추세,
-전략 매매를 시가 대신 첫 30분 평균가로 체결했을 때의 차이를 보여 준다. 코드에서는 `scripts/naver_data.py`의 `minutes`, `scores`,
-`industries`, `fill_costs`를 쓴다.
+업종 추세다. `uv run scripts/va.py naver`가 최신본을 받고(그 저장소를 읽을 수 있는 `gh` 로그인 필요) 화면 `cache/naver/screen.html`을
+만들어 연다. 모델 장부 종목의 RS와 30분봉, 업종 추세, RS 순위, 백테스트가 나온다. 이 컴퓨터에서만 열리고 사이트에는 올리지 않는다.
+코드에서는 `scripts/naver_data.py`의 `minutes`, `long_daily`, `scores`, `industries`, `fill_costs`를 쓴다.
+
+`--backtest`를 붙이면 2016년부터의 일봉(`cache/naver/history.sqlite`)도 받아 `scripts/naver_backtest.py`를 다시 돌린다. RS·업종 규칙
+8개의 월간 포트폴리오와, 학회 리포트의 발간 직전 RS별 1년 초과수익이다. 대표 전략 선정에는 쓰지 않는다.
+
+- **생존 편향**: 규칙 백테스트의 종목은 지금 큰 회사들이다. 망하거나 작아진 회사가 빠져 수익률이 실제보다 좋게 나온다. 리포트 쪽은
+  그때 고른 종목이라 이 문제가 거의 없다.
+- 긴 일봉에는 분할·분사가 반영되지 않은 날과 다른 회사의 시세가 섞여 있었다. 미국 전 종목을 Yahoo와, 국내 481종목을 silver와
+  대조해 틀린 날만 `scripts/backtest/naver_breaks.json`에 적고 읽을 때 바로잡는다.
 
 - 네이버 원자료라서 `data/`와 `apps/web/data`에 쓰지 않고, 게시 단계(`va.py`의 `STEPS`)는 이 파일을 읽지 않는다(테스트가 확인한다).
 - 분봉은 국내 2026-12-09, 미국 2026-11-16부터 있다. 그 전 것은 구할 수 없어 매일 쌓이는 만큼만 길어진다.

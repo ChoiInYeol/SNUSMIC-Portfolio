@@ -1,7 +1,10 @@
-"""Five-minute bars, RS scores and industry trends from the private naver-stock repository. Research only.
+"""Minute and daily bars, RS scores and industry trends from the private naver-stock repository. Research only.
 
-    uv run scripts/va.py naver             # download the newest database, then print the two tables below
-    uv run scripts/va.py naver --offline   # use the copy already in cache/naver
+    uv run scripts/va.py naver             # download the newest database, print two tables, open the screen
+    uv run scripts/va.py naver --backtest  # also rerun scripts/naver_backtest.py (downloads the daily history)
+    uv run scripts/va.py naver --offline   # use the copies already in cache/naver
+
+The screen is one local file, cache/naver/screen.html.
 
 A GitHub Actions job in naver-stock loads about 1,000 Korean and 1,000 US shares every evening and keeps the
 database in its releases. The rows are Naver's, so they stay in the git-ignored cache/naver: never write them,
@@ -30,6 +33,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import webbrowser
 from contextlib import closing
 from pathlib import Path
 
@@ -39,38 +43,44 @@ import lake
 
 REPO = "ChoiInYeol/naver-stock"
 DB = lake.NAVER_CACHE / "tables.sqlite"
+HISTORY = lake.NAVER_CACHE / "history.sqlite"  # daily bars since 2016, for backtests; loaded only on demand
+BACKTEST = lake.NAVER_CACHE / "backtest.json"
+BREAKS = Path(__file__).parent / "backtest" / "naver_breaks.json"
 TIMEZONES = {"KR": "Asia/Seoul", "US": "America/New_York"}
 # First and last bar of the regular session, by start time. Korea's last bar is the closing auction.
 SESSIONS = {"KR": ("09:00", "15:30"), "US": ("09:30", "15:55")}
 MAX_BASIS_GAP = 0.005  # a larger gap to the adjusted daily close means a split, not rounding
 
 
-def pull() -> str:
-    """Download the newest database with the GitHub CLI's login. Returns its name."""
+def pull(target: Path) -> str:
+    """Download the newest copy of one database with the GitHub CLI's login. Returns its name."""
+    release = {DB.name: "db", HISTORY.name: "history"}[target.name]
+
     def gh(*args: str) -> str:
         return subprocess.run(["gh", *args, "-R", REPO], check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
 
-    assets = json.loads(gh("release", "view", "db", "--json", "assets"))["assets"]
-    newest = max(a["name"] for a in assets if a["name"].startswith("tables-"))
-    stamp = DB.with_name("version.txt")
-    if DB.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == newest:
+    assets = json.loads(gh("release", "view", release, "--json", "assets"))["assets"]
+    newest = max(a["name"] for a in assets if a["name"].startswith(target.stem))
+    stamp = target.with_suffix(".version")
+    if target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == newest:
         return newest
-    DB.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=DB.parent) as folder:
-        gh("release", "download", "db", "--pattern", newest, "--dir", folder)
-        fresh = Path(folder) / DB.name
-        with lzma.open(Path(folder) / newest) as source, fresh.open("wb") as target:
-            shutil.copyfileobj(source, target, 1 << 20)
-        os.replace(fresh, DB)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+        gh("release", "download", release, "--pattern", newest, "--dir", folder)
+        fresh = Path(folder) / target.name
+        with lzma.open(Path(folder) / newest) as source, fresh.open("wb") as out:
+            shutil.copyfileobj(source, out, 1 << 20)
+        os.replace(fresh, target)
     stamp.write_text(newest, encoding="utf-8")
     _codes.cache_clear()
     return newest
 
 
-def _read(query: str, *params: object) -> pd.DataFrame:
-    if not DB.exists():
-        raise FileNotFoundError(f"{DB} is missing; run: uv run scripts/va.py naver")
-    with closing(sqlite3.connect(DB)) as db:
+def _read(query: str, *params: object, path: Path | None = None) -> pd.DataFrame:
+    path = path or DB
+    if not path.exists():
+        raise FileNotFoundError(f"{path} is missing; run: uv run scripts/va.py naver --backtest")
+    with closing(sqlite3.connect(path)) as db:
         return pd.read_sql_query(query, db, params=params)
 
 
@@ -106,6 +116,48 @@ def minutes(market: str, symbol: str, interval: int = 5) -> pd.DataFrame:
     out = bars.resample(f"{interval}min", origin="start_day", offset=opened).agg(
         {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"})
     return out.dropna(subset=["close"])
+
+
+def long_daily(market: str) -> pd.DataFrame:
+    """Daily bars since 2016 adjusted for splits (not dividends), indexed by (date, ticker).
+
+    The long history supplies the past and the nightly table the last 300 sessions. Only the nightly one has
+    Korea's regular-session close; the long one includes the after-market there, 0.2% away on average. A share
+    that split after the long history was loaded is rescaled to the nightly prices. Days without trading come
+    as zero prices and are left out. backtest/naver_breaks.json corrects the days found wrong against other sources.
+    """
+    prices = ["open", "high", "low", "close"]
+    old = _read("SELECT code, date, open, high, low, close, volume FROM bars_1d_long WHERE market = ?", market, path=HISTORY)
+    new = _read("SELECT code, date, open, high, low, close, volume, adj_close FROM bars_1d WHERE market = ?", market)
+    ratio = new.pop("adj_close") / new["close"]
+    new[prices] = new[prices].mul(ratio, axis=0)
+    new["volume"] /= ratio
+    old, new = old.set_index(["code", "date"]), new.set_index(["code", "date"])
+    basis = (new["open"] / old["open"].where(old["open"] > 0)).groupby("code").median()
+    basis = basis.where((basis - 1).abs() > MAX_BASIS_GAP, 1.0).reindex(old.index.get_level_values("code")).to_numpy()
+    old[prices] = old[prices].mul(basis, axis=0)
+    old["volume"] /= basis
+    bars = pd.concat([old[~old.index.isin(new.index)], new]).reset_index()
+    codes = bars.pop("code")
+    bars["ticker"] = codes.map({code: ticker(code) for code in codes.unique()})
+    bars[["open", "high", "low"]] = bars[["open", "high", "low"]].where(bars[["open", "high", "low"]] > 0)
+    bars = bars[bars["close"] > 0].sort_values(["ticker", "date"], ignore_index=True)
+
+    breaks = json.loads(BREAKS.read_text(encoding="utf-8"))
+    for symbol, first in breaks["first"].get(market, {}).items():
+        bars = bars[(bars["ticker"] != symbol) | (bars["date"] >= first)]
+    for symbol, days in breaks["ratios"].get(market, {}).items():
+        own = bars[bars["ticker"] == symbol]
+        for day, true in days.items():
+            before = own.index[own["date"] < day]
+            if not len(before) or day not in set(own["date"]):
+                continue
+            # 1 when Naver has corrected the day since.
+            factor = own.loc[own["date"] == day, "close"].iloc[0] / bars.at[before[-1], "close"] / true
+            bars.loc[before, prices] *= factor
+            bars.loc[before, "volume"] /= factor
+    bars["date"] = pd.to_datetime(bars["date"])
+    return bars.set_index(["date", "ticker"]).sort_index()
 
 
 def scores() -> pd.DataFrame:
@@ -164,11 +216,43 @@ def strategy_trades() -> pd.DataFrame:
     return pd.concat(parts).dropna().drop_duplicates(ignore_index=True)
 
 
+def screen(book: dict) -> Path:
+    """Write the private page: holdings with 30-minute bars, industries, RS ranking and the last backtest."""
+    held = json.loads(holdings(book).to_json(orient="records", force_ascii=False))
+    returns = {(p["market"], p["ticker"]): p["return_pct"] for p in book["positions"]}
+    for row in held:
+        row["return_pct"] = returns[row["market"], row["ticker"]]
+        bars = minutes(row["market"], row["ticker"], 30)
+        row["bars"] = None if bars.empty else {
+            "time": list(bars.index.strftime("%Y-%m-%d %H:%M")), "close": bars["close"].round(4).tolist()}
+    ranked = scores().reset_index().drop(columns=["code"]).sort_values("rs", ascending=False)
+    data = {
+        "book": {"strategy": book["strategy"], "as_of": book["as_of"]},
+        "holdings": held,
+        "industries": json.loads(industries().reset_index().to_json(orient="records", force_ascii=False)),
+        "scores": json.loads(ranked.to_json(orient="records", force_ascii=False)),
+        "backtest": json.loads(BACKTEST.read_text(encoding="utf-8")) if BACKTEST.exists() else None,
+    }
+    text = json.dumps(data, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
+    page = Path(__file__).with_name("naver_screen.html").read_text(encoding="utf-8").replace("/*DATA*/", text, 1)
+    out = lake.NAVER_CACHE / "screen.html"
+    out.write_text(page, encoding="utf-8")
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--offline", action="store_true", help="use the copy already in cache/naver")
-    if not parser.parse_args().offline:
-        print(pull())
+    parser.add_argument("--offline", action="store_true", help="use the copies already in cache/naver")
+    parser.add_argument("--backtest", action="store_true", help="rerun the RS and industry backtests")
+    parser.add_argument("--no-open", action="store_true", help="write the screen without opening it")
+    args = parser.parse_args()
+    if not args.offline:
+        print(pull(DB))
+        if args.backtest:
+            print(pull(HISTORY))
+    if args.backtest:
+        import naver_backtest
+        BACKTEST.write_text(json.dumps(naver_backtest.run(), ensure_ascii=False, allow_nan=False), encoding="utf-8")
     book = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
     print(f"\n모델 장부({book['strategy']}, {book['as_of']})의 RS와 업종 추세")
     print(holdings(book).to_string(index=False, na_rep="-"))
@@ -177,6 +261,10 @@ def main() -> int:
     if len(costs):
         print(costs.groupby(["market", "side"])["cost_pct"].describe()[["count", "mean", "50%", "min", "max"]].round(2).to_string())
         print("양수는 시가 체결보다 불리했다는 뜻이다(%).")
+    page = screen(book)
+    print(f"\n화면: {page}")
+    if not args.no_open:
+        webbrowser.open(page.as_uri())
     return 0
 
 
