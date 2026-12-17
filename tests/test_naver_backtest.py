@@ -7,6 +7,7 @@ import naver_data as nd
 import numpy as np
 import pandas as pd
 import pytest
+from backtest import costs
 from backtest.config import CASH_YIELD_DAILY
 
 
@@ -14,7 +15,7 @@ def market(close: pd.DataFrame, opened: pd.DataFrame | None = None) -> bt.Market
     opened = close if opened is None else opened
     volume = pd.DataFrame(1000.0, index=close.index, columns=close.columns)
     industry = pd.Series("업종", index=close.columns)
-    return bt.Market("KR", opened, close, close, volume, close.iloc[:, 0], industry)
+    return bt.Market("KR", opened, close, close, close, volume, close.iloc[:, 0], industry)
 
 
 @pytest.fixture
@@ -41,7 +42,7 @@ def test_later_prices_do_not_change_a_decision(walk):
         pd.testing.assert_series_equal(getattr(signals[day], name), getattr(again, name))
 
 
-def test_trades_happen_at_the_next_open_and_only_sales_cost():
+def test_trades_happen_at_the_next_open_and_pay_costs_by_direction():
     days = pd.bdate_range("2024-01-01", periods=4)
     close = pd.DataFrame({"A": [10.0, 10, 12, 12], "B": [10.0, 10, 10, 10]}, index=days)
     opened = pd.DataFrame({"A": [10.0, 10, 11, 12], "B": [10.0, 10, 10, 10]}, index=days)
@@ -49,11 +50,12 @@ def test_trades_happen_at_the_next_open_and_only_sales_cost():
     nav, _ = bt.simulate(market(close, opened), {days[1]: signal}, lambda s: ["A"], held=2)
     assert nav.index[0] == days[2]  # decided at the close of days[1]
     start = 1 + CASH_YIELD_DAILY
-    assert nav.iloc[0] == pytest.approx(start / 2 * 12 / 11 + start / 2)  # buying is free
+    left = start / (1 + costs.BASE.buy / 2)
+    assert nav.iloc[0] == pytest.approx(left / 2 * 12 / 11 + left / 2)
     flat = pd.DataFrame(10.0, index=days, columns=["A", "B"])
     plan = iter([["A"], ["B"]])
     nav, _ = bt.simulate(market(flat), {days[0]: signal, days[1]: signal}, lambda s: next(plan), held=1)
-    assert nav.iloc[-1] / nav.iloc[0] == pytest.approx(1 - bt.SELL_COST)
+    assert nav.iloc[-1] / nav.iloc[0] == pytest.approx((1 - costs.BASE.sell) / (1 + costs.BASE.buy))
 
 
 def test_the_long_history_continues_into_the_nightly_prices(tmp_path, monkeypatch):
@@ -99,4 +101,4 @@ def test_a_suspended_share_is_kept_until_it_trades_again():
     signal = bt.Signals(*[pd.Series(dtype=float)] * 6, market_up=True)
     plan = iter([["A"], ["B"]])
     nav, _ = bt.simulate(market(close, opened), {days[0]: signal, days[2]: signal}, lambda s: next(plan), held=1)
-    assert nav.iloc[-1] == pytest.approx(1 + CASH_YIELD_DAILY)  # no cost: A could not be sold for B
+    assert nav.iloc[-1] == pytest.approx((1 + CASH_YIELD_DAILY) / (1 + costs.BASE.buy))  # bought once: A could not be sold for B

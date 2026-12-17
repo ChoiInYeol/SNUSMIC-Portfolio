@@ -4,7 +4,7 @@ import json
 import pandas as pd
 import pytest
 
-from backtest import fx
+from backtest import costs, fx
 from backtest.parking_engine import ENGINE_VERSION
 from backtest.strategies import run_parking_core_chandelier
 from paper_execution import replay
@@ -27,7 +27,8 @@ def test_open_budget_does_not_see_todays_parking_return(monkeypatch):
     one = run({"A": frame()})
     two = run({"A": frame()}, parking=(100, 1000, 1000))
     assert one["execution"]["fills"][0]["shares"] == two["execution"]["fills"][0]["shares"]
-    expected = (100_000_000 * .9995 * .05) * .9995 * .997 / (100 * 1300)
+    base = costs.BASE
+    expected = (100_000_000 * (1 - base.park) * .05) * (1 - base.park) * (1 - base.buy) / (100 * 1300)
     assert one["execution"]["fills"][0]["shares"] == pytest.approx(expected)
 
 
@@ -75,9 +76,11 @@ def test_paper_protocol_matches_backtest_engine_open_fills_and_nav():
     second["fx"] += [{"date": "2026-10-20", "value": 1000.}]
     actual = replay([first, second])
     prices = {"A": pd.DataFrame(second["bars"]["A"]).set_index("date")}; prices["A"].index = pd.to_datetime(prices["A"].index)
-    expected = run_parking_core_chandelier(prices, [], [dt.date(2026, 10, 20)], "test", pd.Series([100., 110.], index=pd.to_datetime(["2026-10-19", "2026-10-20"])),
-        42, 5, 20, entry_schedule={dt.date(2026, 10, 20): [("A", "bootstrap", 1)]},
-        ticker_reports={"A": [{"report_date": dt.date(2026, 10, 19), "market": "KR", "display_name": "A", "target_price": None, "school": "published"}]})
+    with costs.using(costs.Costs(.003, .003, .0005)):  # what the account froze, not today's backtest costs
+        expected = run_parking_core_chandelier(prices, [], [dt.date(2026, 10, 20)], "test", pd.Series([100., 110.], index=pd.to_datetime(["2026-10-19", "2026-10-20"])),
+            42, 5, 20, entry_schedule={dt.date(2026, 10, 20): [("A", "bootstrap", 1)]},
+            ticker_reports={"A": [{"report_date": dt.date(2026, 10, 19), "market": "KR", "display_name": "A", "target_price": None, "school": "published"}]})
+    assert costs.current() == costs.BASE
     assert actual["nav_krw"] == expected["nav_df"].iloc[-1]
     assert actual["fills"][0]["price"] == 110.  # Never the 121 close.
     assert actual["fills"][0]["shares"] == expected["execution"]["fills"][0]["shares"]

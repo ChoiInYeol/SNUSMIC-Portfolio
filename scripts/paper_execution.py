@@ -15,9 +15,9 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 import lake
-from backtest import fx
+from backtest import costs, fx
 from backtest.parking_engine import ENGINE_VERSION, market_open
-from backtest.config import POSITION_WEIGHT, COST_PER_SIDE, KOSPI_PARK_COST
+from backtest.config import ACCOUNT_COST_PER_SIDE, ACCOUNT_PARK_COST, POSITION_WEIGHT
 from backtest.strategies import run_parking_core_chandelier
 from lake_prices import publish_new
 from market_clock import closed_bar_end
@@ -37,7 +37,7 @@ def capture(*, strategy, as_of, positions, prices, core, reports, ticker_reports
         return
     known = {i for doc in old for i in doc["known_report_ids"]}
     policy = old[0]["policy"] if old else {**policy, "strategy": strategy, "engine_version": ENGINE_VERSION,
-        "position_weight": POSITION_WEIGHT, "cost_per_side": COST_PER_SIDE, "parking_cost": KOSPI_PARK_COST}
+        "position_weight": POSITION_WEIGHT, "cost_per_side": ACCOUNT_COST_PER_SIDE, "parking_cost": ACCOUNT_PARK_COST}
     if policy["strategy"] != "W_allweather_chandelier":
         raise ValueError("execution-v2 currently supports the fixed W mandate only")
     if policy["engine_version"] != ENGINE_VERSION:
@@ -96,7 +96,7 @@ def replay(observations):
     first = docs[0]; policy = first["policy"]
     if policy["engine_version"] != ENGINE_VERSION or policy["strategy"] != "W_allweather_chandelier":
         raise ValueError("unsupported execution mandate")
-    if (policy["position_weight"], policy["cost_per_side"], policy["parking_cost"]) != (POSITION_WEIGHT, COST_PER_SIDE, KOSPI_PARK_COST):
+    if (policy["position_weight"], policy["cost_per_side"], policy["parking_cost"]) != (POSITION_WEIGHT, ACCOUNT_COST_PER_SIDE, ACCOUNT_PARK_COST):
         raise ValueError("execution costs/weight changed inside frozen mandate")
     activation = dt.datetime.fromisoformat(first["observed_at"])
     if activation.tzinfo is None or any(e["observed_at"] != first["observed_at"] or e["report_date"] > first["as_of"] or e["market"] not in ("KR", "US") for e in first["bootstrap"]):
@@ -172,9 +172,10 @@ def replay(observations):
     try:
         fx.set_usdkrw(fx_series)
         if calendar:
-            result = run_parking_core_chandelier(frames, [], calendar, policy["strategy"], park,
-                int(policy["atr_period"]), float(policy["atr_mult"]), int(policy["max_positions"]),
-                ticker_reports=metadata, parking_name="올웨더", entry_schedule=schedule, collect_history=True)
+            with costs.using(costs.Costs(policy["cost_per_side"], policy["cost_per_side"], policy["parking_cost"])):
+                result = run_parking_core_chandelier(frames, [], calendar, policy["strategy"], park,
+                    int(policy["atr_period"]), float(policy["atr_mult"]), int(policy["max_positions"]),
+                    ticker_reports=metadata, parking_name="올웨더", entry_schedule=schedule, collect_history=True)
     finally:
         fx._USDKRW = original
     nav = float(result["nav_df"].iloc[-1]) if result else INITIAL

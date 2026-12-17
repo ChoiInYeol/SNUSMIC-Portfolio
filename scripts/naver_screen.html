@@ -64,7 +64,7 @@ figure + .sub, figure + .scroll { margin-top: 12px; }
 <h1>RS와 업종, 백테스트</h1>
 <nav>
   <span class="switch" id="market"><button data-m="KR">국내</button><button data-m="US">미국</button></span>
-  <a href="#book">모델 포트폴리오</a><a href="#industry">업종</a><a href="#rank">RS 순위</a><a href="#rules">백테스트</a><a href="#reports">리포트와 RS</a>
+  <a href="#book">모델 포트폴리오</a><a href="#industry">업종</a><a href="#rank">RS 순위</a><a href="#rules">백테스트</a><a href="#slots">슬롯 교체</a><a href="#reports">리포트와 RS</a>
   <span class="sub" id="asof"></span>
 </nav>
 
@@ -95,6 +95,12 @@ figure + .sub, figure + .scroll { margin-top: 12px; }
   <div id="rules-body"></div>
 </section>
 
+<section id="slots">
+  <h2>추세 템플릿 + RS, 슬롯 교체</h2>
+  <div class="row"><span class="switch" id="pool"><button data-p="KR">국내 상위</button><button data-p="US">미국 상위</button><button data-p="REPORTS">학회 리포트</button></span></div>
+  <div id="slots-body"></div>
+</section>
+
 <section id="reports">
   <h2>학회 리포트와 RS</h2>
   <div id="reports-body"></div>
@@ -106,7 +112,9 @@ figure + .sub, figure + .scroll { margin-top: 12px; }
 const D = JSON.parse(document.getElementById("data").textContent);
 const NS = "http://www.w3.org/2000/svg";
 const $ = id => document.getElementById(id);
-let market = "KR", rule = "rs";
+let market = "KR", rule = "rs", pool = "REPORTS", pile = null;
+const bp = v => num(v * 1e4) + "bp";
+const costText = () => { const [low, high] = D.backtest.costs; return `팔 때 거래세 ${bp(high.sell - high.buy)}, 사고팔 때마다 슬리피지와 수수료 ${bp(high.friction)}를 뺐고 ${bp(low.friction)}일 때의 연수익률을 옆에 적었다.`; };
 
 function el(tag, attrs = {}, ...kids) {
   const node = document.createElement(tag);
@@ -182,7 +190,7 @@ function lineChart(lines, x, { log = false, fmt, refs = [], label, ticks, band =
 }
 function niceTicks(lo, hi, log) {
   if (log) {
-    const all = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+    const all = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
     const from = all.findLastIndex(v => v <= lo), to = all.findIndex(v => v >= hi);
     return all.slice(Math.max(from, 0), to < 0 ? all.length : to + 1);
   }
@@ -238,6 +246,7 @@ function fillIndustries() {
 }
 
 /* ── 백테스트 ── */
+const times = v => v.toLocaleString("ko-KR", { maximumFractionDigits: v < 0.1 ? 3 : v < 1 ? 2 : 1 }) + "배";
 function drawRules() {
   if (!D.backtest) { $("rules-body").replaceChildren(el("p", { class: "sub" }, "아직 돌리지 않았다. uv run scripts/va.py naver --backtest")); return; }
   const b = D.backtest.rules[market], chosen = b.rows.find(r => r.key === rule), index = b.rows.find(r => r.key === "index");
@@ -246,22 +255,53 @@ function drawRules() {
   const years = Object.keys(chosen.years), ticks = b.dates.map((d, i) => [i, d.slice(0, 4), i > 0 && d.slice(0, 4) !== b.dates[i - 1].slice(0, 4)]).filter(t => t[2]);
   const main = el("table"), yearly = el("table"), grid = el("table");
   const equal = b.rows.find(r => r.key === "equal");
-  table(main, "규칙별 결과", [{ text: "규칙", left: 1 }, "연수익률", "최대 낙폭", "샤프", "균등 대비 월평균", "t값", "균등을 이긴 해", "연 회전율"],
+  table(main, "규칙별 결과", [{ text: "규칙", left: 1 }, "연수익률", `${bp(D.backtest.costs[0].friction)}일 때`, "최대 낙폭", "샤프", "균등 대비 월평균", "t값", "균등을 이긴 해", "연 회전율"],
     b.rows.map(r => ({ pick: () => { rule = r.key; drawRules(); }, on: r.key === rule,
-      cells: [el("span", {}, el("button", { type: "button" }, r.name), el("small", {}, r.rule)), signed(r.cagr), num(r.mdd, 1) + "%", num(r.sharpe, 2),
+      cells: [el("span", {}, el("button", { type: "button" }, r.name), el("small", {}, r.rule)), signed(r.cagr), signed(r.cheap_cagr), num(r.mdd, 1) + "%", num(r.sharpe, 2),
         r.key === "equal" ? "–" : signed(r.gap_month, 2, "%p"), r.key === "equal" ? "–" : num(r.t, 1), r.key === "equal" ? "–" : `${r.beat[0]}/${r.beat[1]}`, num(100 * r.turnover) + "%"] })));
   table(yearly, "해마다", [{ text: "규칙", left: 1 }, ...years], [chosen, equal, index].filter((r, i, a) => a.indexOf(r) === i).map(r => ({ cells: [r.name, ...years.map(y => signed(r.years[y]))] })));
   table(grid, "종목 수와 교체 주기", [{ text: "교체", left: 1 }, "종목 수", "연수익률", "최대 낙폭", "샤프", "연 회전율"],
     b.grid.map(g => ({ cells: [g.every, g.held, signed(g.cagr), num(g.mdd, 1) + "%", num(g.sharpe, 2), num(100 * g.turnover) + "%"] })));
   $("rules-body").replaceChildren(
-    el("p", { class: "sub" }, `${b.start}부터 ${b.end}까지. 월말 종가로 고르고 다음 거래일 시가에 산다. 팔 때만 0.2%를 뺐다. 배당과 환율은 넣지 않았다.`),
+    el("p", { class: "sub" }, `${b.start}부터 ${b.end}까지. 월말 종가로 고르고 다음 거래일 시가에 산다. ${costText()} 배당과 환율은 넣지 않았다.`),
     el("p", { class: "note" }, `수익률을 그대로 믿으면 안 된다. 지금 큰 회사 ${num(b.shares)}곳의 과거라서 그 사이 망하거나 작아진 회사가 빠져 있다. 같은 목록을 고르게 산 전체 균등과의 차이만 규칙의 효과로 볼 수 있고, 그 차이도 실제보다 좋게 나온다.`),
     legend(lines),
-    lineChart(lines, b.dates, { log: true, ticks, fmt: v => v.toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "배", label: `${chosen.name}의 누적 가치` }),
+    lineChart(lines, b.dates, { log: true, ticks, fmt: v => times(v), label: `${chosen.name}의 누적 가치` }),
     el("p", { class: "sub" }, "처음 1을 넣었을 때의 값. 세로축은 로그라서 같은 높이가 같은 비율이다. 표에서 규칙을 누르면 그래프가 바뀐다."),
     el("div", { class: "scroll" }, main),
     el("h3", {}, "해마다"), el("div", { class: "scroll" }, yearly),
     el("h3", {}, "RS 상위 규칙의 종목 수와 교체 주기를 바꾸면"), el("div", { class: "scroll" }, grid));
+}
+function drawSlots() {
+  for (const b of document.querySelectorAll("#pool button")) b.setAttribute("aria-pressed", String(b.dataset.p === pool));
+  if (!D.backtest) { $("slots").hidden = true; return; }
+  const b = D.backtest.slots[pool], base = b.rows[0], chosen = b.rows.find(r => r.key === pile) ?? b.rows[1];
+  const bench = pool === "US" ? "SPY" : pool === "KR" ? "KODEX 200" : "코스피";
+  const name = r => r.margin === "교체 안 함" ? `${r.pile}, 교체 안 함` : `${r.pile}, ${r.margin} 교체`;
+  const lines = [{ key: chosen.key, name: name(chosen), color: "var(--s1)" }, { key: base.key, name: name(base), color: "var(--s2)" }, { key: "index", name: bench, color: "var(--s3)" }]
+    .filter((l, i, a) => a.findIndex(o => o.key === l.key) === i).map(l => ({ ...l, values: b.curves[l.key] }));
+  const ticks = b.dates.map((d, i) => [i, d.slice(0, 4), i > 0 && d.slice(0, 4) !== b.dates[i - 1].slice(0, 4)]).filter(t => t[2]);
+  const main = el("table"), grid = el("table"), low = D.backtest.costs[0].friction, draws = D.backtest.draws;
+  table(main, "슬롯 10개 결과", [{ text: "슬롯을 나누는 방식", left: 1 }, "연수익률", `${bp(low)}일 때`, "최대 낙폭", "샤프", "전반", "후반", "종목 수", "최대 비중", "연 회전율", "종목을 덜어낸 결과", "기본형을 이긴 횟수"],
+    [...b.rows.map(r => ({ pick: () => { pile = r.key; drawSlots(); }, on: r.key === chosen.key,
+      cells: [el("button", { type: "button" }, name(r)), signed(r.cagr), signed(r.cheap_cagr), num(r.mdd, 1) + "%", num(r.sharpe, 2), signed(r.halves[0]), signed(r.halves[1]),
+        num(r.names, 1), num(r.largest) + "%", num(100 * r.turnover) + "%", `${num(r.shaken[0], 1)} ~ ${num(r.shaken[2], 1)}%`, r === base ? "–" : `${r.wins}/${draws.n}`] })),
+     { cells: [bench, signed(b.index.cagr), "–", num(b.index.mdd, 1) + "%", num(b.index.sharpe, 2), signed(b.index.halves[0]), signed(b.index.halves[1]), "–", "–", "–", "–", "–"] }]);
+  const margins = [...new Set(b.grid.map(g => g.margin))];
+  const combos = b.grid.filter(g => g.margin === margins[0]);
+  table(grid, "모든 조합의 연수익률", [{ text: "나누는 방식", left: 1 }, "슬롯", ...margins.map(m => m === "교체 안 함" ? m : `${m} 교체`)],
+    combos.map(c => ({ cells: [c.pile, c.slots, ...margins.map(m => signed(b.grid.find(g => g.slots === c.slots && g.pile === c.pile && g.margin === m).cagr))] })));
+  $("slots-body").replaceChildren(
+    el("p", { class: "sub" }, `${b.start}부터 ${b.end}까지. 미너비니 추세 템플릿을 통과하고 RS가 70 이상인 종목만 산다. 50일선이 깨지거나 산 값에서 8% 내리면 판다. 손절이나 이탈이 없어도 후보가 정한 만큼 더 강하면 가장 약한 슬롯을 비워 옮긴다. 종가로 정하고 다음 거래일 시가에 거래한다. ${costText()}`),
+    el("p", { class: "note" }, pool === "REPORTS" ? "최근 18개월 안에 매수 리포트가 나온 종목만 대상이다. 그때 이미 고른 종목이라 나중에 망한 회사도 들어 있다. 원화 기준이다."
+      : "지금 큰 회사의 과거라서 수익률이 실제보다 좋게 나온다. 방식끼리의 차이만 참고한다."),
+    legend(lines), lineChart(lines, b.dates, { log: true, ticks, fmt: times, label: `${name(chosen)}의 누적 가치` }),
+    el("p", { class: "sub" }, "처음 1을 넣었을 때의 값. 세로축은 로그다. 표에서 방식을 누르면 그래프가 바뀐다."),
+    el("div", { class: "scroll" }, main),
+    el("p", { class: "sub" }, `종목을 덜어낸 결과는 대상 종목의 ${num(100 * draws.left_out)}%를 무작위로 빼고 ${draws.n}번 다시 돌린 연수익률의 10~90% 범위다. 범위가 넓으면 종목 몇 개가 결과를 정했다는 뜻이다. 기본형은 첫 줄이다.`),
+    el("h3", {}, "슬롯 수와 교체 기준을 모두 바꾸면"),
+    el("p", { class: "sub" }, `연수익률 ${b.grid.length}가지. 이 중 가장 좋은 칸은 운이 섞인 값이다. 이웃한 칸이 함께 좋은지를 본다.`),
+    el("div", { class: "scroll" }, grid));
 }
 function drawReports() {
   if (!D.backtest) { $("reports").hidden = true; return; }
@@ -284,8 +324,9 @@ function draw() {
   drawIndustry(); fillIndustries(); drawRank(); drawRules();
 }
 for (const b of document.querySelectorAll("#market button")) b.addEventListener("click", () => { market = b.dataset.m; draw(); });
+for (const b of document.querySelectorAll("#pool button")) b.addEventListener("click", () => { pool = b.dataset.p; drawSlots(); });
 $("find").addEventListener("input", drawRank); $("pick-industry").addEventListener("change", drawRank);
-drawBook(); draw(); drawReports();
+drawBook(); draw(); drawSlots(); drawReports();
 </script>
 </body>
 </html>

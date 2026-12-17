@@ -32,7 +32,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 import lake
-from backtest.config import COST_PER_SIDE, POSITION_WEIGHT
+from backtest.config import ACCOUNT_COST_PER_SIDE, POSITION_WEIGHT
 from backtest.parking_engine import market_open
 from lake_prices import publish_new, replace_atomic
 from market_calendars import (first_trading_day_of_month, is_trading_day, next_trading_day,
@@ -66,7 +66,7 @@ CONFIG = {
         "description": "개시 다음 달부터 매월 첫 KRX 거래일 시가 30분 전(08:30 KST) 입금, 휴장일은 다음 거래일로 순연",
     },
     "atr_period": 42, "atr_mult": 5.75, "max_positions": 30,
-    "position_weight": POSITION_WEIGHT, "min_fill_fraction": 0.5, "cost_per_side": COST_PER_SIDE,
+    "position_weight": POSITION_WEIGHT, "min_fill_fraction": 0.5, "cost_per_side": ACCOUNT_COST_PER_SIDE,
     "missing_open_retry_sessions": 5,
     "cash_policy": "미투자 잔액은 무이자 원화 현금. W 백테스트의 올웨더 합성지수 파킹은 주문 불가라 적용하지 않음",
 }

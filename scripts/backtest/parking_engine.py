@@ -13,9 +13,10 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from . import costs
 from .accounting import (UNQUOTED_EXIT_REASON, build_pending_entries, _close_trade, _report_trigger_reason,
                          quotes_stopped)
-from .config import CASH_YIELD_DAILY, COST_PER_SIDE, KOSPI_PARK_COST, POSITION_WEIGHT
+from .config import CASH_YIELD_DAILY, POSITION_WEIGHT
 from .fx import _fx
 from .metrics import _compute_result
 from .warehouse import _has_day, _px, asof_col, asof_value
@@ -40,7 +41,7 @@ def simulate(prices, reports, calendar, label, parking, atr_period, atr_mult, ma
     atr_column = {20: "atr20", 42: "atr", 63: "atr63"}[atr_period]
     pending = entry_schedule if entry_schedule is not None else build_pending_entries(reports, calendar, False, prices)
     positions = {}; exits = set(); trades = []; fills = []; navs = []; snapshots = []
-    parked = initial_capital * (1 - KOSPI_PARK_COST)
+    parked = initial_capital * (1 - costs.current().park)
     fees = initial_capital - parked
     previous_park = None
     regime_source = regime_index if regime_index is not None else parking
@@ -75,8 +76,8 @@ def simulate(prices, reports, calendar, label, parking, atr_period, atr_mult, ma
                 pos = positions[ticker]
                 rate = _fx(market, prior)
                 gross = pos["shares"] * price * rate
-                stock_net = gross * (1 - COST_PER_SIDE)
-                net = stock_net * (1 - KOSPI_PARK_COST)
+                stock_net = gross * (1 - costs.current().sell)
+                net = stock_net * (1 - costs.current().park)
                 fees += gross - net
                 newly_parked += net
                 trade = _close_trade(ticker, pos, day, price,
@@ -109,9 +110,9 @@ def simulate(prices, reports, calendar, label, parking, atr_period, atr_mult, ma
                     continue
                 # Purchases consume the overnight balance first (conservative parking attribution).
                 used = min(overnight, budget); overnight -= used; newly_parked -= budget - used
-                stock_budget = budget * (1 - KOSPI_PARK_COST)
+                stock_budget = budget * (1 - costs.current().park)
                 rate = _fx(market, prior)
-                shares = stock_budget * (1 - COST_PER_SIDE) / (price * rate)
+                shares = stock_budget * (1 - costs.current().buy) / (price * rate)
                 fee = budget - shares * price * rate
                 fees += fee
                 if atr_column not in df.columns:
@@ -162,5 +163,5 @@ def simulate(prices, reports, calendar, label, parking, atr_period, atr_mult, ma
                            "fees_krw": fees, "fills": fills, "snapshots": snapshots, "pending_exits": sorted(exits)}
     result["kospi_parking_note"] = (f"{parking_name} 합성지수 파킹. 전일 잔고·ATR·환율로 시가 체결, KR→US 순서. "
         "당일 매수로 인출하지 않은 전일 파킹 잔액만 당일 지수 수익을 받으며 당일 매도 유입금은 다음 날부터 반영. "
-        "주식 편도 0.3%·파킹 전환 0.05%. 지수 시가가 없는 보수적 프록시이며 실제 ETF 체결과 다름.")
+        f"주식 매수 {costs.current().buy:.2%}·매도 {costs.current().sell:.2%}, 파킹 전환 {costs.current().park:.2%}. 지수 시가가 없는 보수적 프록시이며 실제 ETF 체결과 다름.")
     return result

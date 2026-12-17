@@ -53,7 +53,7 @@ def test_chandelier_exits_next_open_after_stop_breach(crash_world):
     assert trade["exit_date"] == calendar[EXIT_I].isoformat()
 
     # 수익률 = 체결가 기준 왕복 비용 반영
-    expected = round(((9_700.0 / PRICE) * (1 - bt.COST_PER_SIDE) ** 2 - 1) * 100, 2)
+    expected = round(((9_700.0 / PRICE) * (1 - bt.costs.BASE.buy) * (1 - bt.costs.BASE.sell) - 1) * 100, 2)
     assert trade["return_pct"] == pytest.approx(expected, abs=0.02)
 
 
