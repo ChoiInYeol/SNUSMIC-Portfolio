@@ -11,18 +11,20 @@ const NAV = [
   { href: "/clubs", label: "학회" },
   { href: "/stats", label: "통계" },
   { href: "/strategy", label: "전략" },
+  { href: "/market", label: "시장" },
+  { href: "/lab", label: "실험" },
 ] as const
 
 export function SiteHeader() {
   const pathname = usePathname()
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-12 max-w-6xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-12 max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
           <span aria-hidden className="grid size-5 place-items-center rounded-sm bg-primary text-[0.6rem] font-bold text-primary-foreground">V</span>
           <span className="hidden sm:inline">Verdict Archive</span>
         </Link>
-        <nav aria-label="주 메뉴" className="flex flex-1 items-center gap-0.5 overflow-x-auto">
+        <nav aria-label="주 메뉴" className="flex flex-1 items-center overflow-x-auto">
           {NAV.map((item) => {
             const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
             return (
@@ -31,7 +33,7 @@ export function SiteHeader() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                  "rounded-md px-2 py-1.5 sm:px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
                   active && "bg-accent font-medium text-accent-foreground"
                 )}
               >

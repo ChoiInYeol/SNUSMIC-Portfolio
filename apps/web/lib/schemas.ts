@@ -249,3 +249,78 @@ export const StrategyPageSchema = z.object({
   if (!doc.portfolio.stale && (doc.portfolio.as_of !== doc.as_of || doc.portfolio.strategy !== doc.headline)) issue("a current portfolio must match the signals date and headline")
 })
 export type StrategyPage = z.infer<typeof StrategyPageSchema>
+
+export const STAGES = ["주도", "둔화", "개선", "부진"] as const
+const Stage = z.enum(STAGES)
+export type Stage = (typeof STAGES)[number]
+export type Market = z.infer<typeof market>
+const rs = num.min(0).max(100)
+
+const Industry = z.object({
+  market, name: z.string(), stage: Stage, stocks: z.number().int(), rs, rs_month_ago: rs,
+  return_1m: maybe, return_3m: maybe, strong_pct: num,
+  spread: z.array(rs),
+  leaders: z.array(z.object({ ticker: z.string(), name: z.string(), rs })),
+})
+export type Industry = z.infer<typeof Industry>
+
+export const MarketSchema = z.object({
+  ...envelope,
+  as_of_by_market: z.object({ KR: day, US: day }),
+  industries: z.array(Industry).min(1),
+  book: z.object({
+    strategy: z.string(), as_of: day,
+    positions: z.array(z.object({
+      market, ticker: z.string(), name: z.string(), weight_pct: num, return_pct: num, rs: rs.nullable(), rs_month_ago: rs.nullable(),
+      industry: z.string().nullable(), stage: Stage.nullable(),
+    })),
+  }),
+})
+export type BookPosition = z.infer<typeof MarketSchema>["book"]["positions"][number]
+
+export const StocksSchema = z.object({
+  ...envelope,
+  stocks: z.array(z.object({
+    market, ticker: z.string(), name: z.string(), industry: z.string().nullable(), rs, rs_month_ago: rs.nullable(),
+    return_1m: maybe, return_3m: maybe, return_12m: maybe, from_high: maybe,
+  })),
+})
+export type Stock = z.infer<typeof StocksSchema>["stocks"][number]
+
+const curves = { dates: z.array(day), lines: z.record(z.string(), z.array(num)) }
+const aligned = (t: { dates: string[]; lines: Record<string, number[]>; rows: { key: string }[] }) =>
+  t.rows.every((r) => r.key in t.lines) && Object.values(t.lines).every((line) => line.length === t.dates.length)
+const RuleTest = z.object({
+  start: day, end: day, shares: z.number().int(), ...curves,
+  rows: z.array(z.object({
+    key: z.string(), name: z.string(), rule: z.string(), cagr_pct: num, low_cost_cagr_pct: num, mdd_pct: num, sharpe: num,
+    gap_month_pct: maybe, t: maybe, beat_years: z.tuple([z.number().int(), z.number().int()]), turnover_pct: num,
+  })),
+}).refine(aligned, "every rule needs a curve as long as the dates")
+export type RuleTest = z.infer<typeof RuleTest>
+const SlotTest = z.object({
+  start: day, end: day, ...curves,
+  rows: z.array(z.object({
+    key: z.string(), pile: z.string(), margin: z.string(), cagr_pct: num, low_cost_cagr_pct: num, mdd_pct: num, sharpe: num,
+    halves_pct: z.tuple([num, num]), names: num, largest_pct: num, turnover_pct: num, shaken_pct: z.tuple([num, num]), wins: z.number().int(),
+  })).min(2),
+  index: z.object({ cagr_pct: num, mdd_pct: num, sharpe: num }),
+  grid: z.array(z.object({ slots: z.number().int(), pile: z.string(), margin: z.string(), cagr_pct: num })),
+}).refine(aligned, "every policy needs a curve as long as the dates")
+export type SlotTest = z.infer<typeof SlotTest>
+
+export const LabSchema = z.object({
+  ...envelope,
+  costs: z.object({ sell_tax_pct: num, friction_pct: num, low_friction_pct: num }),
+  rules: z.object({ KR: RuleTest, US: RuleTest }),
+  slots: z.object({ REPORTS: SlotTest, KR: SlotTest, US: SlotTest }),
+  draws: z.object({ n: z.number().int(), left_out_pct: num }),
+  reports: z.object({
+    days: z.array(z.number().int()), n: z.number().int(), rho: num, p: num,
+    groups: z.array(z.object({
+      label: z.string(), tickers: z.number().int(), beat_pct: num,
+      n: z.array(z.number().int()), mean: z.array(num), median: z.array(num), lo: z.array(num), hi: z.array(num),
+    })).length(3),
+  }).refine((r) => r.groups.every((g) => [g.n, g.mean, g.median, g.lo, g.hi].every((s) => s.length === r.days.length)), "series length differs from days"),
+})
+export type Lab = z.infer<typeof LabSchema>

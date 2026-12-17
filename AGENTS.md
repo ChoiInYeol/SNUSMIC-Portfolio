@@ -8,14 +8,14 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
 - **Pipeline (Python 3.12, `uv`)**: `scripts/` collects reports, transcribes, scores, backtests and writes files.
   There is no runtime database.
 - **Data lake (`data/`)**: `bronze/` raw and append-only, `silver/` validated, `gold/` aggregates
-  (`reports/`, `strategy/`, `signals/`, `portfolio/`, `ops/`). Every path comes from `scripts/lake.py`;
+  (`reports/`, `strategy/`, `signals/`, `portfolio/`, `market/`, `ops/`). Every path comes from `scripts/lake.py`;
   never spell `data/...` literals in scripts.
-- **Serving**: `scripts/export_web.py` is the only writer of `apps/web/data/{reports,clubs,stats,strategy}.json`:
+- **Serving**: `scripts/export_web.py` is the only writer of `apps/web/data/{reports,clubs,stats,strategy,market,stocks,lab}.json`:
   one page-shaped model per file, built from gold. Display names (clubs, strategies, families) live in
   `scripts/strategy_catalog.py`.
 - **Web (monorepo: npm workspaces + turbo)**:
-  - `apps/web`: Next.js 16 App Router, React 19. Four pages: `/`, `/clubs` (+ `/clubs/[club]`), `/stats`,
-    `/strategy`. Two request handlers: `/api/cron/refresh`, `/api/telegram/webhook`.
+  - `apps/web`: Next.js 16 App Router, React 19. Six pages: `/`, `/clubs` (+ `/clubs/[club]`), `/stats`,
+    `/strategy`, `/market`, `/lab`. Two request handlers: `/api/cron/refresh`, `/api/telegram/webhook`.
   - `packages/ui`: shadcn components (style `ui-sdk-mira`, built on `@ui-sdk/react`), theme tokens in
     `src/styles/globals.css`, recharts.
   - Next 16 differs from older versions: read `node_modules/next/dist/docs/` before using an API you are unsure
