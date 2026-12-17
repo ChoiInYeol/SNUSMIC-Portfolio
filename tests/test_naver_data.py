@@ -89,5 +89,5 @@ def test_fill_costs_are_signed_by_side_and_skip_days_without_bars():
 
 def test_no_publish_step_reads_the_private_database():
     users = {p.name for p in (lake.ROOT / "scripts").rglob("*.py") if "naver_data" in p.read_text(encoding="utf-8")}
-    assert users == {"naver_data.py", "lake.py", "va.py"}  # lake: the path; va: the `naver` command
+    assert users == {"naver_data.py", "naver_backtest.py", "lake.py", "va.py"}  # lake: the path; va: the `naver` command
     assert "naver" not in {step.name for step in __import__("va").STEPS}
