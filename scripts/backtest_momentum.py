@@ -639,8 +639,8 @@ def main() -> int:
 
     # ══════════════════════════════════════════════════════════════════════════
     # The adopted strategies. All use the same reports, costs and position sizing; parameters are
-    # literature defaults except D+, whose committed in-sample choice (chandelier_params.json) P and W share.
-    # Eighteen other variants were tested and retired on 2026-12-14; they still count in the DSR.
+    # literature defaults except D+, whose committed in-sample choice (chandelier_params.json) W shares.
+    # Every other variant ever tested is in retired_trials.json and still counts in the DSR.
     # ══════════════════════════════════════════════════════════════════════════
     print("\n── Running strategies ──", flush=True)
 
@@ -652,13 +652,8 @@ def main() -> int:
         common = dict(ticker_reports=ticker_reports, record_full_trades=True)
         print("B. 36개월 보유...", flush=True)
         result_B = report(run_fixed_hold(prices, reports, calendar, hold_months=36, label="B_36mo", **common))
-        print("C. 내러티브 홀드 (200MA thesis-break)...", flush=True)
-        result_C = report(run_narrative_hold(prices, reports, calendar, label="C_narrative", **common))
         print("D. 샹들리에 래칫 (ATR×5)...", flush=True)
         result_D = report(run_chandelier(prices, reports, calendar, label="D_chandelier", **common))
-        print("F. 모멘텀 필터 + 내러티브 홀드...", flush=True)
-        result_F = report(run_narrative_hold(prices, reports, calendar, label="F_momentum_narrative",
-                                             momentum_filter_entry=True, **common))
 
         # Monthly optimiser weights are a pure function of that month's return matrix: cached by its hash.
         s_cache_key = strategies._research_code_fingerprint()
@@ -690,9 +685,6 @@ def main() -> int:
         t_atr_mult = float(best_params["atr_mult"])
         t_max_pos = int(best_params["max_positions"])
 
-        print(f"P. 딥바이 샹들리에 (ATR mult={t_atr_mult}, max_pos={t_max_pos})...", flush=True)
-        result_P = report(run_deepbuy_chandelier(prices, reports, calendar, label="P_deepbuy_chandelier",
-                                                 atr_mult=t_atr_mult, max_positions=t_max_pos, **common))
         print("W. 올웨더-샹들리에 (idle cash → 올웨더 파킹)...", flush=True)
         result_W = report(run_parking_core_chandelier(
             prices, reports, calendar, label="W_allweather_chandelier", parking=all_weather,
@@ -701,10 +693,7 @@ def main() -> int:
 
         return {
             "B_36mo": result_B,
-            "C_narrative": result_C,
             "D_chandelier": result_D,
-            "F_momentum_narrative": result_F,
-            "P_deepbuy_chandelier": result_P,
             "S_msharpe": result_S,
             "D+_chandelier_optuna": result_Dplus,
             "W_allweather_chandelier": result_W,
@@ -866,7 +855,7 @@ def main() -> int:
             "headline_key": headline_key,
             "verdict_rules": (
                 "SOTA = 타이브레이크(IS 샤프 → OOS 샤프 → 전체 기간 부의 비율 vs KOSPI DCA) 1위. "
-                "채택 = 나머지 비교 세트. 미작동·낙폭 과대·비용 사망·벤치마크 하회로 기각된 18개 변형은 "
+                f"채택 = 나머지 비교 세트. 미작동·낙폭 과대·비용 사망·벤치마크 하회로 기각된 {len(retired['daily_sharpe'])}개 변형은 "
                 "더 계산하지 않지만 다중검정 보정의 시도 수에는 남는다. "
                 "판정과 사유는 매 백테스트 실행 시 실제 수치에서 생성 — 프런트엔드 하드코딩 없음."
             ),
@@ -875,7 +864,7 @@ def main() -> int:
                 f"Deflated Sharpe Ratio (Bailey & López de Prado 2014). N={_h_dsr.get('n_trials')}개 변형을 "
                 "같은 데이터에서 시도해 최고를 골랐으므로, 무정보 시도에서 기대되는 최대 샤프 "
                 f"SR0(연환산 {_h_dsr.get('sr0_annualized')})를 차감해 평가. 은퇴한 변형은 "
-                f"{retired['as_of']} 시점 샤프로 계산에 남는다. DSR = P(진짜 샤프 > SR0), "
+                "은퇴 시점 샤프로 계산에 남는다. DSR = P(진짜 샤프 > SR0), "
                 "왜도·첨도 보정 포함. DSR ≥ 0.95면 선택 편향을 감안해도 유의. "
                 "PSR = P(진짜 샤프 > 0), 단일 전략 기준."
             ),

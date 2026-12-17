@@ -15,7 +15,7 @@ flowchart LR
     subgraph gha[GitHub Actions · refresh-daily]
         collect[수집기 5개] --> transcribe[kordoc 전사]
         transcribe --> perf[build_report_performance.py<br/>파싱 · 시세 결합 · 채점]
-        perf --> bt[backtest_momentum.py<br/>채택 8개 전략 · 선정 · 모델 장부]
+        perf --> bt[backtest_momentum.py<br/>채택 전략 · 선정 · 모델 장부]
         bt --> gold[snapshot_signals · forward_record<br/>robustness · stats]
         gold --> export[export_web.py<br/>apps/web/data]
         export --> health[pipeline_health.py]

@@ -5,15 +5,16 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { cn } from "@workspace/ui/lib/utils"
 import { useState } from "react"
 
+import { Dropped } from "@/components/lab/dropped"
 import { LineChart } from "@/components/charts/line-chart"
 import { Signed } from "@/components/signed"
 import { date, num, pct } from "@/lib/format"
 import type { Lab, Market } from "@/lib/schemas"
 
-/** Monthly portfolios picked by relative strength, against holding the whole list equally. */
+/** Monthly portfolios picked by relative strength that beat the index, against holding the whole list equally. */
 export function RuleLab({ rules, lowCost }: { rules: Lab["rules"]; lowCost: string }) {
   const [market, setMarket] = useState<Market>("KR")
-  const [key, setKey] = useState("rs")
+  const [key, setKey] = useState("trend")
   const t = rules[market]
   const row = (k: string) => t.rows.find((r) => r.key === k)
   const chosen = row(key) ?? t.rows[0]!
@@ -78,6 +79,7 @@ export function RuleLab({ rules, lowCost }: { rules: Lab["rules"]; lowCost: stri
           </TableBody>
         </Table>
       </div>
+      <Dropped items={t.dropped} />
     </div>
   )
 }
