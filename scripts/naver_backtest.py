@@ -13,8 +13,8 @@ Two kinds of test, because they can be trusted to different degrees.
 
 No look-ahead: scores and filters use closes up to the last session of a month; trades happen at the next open.
 Parameters were fixed before the first run and nothing here is tuned. Returns are in local currency and
-exclude dividends. Every side of a trade costs COST_PER_SIDE and idle cash earns CASH_YIELD_DAILY, as in the
-other engines.
+exclude dividends. Selling costs SELL_COST and buying nothing (the published engines charge
+COST_PER_SIDE both ways); idle cash earns CASH_YIELD_DAILY as it does there.
 Research only: the results are derived from Naver's data and stay in the git-ignored cache/naver.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ import pandas as pd
 import event_study
 import lake
 import naver_data as nd
-from backtest.config import CASH_YIELD_DAILY, COST_PER_SIDE
+from backtest.config import CASH_YIELD_DAILY
 from backtest.metrics import excess_sharpe
 
 INDEX_ETF = {"KR": "069500", "US": "SPY"}
@@ -38,6 +38,7 @@ MONTH, YEAR = 21, 252
 LIQUID = 300       # eligible: the most traded shares of the last LIQUID_DAYS, as known that day
 LIQUID_DAYS = 60
 HELD = 20
+SELL_COST = 0.002  # 20bp of what is sold
 FEWEST = 5         # shares an industry needs before its median means something
 STALE = 5          # sessions without a trade after which a share is not bought
 
@@ -171,7 +172,7 @@ def simulate(m: Market, signals: dict[pd.Timestamp, Signals], rule: Callable[[Si
             now = shares * price
             left = worth
             for _ in range(20):
-                left = worth - COST_PER_SIDE * np.abs(goal * left - now).sum()
+                left = worth - SELL_COST * np.maximum(now - goal * left, 0).sum()
             moved = np.abs(goal * left - now).sum()
             turnover += moved / 2 / worth if worth > 0 else 0.0
             shares = np.divide(goal * left, price, out=shares.copy(), where=price > 0)
