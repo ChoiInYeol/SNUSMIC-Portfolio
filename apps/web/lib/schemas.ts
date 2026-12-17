@@ -326,3 +326,22 @@ export const LabSchema = z.object({
   }).refine((r) => r.groups.every((g) => [g.n, g.mean, g.median, g.lo, g.hi].every((s) => s.length === r.days.length)), "series length differs from days"),
 })
 export type Lab = z.infer<typeof LabSchema>
+
+const grid = z.array(z.array(num))
+const OverfitRule = z.object({
+  key: z.string(), name: z.string(), index: z.string(), krw: z.boolean(), start: day, end: day, settings: z.number().int(),
+  axes: z.array(z.object({ key: z.string(), name: z.string(), values: z.array(z.string()), used: z.number().int() })).min(2),
+  cagr: num, mdd: num, index_cagr: num, best: num, best_at: z.array(z.number().int()), median: num, rank: num, beat: num,
+  neighbours: z.object({ n: z.number().int(), beat: num, median: num, worst: num }),
+  pbo: z.object({ splits: z.number().int(), below_median: num, below_index: num }),
+  walk_forward: z.object({ since: z.number().int(), peak: num, plateau: num, fixed: num, median: num, index: num }),
+  bootstrap: z.object({ gap: num, low: num, high: num }),
+  passed: z.object({ neighbours: z.boolean(), pbo: z.boolean(), walk_forward: z.boolean(), bootstrap: z.boolean() }),
+  maps: z.array(z.object({ axes: z.tuple([z.number().int(), z.number().int()]), base: grid, median: grid, beat: grid, mdd: grid })),
+}).refine((r) => r.maps.length === (r.axes.length * (r.axes.length - 1)) / 2 && r.maps.every(({ axes: [a, b], ...m }) =>
+  [m.base, m.median, m.beat, m.mdd].every((g) => g.length === r.axes[a]?.values.length && g.every((row) => row.length === r.axes[b]?.values.length))),
+  "every pair of settings needs a map of its size")
+export type OverfitRule = z.infer<typeof OverfitRule>
+export const OverfitSchema = z.object({
+  ...envelope, pass: z.object({ neighbours: num, pbo: num, walk_forward: num, bootstrap: num }), rules: z.array(OverfitRule).min(1),
+})

@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs"
 
-import { ClubsSchema, LabSchema, MarketSchema, ReportsSchema, StatsSchema, StocksSchema, StrategyPageSchema } from "../lib/schemas.ts"
+import { ClubsSchema, LabSchema, MarketSchema, OverfitSchema, ReportsSchema, StatsSchema, StocksSchema, StrategyPageSchema } from "../lib/schemas.ts"
 
 const files = {
   "reports.json": ReportsSchema, "clubs.json": ClubsSchema, "stats.json": StatsSchema, "strategy.json": StrategyPageSchema,
-  "market.json": MarketSchema, "stocks.json": StocksSchema, "lab.json": LabSchema,
+  "market.json": MarketSchema, "stocks.json": StocksSchema, "lab.json": LabSchema, "overfit.json": OverfitSchema,
 }
 let failed = false
 for (const [name, schema] of Object.entries(files)) {

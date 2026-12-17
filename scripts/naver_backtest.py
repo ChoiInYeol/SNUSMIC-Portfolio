@@ -303,6 +303,7 @@ def reports(markets: dict[str, Market]) -> dict:
 
 CHEAP = costs.case(min(costs.FRICTIONS))
 RS_FLOOR = 70
+TREND = 50    # a close below this average ends the trend
 REPORT_MONTHS = 18  # how long a buy report keeps a share eligible, as in the published S strategy
 # How far slots may pile up on one share: label -> (spread, cap)
 PILES = {"한 종목 한 칸": (1.0, 1), "힘에 비례": (1.0, None), "힘의 제곱": (0.5, None), "한 종목 집중": (0.0, None)}
@@ -321,22 +322,22 @@ def template(close: pd.DataFrame, high: pd.DataFrame, low: pd.DataFrame) -> pd.D
             & (close >= 1.3 * bottom) & (close >= 0.75 * top))
 
 
-def market_panel(m: Market) -> tuple[slots.Panel, int]:
+def market_panel(m: Market, floor: int = RS_FLOOR, trend: int = TREND) -> tuple[slots.Panel, int]:
     close = m.close.ffill(limit=STALE)
     power = strength(close)
     rs = percentile(power)
     value = (m.close * m.volume).fillna(0).rolling(LIQUID_DAYS).median()
     liquid = value.where(rs.notna()).rank(axis=1, ascending=False) <= LIQUID
     traded = m.volume.fillna(0).rolling(STALE).sum() > 0
-    buyable = template(close, m.high, m.low) & (rs >= RS_FLOOR) & liquid & traded
+    buyable = template(close, m.high, m.low) & (rs >= floor) & liquid & traded
     # Without prices for STALE sessions nothing is known to have broken; the share waits until it trades.
-    intact = (close > close.rolling(50).mean()) | close.isna()
+    intact = (close > close.rolling(trend).mean()) | close.isna()
     panel = slots.Panel(m.open.where(m.open > 0).to_numpy(), m.close.ffill().to_numpy(), power.to_numpy(),
                         buyable.to_numpy(), intact.to_numpy())
     return panel, int(np.argmax((rs.notna().sum(axis=1) >= LIQUID).to_numpy())) + 1
 
 
-def report_panel(markets: dict[str, Market]) -> tuple[slots.Panel, int, pd.DatetimeIndex]:
+def report_panel(markets: dict[str, Market], floor: int = RS_FLOOR, trend: int = TREND) -> tuple[slots.Panel, int, pd.DatetimeIndex]:
     """Shares with a club buy report in the last REPORT_MONTHS, in KRW, on the union of both calendars."""
     table = pd.read_csv(lake.GOLD_REPORT_PERFORMANCE, encoding="utf-8-sig", dtype={"ticker": str})
     table = table[table["rating_class"] == "buy"].dropna(subset=["report_date", "ticker"])
@@ -373,8 +374,8 @@ def report_panel(markets: dict[str, Market]) -> tuple[slots.Panel, int, pd.Datet
         opened = opened.where(~gone, mark.shift(1))
         recent = (days.to_series() - last).dt.days <= 7
         for name, series in (("open", opened), ("close", mark), ("strength", power.reindex(days).ffill().where(recent)),
-                             ("buyable", (covered & fits & (rank >= RS_FLOOR)).astype(float).reindex(days).ffill().eq(1) & recent),
-                             ("intact", (close > close.rolling(50).mean()).astype(float).reindex(days).ffill().ne(0) & ~gone)):
+                             ("buyable", (covered & fits & (rank >= floor)).astype(float).reindex(days).ffill().eq(1) & recent),
+                             ("intact", (close > close.rolling(trend).mean()).astype(float).reindex(days).ffill().ne(0) & ~gone)):
             columns[name].append(series)
     frames = {name: np.column_stack([c.to_numpy(dtype=bool if name in ("buyable", "intact") else float) for c in parts])
               for name, parts in columns.items()}
