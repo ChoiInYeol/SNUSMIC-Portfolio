@@ -11,7 +11,7 @@ import pandas as pd
 from . import costs
 from .config import POSITION_WEIGHT
 from .fx import _fx
-from .warehouse import _px, _has_day, asof_col, frame_dates
+from .warehouse import _px, _has_day, frame_dates
 
 
 
@@ -224,12 +224,10 @@ def _try_enter(
     nav_now: float,
     ticker_reports: dict[str, list[dict]] | None,
     weight: float = POSITION_WEIGHT,
-    momentum_filter: bool = False,
     entry_reason: str | None = None,
 ) -> tuple[dict | None, float]:
     """
     Try to enter a position. Returns (position_dict, new_cash) or (None, cash).
-    momentum_filter=True: compare entry open with the previous available 200MA.
     entry_reason: v18 — 진입 사유 텍스트. None이면 표준 리포트 트리거 문구 자동 생성.
     """
     if ticker in positions:
@@ -243,12 +241,6 @@ def _try_enter(
         return None, cash
     if not math.isfinite(entry_price) or entry_price <= 0:
         return None, cash
-
-    # The opening fill cannot depend on an MA containing this day's close.
-    if momentum_filter:
-        ma200_val = asof_col(df, "ma200", day - dt.timedelta(days=1))
-        if not math.isfinite(ma200_val) or ma200_val <= 0 or entry_price < ma200_val:
-            return None, cash
 
     # Resolve market and display metadata before budget/shares (needed for FX)
     display_name = ticker
@@ -288,11 +280,6 @@ def _try_enter(
         "target_price": tp,
         # For chandelier
         "stop": None,
-        # For narrative hold (C rule): track if below_ma200_and_entry last month
-        "ma200_exit_triggered": False,
-        # For half-exit (E): whether half already sold
-        "half_sold": False,
-        "half_sell_price": None,
         # v18: 진입 사유 (왜 샀는가)
         "entry_reason": entry_reason or _report_trigger_reason(ticker, day, ticker_reports),
     }

@@ -31,7 +31,6 @@ REGIME_MA = 200
 
 # Literature-grounded, fixed parameters (no grid search)
 CHANDELIER_ATR_MULT = 5.0   # Chandelier Exit: ATR(42)×5 — wide, lets multibaggers breathe
-MA200_MONTHLY_CHECK = True  # Faber (2007): check 200-day MA monthly
 
 # v18: 현금 이자 / 차입 비용 — 모두 일복리, 252 거래일 기준
 CASH_YIELD_ANNUAL = 0.03    # 유휴 현금 수익률 (한국 MMF/단기채 ETF 2020-26 평균 프록시, 가정)

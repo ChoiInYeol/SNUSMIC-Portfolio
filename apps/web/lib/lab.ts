@@ -11,6 +11,11 @@ export const NO_SWAP = "교체 안 함"
 export const slotName = (r: Pick<SlotTest["rows"][number], "pile" | "margin">) =>
   r.margin === NO_SWAP ? `${r.pile}, 교체 안 함` : `${r.pile}, ${r.margin} 교체`
 
+/** Every way tried with ten slots, whether it beat the index or was dropped. */
+export const cagrOf = (t: SlotTest, pile: string, margin: string) =>
+  [...t.rows, ...t.dropped].find((r) => r.pile === pile && r.margin === margin)?.cagr_pct
+export const beating = (t: SlotTest) => t.grid.filter((g) => g.cagr_pct !== null).length
+
 /** Cell background for a gap against the index in %p: red above, blue below, strongest at 20%p. Text stays ink. */
 export function tint(gap: number): string {
   const share = Math.round(Math.min(1, Math.abs(gap) / 20) * 30)

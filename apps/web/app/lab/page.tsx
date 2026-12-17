@@ -12,15 +12,15 @@ import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { labData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
-import { POOLS } from "@/lib/lab"
+import { beating, cagrOf, NO_SWAP, POOLS } from "@/lib/lab"
 
 export const metadata: Metadata = { title: "실험" }
 
 export default function LabPage() {
   const d = labData
   const lowCost = `편도 ${num(d.costs.low_friction_pct * 100)}bp면`
-  // rows: [0] one slot a share and no swap, [1] the same with swaps
-  const change = (key: (typeof POOLS)[number]["key"]) => (d.slots[key].rows[1]?.cagr_pct ?? 0) - (d.slots[key].rows[0]?.cagr_pct ?? 0)
+  const single = (key: (typeof POOLS)[number]["key"], margin: string) => cagrOf(d.slots[key], "한 종목 한 칸", margin) ?? 0
+  const change = (key: (typeof POOLS)[number]["key"]) => single(key, "25% 강하면") - single(key, NO_SWAP)
   const better = POOLS.filter((p) => change(p.key) > 0).map((p) => p.label)
   const worse = POOLS.filter((p) => change(p.key) <= 0).map((p) => p.label)
   const verdict = [
@@ -40,7 +40,7 @@ export default function LabPage() {
       <Section
         id="answer"
         title={better.length && worse.length ? "시장마다 답이 달랐습니다" : better.length ? "갈아타는 쪽이 나았습니다" : "갈아타도 낫지 않았습니다"}
-        description={`${verdict}. 비교한 것은 한 종목에 한 칸씩 줄 때 교체를 하느냐 마느냐입니다. 한 종목에 몰아넣은 결과는 시장에 따라 크게 갈렸고, 어디서나 낙폭이 컸습니다.`}
+        description={`한 종목에 한 칸씩 줄 때 ${verdict}. 아래에는 같은 시장의 지수를 사서 보유한 것보다 높았던 방식만 남겼습니다. 시험한 조합 ${d.slots.REPORTS.grid.length}개 중 ${POOLS.map((p) => `${p.label} ${beating(d.slots[p.key])}개`).join(", ")}입니다.`}
       >
         <SlotCompare slots={d.slots} />
       </Section>
@@ -49,7 +49,7 @@ export default function LabPage() {
         <IconAlertTriangle aria-hidden />
         <AlertTitle>국내 대형과 미국 대형은 실제보다 좋게 나옵니다</AlertTitle>
         <AlertDescription>
-          지금 큰 회사들의 과거를 시험한 것이라 그 사이 망하거나 작아진 회사가 빠져 있습니다. 방식끼리의 차이만 참고하세요. 학회 리포트는 그때 이미 고른 종목이라 이 문제가 거의 없습니다.
+          지금 큰 회사들의 과거를 시험한 것이라 그 사이 망하거나 작아진 회사가 빠져 있습니다. 지수를 이겼다는 결과도 그만큼 깎아서 보세요. 학회 리포트는 그때 이미 고른 종목이라 이 문제가 거의 없습니다.
         </AlertDescription>
       </Alert>
 
@@ -64,7 +64,7 @@ export default function LabPage() {
       <Section
         id="rules"
         title="강한 종목만 골라 담으면"
-        description="월말 종가로 고르고 다음 거래일 시가에 사는 월간 포트폴리오. 같은 목록을 똑같이 나눠 산 전체 균등과의 차이만 규칙의 효과로 볼 수 있습니다. 배당과 환율은 넣지 않았습니다."
+        description="월말 종가로 고르고 다음 거래일 시가에 사는 월간 포트폴리오 중 지수보다 높았던 규칙입니다. 같은 목록을 똑같이 나눠 산 전체 균등과의 차이만 규칙의 효과로 볼 수 있습니다. 배당과 환율은 넣지 않았습니다."
       >
         <RuleLab rules={d.rules} lowCost={lowCost} />
       </Section>

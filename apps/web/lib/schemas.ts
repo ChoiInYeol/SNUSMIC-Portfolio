@@ -296,6 +296,7 @@ const RuleTest = z.object({
     key: z.string(), name: z.string(), rule: z.string(), cagr_pct: num, low_cost_cagr_pct: num, mdd_pct: num, sharpe: num,
     gap_month_pct: maybe, t: maybe, beat_years: z.tuple([z.number().int(), z.number().int()]), turnover_pct: num,
   })),
+  dropped: z.array(z.object({ name: z.string(), cagr_pct: num })),
 }).refine(aligned, "every rule needs a curve as long as the dates")
 export type RuleTest = z.infer<typeof RuleTest>
 const SlotTest = z.object({
@@ -303,9 +304,10 @@ const SlotTest = z.object({
   rows: z.array(z.object({
     key: z.string(), pile: z.string(), margin: z.string(), cagr_pct: num, low_cost_cagr_pct: num, mdd_pct: num, sharpe: num,
     halves_pct: z.tuple([num, num]), names: num, largest_pct: num, turnover_pct: num, shaken_pct: z.tuple([num, num]), wins: z.number().int(),
-  })).min(2),
+  })),
+  dropped: z.array(z.object({ pile: z.string(), margin: z.string(), cagr_pct: num })),
   index: z.object({ cagr_pct: num, mdd_pct: num, sharpe: num }),
-  grid: z.array(z.object({ slots: z.number().int(), pile: z.string(), margin: z.string(), cagr_pct: num })),
+  grid: z.array(z.object({ slots: z.number().int(), pile: z.string(), margin: z.string(), cagr_pct: maybe })), // null: at or below the index
 }).refine(aligned, "every policy needs a curve as long as the dates")
 export type SlotTest = z.infer<typeof SlotTest>
 

@@ -75,20 +75,6 @@ def test_future_school_append_cannot_change_past_consensus():
     assert second[("KR_000001", dt.date(2025, 1, 2))] == 2
 
 
-def test_open_momentum_decision_does_not_read_same_day_ma():
-    dates = pd.to_datetime(["2024-01-02", "2024-01-03"])
-    frame = pd.DataFrame({"open": [100.0, 100.0], "close": [100.0, 100.0],
-                          "ma200": [90.0, 500.0]}, index=dates)
-    args = ("KR0001", "oracle", 1, dt.date(2024, 1, 3), {"KR0001": frame},
-            {}, 100_000_000.0, 100_000_000.0, None)
-    position, cash = bt._try_enter(*args, momentum_filter=True)
-    assert position is not None
-    frame.loc[dates[-1], "ma200"] = 1.0
-    same_position, same_cash = bt._try_enter(*args, momentum_filter=True)
-    assert same_position["shares"] == position["shares"]
-    assert cash == same_cash
-
-
 def test_monthly_contribution_cannot_earn_return_before_it_is_deposited(monkeypatch):
     monkeypatch.setattr(bt, "DCA_INITIAL", 100.0)
     monkeypatch.setattr(bt, "DCA_BASE_MONTHLY", 10.0)

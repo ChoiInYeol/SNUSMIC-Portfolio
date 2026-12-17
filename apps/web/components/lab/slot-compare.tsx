@@ -1,13 +1,14 @@
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 
 import { Signed } from "@/components/signed"
-import { NO_SWAP, PILE_TEXT, POOLS, slotName, tint } from "@/lib/lab"
+import { beating, NO_SWAP, PILE_TEXT, POOLS, slotName, tint } from "@/lib/lab"
 import { pct } from "@/lib/format"
 import type { Lab } from "@/lib/schemas"
 
-/** One question at a glance: each way of filling the slots, in each set of shares, against its index. */
+/** The ways of filling the slots that beat the index somewhere, in each set of shares. */
 export function SlotCompare({ slots }: { slots: Lab["slots"] }) {
-  const ways = slots.REPORTS.rows
+  const all = POOLS.flatMap((p) => slots[p.key].rows)
+  const ways = all.filter((r, i) => all.findIndex((x) => x.key === r.key) === i)
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-hidden rounded-xl border bg-card">
@@ -36,7 +37,7 @@ export function SlotCompare({ slots }: { slots: Lab["slots"] }) {
                           <span className="block text-sm font-semibold sm:text-base">{pct(r.cagr_pct)}</span>
                           <span className="block text-[0.7rem] text-muted-foreground"><span className="hidden sm:inline">낙폭 </span>{pct(r.mdd_pct)}</span>
                         </>
-                      ) : "–"}
+                      ) : <span className="text-[0.7rem] text-muted-foreground">지수보다 낮음</span>}
                     </TableCell>
                   )
                 })}
@@ -51,10 +52,16 @@ export function SlotCompare({ slots }: { slots: Lab["slots"] }) {
                 </TableCell>
               ))}
             </TableRow>
+            <TableRow>
+              <th scope="row" className="p-2 text-left font-normal text-muted-foreground sm:text-sm">지수를 이긴 조합<span className="block text-[0.7rem]">슬롯 수와 교체 기준까지 바꿔서</span></th>
+              {POOLS.map((p) => (
+                <TableCell key={p.key} className="text-right sm:text-sm">{slots[p.key].grid.length}개 중 {beating(slots[p.key])}개</TableCell>
+              ))}
+            </TableRow>
           </TableBody>
         </Table>
       </div>
-      <p className="text-xs text-muted-foreground">큰 숫자는 연복리, 작은 숫자는 최대 낙폭. 칸이 붉을수록 같은 시장의 지수보다 높고 푸를수록 낮습니다.</p>
+      <p className="text-xs text-muted-foreground">큰 숫자는 연복리, 작은 숫자는 최대 낙폭. 칸이 붉을수록 같은 시장의 지수보다 많이 높습니다.</p>
     </div>
   )
 }

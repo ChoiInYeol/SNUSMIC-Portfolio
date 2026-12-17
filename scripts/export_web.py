@@ -347,22 +347,28 @@ def _curves(test: dict, labels: dict[str, str]) -> dict:
 
 
 def build_lab(tests: dict) -> dict:
+    """What beat the index of its own market, and the names of what did not. `equal` stays: the other rules are read against it."""
     low, base = tests["costs"]
     rules = {}
     for market, t in tests["rules"].items():
+        index = next(r["cagr"] for r in t["rows"] if r["key"] == "index")
+        kept = [r for r in t["rows"] if r["key"] in ("equal", "index") or r["cagr"] > index]
         rows = [{"key": r["key"], "name": r["name"], "rule": r["rule"], "cagr_pct": _r(r["cagr"]), "low_cost_cagr_pct": _r(r["cheap_cagr"]),
                  "mdd_pct": _r(r["mdd"]), "sharpe": _r(r["sharpe"]), "gap_month_pct": _r(r["gap_month"]), "t": _r(r["t"]),
-                 "beat_years": r["beat"], "turnover_pct": _r(100 * r["turnover"], 0)} for r in t["rows"]]
-        rules[market] = {"start": t["start"], "end": t["end"], "shares": t["shares"], "rows": rows, **_curves(t, {r["key"]: r["name"] for r in rows})}
+                 "beat_years": r["beat"], "turnover_pct": _r(100 * r["turnover"], 0)} for r in kept]
+        rules[market] = {"start": t["start"], "end": t["end"], "shares": t["shares"], "rows": rows,
+                         "dropped": [{"name": r["name"], "cagr_pct": _r(r["cagr"])} for r in t["rows"] if r not in kept], **_curves(t, {r["key"]: r["name"] for r in rows})}
     slots = {}
     for pool, t in tests["slots"].items():
+        index = t["index"]["cagr"]
         rows = [{"key": r["key"], "pile": r["pile"], "margin": r["margin"], "cagr_pct": _r(r["cagr"]), "low_cost_cagr_pct": _r(r["cheap_cagr"]),
                  "mdd_pct": _r(r["mdd"]), "sharpe": _r(r["sharpe"]), "halves_pct": [_r(v) for v in r["halves"]], "names": _r(r["names"], 1),
                  "largest_pct": _r(r["largest"], 0), "turnover_pct": _r(100 * r["turnover"], 0),
-                 "shaken_pct": [_r(r["shaken"][0], 1), _r(r["shaken"][2], 1)], "wins": r["wins"]} for r in t["rows"]]
+                 "shaken_pct": [_r(r["shaken"][0], 1), _r(r["shaken"][2], 1)], "wins": r["wins"]} for r in t["rows"] if r["cagr"] > index]
         slots[pool] = {"start": t["start"], "end": t["end"], "rows": rows,
+                       "dropped": [{"pile": r["pile"], "margin": r["margin"], "cagr_pct": _r(r["cagr"])} for r in t["rows"] if r["cagr"] <= index],
                        "index": {"cagr_pct": _r(t["index"]["cagr"]), "mdd_pct": _r(t["index"]["mdd"]), "sharpe": _r(t["index"]["sharpe"])},
-                       "grid": [{"slots": g["slots"], "pile": g["pile"], "margin": g["margin"], "cagr_pct": _r(g["cagr"], 1)} for g in t["grid"]],
+                       "grid": [{"slots": g["slots"], "pile": g["pile"], "margin": g["margin"], "cagr_pct": _r(g["cagr"], 1) if g["cagr"] > index else None} for g in t["grid"]],
                        **_curves(t, {r["key"]: r["key"] for r in rows} | {"index": "index"})}
     rep = tests["reports"]
     return {
