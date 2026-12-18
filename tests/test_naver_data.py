@@ -32,8 +32,8 @@ def database(tmp_path, monkeypatch):
         db.execute("CREATE TABLE bars_1d (market, code, date, adj_close)")
         db.executemany("INSERT INTO bars_1d VALUES (?,?,?,?)",
                        [("KR", "000001", "2026-12-15", 100), ("US", "BRKb", "2026-12-15", 53)])
-        db.execute("CREATE TABLE rs_scores (date, market, code, industry, rs, rs_month_ago, name, close, return_1m, return_3m, return_12m, from_high)")
-        db.executemany("INSERT INTO rs_scores VALUES (?,?,?,?,?,?,'',123.45,1,3,12,-5)",
+        db.execute("CREATE TABLE rs_scores (date, market, code, industry, rs, rs_month_ago, rs_weighted, rs_12m, rs_6m, rs_3m, rs_1m, name, close, return_1m, return_3m, return_12m, from_high)")
+        db.executemany("INSERT INTO rs_scores VALUES (?,?,?,?,?,?,80,90,50,70,90,'',123.45,1,3,12,-5)",
                        [("2026-12-14", "US", "BRKb", "보험", 10, 10), ("2026-12-15", "US", "BRKb", "보험", 60, 40),
                         ("2026-12-16", "KR", "000001", "반도체", 70, 80)])
         db.execute("CREATE TABLE industry_trends (date, market, industry, stage, rs, rs_month_ago, stocks, strong, return_1m, return_3m)")

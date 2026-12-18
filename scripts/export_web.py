@@ -305,7 +305,7 @@ def build_market(rs: dict, book: dict) -> tuple[dict, dict]:
     """Industries with the RS of every share in them, the model book's place among them, and the share list."""
     stocks = [{
         "market": r["market"], "ticker": r["ticker"], "name": r["name"], "industry": r["industry"] or None, "rs": round(r["rs"]),
-        "rs_month_ago": None if r["rs_month_ago"] is None else round(r["rs_month_ago"]),
+        **{k: None if r[k] is None else round(r[k]) for k in ("rs_month_ago", "rs_weighted", "rs_12m", "rs_6m", "rs_3m", "rs_1m")},
         **{k: _r(r[k], 1) for k in ("return_1m", "return_3m", "return_12m", "from_high")},
     } for r in rs["stocks"]]
     members: dict[tuple, list[dict]] = {}

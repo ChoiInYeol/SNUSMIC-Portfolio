@@ -243,7 +243,8 @@ def screen(book: dict) -> Path:
     return out
 
 
-RS_FIELDS = ("market", "ticker", "name", "industry", "rs", "rs_month_ago", "return_1m", "return_3m", "return_12m", "from_high")
+RS_FIELDS = ("market", "ticker", "name", "industry", "rs", "rs_month_ago", "rs_weighted", "rs_12m", "rs_6m", "rs_3m", "rs_1m",
+             "return_1m", "return_3m", "return_12m", "from_high")
 INDUSTRY_FIELDS = ("market", "industry", "stage", "rs", "rs_month_ago", "return_1m", "return_3m")
 
 

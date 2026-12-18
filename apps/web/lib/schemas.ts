@@ -282,6 +282,7 @@ export const StocksSchema = z.object({
   ...envelope,
   stocks: z.array(z.object({
     market, ticker: z.string(), name: z.string(), industry: z.string().nullable(), rs, rs_month_ago: rs.nullable(),
+    rs_weighted: rs.nullable(), rs_12m: rs.nullable(), rs_6m: rs.nullable(), rs_3m: rs.nullable(), rs_1m: rs.nullable(),
     return_1m: maybe, return_3m: maybe, return_12m: maybe, from_high: maybe,
   })),
 })

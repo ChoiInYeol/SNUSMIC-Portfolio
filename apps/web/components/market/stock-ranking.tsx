@@ -10,6 +10,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { cn } from "@workspace/ui/lib/utils"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 
+import { RsPath } from "@/components/market/rs-track"
 import { Held } from "@/components/market/stage"
 import { Signed } from "@/components/signed"
 import { num } from "@/lib/format"
@@ -118,6 +119,8 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
                   <TableHead scope="col">종목</TableHead>
                   <TableHead scope="col">업종</TableHead>
                   {head("rs", "RS")}
+                  {head("rs_weighted", "가중 RS")}
+                  <TableHead scope="col" title="12개월, 6개월, 3개월, 1개월 RS">기간별 RS</TableHead>
                   {COLUMNS.map((c) => head(c.key, c.label))}
                 </TableRow>
               </TableHeader>
@@ -129,6 +132,8 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
                     </th>
                     <TableCell className="max-w-40 truncate text-muted-foreground" title={s.industry ?? undefined}>{s.industry ?? "분류 없음"}</TableCell>
                     <TableCell className="text-right text-sm font-semibold">{s.rs}</TableCell>
+                    <TableCell className="text-right text-sm">{s.rs_weighted ?? "–"}</TableCell>
+                    <TableCell><RsPath s={s} /></TableCell>
                     <TableCell className="text-right"><Change s={s} /></TableCell>
                     <TableCell className="text-right"><Signed value={s.return_1m} /></TableCell>
                     <TableCell className="text-right"><Signed value={s.return_3m} /></TableCell>
@@ -145,6 +150,10 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="min-w-0 font-medium">{s.name} {s.ticker !== s.name && <span className="text-xs font-normal text-muted-foreground">{s.ticker}</span>} {held.has(s.ticker) && <Held />}</span>
                   <span className="font-semibold tabular-nums">{s.rs}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span>가중 RS <span className="tabular-nums text-foreground">{s.rs_weighted ?? "–"}</span></span>
+                  <span className="inline-flex items-center gap-2">기간별 RS <RsPath s={s} /></span>
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span>{s.industry ?? "분류 없음"}</span><span>한 달 변화 <Change s={s} /></span><span>1개월 <Signed value={s.return_1m} /></span><span>3개월 <Signed value={s.return_3m} /></span>
