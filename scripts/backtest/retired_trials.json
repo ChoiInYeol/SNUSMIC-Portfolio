@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-18",
- "note": "Variants tested and retired: the first 18 on 2026-12-14, and C, F and P on 2026-12-18 for trailing every index. Their daily excess Sharpe at retirement still counts as a trial in the deflated Sharpe ratio, so dropping them cannot make the headline look more significant.",
+ "note": "Variants tested and retired: the first 18 on 2026-12-14, C, F and P on 2026-12-18 for trailing every index, and B, D and D+ the same day for trailing the NASDAQ 100 or the US top 10 in KRW and, for B, for resting on one hold length. Their daily excess Sharpe at retirement still counts as a trial in the deflated Sharpe ratio, so dropping them cannot make the headline look more significant.",
  "daily_sharpe": {
   "A_12mo": 0.021828,
   "E_half_runner": 0.028803,
@@ -22,6 +22,9 @@
   "U_chandelier_scaleout": 0.036064,
   "C_narrative": 0.026469,
   "F_momentum_narrative": 0.020613,
-  "P_deepbuy_chandelier": -0.001244
+  "P_deepbuy_chandelier": -0.001244,
+  "B_36mo": 0.040381,
+  "D_chandelier": 0.041795,
+  "D+_chandelier_optuna": 0.041156
  }
 }

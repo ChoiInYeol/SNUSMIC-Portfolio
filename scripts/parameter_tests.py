@@ -120,7 +120,7 @@ def strategy_tests(workers: int) -> dict:
             navs = np.column_stack(list(pool.map(_run_strategy, [(key, p) for p in settings(axes)])))
             at = np.ravel_multi_index(base(axes), shape(axes))
             rerun = 100 * ((navs[-1, at] / 1e8) ** (365.25 / (days[-1] - days[0]).days) - 1)
-            if abs(rerun - published[key]) > 0.05:
+            if key in published and abs(rerun - published[key]) > 0.05:  # retired B has no published figure
                 raise ValueError(f"{key}: the settings in use give {rerun:.2f}% a year here, {published[key]}% in the backtest")
             print(f"{key}: {navs.shape[1]} settings", flush=True)
             out[key] = describe(axes, overfit.study(returns_of(navs), days, index, shape(axes), base(axes)), STRATEGY_INDEX)

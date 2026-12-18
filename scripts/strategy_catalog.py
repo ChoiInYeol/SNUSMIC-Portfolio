@@ -20,11 +20,11 @@ BENCHMARKS: dict[str, str] = {"NASDAQ100": "나스닥 100", "SP500": "S&P 500", 
 
 # key: (name, family, rule summary)
 STRATEGIES: dict[str, tuple[str, str, str]] = {
-    "B_36mo": ("B. 36개월 보유", "보유형", "진입 후 36개월 보유."),
-    "D_chandelier": ("D. 샹들리에", "추세형", "ATR(42)×5 트레일링 스탑. 신고가마다 스탑을 올리고 내리지 않음."),
-    "D+_chandelier_optuna": ("D+. 샹들리에 (Optuna)", "추세형", "D의 ATR 기간, 배수, 최대 종목 수를 in-sample 2-폴드로 최적화."),
-    "W_allweather_chandelier": ("W. 올웨더 파킹 샹들리에", "추세형", "D+ 규칙에 빈 슬롯 현금을 올웨더 바스켓(GLD, NASDAQ, S&P 500, KOSPI 각 25%, 분기 리밸런스)에 상시 파킹."),
+    "W_allweather_chandelier": ("W. 올웨더 파킹 샹들리에", "추세형", "리포트 종목을 다음 시가에 사서 샹들리에 트레일링 스탑으로 판다. ATR 기간, 배수, 최대 종목 수는 2020~23년 데이터로 한 번 골라 고정했다. 빈 슬롯 현금은 올웨더 바스켓(GLD, NASDAQ, S&P 500, KOSPI 각 25%, 분기 리밸런스)에 상시 파킹."),
     "S_msharpe": ("S-b. 최대 샤프", "배분형", "Ledoit-Wolf 공분산, 종목당 15% 상한. 월간 리밸런스."),
 }
 
-FAMILIES = ("추세형", "보유형", "배분형")
+FAMILIES = ("추세형", "배분형")
+
+# Retired strategies that the parameter tests still show, as the evidence for retiring them.
+RETIRED: dict[str, str] = {"B_36mo": "B. 36개월 보유 (폐기)"}

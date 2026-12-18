@@ -22,5 +22,5 @@ def test_open_entry_atr_independent_of_same_day_extreme(monkeypatch):
     monkeypatch.setattr(strategies, "_has_day", lambda *a: False)  # Observe only the open boundary, before close updates.
     monkeypatch.setattr(strategies, "_close_trade", lambda *a: {})
     monkeypatch.setattr(strategies, "_compute_result", lambda *a, **kw: kw)
-    result = strategies.run_chandelier(prices, [], [day], "test")
-    assert result["open_positions"]["A"]["stop"] == 100 - strategies.CHANDELIER_ATR_MULT * 2
+    result = strategies.run_chandelier_parametric(prices, [], [day], "test", 42, 5.0, 20)
+    assert result["open_positions"]["A"]["stop"] == 100 - 5.0 * 2

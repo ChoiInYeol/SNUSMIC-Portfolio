@@ -8,7 +8,7 @@
   "atr_mult": 5.75,
   "max_positions": 30
  },
- "input_fingerprint": "553592bbb60d6bd1002ffd14c41f056b3cf7585f167512d48a659b680b3f7221",
+ "input_fingerprint": "6375f1d25ad2c3be2a1c9e57a8d90d3313fddb42c5a6127bb5daecd58cda31b7",
  "reoptimized": false,
  "method": "동일 입력·고정 파라미터로 전 구간 재실행. 최고 수익 종목 제외는 사후 진단이며 실전 종목선택 규칙이 아님. 진입 지연은 기본 익일 시가에 해당 종목 거래일 1/3/5일을 추가. 기존 OOS는 이미 검토된 역사 구간임.",
  "ranking": [
@@ -1399,9 +1399,9 @@
     "start": "2020-01-02",
     "end": "2026-12-17",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 391959977.74,
-    "pnl_krw": 291959977.74,
-    "total_return_pct": 291.96,
+    "final_nav_krw": 392031616.06,
+    "pnl_krw": 292031616.06,
+    "total_return_pct": 292.03,
     "cagr_pct": 21.7,
     "sharpe": 0.72,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
@@ -1423,7 +1423,7 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-17",
-    "total_return_pct": 72.49,
+    "total_return_pct": 72.52,
     "cagr_pct": 20.25,
     "sharpe": 0.61,
     "mdd_pct": -43.15
@@ -1441,9 +1441,9 @@
     "start": "2020-01-02",
     "end": "2026-12-17",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 341562180.46,
-    "pnl_krw": 241562180.46,
-    "total_return_pct": 241.56,
+    "final_nav_krw": 341617614.4,
+    "pnl_krw": 241617614.4,
+    "total_return_pct": 241.62,
     "cagr_pct": 19.31,
     "sharpe": 0.65,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
@@ -1465,7 +1465,7 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-17",
-    "total_return_pct": 50.31,
+    "total_return_pct": 50.33,
     "cagr_pct": 14.78,
     "sharpe": 0.48,
     "mdd_pct": -43.85
@@ -1485,10 +1485,10 @@
     "start": "2020-01-02",
     "end": "2026-12-17",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 273564302.67,
-    "pnl_krw": 173564302.67,
-    "total_return_pct": 173.56,
-    "cagr_pct": 15.56,
+    "final_nav_krw": 273626688.45,
+    "pnl_krw": 173626688.45,
+    "total_return_pct": 173.63,
+    "cagr_pct": 15.57,
     "sharpe": 0.55,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -41.51,
@@ -1509,8 +1509,8 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-17",
-    "total_return_pct": 28.74,
-    "cagr_pct": 8.92,
+    "total_return_pct": 28.77,
+    "cagr_pct": 8.93,
     "sharpe": 0.33,
     "mdd_pct": -41.51
    },
