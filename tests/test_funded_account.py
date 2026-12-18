@@ -403,12 +403,12 @@ def test_cancel_is_final_until_explicit_uncancel(lake_tmp, monkeypatch):
         status_code = 200
         def json(self): return {"ok": True}
     calls = []
-    monkeypatch.setattr(shared.requests, "post", lambda *a, **kw: calls.append(kw["json"]["text"]) or Response())
+    monkeypatch.setattr(shared.requests, "post", lambda *a, **kw: calls.append(kw["json"]["text"] if "json" in kw else kw["data"]["caption"] + "\n" + kw["files"]["photo"][1].decode()) or Response())
     monkeypatch.setattr(orders, "_now", lambda: at("2026-10-20", dt.time(12, 45)))  # before the 13:30 UTC US open
     receipt = lake_tmp / "orders.json"
     assert orders.main(["--receipt", str(receipt)]) == 0
-    kr = [t for t in calls if " KR " in t.splitlines()[0]]
-    assert kr and all("취소된 주문 계획" in t for t in kr) and not any("[매수]" in t for t in kr)
+    kr = [t for t in calls if t.startswith("KR ")]
+    assert kr and all("계획 취소" in t.splitlines()[0] for t in kr) and not any("<table>" in t for t in kr)
     sent = len(calls)
     run(at("2026-10-20", dt.time(13, 0)))
     assert orders.main(["--receipt", str(receipt)]) == 0 and len(calls) == sent  # nothing new to send

@@ -111,3 +111,23 @@ def test_no_daily_publish_step_reads_the_private_database():
     users = {p.name for p in (lake.ROOT / "scripts").rglob("*.py") if "naver_data" in p.read_text(encoding="utf-8")}
     assert users == {"naver_data.py", "naver_backtest.py", "lake.py", "va.py"}  # lake: the path; va: the `naver` command
     assert "naver" not in {step.name for step in __import__("va").STEPS}
+
+
+def test_auto_publishes_only_what_a_newer_release_changes(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(lake, "GOLD_MARKET_RS", tmp_path / "rs.json")
+    monkeypatch.setattr(lake, "GOLD_MARKET_TESTS", tmp_path / "tests.json")
+    (tmp_path / "rs.json").write_text('{"db": "tables-1.sqlite.xz"}', encoding="utf-8")
+    (tmp_path / "tests.json").write_text('{"history": "history-1.sqlite.xz"}', encoding="utf-8")
+    releases = {"tables": "tables-1.sqlite.xz", "history": "history-1.sqlite.xz"}
+    monkeypatch.setattr(nd, "newest", lambda target: releases[target.stem])
+    monkeypatch.setattr(nd, "pull", lambda target: calls.append(target.stem))
+    monkeypatch.setattr(nd, "backtest", lambda: calls.append("backtest"))
+    monkeypatch.setattr(nd, "publish", lambda: calls.append("publish"))
+    assert nd.auto() == 0 and calls == []
+    releases["tables"] = "tables-2.sqlite.xz"
+    nd.auto()
+    assert calls == ["tables", "publish"]
+    calls.clear(); releases["history"] = "history-2.sqlite.xz"
+    nd.auto()
+    assert calls == ["tables", "history", "backtest", "publish"]

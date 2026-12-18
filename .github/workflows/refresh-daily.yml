@@ -152,6 +152,17 @@ jobs:
       # reports, first-seen dates, strategy research and accounts, robustness, today's signals, forward
       # record, statistics, website data, then the health check. The health check blocks on invalid
       # artifacts, shrinking counts and stale prices; warnings (collectors, parse issues) go to Telegram.
+      # RS, industry trends and the lab backtests from the private naver-stock releases, with a fine-grained
+      # token that only reads that repository's contents. Only computed values reach data/gold/market (see
+      # naver_data.py); the export below turns them into page data. Nothing is fetched when the published
+      # copy is current, and a failure here leaves the market pages on their old data, not the refresh.
+      - name: Market data from naver-stock
+        env:
+          GH_TOKEN: ${{ secrets.NAVER_STOCK_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::NAVER_STOCK_TOKEN not set; market pages keep their data"; exit 0; fi
+          uv run scripts/naver_data.py --auto || { git checkout -- data/gold/market; echo "::warning::market data not refreshed"; }
+
       - name: Analysis, export and health check
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
