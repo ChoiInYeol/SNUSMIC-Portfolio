@@ -1,6 +1,6 @@
 {
  "schema_version": "1.0",
- "generated_at": "2026-12-13T14:59:36+00:00",
+ "generated_at": "2026-12-18T10:06:54+00:00",
  "method": "first_seen = UTC date of min(downloaded_at) over bronze manifest rows for the report's source PDF; reports with no manifest row are omitted",
  "first_seen": {
   "data/silver/reports/markdown/2020-06-22_equity-research-교촌에프앤비.md": "2026-06-10",
@@ -1011,6 +1011,11 @@
   "data/silver/reports/markdown/smic/2026-12-02_Equity Research, progyny.md": "2026-12-13",
   "data/silver/reports/markdown/smic/2026-12-02_Equity Research, roblox corporation.md": "2026-12-13",
   "data/silver/reports/markdown/smic/2026-12-02_Equity Research, rubrik inc.md": "2026-12-13",
+  "data/silver/reports/markdown/smic/2026-12-17_Equity Research, oci홀딩스.md": "2026-12-18",
+  "data/silver/reports/markdown/smic/2026-12-17_Equity Research, 세아베스틸지주.md": "2026-12-18",
+  "data/silver/reports/markdown/smic/2026-12-17_Equity Research, 셀트리온.md": "2026-12-18",
+  "data/silver/reports/markdown/smic/2026-12-17_Equity Research, 에이피알.md": "2026-12-18",
+  "data/silver/reports/markdown/smic/2026-12-17_Equity Research, 프로텍.md": "2026-12-18",
   "data/silver/reports/markdown/star/2022-03-15_STAR_삼성전기.md": "2026-06-09",
   "data/silver/reports/markdown/star/2022-03-15_STAR_아세아제지.md": "2026-06-09",
   "data/silver/reports/markdown/star/2022-03-15_STAR_해성디에스.md": "2026-06-09",
