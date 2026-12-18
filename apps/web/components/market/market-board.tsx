@@ -75,7 +75,7 @@ export function MarketBoard({ industries, asOf, positions, initial, totals }: {
         <Section
           id="ranking"
           title={`${NAME[market]} 종목 순위`}
-          description="RS(상대강도)는 최근 1년 수익률을 같은 시장의 다른 종목과 견준 순위입니다. 99가 가장 강하고 1이 가장 약하며, 최근 석 달에 가장 큰 비중을 둡니다."
+          description="RS(상대강도)는 같은 시장의 다른 종목보다 얼마나 올랐는지를 1~99로 매긴 순위입니다. 기간별 RS는 12개월, 6개월, 3개월, 1개월 수익률을 저마다 견준 순위로, 왼쪽이 오래된 흐름이고 점선은 70입니다. 가중 RS는 3개월, 6개월, 12개월 RS를 5:3:2로 더해 최근을 더 반영합니다. RS는 3, 6, 9, 12개월 수익률을 4:2:2:2로 더한 값이라 실제로는 12개월에 가깝고, 실험의 규칙은 이 값을 씁니다."
         >
           <StockRanking market={market} industries={names} industry={filter} onIndustry={setFilter} initial={initial[market]} total={totals[market]} held={held} />
         </Section>
