@@ -146,7 +146,7 @@ def _load_prices_uncached(path: Path) -> pd.DataFrame | None:
         axis=1,
     ).max(axis=1)
     df["atr"] = tr.rolling(ATR_PERIOD, min_periods=ATR_PERIOD // 2).mean()
-    # ATR(20)/ATR(63) for the D+ search space and the paper accounts
+    # ATR(20)/ATR(63) for W's chandelier search space and the paper accounts
     df["atr20"] = tr.rolling(20, min_periods=10).mean()
     df["atr63"] = tr.rolling(63, min_periods=63).mean()
     # ATR(14) and the 50-day average for the extension gauge on open positions

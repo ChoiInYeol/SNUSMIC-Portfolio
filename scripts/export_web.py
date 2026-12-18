@@ -24,7 +24,7 @@ import sys
 
 import lake
 from lake_prices import replace_atomic
-from strategy_catalog import BENCHMARKS, CLUBS, FAMILIES, STRATEGIES
+from strategy_catalog import BENCHMARKS, CLUBS, FAMILIES, RETIRED, STRATEGIES
 
 SCHEMA_VERSION = "1"
 MODERN_START = "2019-07-01"
@@ -386,7 +386,7 @@ POOL_NAMES = {"REPORTS": "슬롯 교체, 학회 리포트", "KR": "슬롯 교체
 
 def build_overfit(tests: dict) -> dict:
     """One entry per rule: its settings, how each pair of them changes the result, and the four checks."""
-    named = [(key, STRATEGIES[key][0], t) for key, t in tests["strategies"].items()]
+    named = [(key, STRATEGIES[key][0] if key in STRATEGIES else RETIRED[key], t) for key, t in tests["strategies"].items()]
     named += [(key, POOL_NAMES[key], t) for key, t in tests["slots"].items()]
     rules = []
     for key, name, t in named:

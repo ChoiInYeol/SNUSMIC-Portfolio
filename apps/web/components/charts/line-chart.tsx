@@ -28,7 +28,7 @@ export function LineChart({ dates, series, unit, label, log = false }: {
   log?: boolean
 }) {
   const { value: format, axis: axisFormat } = FORMATS[unit]
-  // Strategy keys like "D+_chandelier" are not valid CSS custom property names, so series get positional ids.
+  // Strategy keys may hold characters such as "+" that CSS custom property names cannot, so series get positional ids.
   const config: ChartConfig = Object.fromEntries(series.map((s, i) => [`s${i}`, { label: s.label, color: s.color }]))
   const data = dates.map((date, d) => ({ date, ...Object.fromEntries(series.map((s, i) => [`s${i}`, s.values[d]])) }))
   const ticks = log ? logTicks(series.flatMap((s) => s.values)) : undefined

@@ -639,7 +639,7 @@ def main() -> int:
 
     # ══════════════════════════════════════════════════════════════════════════
     # The adopted strategies. All use the same reports, costs and position sizing; parameters are
-    # literature defaults except D+, whose committed in-sample choice (chandelier_params.json) W shares.
+    # literature defaults except W's chandelier values, chosen once in-sample and committed (chandelier_params.json).
     # Every other variant ever tested is in retired_trials.json and still counts in the DSR.
     # ══════════════════════════════════════════════════════════════════════════
     print("\n── Running strategies ──", flush=True)
@@ -650,10 +650,6 @@ def main() -> int:
             return r
 
         common = dict(ticker_reports=ticker_reports, record_full_trades=True)
-        print("B. 36개월 보유...", flush=True)
-        result_B = report(run_fixed_hold(prices, reports, calendar, hold_months=36, label="B_36mo", **common))
-        print("D. 샹들리에 래칫 (ATR×5)...", flush=True)
-        result_D = report(run_chandelier(prices, reports, calendar, label="D_chandelier", **common))
 
         # Monthly optimiser weights are a pure function of that month's return matrix: cached by its hash.
         s_cache_key = strategies._research_code_fingerprint()
@@ -676,10 +672,7 @@ def main() -> int:
         except Exception as e:
             print(f"  WARNING: S-weights cache write failed: {e}", flush=True)
 
-        print("D+. 샹들리에 (Optuna 파라미터)...", flush=True)
-        result_Dplus = run_optuna_chandelier(prices, reports, calendar, ticker_reports=ticker_reports)
-        result_Dplus["label"] = "D+_chandelier_optuna"
-        optuna_meta = result_Dplus["optuna_meta"]
+        optuna_meta = chandelier_params(prices, reports, calendar, ticker_reports=ticker_reports)
         best_params = optuna_meta["best_params"]
         t_atr_period = int(best_params["atr_period"])
         t_atr_mult = float(best_params["atr_mult"])
@@ -692,10 +685,7 @@ def main() -> int:
             regime_aware=False, parking_name="올웨더", **common))
 
         return {
-            "B_36mo": result_B,
-            "D_chandelier": result_D,
             "S_msharpe": result_S,
-            "D+_chandelier_optuna": result_Dplus,
             "W_allweather_chandelier": result_W,
         }, optuna_meta
 
@@ -703,7 +693,6 @@ def main() -> int:
     best_params = optuna_meta["best_params"]
     t_atr_period, t_atr_mult = int(best_params["atr_period"]), float(best_params["atr_mult"])
     t_max_pos = int(best_params["max_positions"])
-    result_Dplus = all_strategies["D+_chandelier_optuna"]
 
     # The same strategies at every slippage assumption. Selection, trades and signals use the base case only.
     cost_cases = []
@@ -843,8 +832,7 @@ def main() -> int:
             "position_weight": POSITION_WEIGHT,
             "headline_strategy": headline_label,
             "headline_key": headline_key,
-            "chandelier_atr_mult": CHANDELIER_ATR_MULT,
-            "anti_overfit_note": "파라미터는 문헌 표준값 고정 (200MA, ATR×5). 그리드 서치 없음. D+ Optuna는 별도 방법론 섹션 참조.",
+            "anti_overfit_note": "S는 문헌 표준값 고정. W의 샹들리에 값은 인샘플 2-폴드로 한 번 고른 값(optuna_chandelier). 주변 값 시험은 parameters.json.",
         },
         "metrics": headline["metrics"],
         "in_sample": headline.get("in_sample", {}),
@@ -877,8 +865,6 @@ def main() -> int:
             "fold1_sharpe": optuna_meta.get("fold1_sharpe"),
             "fold2_sharpe": optuna_meta.get("fold2_sharpe"),
             "tuned_on": optuna_meta.get("tuned_on"),
-            "oos_sharpe": result_Dplus["out_of_sample"].get("sharpe"),
-            "is_sharpe": result_Dplus["in_sample"].get("sharpe"),
             "n_trials": optuna_meta.get("n_trials"),
             "search_space": optuna_meta.get("search_space", {}),
             "methodology": optuna_meta.get("methodology", ""),
@@ -922,12 +908,12 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    # --retune: search the D+ parameters again (rewrites backtest/chandelier_params.json) and recompute
+    # --retune: search W's chandelier parameters again (rewrites backtest/chandelier_params.json) and recompute
     # every monthly optimiser weight.
     # (Price-frame caches in data/gold/_cache/price_frames/ auto-invalidate on CSV change.)
     if "--retune" in sys.argv[1:]:
         strategies.FORCE_RETUNE = True
-        print("[--retune] D+ search and optimiser weights recomputed", flush=True)
+        print("[--retune] chandelier search and optimiser weights recomputed", flush=True)
     status = main()
     from lake_prices import flush_bronze
     flush_bronze()  # a failed bronze write must fail the run; atexit cannot change the exit code

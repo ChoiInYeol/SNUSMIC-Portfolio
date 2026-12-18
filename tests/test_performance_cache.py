@@ -94,15 +94,14 @@ def test_daily_runs_use_the_committed_params_and_only_retune_searches(tmp_path, 
         nav = pd.Series(100 + np.arange(len(calendar)) + np.sin(np.arange(len(calendar))), index=pd.to_datetime(calendar))
         return {"nav_df": nav, "in_sample": {"sharpe": 1.0}, "out_of_sample": {"sharpe": calendar[-1].day}}
     monkeypatch.setattr(s, "run_chandelier_parametric", simulate)
-    first = s.run_optuna_chandelier(prices, reports, [d.date() for d in dates[:-1]])  # no file yet: searches once
-    second = s.run_optuna_chandelier(prices, reports, [d.date() for d in dates])
+    first = s.chandelier_params(prices, reports, [d.date() for d in dates[:-1]])  # no file yet: searches once
+    second = s.chandelier_params(prices, reports, [d.date() for d in dates])
     prices["A"].loc[pd.Timestamp("2023-06-01"), "close"] = 110  # a restated in-sample price
-    s.run_optuna_chandelier(prices, reports, [d.date() for d in dates])
+    s.chandelier_params(prices, reports, [d.date() for d in dates])
     assert len(searches) == 1
-    assert first["optuna_meta"] == second["optuna_meta"]
-    assert second["out_of_sample"]["sharpe"] == dates[-1].day != first["out_of_sample"]["sharpe"]
+    assert first == second
     monkeypatch.setattr(s, "FORCE_RETUNE", True)
-    s.run_optuna_chandelier(prices, reports, [d.date() for d in dates])
+    s.chandelier_params(prices, reports, [d.date() for d in dates])
     assert len(searches) == 2
 
 

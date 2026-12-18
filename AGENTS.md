@@ -44,7 +44,7 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
 - Colors: semantic tokens only (`bg-primary`, `text-muted-foreground`, `bg-highlight`, `bg-chart-1..5`).
   Korean market convention: **up = red (`text-up`), down = blue (`text-down`)**. Never `text-green-*` / `text-red-*`.
   Chart series colors are `var(--chart-N)` assigned in a fixed order; chart config keys are positional (`s0`, `s1`),
-  because strategy keys like `D+_` are not valid CSS variable names.
+  because strategy keys may hold characters (such as `+`) that are not valid in CSS variable names.
 - Numbers: `tabular-nums` (applied globally to `td`, `th`, `data`, `.num`); format through `apps/web/lib/format.ts`
   and show the sign with `Signed`.
 - Patterns (ui-pattern-atlas): KPIs as a `dl`; tables with `caption`, `th scope`, row headers and `aria-sort`
