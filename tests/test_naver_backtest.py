@@ -1,4 +1,5 @@
 """scripts/naver_backtest.py on made-up prices: no look-ahead, costs, and how the two daily tables are joined."""
+import dataclasses
 import sqlite3
 from contextlib import closing
 
@@ -30,6 +31,41 @@ def test_scores_run_from_1_to_99():
     ranks = bt.percentile(pd.DataFrame([[3.0, 1.0, 2.0, np.nan]]))
     assert ranks.iloc[0, :3].tolist() == [99, 1, 50]
     assert np.isnan(ranks.iloc[0, 3])
+
+
+def test_a_breakout_needs_a_new_high_on_heavy_volume():
+    close = pd.DataFrame({"A": [10.0] * 60 + [11.0, 11.0, 12.0]})
+    volume = pd.DataFrame({"A": [100.0] * 60 + [200.0, 300.0, 120.0]})
+    assert bt.breaks_out(close, volume)["A"].tolist()[59:] == [False, True, False, False]  # tied high, then light volume
+
+
+def test_weighted_rs_weighs_the_ranks_of_three_periods(walk):
+    """A share far ahead over 12 months but flat for the last 6 loses to one that leads only lately."""
+    close = walk.copy()
+    close["early"] = 100.0
+    close.iloc[:-130, close.columns.get_loc("early")] = 10.0
+    close["late"] = close["S00"].where(close.index < close.index[-63], close["S00"] * 1.6)
+    rs = bt.weighted(close).iloc[-1]
+    assert rs["late"] > rs["early"]
+    assert bt.percentile(bt.strength(close)).iloc[-1]["early"] > rs["early"]  # RS still rates it high
+    assert bt.weighted(close.iloc[:252]).iloc[-1].isna().all()  # no year of prices yet
+
+
+def test_a_share_outside_the_list_is_rated_as_if_it_joined(walk):
+    alone = bt.Scale.of(walk.drop(columns="S00")).rate(walk["S00"])
+    joined = bt.weighted(walk)["S00"]
+    known = alone.dropna().index
+    # Joining moves each of the two rankings by at most one place of eleven: under a point with 300 shares.
+    assert len(known) > 100 and (alone[known] - joined[known]).abs().max() <= 2 * 98 / 11 + 1
+
+
+def test_the_breakout_rule_buys_only_on_breakouts(walk):
+    volume = walk * 0 + np.random.default_rng(5).lognormal(7, 0.5, walk.shape)
+    m = dataclasses.replace(market(walk), volume=volume)
+    plain, _ = bt.market_panel(m, floor=1)
+    broke, _ = bt.market_panel(m, floor=1, breakout=True)
+    assert 0 < broke.buyable.sum() < plain.buyable.sum()
+    assert not (broke.buyable & ~bt.breaks_out(walk, m.volume).to_numpy()).any()
 
 
 def test_later_prices_do_not_change_a_decision(walk):

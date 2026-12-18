@@ -308,6 +308,10 @@ const SlotTest = z.object({
   })),
   dropped: z.array(z.object({ pile: z.string(), margin: z.string(), cagr_pct: num })),
   index: z.object({ cagr_pct: num, mdd_pct: num, sharpe: num }),
+  breakout: z.object({
+    cagr_pct: num, low_cost_cagr_pct: num, mdd_pct: num, sharpe: num, halves_pct: z.tuple([num, num]), names: num,
+    turnover_pct: num, shaken_pct: z.tuple([num, num]), wins: z.number().int(),
+  }),
   grid: z.array(z.object({ slots: z.number().int(), pile: z.string(), margin: z.string(), cagr_pct: maybe })), // null: at or below the index
 }).refine(aligned, "every policy needs a curve as long as the dates")
 export type SlotTest = z.infer<typeof SlotTest>

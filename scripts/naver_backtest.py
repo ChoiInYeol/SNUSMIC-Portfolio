@@ -14,6 +14,9 @@ Three kinds of test, because they can be trusted to different degrees.
 3. `slots`: Minervini's trend template with RS of 70 or more, traded in a fixed number of slots that better
    shares may take over (backtest/slots.py). Run on the same two lists (flawed as in 1) and on shares with a
    club buy report in the last 18 months (chosen at the time, in KRW, from 2020 like the published strategies).
+   `breakout` is one more rule on the same lists, O'Neil's: buy only on the day a share passing the template with
+   a weighted RS of 70 or more closes at a 50-session high on 1.5 times its average volume, cut every loss at 7%,
+   sell on a close under the 50-day average, never swap. Its settings were fixed before its first run.
 
 No look-ahead: scores and filters use closes up to the last session of a month; trades happen at the next open.
 Parameters were fixed before the first run and nothing here is tuned. Returns are in local currency and
@@ -80,6 +83,51 @@ def percentile(power: pd.DataFrame) -> pd.DataFrame:
     """1 (weakest) to 99 (strongest) across each row, as analyze.py ranks."""
     below = power.rank(axis=1, method="min") - 1
     return (1 + (98 * below.div((power.notna().sum(axis=1) - 1).clip(lower=1), axis=0)).round()).where(power.notna())
+
+
+# Weighted RS, as naver-stock's tools/analyze.py: the 3-, 6- and 12-month returns ranked 1-99 across the market,
+# the ranks added 5:3:2 and ranked again. Weighting ranks rather than returns keeps the 12 months from outweighing.
+RECENT = {63: 0.5, 126: 0.3, 252: 0.2}
+
+
+def blend(closes: pd.DataFrame) -> pd.DataFrame:
+    return sum(w * percentile(closes / closes.shift(n) - 1) for n, w in RECENT.items())
+
+
+def weighted(closes: pd.DataFrame) -> pd.DataFrame:
+    return percentile(blend(closes))
+
+
+def place(known: np.ndarray, value: float) -> float:
+    """Where a value would rank among sorted values, 1-99."""
+    return 1 + round(98 * np.searchsorted(known, value) / max(len(known), 1))
+
+
+@dataclass(frozen=True)
+class Scale:
+    """A market's sorted period returns and blends on each session, to give a share outside its list a weighted RS."""
+    periods: dict[int, dict[pd.Timestamp, np.ndarray]]
+    blends: dict[pd.Timestamp, np.ndarray]
+
+    @classmethod
+    def of(cls, closes: pd.DataFrame) -> Scale:
+        def sessions(frame: pd.DataFrame) -> dict[pd.Timestamp, np.ndarray]:
+            return {day: np.sort(row[~np.isnan(row)]) for day, row in zip(frame.index, frame.to_numpy(), strict=True)
+                    if np.count_nonzero(~np.isnan(row)) >= LIQUID}
+        return cls({n: sessions(closes / closes.shift(n) - 1) for n in RECENT}, sessions(blend(closes)))
+
+    def rate(self, close: pd.Series) -> pd.Series:
+        """The share's weighted RS on each of its sessions that the market rated; NaN before a year of prices."""
+        moves = {n: (close / close.shift(n) - 1).to_numpy() for n in RECENT}
+        out = np.full(len(close), np.nan)
+        for at, day in enumerate(close.index):
+            known = self.blends.get(day)
+            values = [moves[n][at] for n in RECENT]
+            if known is None or any(v != v for v in values):
+                continue
+            mixed = sum(w * place(self.periods[n][day], v) for (n, w), v in zip(RECENT.items(), values, strict=True))
+            out[at] = place(known, mixed)
+        return pd.Series(out, index=close.index)
 
 
 # ── Rules ────────────────────────────────────────────────────────────────────
@@ -310,6 +358,9 @@ PILES = {"한 종목 한 칸": (1.0, 1), "힘에 비례": (1.0, None), "힘의 �
 MARGINS = {"교체 안 함": None, "50% 강하면": 0.5, "25% 강하면": 0.25, "조금이라도": 0.0}
 SLOTS = (5, 10, 20)
 DRAWS, LEFT_OUT, SEED = 20, 0.1, 7  # reruns without a random tenth of the shares: how much of a result is luck
+BREAKOUT_DAYS = 50      # a close above every close of the sessions before
+BREAKOUT_VOLUME = 1.5   # on this many times their average volume
+BREAKOUT = slots.Policy(10, None, 1.0, 1, stop=0.07)  # O'Neil: one slot each, no swaps, cut every loss at 7%
 SLOT_ROWS = (("한 종목 한 칸", "교체 안 함"), ("한 종목 한 칸", "25% 강하면"), ("힘에 비례", "25% 강하면"),
              ("힘의 제곱", "25% 강하면"), ("한 종목 집중", "25% 강하면"))
 
@@ -322,14 +373,24 @@ def template(close: pd.DataFrame, high: pd.DataFrame, low: pd.DataFrame) -> pd.D
             & (close >= 1.3 * bottom) & (close >= 0.75 * top))
 
 
-def market_panel(m: Market, floor: int = RS_FLOOR, trend: int = TREND) -> tuple[slots.Panel, int]:
+def breaks_out(close: pd.DataFrame, volume: pd.DataFrame) -> pd.DataFrame:
+    before = close.shift(1).rolling(BREAKOUT_DAYS)
+    return (close > before.max()) & (volume >= BREAKOUT_VOLUME * volume.shift(1).rolling(BREAKOUT_DAYS).mean())
+
+
+def market_panel(m: Market, floor: int = RS_FLOOR, trend: int = TREND, breakout: bool = False) -> tuple[slots.Panel, int]:
+    """`breakout`: the breakout rule's entries, ranked by weighted RS. Otherwise the slot rules', ranked by strength."""
     close = m.close.ffill(limit=STALE)
     power = strength(close)
     rs = percentile(power)
     value = (m.close * m.volume).fillna(0).rolling(LIQUID_DAYS).median()
     liquid = value.where(rs.notna()).rank(axis=1, ascending=False) <= LIQUID
     traded = m.volume.fillna(0).rolling(STALE).sum() > 0
-    buyable = template(close, m.high, m.low) & (rs >= floor) & liquid & traded
+    if breakout:
+        power = weighted(close)
+        buyable = template(close, m.high, m.low) & (power >= floor) & liquid & traded & breaks_out(close, m.volume)
+    else:
+        buyable = template(close, m.high, m.low) & (rs >= floor) & liquid & traded
     # Without prices for STALE sessions nothing is known to have broken; the share waits until it trades.
     intact = (close > close.rolling(trend).mean()) | close.isna()
     panel = slots.Panel(m.open.where(m.open > 0).to_numpy(), m.close.ffill().to_numpy(), power.to_numpy(),
@@ -337,7 +398,8 @@ def market_panel(m: Market, floor: int = RS_FLOOR, trend: int = TREND) -> tuple[
     return panel, int(np.argmax((rs.notna().sum(axis=1) >= LIQUID).to_numpy())) + 1
 
 
-def report_panel(markets: dict[str, Market], floor: int = RS_FLOOR, trend: int = TREND) -> tuple[slots.Panel, int, pd.DatetimeIndex]:
+def report_panel(markets: dict[str, Market], floor: int = RS_FLOOR, trend: int = TREND,
+                 breakout: bool = False) -> tuple[slots.Panel, int, pd.DatetimeIndex]:
     """Shares with a club buy report in the last REPORT_MONTHS, in KRW, on the union of both calendars."""
     table = pd.read_csv(lake.GOLD_REPORT_PERFORMANCE, encoding="utf-8-sig", dtype={"ticker": str})
     table = table[table["rating_class"] == "buy"].dropna(subset=["report_date", "ticker"])
@@ -345,6 +407,7 @@ def report_panel(markets: dict[str, Market], floor: int = RS_FLOOR, trend: int =
     for market, m in markets.items():
         full = strength(m.close.ffill(limit=STALE))
         ranks[market] = {day: np.sort(row[~np.isnan(row)]) for day, row in zip(full.index, full.to_numpy(), strict=True)}
+    scales = {market: Scale.of(m.close.ffill(limit=STALE)) for market, m in markets.items()} if breakout else {}
     days = pd.DatetimeIndex(sorted(set(markets["KR"].close.index) | set(markets["US"].close.index)))
     dollar = pd.read_csv(lake.SILVER_PRICES / "IDX_USDKRW.csv", index_col=0, parse_dates=True)["close"].sort_index()
     dollar = dollar.reindex(dollar.index.union(days)).ffill().reindex(days)
@@ -361,6 +424,12 @@ def report_panel(markets: dict[str, Market], floor: int = RS_FLOOR, trend: int =
         power = strength(close.to_frame())["close"]
         rank = pd.Series([1 + 98 * np.searchsorted(known, v) / len(known) if v == v and (known := ranks[market].get(d)) is not None
                           and len(known) >= LIQUID else np.nan for d, v in power.items()], index=power.index)
+        if breakout:
+            power = rank = scales[market].rate(close)
+            volume = own["volume"].astype(float).to_frame("close")
+            entry = breaks_out(close.to_frame(), volume)["close"]
+        else:
+            entry = pd.Series(True, index=close.index)
         covered = pd.Series(False, index=close.index)
         for published in pd.to_datetime(group["report_date"]):
             covered |= (close.index >= published) & (close.index <= published + pd.DateOffset(months=REPORT_MONTHS))
@@ -374,7 +443,7 @@ def report_panel(markets: dict[str, Market], floor: int = RS_FLOOR, trend: int =
         opened = opened.where(~gone, mark.shift(1))
         recent = (days.to_series() - last).dt.days <= 7
         for name, series in (("open", opened), ("close", mark), ("strength", power.reindex(days).ffill().where(recent)),
-                             ("buyable", (covered & fits & (rank >= floor)).astype(float).reindex(days).ffill().eq(1) & recent),
+                             ("buyable", (covered & fits & entry & (rank >= floor)).astype(float).reindex(days).ffill().eq(1) & recent),
                              ("intact", (close > close.rolling(trend).mean()).astype(float).reindex(days).ffill().ne(0) & ~gone)):
             columns[name].append(series)
     frames = {name: np.column_stack([c.to_numpy(dtype=bool if name in ("buyable", "intact") else float) for c in parts])
@@ -382,8 +451,8 @@ def report_panel(markets: dict[str, Market], floor: int = RS_FLOOR, trend: int =
     return slots.Panel(**frames), int(days.searchsorted(pd.Timestamp(SIM_START))), days
 
 
-def slot_tests(panel: slots.Panel, first: int, days: pd.DatetimeIndex, index: pd.Series) -> dict:
-    """The main rows at both costs with weekly curves, and every combination at the base cost."""
+def slot_tests(panel: slots.Panel, first: int, days: pd.DatetimeIndex, index: pd.Series, breakout: slots.Panel) -> dict:
+    """The main rows at both costs with weekly curves, every combination at the base cost, and the breakout rule."""
     half = days[first + (len(days) - first) // 2]
 
     def nav(result: dict) -> pd.Series:
@@ -393,35 +462,40 @@ def slot_tests(panel: slots.Panel, first: int, days: pd.DatetimeIndex, index: pd
         late = series[series.index >= half]
         return [summarize(series[series.index < half])["cagr"], summarize(late / series[series.index < half].iloc[-1])["cagr"]]
 
-    def shaken(policy: slots.Policy) -> np.ndarray:
+    def shaken(on: slots.Panel, policy: slots.Policy) -> np.ndarray:
         rng = np.random.default_rng(SEED)  # the same draws for every policy, so they can be compared pairwise
         out = []
         for _ in range(DRAWS):
-            kept = np.sort(rng.permutation(panel.close.shape[1])[int(LEFT_OUT * panel.close.shape[1]):])
-            part = slots.Panel(*(getattr(panel, f.name)[:, kept] for f in fields(slots.Panel)))
+            kept = np.sort(rng.permutation(on.close.shape[1])[int(LEFT_OUT * on.close.shape[1]):])
+            part = slots.Panel(*(getattr(on, f.name)[:, kept] for f in fields(slots.Panel)))
             out.append(summarize(nav(slots.run(part, policy, costs.BASE, first)))["cagr"])
         return np.array(out)
 
-    rows, curves, plain = [], {}, None
+    curves: dict[str, pd.Series] = {}
+    plain: list[np.ndarray] = []  # the draws of the first row: one slot per share, never swapped
+
+    def row(on: slots.Panel, policy: slots.Policy, key: str, pile: str, margin: str) -> dict:
+        result = slots.run(on, policy, costs.BASE, first)
+        series = nav(result)
+        curves[key] = series
+        draws = shaken(on, policy)
+        plain.append(draws)
+        return {"shaken": [float(v) for v in np.percentile(draws, [10, 50, 90])], "wins": int((draws > plain[0]).sum()), "key": key, "pile": pile, "margin": margin, **summarize(series), "halves": halves(series),
+                "cheap_cagr": summarize(nav(slots.run(on, policy, CHEAP, first)))["cagr"],
+                **{k: result[k] for k in ("turnover", "trades", "names", "largest", "largest_ever", "invested")}}
+
+    rows = []
     for pile, margin in SLOT_ROWS:
         spread, cap = PILES[pile]
-        policy = slots.Policy(10, MARGINS[margin], spread, cap)
-        result = slots.run(panel, policy, costs.BASE, first)
-        series = nav(result)
-        key = f"{pile}/{margin}"
-        curves[key] = series
-        draws = shaken(policy)
-        plain = draws if plain is None else plain  # the first row: one slot per share, never swapped
-        rows.append({"shaken": [float(v) for v in np.percentile(draws, [10, 50, 90])], "wins": int((draws > plain).sum()), "key": key, "pile": pile, "margin": margin, **summarize(series), "halves": halves(series),
-                     "cheap_cagr": summarize(nav(slots.run(panel, policy, CHEAP, first)))["cagr"],
-                     **{k: result[k] for k in ("turnover", "trades", "names", "largest", "largest_ever", "invested")}})
+        rows.append(row(panel, slots.Policy(10, MARGINS[margin], spread, cap), f"{pile}/{margin}", pile, margin))
+    rule = row(breakout, BREAKOUT, "breakout", "한 종목 한 칸", "교체 안 함")
     bench = index.reindex(index.index.union(days)).ffill().reindex(days)
     curves["index"] = bench.iloc[first:] / bench.iloc[first - 1]
     grid = [{"slots": n, "pile": pile, "margin": margin, "turnover": (r := slots.run(panel, slots.Policy(n, gap, spread, cap), costs.BASE, first))["turnover"],
              "halves": halves(nav(r)), **summarize(nav(r))}
             for n in SLOTS for pile, (spread, cap) in PILES.items() for margin, gap in MARGINS.items()]
     weekly = pd.DataFrame(curves).resample("W-FRI").last().dropna(how="all")
-    return {"start": str(days[first].date()), "end": str(days[-1].date()), "half": str(half.date()), "rows": rows, "grid": grid,
+    return {"start": str(days[first].date()), "end": str(days[-1].date()), "half": str(half.date()), "rows": rows, "grid": grid, "breakout": rule,
             "index": {**summarize(curves["index"]), "halves": halves(curves["index"])},
             "dates": [str(d.date()) for d in weekly.index],
             "curves": {key: [round(float(v), 4) for v in weekly[key]] for key in weekly}}
@@ -433,8 +507,9 @@ DAYS = list(range(0, event_study.HORIZON + 1, event_study.STEP))
 def run() -> dict:
     markets = {market: load(market) for market in ("KR", "US")}
     kospi = pd.read_csv(lake.SILVER_PRICES / "IDX_KOSPI.csv", index_col=0, parse_dates=True)["close"].sort_index()
-    tested = {market: slot_tests(*market_panel(m), m.close.index, m.index) for market, m in markets.items()}
-    tested["REPORTS"] = slot_tests(*report_panel(markets), kospi)
+    tested = {market: slot_tests(*market_panel(m), m.close.index, m.index, market_panel(m, breakout=True)[0])
+              for market, m in markets.items()}
+    tested["REPORTS"] = slot_tests(*report_panel(markets), kospi, report_panel(markets, breakout=True)[0])
     return {"costs": [{"friction": f, "buy": costs.case(f).buy, "sell": costs.case(f).sell} for f in costs.FRICTIONS],
             "rules": {market: rules(m) for market, m in markets.items()}, "reports": reports(markets), "slots": tested,
             "draws": {"n": DRAWS, "left_out": LEFT_OUT}}

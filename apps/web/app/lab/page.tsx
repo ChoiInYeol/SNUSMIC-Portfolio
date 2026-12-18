@@ -4,6 +4,7 @@ import Link from "next/link"
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 
+import { BreakoutTest } from "@/components/lab/breakout-test"
 import { ReportStrength } from "@/components/lab/report-strength"
 import { RuleLab } from "@/components/lab/rule-lab"
 import { SlotCompare } from "@/components/lab/slot-compare"
@@ -29,6 +30,9 @@ export default function LabPage() {
     worse.length && `${worse.join(", ")}에서는 낮았습니다`,
   ].filter(Boolean).join(", ").replace(/높았고$/, "높았습니다")
   const last = d.reports.days.length - 1
+  const broke = POOLS.filter((p) => d.slots[p.key].breakout.cagr_pct > d.slots[p.key].index.cagr_pct).map((p) => p.label)
+  const brokeTitle = broke.length === POOLS.length ? "돌파할 때만 사면 세 곳 모두 지수보다 높았습니다"
+    : broke.length ? `돌파할 때만 사면 ${broke.join(", ")}에서만 지수보다 높았습니다` : "돌파할 때만 사도 지수를 넘지 못했습니다"
 
   return (
     <>
@@ -60,6 +64,17 @@ export default function LabPage() {
         description={`미너비니 추세 템플릿을 통과하고 RS가 70 이상인 종목만 삽니다. 50일선이 깨지거나 산 값에서 8% 내리면 팔고, 후보가 정한 만큼 더 강하면 가장 약한 자리를 비워 옮깁니다. 종가로 정하고 다음 거래일 시가에 거래합니다. 팔 때 거래세 ${pct(d.costs.sell_tax_pct, 2, false)}, 사고팔 때마다 슬리피지와 수수료 ${pct(d.costs.friction_pct, 2, false)}를 뺐습니다.`}
       >
         <SlotLab slots={d.slots} draws={d.draws} lowCost={lowCost} />
+      </Section>
+
+      <Section
+        id="breakout"
+        title={brokeTitle}
+        description="윌리엄 오닐의 방식입니다. 추세 템플릿을 통과하고 가중 RS가 70 이상인 종목이 50거래일 중 가장 높은 종가를 평소 거래량의 1.5배 이상으로 만든 날에만 삽니다. 산 값에서 7% 내리면 바로 팔고, 50일선이 깨질 때까지는 들고 갑니다. 10칸에 한 종목 한 칸, 교체는 하지 않습니다. 기존 규칙은 템플릿만 통과하면 아무 날에나 사고 8%에서 손절하는 같은 10칸 규칙입니다."
+      >
+        <BreakoutTest slots={d.slots} draws={d.draws} />
+        <p className="mt-3 max-w-3xl text-xs/relaxed break-keep text-pretty text-muted-foreground">
+          위의 결과를 본 뒤에 하나 더 시험한 규칙입니다. 값은 처음 돌리기 전에 정했고, 이 결과를 보고 고치지 않았습니다. 가중 RS는 3개월, 6개월, 12개월 RS를 5:3:2로 더한 값으로, 시장 페이지에 나옵니다.
+        </p>
       </Section>
 
       <Section
