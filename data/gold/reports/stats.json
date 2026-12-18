@@ -1,16 +1,16 @@
 {
- "generated_at": "2026-12-17T10:06:48",
- "as_of": "2026-12-17",
+ "generated_at": "2026-12-18T10:07:02",
+ "as_of": "2026-12-18",
  "universe": {
-  "n_reports": 890,
+  "n_reports": 891,
   "n_by_tier": {
    "Tenbagger": 13,
    "Multibagger": 67,
    "Double": 218,
    "Winner": 278,
-   "Positive": 314
+   "Positive": 315
   },
-  "base_rate_pct": 33.5,
+  "base_rate_pct": 33.4,
   "success_def": "bucket_peak ≥ Double — 발간 후 24개월 내 최고가 기준 +100% 이상",
   "criteria": "modern 시대(2019.07~) 매수·소프트매수 의견, 리포트당 1행(첫 목표가), 시세 확보분",
   "skipped_no_price": 0,
@@ -22,7 +22,7 @@
    "label": "직전 1개월 수익률",
    "unit": "%",
    "desc": "발간일 기준 21거래일 수익률",
-   "n": 885,
+   "n": 886,
    "monotone": true,
    "direction": 1,
    "lift_spread": 0.01,
@@ -34,7 +34,7 @@
    "label": "직전 3개월 수익률",
    "unit": "%",
    "desc": "발간일 기준 63거래일 수익률",
-   "n": 879,
+   "n": 880,
    "monotone": true,
    "direction": 1,
    "lift_spread": 0.37,
@@ -46,7 +46,7 @@
    "label": "직전 6개월 수익률",
    "unit": "%",
    "desc": "발간일 기준 126거래일 수익률",
-   "n": 862,
+   "n": 863,
    "monotone": true,
    "direction": 1,
    "lift_spread": 0.34,
@@ -58,7 +58,7 @@
    "label": "직전 12개월 수익률",
    "unit": "%",
    "desc": "발간일 기준 252거래일 수익률",
-   "n": 833,
+   "n": 834,
    "monotone": true,
    "direction": 1,
    "lift_spread": 0.1,
@@ -70,11 +70,11 @@
    "label": "52주 고가 근접도",
    "unit": "%",
    "desc": "발간일 종가 ÷ 직전 52주 최고가 × 100 — 100%면 신고가",
-   "n": 860,
+   "n": 861,
    "monotone": true,
    "direction": 1,
-   "lift_spread": 0.17,
-   "best_bin_lift": 1.09,
+   "lift_spread": 0.16,
+   "best_bin_lift": 1.08,
    "is_top": false
   },
   {
@@ -82,7 +82,7 @@
    "label": "52주 저가 배수",
    "unit": "배",
    "desc": "발간일 종가 ÷ 직전 52주 최저가 — 바닥에서 얼마나 올라왔나",
-   "n": 839,
+   "n": 840,
    "monotone": true,
    "direction": 1,
    "lift_spread": 0.2,
@@ -94,11 +94,11 @@
    "label": "변동성 (60일)",
    "unit": "%",
    "desc": "일간 수익률 60일 표준편차 연율화",
-   "n": 879,
+   "n": 880,
    "monotone": false,
    "direction": 1,
    "lift_spread": 0.06,
-   "best_bin_lift": 1.23,
+   "best_bin_lift": 1.22,
    "is_top": false
   },
   {
@@ -106,11 +106,11 @@
    "label": "거래량 추세",
    "unit": "배",
    "desc": "20일 평균 거래량 ÷ 120일 평균 거래량 — 1보다 크면 거래 증가",
-   "n": 866,
+   "n": 867,
    "monotone": false,
    "direction": -1,
    "lift_spread": 0.0,
-   "best_bin_lift": 1.05,
+   "best_bin_lift": 1.06,
    "is_top": false
   },
   {
@@ -118,7 +118,7 @@
    "label": "200일선 이격",
    "unit": "%",
    "desc": "발간일 종가 ÷ 200일 이동평균 − 1",
-   "n": 843,
+   "n": 844,
    "monotone": true,
    "direction": 1,
    "lift_spread": 0.32,
@@ -130,7 +130,7 @@
    "label": "시장 대비 상대강도 6개월",
    "unit": "%p",
    "desc": "종목 6개월 수익률 − 지수(KOSPI/NASDAQ) 6개월 수익률",
-   "n": 862,
+   "n": 863,
    "monotone": true,
    "direction": 1,
    "lift_spread": 0.22,
@@ -142,7 +142,7 @@
    "label": "리포트 제시 상승여력",
    "unit": "%",
    "desc": "목표가 ÷ 발간 시점 가격 − 1 (리포트 기재)",
-   "n": 852,
+   "n": 853,
    "monotone": true,
    "direction": -1,
    "lift_spread": 0.02,
@@ -154,7 +154,7 @@
    "label": "18개월 내 커버 학회 수",
    "unit": "개",
    "desc": "발간일 기준 직전 18개월 내 같은 종목을 다룬 학회 수 (본인 포함)",
-   "n": 890,
+   "n": 891,
    "monotone": true,
    "direction": 1,
    "lift_spread": 0.12,
@@ -204,12 +204,12 @@
     "p90": 29.89
    },
    "Positive": {
-    "n": 314,
-    "median": 3.77,
-    "q1": -7.5,
-    "q3": 16.38,
-    "p10": -14.17,
-    "p90": 34.65
+    "n": 315,
+    "median": 3.79,
+    "q1": -7.45,
+    "q3": 16.74,
+    "p10": -14.15,
+    "p90": 35.06
    }
   },
   "ret_3m": {
@@ -246,12 +246,12 @@
     "p90": 55.14
    },
    "Positive": {
-    "n": 312,
-    "median": 12.73,
-    "q1": -4.94,
-    "q3": 33.59,
-    "p10": -17.08,
-    "p90": 63.19
+    "n": 313,
+    "median": 12.78,
+    "q1": -4.77,
+    "q3": 33.55,
+    "p10": -17.03,
+    "p90": 63.12
    }
   },
   "ret_6m": {
@@ -288,12 +288,12 @@
     "p90": 101.27
    },
    "Positive": {
-    "n": 308,
-    "median": 20.07,
-    "q1": -2.03,
-    "q3": 57.07,
+    "n": 309,
+    "median": 19.86,
+    "q1": -2.27,
+    "q3": 56.9,
     "p10": -18.13,
-    "p90": 118.26
+    "p90": 117.83
    }
   },
   "ret_12m": {
@@ -330,12 +330,12 @@
     "p90": 209.57
    },
    "Positive": {
-    "n": 294,
-    "median": 37.51,
-    "q1": 4.83,
-    "q3": 110.39,
-    "p10": -19.7,
-    "p90": 213.54
+    "n": 295,
+    "median": 37.62,
+    "q1": 5.04,
+    "q3": 111.54,
+    "p10": -19.64,
+    "p90": 213.31
    }
   },
   "prox_52w_high": {
@@ -372,11 +372,11 @@
     "p90": 95.76
    },
    "Positive": {
-    "n": 307,
-    "median": 81.62,
-    "q1": 66.72,
-    "q3": 90.04,
-    "p10": 55.85,
+    "n": 308,
+    "median": 81.44,
+    "q1": 66.77,
+    "q3": 90.03,
+    "p10": 55.86,
     "p90": 96.09
    }
   },
@@ -414,12 +414,12 @@
     "p90": 3.59
    },
    "Positive": {
-    "n": 300,
+    "n": 301,
     "median": 1.69,
     "q1": 1.32,
-    "q3": 2.31,
+    "q3": 2.36,
     "p10": 1.15,
-    "p90": 3.63
+    "p90": 3.62
    }
   },
   "vol_60d": {
@@ -456,12 +456,12 @@
     "p90": 99.51
    },
    "Positive": {
-    "n": 312,
+    "n": 313,
     "median": 55.43,
-    "q1": 39.79,
-    "q3": 79.01,
-    "p10": 30.4,
-    "p90": 109.88
+    "q1": 39.85,
+    "q3": 79.25,
+    "p10": 30.41,
+    "p90": 109.83
    }
   },
   "vol_trend": {
@@ -498,7 +498,7 @@
     "p90": 1.67
    },
    "Positive": {
-    "n": 309,
+    "n": 310,
     "median": 0.98,
     "q1": 0.77,
     "q3": 1.3,
@@ -540,12 +540,12 @@
     "p90": 57.68
    },
    "Positive": {
-    "n": 299,
-    "median": 14.34,
+    "n": 300,
+    "median": 14.46,
     "q1": -3.58,
-    "q3": 37.39,
-    "p10": -13.82,
-    "p90": 66.08
+    "q3": 37.19,
+    "p10": -13.8,
+    "p90": 65.87
    }
   },
   "rs_6m": {
@@ -582,12 +582,12 @@
     "p90": 80.26
    },
    "Positive": {
-    "n": 308,
-    "median": 12.29,
-    "q1": -10.47,
-    "q3": 48.35,
-    "p10": -45.42,
-    "p90": 90.73
+    "n": 309,
+    "median": 12.5,
+    "q1": -10.46,
+    "q3": 48.32,
+    "p10": -45.39,
+    "p90": 90.69
    }
   },
   "stated_upside_pct": {
@@ -624,12 +624,12 @@
     "p90": 100.33
    },
    "Positive": {
-    "n": 297,
-    "median": 50.72,
-    "q1": 37.17,
-    "q3": 73.7,
-    "p10": 28.71,
-    "p90": 100.55
+    "n": 298,
+    "median": 50.74,
+    "q1": 37.18,
+    "q3": 73.59,
+    "p10": 28.72,
+    "p90": 100.52
    }
   },
   "n_clubs_18m": {
@@ -666,7 +666,7 @@
     "p90": 2.0
    },
    "Positive": {
-    "n": 314,
+    "n": 315,
     "median": 1.0,
     "q1": 1.0,
     "q3": 1.0,
@@ -677,12 +677,12 @@
  },
  "lift": {
   "ret_1m": {
-   "n": 885,
+   "n": 886,
    "bins": [
     {
      "label": "하위 ⅓",
      "lo": -53.15,
-     "hi": -3.04,
+     "hi": -3.03,
      "n": 295,
      "success": 96,
      "p_pct": 32.5,
@@ -690,8 +690,8 @@
     },
     {
      "label": "중위 ⅓",
-     "lo": -3.04,
-     "hi": 10.18,
+     "lo": -3.03,
+     "hi": 10.31,
      "n": 295,
      "success": 102,
      "p_pct": 34.6,
@@ -699,22 +699,22 @@
     },
     {
      "label": "상위 ⅓",
-     "lo": 10.18,
+     "lo": 10.31,
      "hi": 192.24,
-     "n": 295,
+     "n": 296,
      "success": 97,
-     "p_pct": 32.9,
+     "p_pct": 32.8,
      "lift": 0.98
     }
    ]
   },
   "ret_3m": {
-   "n": 879,
+   "n": 880,
    "bins": [
     {
      "label": "하위 ⅓",
      "lo": -66.54,
-     "hi": 1.14,
+     "hi": 1.17,
      "n": 293,
      "success": 82,
      "p_pct": 28.0,
@@ -722,8 +722,8 @@
     },
     {
      "label": "중위 ⅓",
-     "lo": 1.14,
-     "hi": 26.22,
+     "lo": 1.17,
+     "hi": 26.35,
      "n": 293,
      "success": 92,
      "p_pct": 31.4,
@@ -731,31 +731,31 @@
     },
     {
      "label": "상위 ⅓",
-     "lo": 26.22,
+     "lo": 26.35,
      "hi": 314.69,
-     "n": 293,
+     "n": 294,
      "success": 119,
-     "p_pct": 40.6,
+     "p_pct": 40.5,
      "lift": 1.21
     }
    ]
   },
   "ret_6m": {
-   "n": 862,
+   "n": 863,
    "bins": [
     {
      "label": "하위 ⅓",
      "lo": -63.72,
-     "hi": 6.86,
-     "n": 287,
+     "hi": 6.76,
+     "n": 288,
      "success": 81,
-     "p_pct": 28.2,
+     "p_pct": 28.1,
      "lift": 0.84
     },
     {
      "label": "중위 ⅓",
-     "lo": 6.86,
-     "hi": 43.77,
+     "lo": 6.76,
+     "hi": 43.71,
      "n": 287,
      "success": 96,
      "p_pct": 33.4,
@@ -763,7 +763,7 @@
     },
     {
      "label": "상위 ⅓",
-     "lo": 43.77,
+     "lo": 43.71,
      "hi": 1646.27,
      "n": 288,
      "success": 114,
@@ -773,12 +773,12 @@
    ]
   },
   "ret_12m": {
-   "n": 833,
+   "n": 834,
    "bins": [
     {
      "label": "하위 ⅓",
      "lo": -64.26,
-     "hi": 16.0,
+     "hi": 16.17,
      "n": 278,
      "success": 92,
      "p_pct": 33.1,
@@ -786,16 +786,16 @@
     },
     {
      "label": "중위 ⅓",
-     "lo": 16.0,
-     "hi": 73.03,
-     "n": 277,
+     "lo": 16.17,
+     "hi": 73.3,
+     "n": 278,
      "success": 87,
-     "p_pct": 31.4,
+     "p_pct": 31.3,
      "lift": 0.94
     },
     {
      "label": "상위 ⅓",
-     "lo": 73.03,
+     "lo": 73.3,
      "hi": 3361.54,
      "n": 278,
      "success": 101,
@@ -805,29 +805,29 @@
    ]
   },
   "prox_52w_high": {
-   "n": 860,
+   "n": 861,
    "bins": [
     {
      "label": "하위 ⅓",
      "lo": 24.17,
-     "hi": 74.59,
+     "hi": 74.61,
      "n": 287,
      "success": 85,
      "p_pct": 29.6,
-     "lift": 0.88
+     "lift": 0.89
     },
     {
      "label": "중위 ⅓",
-     "lo": 74.59,
-     "hi": 87.52,
-     "n": 286,
+     "lo": 74.61,
+     "hi": 87.5,
+     "n": 287,
      "success": 104,
-     "p_pct": 36.4,
-     "lift": 1.09
+     "p_pct": 36.2,
+     "lift": 1.08
     },
     {
      "label": "상위 ⅓",
-     "lo": 87.52,
+     "lo": 87.5,
      "hi": 100.0,
      "n": 287,
      "success": 101,
@@ -837,7 +837,7 @@
    ]
   },
   "mult_52w_low": {
-   "n": 839,
+   "n": 840,
    "bins": [
     {
      "label": "하위 ⅓",
@@ -852,9 +852,9 @@
      "label": "중위 ⅓",
      "lo": 1.47,
      "hi": 2.16,
-     "n": 279,
+     "n": 280,
      "success": 91,
-     "p_pct": 32.6,
+     "p_pct": 32.5,
      "lift": 0.97
     },
     {
@@ -869,29 +869,29 @@
    ]
   },
   "vol_60d": {
-   "n": 879,
+   "n": 880,
    "bins": [
     {
      "label": "하위 ⅓",
      "lo": 6.95,
-     "hi": 46.18,
-     "n": 293,
-     "success": 83,
-     "p_pct": 28.3,
+     "hi": 46.19,
+     "n": 294,
+     "success": 84,
+     "p_pct": 28.6,
      "lift": 0.85
     },
     {
      "label": "중위 ⅓",
-     "lo": 46.18,
-     "hi": 64.48,
+     "lo": 46.19,
+     "hi": 64.5,
      "n": 293,
-     "success": 121,
-     "p_pct": 41.3,
-     "lift": 1.23
+     "success": 120,
+     "p_pct": 41.0,
+     "lift": 1.22
     },
     {
      "label": "상위 ⅓",
-     "lo": 64.48,
+     "lo": 64.5,
      "hi": 155.84,
      "n": 293,
      "success": 89,
@@ -901,7 +901,7 @@
    ]
   },
   "vol_trend": {
-   "n": 866,
+   "n": 867,
    "bins": [
     {
      "label": "하위 ⅓",
@@ -910,15 +910,15 @@
      "n": 289,
      "success": 102,
      "p_pct": 35.3,
-     "lift": 1.05
+     "lift": 1.06
     },
     {
      "label": "중위 ⅓",
      "lo": 0.82,
      "hi": 1.18,
-     "n": 288,
+     "n": 289,
      "success": 87,
-     "p_pct": 30.2,
+     "p_pct": 30.1,
      "lift": 0.9
     },
     {
@@ -928,17 +928,17 @@
      "n": 289,
      "success": 102,
      "p_pct": 35.3,
-     "lift": 1.05
+     "lift": 1.06
     }
    ]
   },
   "vs_ma200": {
-   "n": 843,
+   "n": 844,
    "bins": [
     {
      "label": "하위 ⅓",
      "lo": -63.45,
-     "hi": 5.2,
+     "hi": 5.23,
      "n": 281,
      "success": 79,
      "p_pct": 28.1,
@@ -946,8 +946,8 @@
     },
     {
      "label": "중위 ⅓",
-     "lo": 5.2,
-     "hi": 28.73,
+     "lo": 5.23,
+     "hi": 28.72,
      "n": 281,
      "success": 95,
      "p_pct": 33.8,
@@ -955,31 +955,31 @@
     },
     {
      "label": "상위 ⅓",
-     "lo": 28.73,
+     "lo": 28.72,
      "hi": 339.55,
-     "n": 281,
+     "n": 282,
      "success": 109,
-     "p_pct": 38.8,
+     "p_pct": 38.7,
      "lift": 1.16
     }
    ]
   },
   "rs_6m": {
-   "n": 862,
+   "n": 863,
    "bins": [
     {
      "label": "하위 ⅓",
      "lo": -114.47,
-     "hi": 2.56,
-     "n": 287,
+     "hi": 2.66,
+     "n": 288,
      "success": 85,
-     "p_pct": 29.6,
+     "p_pct": 29.5,
      "lift": 0.88
     },
     {
      "label": "중위 ⅓",
-     "lo": 2.56,
-     "hi": 34.98,
+     "lo": 2.66,
+     "hi": 34.91,
      "n": 287,
      "success": 100,
      "p_pct": 34.8,
@@ -987,7 +987,7 @@
     },
     {
      "label": "상위 ⅓",
-     "lo": 34.98,
+     "lo": 34.91,
      "hi": 1549.47,
      "n": 288,
      "success": 106,
@@ -997,12 +997,12 @@
    ]
   },
   "stated_upside_pct": {
-   "n": 852,
+   "n": 853,
    "bins": [
     {
      "label": "하위 ⅓",
      "lo": 0.09,
-     "hi": 39.99,
+     "hi": 40.05,
      "n": 284,
      "success": 96,
      "p_pct": 33.8,
@@ -1010,8 +1010,8 @@
     },
     {
      "label": "중위 ⅓",
-     "lo": 39.99,
-     "hi": 60.79,
+     "lo": 40.05,
+     "hi": 60.84,
      "n": 284,
      "success": 98,
      "p_pct": 34.5,
@@ -1019,25 +1019,25 @@
     },
     {
      "label": "상위 ⅓",
-     "lo": 60.79,
+     "lo": 60.84,
      "hi": 808.0,
-     "n": 284,
+     "n": 285,
      "success": 94,
-     "p_pct": 33.1,
+     "p_pct": 33.0,
      "lift": 0.99
     }
    ]
   },
   "n_clubs_18m": {
-   "n": 890,
+   "n": 891,
    "bins": [
     {
      "label": "1개 학회",
      "lo": null,
      "hi": null,
-     "n": 646,
+     "n": 647,
      "success": 209,
-     "p_pct": 32.4,
+     "p_pct": 32.3,
      "lift": 0.97
     },
     {
@@ -1059,7 +1059,7 @@
    "unit": "%",
    "direction": 1,
    "monotone": true,
-   "threshold": 26.22,
+   "threshold": 26.35,
    "cond": ">=",
    "lift_spread": 0.37,
    "best_bin_lift": 1.21
@@ -1070,7 +1070,7 @@
    "unit": "%",
    "direction": 1,
    "monotone": true,
-   "threshold": 43.77,
+   "threshold": 43.71,
    "cond": ">=",
    "lift_spread": 0.34,
    "best_bin_lift": 1.18
@@ -1081,7 +1081,7 @@
    "unit": "%",
    "direction": 1,
    "monotone": true,
-   "threshold": 28.73,
+   "threshold": 28.72,
    "cond": ">=",
    "lift_spread": 0.32,
    "best_bin_lift": 1.16
@@ -1092,7 +1092,7 @@
    "unit": "%p",
    "direction": 1,
    "monotone": true,
-   "threshold": 34.98,
+   "threshold": 34.91,
    "cond": ">=",
    "lift_spread": 0.22,
    "best_bin_lift": 1.1
@@ -1110,38 +1110,38 @@
   }
  ],
  "logit": {
-  "n": 777,
-  "auc_in_sample": 0.595,
+  "n": 778,
+  "auc_in_sample": 0.596,
   "coefs": [
-   {
-    "key": "ret_6m",
-    "label": "직전 6개월 수익률",
-    "coef": -0.921
-   },
    {
     "key": "vs_ma200",
     "label": "200일선 이격",
-    "coef": 0.921
+    "coef": 0.931
+   },
+   {
+    "key": "ret_6m",
+    "label": "직전 6개월 수익률",
+    "coef": -0.906
    },
    {
     "key": "rs_6m",
     "label": "시장 대비 상대강도 6개월",
-    "coef": 0.726
+    "coef": 0.714
    },
    {
     "key": "ret_12m",
     "label": "직전 12개월 수익률",
-    "coef": -0.435
+    "coef": -0.439
    },
    {
     "key": "ret_1m",
     "label": "직전 1개월 수익률",
-    "coef": -0.255
+    "coef": -0.259
    },
    {
     "key": "vol_60d",
     "label": "변동성 (60일)",
-    "coef": -0.204
+    "coef": -0.209
    },
    {
     "key": "stated_upside_pct",
@@ -1151,27 +1151,27 @@
    {
     "key": "prox_52w_high",
     "label": "52주 고가 근접도",
-    "coef": -0.105
+    "coef": -0.108
    },
    {
     "key": "n_clubs_18m",
     "label": "18개월 내 커버 학회 수",
-    "coef": 0.1
-   },
-   {
-    "key": "mult_52w_low",
-    "label": "52주 저가 배수",
-    "coef": 0.044
+    "coef": 0.101
    },
    {
     "key": "ret_3m",
     "label": "직전 3개월 수익률",
-    "coef": -0.042
+    "coef": -0.046
+   },
+   {
+    "key": "mult_52w_low",
+    "label": "52주 저가 배수",
+    "coef": 0.042
    },
    {
     "key": "vol_trend",
     "label": "거래량 추세",
-    "coef": 0.008
+    "coef": 0.01
    }
   ],
   "note": "L2 로지스틱 회귀, 피처 표준화(1SD당 로그오즈). in-sample 상관 요약이며 인과·예측력 주장이 아님. 결측 없는 표본만 사용."
@@ -1187,39 +1187,39 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Winner",
    "stated_upside_pct": 54.5,
-   "return_since_pct": 69.4,
+   "return_since_pct": 66.6,
    "score": 4,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 65.46,
+     "value": 59.01,
      "pass": true
     },
     {
      "key": "ret_6m",
-     "value": 26.53,
+     "value": 22.38,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 53.46,
+     "value": 50.29,
      "pass": true
     },
     {
      "key": "rs_6m",
-     "value": 66.22,
+     "value": 63.36,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 3.25,
+     "value": 3.19,
      "pass": true
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1233,35 +1233,125 @@
     "kuvic"
    ],
    "report_date": "2026-11-06",
-   "age_days": 41,
+   "age_days": 42,
    "tier_now": "Positive",
    "stated_upside_pct": 43.8,
-   "return_since_pct": 13.1,
+   "return_since_pct": 18.7,
    "score": 4,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 34.65,
+     "value": 42.18,
      "pass": true
     },
     {
      "key": "ret_6m",
-     "value": 20.63,
+     "value": 36.76,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 37.63,
+     "value": 43.99,
      "pass": true
     },
     {
      "key": "rs_6m",
-     "value": 60.33,
+     "value": 77.74,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 2.95,
+     "value": 3.1,
+     "pass": true
+    }
+   ],
+   "price_as_of": "2026-12-18",
+   "stale_price": false
+  },
+  {
+   "ticker": "PGNY",
+   "market": "US",
+   "slug": "us-pgny",
+   "name": "PGNY",
+   "school": "smic",
+   "schools": [
+    "smic"
+   ],
+   "report_date": "2026-12-02",
+   "age_days": 16,
+   "tier_now": "Positive",
+   "stated_upside_pct": 81.8,
+   "return_since_pct": -0.9,
+   "score": 4,
+   "checks": [
+    {
+     "key": "ret_3m",
+     "value": 33.89,
+     "pass": true
+    },
+    {
+     "key": "ret_6m",
+     "value": 39.28,
+     "pass": false
+    },
+    {
+     "key": "vs_ma200",
+     "value": 36.62,
+     "pass": true
+    },
+    {
+     "key": "rs_6m",
+     "value": 47.19,
+     "pass": true
+    },
+    {
+     "key": "mult_52w_low",
+     "value": 2.26,
+     "pass": true
+    }
+   ],
+   "price_as_of": "2026-12-17",
+   "stale_price": false
+  },
+  {
+   "ticker": "RBRK",
+   "market": "US",
+   "slug": "us-rbrk",
+   "name": "RBRK",
+   "school": "smic",
+   "schools": [
+    "smic"
+   ],
+   "report_date": "2026-12-02",
+   "age_days": 16,
+   "tier_now": "Positive",
+   "stated_upside_pct": 65.3,
+   "return_since_pct": 17.3,
+   "score": 4,
+   "checks": [
+    {
+     "key": "ret_3m",
+     "value": 12.15,
+     "pass": false
+    },
+    {
+     "key": "ret_6m",
+     "value": 70.44,
+     "pass": true
+    },
+    {
+     "key": "vs_ma200",
+     "value": 39.93,
+     "pass": true
+    },
+    {
+     "key": "rs_6m",
+     "value": 78.35,
+     "pass": true
+    },
+    {
+     "key": "mult_52w_low",
+     "value": 2.83,
      "pass": true
     }
    ],
@@ -1278,84 +1368,39 @@
     "yig"
    ],
    "report_date": "2026-11-17",
-   "age_days": 30,
+   "age_days": 31,
    "tier_now": "Winner",
    "stated_upside_pct": 61.2,
-   "return_since_pct": 13.4,
-   "score": 4,
+   "return_since_pct": 10.4,
+   "score": 3,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 71.9,
+     "value": 70.62,
      "pass": true
     },
     {
      "key": "ret_6m",
-     "value": 30.75,
+     "value": 23.92,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 32.63,
-     "pass": true
-    },
-    {
-     "key": "rs_6m",
-     "value": 70.45,
-     "pass": true
-    },
-    {
-     "key": "mult_52w_low",
-     "value": 4.44,
-     "pass": true
-    }
-   ],
-   "price_as_of": "2026-12-17",
-   "stale_price": false
-  },
-  {
-   "ticker": "PGNY",
-   "market": "US",
-   "slug": "us-pgny",
-   "name": "PGNY",
-   "school": "smic",
-   "schools": [
-    "smic"
-   ],
-   "report_date": "2026-12-02",
-   "age_days": 15,
-   "tier_now": "Positive",
-   "stated_upside_pct": 81.8,
-   "return_since_pct": -4.0,
-   "score": 4,
-   "checks": [
-    {
-     "key": "ret_3m",
-     "value": 30.17,
-     "pass": true
-    },
-    {
-     "key": "ret_6m",
-     "value": 33.64,
+     "value": 28.54,
      "pass": false
     },
     {
-     "key": "vs_ma200",
-     "value": 32.7,
-     "pass": true
-    },
-    {
      "key": "rs_6m",
-     "value": 43.53,
+     "value": 64.9,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 2.18,
+     "value": 4.32,
      "pass": true
     }
    ],
-   "price_as_of": "2026-12-16",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1368,84 +1413,39 @@
     "smic"
    ],
    "report_date": "2026-12-02",
-   "age_days": 15,
+   "age_days": 16,
    "tier_now": "Positive",
    "stated_upside_pct": 32.9,
-   "return_since_pct": 19.8,
-   "score": 4,
+   "return_since_pct": 23.3,
+   "score": 3,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 46.23,
+     "value": 49.48,
      "pass": true
     },
     {
      "key": "ret_6m",
-     "value": 44.65,
-     "pass": true
+     "value": 38.72,
+     "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 38.61,
+     "value": 42.58,
      "pass": true
     },
     {
      "key": "rs_6m",
-     "value": 54.54,
+     "value": 46.63,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 2.05,
+     "value": 2.11,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-16",
-   "stale_price": false
-  },
-  {
-   "ticker": "RBRK",
-   "market": "US",
-   "slug": "us-rbrk",
-   "name": "RBRK",
-   "school": "smic",
-   "schools": [
-    "smic"
-   ],
-   "report_date": "2026-12-02",
-   "age_days": 15,
-   "tier_now": "Positive",
-   "stated_upside_pct": 65.3,
-   "return_since_pct": 11.2,
-   "score": 4,
-   "checks": [
-    {
-     "key": "ret_3m",
-     "value": 5.24,
-     "pass": false
-    },
-    {
-     "key": "ret_6m",
-     "value": 63.89,
-     "pass": true
-    },
-    {
-     "key": "vs_ma200",
-     "value": 33.19,
-     "pass": true
-    },
-    {
-     "key": "rs_6m",
-     "value": 73.78,
-     "pass": true
-    },
-    {
-     "key": "mult_52w_low",
-     "value": 2.69,
-     "pass": true
-    }
-   ],
-   "price_as_of": "2026-12-16",
+   "price_as_of": "2026-12-17",
    "stale_price": false
   },
   {
@@ -1459,39 +1459,39 @@
     "yig"
    ],
    "report_date": "2026-09-21",
-   "age_days": 87,
+   "age_days": 88,
    "tier_now": "Positive",
    "stated_upside_pct": 57.5,
-   "return_since_pct": -11.8,
+   "return_since_pct": -12.7,
    "score": 2,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -2.29,
+     "value": -12.52,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 9.67,
+     "value": 5.72,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 20.72,
+     "value": 19.06,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 49.36,
+     "value": 46.7,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 3.53,
+     "value": 3.49,
      "pass": true
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1504,84 +1504,39 @@
     "kuvic"
    ],
    "report_date": "2026-10-01",
-   "age_days": 77,
+   "age_days": 78,
    "tier_now": "Positive",
    "stated_upside_pct": 44.3,
-   "return_since_pct": -28.0,
+   "return_since_pct": -24.9,
    "score": 2,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -16.3,
+     "value": -12.65,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 13.39,
+     "value": 19.82,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 6.62,
+     "value": 10.97,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 53.09,
+     "value": 60.8,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 3.45,
+     "value": 3.6,
      "pass": true
     }
    ],
-   "price_as_of": "2026-12-17",
-   "stale_price": false
-  },
-  {
-   "ticker": "NTRA",
-   "market": "US",
-   "slug": "us-ntra",
-   "name": "NTRA",
-   "school": "smic",
-   "schools": [
-    "smic"
-   ],
-   "report_date": "2026-10-18",
-   "age_days": 60,
-   "tier_now": "Positive",
-   "stated_upside_pct": 93.2,
-   "return_since_pct": -18.4,
-   "score": 2,
-   "checks": [
-    {
-     "key": "ret_3m",
-     "value": -10.98,
-     "pass": false
-    },
-    {
-     "key": "ret_6m",
-     "value": 44.01,
-     "pass": true
-    },
-    {
-     "key": "vs_ma200",
-     "value": 16.03,
-     "pass": false
-    },
-    {
-     "key": "rs_6m",
-     "value": 53.9,
-     "pass": true
-    },
-    {
-     "key": "mult_52w_low",
-     "value": 1.8,
-     "pass": false
-    }
-   ],
-   "price_as_of": "2026-12-16",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1594,39 +1549,39 @@
     "kuvic"
    ],
    "report_date": "2026-11-06",
-   "age_days": 41,
+   "age_days": 42,
    "tier_now": "Positive",
    "stated_upside_pct": 69.9,
-   "return_since_pct": 15.3,
+   "return_since_pct": 13.4,
    "score": 2,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 33.74,
+     "value": 28.06,
      "pass": true
     },
     {
      "key": "ret_6m",
-     "value": 39.23,
+     "value": 35.53,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 24.2,
+     "value": 21.97,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 78.93,
+     "value": 76.51,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 1.67,
+     "value": 1.64,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1639,39 +1594,84 @@
     "yig"
    ],
    "report_date": "2026-11-17",
-   "age_days": 30,
+   "age_days": 31,
    "tier_now": "Winner",
    "stated_upside_pct": 49.8,
-   "return_since_pct": 27.7,
+   "return_since_pct": 34.5,
    "score": 2,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -24.64,
+     "value": -18.87,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 0.7,
+     "value": 10.25,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -4.66,
+     "value": 0.16,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 40.39,
+     "value": 51.23,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 4.02,
+     "value": 4.13,
      "pass": true
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
+   "stale_price": false
+  },
+  {
+   "ticker": "053610",
+   "market": "KR",
+   "slug": "kr-053610",
+   "name": "프로텍",
+   "school": "smic",
+   "schools": [
+    "smic"
+   ],
+   "report_date": "2026-12-17",
+   "age_days": 1,
+   "tier_now": "Positive",
+   "stated_upside_pct": 72.9,
+   "return_since_pct": -2.6,
+   "score": 2,
+   "checks": [
+    {
+     "key": "ret_3m",
+     "value": 27.45,
+     "pass": true
+    },
+    {
+     "key": "ret_6m",
+     "value": -6.7,
+     "pass": false
+    },
+    {
+     "key": "vs_ma200",
+     "value": 17.04,
+     "pass": false
+    },
+    {
+     "key": "rs_6m",
+     "value": 34.28,
+     "pass": false
+    },
+    {
+     "key": "mult_52w_low",
+     "value": 2.49,
+     "pass": true
+    }
+   ],
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1684,39 +1684,39 @@
     "kuvic"
    ],
    "report_date": "2026-08-06",
-   "age_days": 133,
+   "age_days": 134,
    "tier_now": "Positive",
    "stated_upside_pct": 48.7,
-   "return_since_pct": -39.9,
+   "return_since_pct": -40.3,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -36.64,
+     "value": -35.59,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 30.64,
+     "value": 25.26,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -14.82,
+     "value": -15.28,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 70.33,
+     "value": 66.24,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 1.67,
+     "value": 1.66,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1729,39 +1729,39 @@
     "yig"
    ],
    "report_date": "2026-08-13",
-   "age_days": 126,
+   "age_days": 127,
    "tier_now": "Winner",
    "stated_upside_pct": 39.9,
-   "return_since_pct": -23.6,
+   "return_since_pct": -25.8,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -28.78,
+     "value": -31.38,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -36.99,
+     "value": -37.26,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -15.25,
+     "value": -17.81,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 2.7,
+     "value": 3.72,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 3.05,
+     "value": 2.94,
      "pass": true
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1774,39 +1774,39 @@
     "yig"
    ],
    "report_date": "2026-08-19",
-   "age_days": 120,
+   "age_days": 121,
    "tier_now": "Positive",
    "stated_upside_pct": 97.0,
-   "return_since_pct": 13.4,
+   "return_since_pct": 4.8,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 26.15,
+     "value": 17.16,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -21.46,
+     "value": -23.36,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 8.59,
+     "value": 0.21,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 18.24,
+     "value": 17.62,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 2.68,
+     "value": 2.43,
      "pass": true
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1819,39 +1819,39 @@
     "ewha"
    ],
    "report_date": "2026-08-22",
-   "age_days": 117,
+   "age_days": 118,
    "tier_now": "Winner",
    "stated_upside_pct": 41.8,
-   "return_since_pct": 20.5,
+   "return_since_pct": 18.9,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 3.18,
+     "value": -1.32,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 20.87,
+     "value": 17.83,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 12.45,
+     "value": 10.81,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 60.57,
+     "value": 58.81,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 2.06,
+     "value": 2.03,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1864,39 +1864,39 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Positive",
    "stated_upside_pct": 55.9,
-   "return_since_pct": -25.0,
+   "return_since_pct": -23.0,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -24.87,
+     "value": -22.23,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -3.74,
+     "value": -3.75,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -3.6,
+     "value": -1.2,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 35.96,
+     "value": 37.23,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 1.61,
+     "value": 1.65,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1909,39 +1909,39 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Winner",
    "stated_upside_pct": 46.9,
-   "return_since_pct": -26.1,
+   "return_since_pct": -28.8,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -21.61,
+     "value": -24.98,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -24.58,
+     "value": -27.8,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -7.64,
+     "value": -11.24,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 15.11,
+     "value": 13.18,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 3.62,
+     "value": 3.49,
      "pass": true
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1954,39 +1954,39 @@
     "yig"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Winner",
    "stated_upside_pct": 132.8,
-   "return_since_pct": 25.6,
+   "return_since_pct": 24.7,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 19.53,
+     "value": 13.0,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 1.94,
+     "value": -0.51,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -0.95,
+     "value": -1.43,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 41.64,
+     "value": 40.47,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 2.04,
+     "value": 2.02,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -1999,39 +1999,39 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Positive",
    "stated_upside_pct": 81.0,
-   "return_since_pct": -3.8,
+   "return_since_pct": -3.0,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -9.7,
+     "value": -7.36,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 2.4,
+     "value": 3.2,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -5.57,
+     "value": -4.73,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 42.09,
+     "value": 44.18,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 1.22,
+     "value": 1.23,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2045,84 +2045,39 @@
     "yig"
    ],
    "report_date": "2026-09-09",
-   "age_days": 99,
+   "age_days": 100,
    "tier_now": "Positive",
    "stated_upside_pct": 36.5,
-   "return_since_pct": -2.2,
+   "return_since_pct": 2.2,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 8.11,
+     "value": 11.48,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 6.06,
+     "value": -4.75,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 14.43,
+     "value": 19.49,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 45.75,
+     "value": 36.22,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 1.94,
+     "value": 2.03,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
-   "stale_price": false
-  },
-  {
-   "ticker": "078350",
-   "market": "KR",
-   "slug": "kr-078350",
-   "name": "한양디지텍",
-   "school": "kuvic",
-   "schools": [
-    "kuvic"
-   ],
-   "report_date": "2026-10-01",
-   "age_days": 77,
-   "tier_now": "Positive",
-   "stated_upside_pct": 36.1,
-   "return_since_pct": -36.5,
-   "score": 1,
-   "checks": [
-    {
-     "key": "ret_3m",
-     "value": 32.46,
-     "pass": true
-    },
-    {
-     "key": "ret_6m",
-     "value": -7.86,
-     "pass": false
-    },
-    {
-     "key": "vs_ma200",
-     "value": -12.83,
-     "pass": false
-    },
-    {
-     "key": "rs_6m",
-     "value": 31.83,
-     "pass": false
-    },
-    {
-     "key": "mult_52w_low",
-     "value": 1.67,
-     "pass": false
-    }
-   ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2136,81 +2091,81 @@
     "star"
    ],
    "report_date": "2026-10-08",
-   "age_days": 70,
+   "age_days": 71,
    "tier_now": "Positive",
    "stated_upside_pct": 44.1,
-   "return_since_pct": -36.3,
+   "return_since_pct": -36.6,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -12.35,
+     "value": -16.22,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -13.11,
+     "value": -15.7,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 4.9,
+     "value": 4.16,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 26.58,
+     "value": 25.28,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 2.59,
+     "value": 2.58,
      "pass": true
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
-   "ticker": "252990",
-   "market": "KR",
-   "slug": "kr-252990",
-   "name": "샘씨엔에스",
-   "school": "kuvic",
+   "ticker": "NTRA",
+   "market": "US",
+   "slug": "us-ntra",
+   "name": "NTRA",
+   "school": "smic",
    "schools": [
-    "kuvic"
+    "smic"
    ],
-   "report_date": "2026-11-06",
-   "age_days": 41,
-   "tier_now": "Winner",
-   "stated_upside_pct": 67.4,
-   "return_since_pct": 17.4,
+   "report_date": "2026-10-18",
+   "age_days": 61,
+   "tier_now": "Positive",
+   "stated_upside_pct": 93.2,
+   "return_since_pct": -18.8,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -18.33,
+     "value": -12.21,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -8.89,
+     "value": 40.14,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -0.54,
+     "value": 15.14,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 30.8,
-     "pass": false
+     "value": 48.05,
+     "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 2.17,
-     "pass": true
+     "value": 1.79,
+     "pass": false
     }
    ],
    "price_as_of": "2026-12-17",
@@ -2226,39 +2181,39 @@
     "smic"
    ],
    "report_date": "2026-11-07",
-   "age_days": 40,
+   "age_days": 41,
    "tier_now": "Winner",
    "stated_upside_pct": 53.3,
-   "return_since_pct": 10.9,
+   "return_since_pct": 10.7,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 15.82,
+     "value": 15.6,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 24.59,
+     "value": 27.67,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 11.14,
+     "value": 11.0,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 64.28,
+     "value": 68.65,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 1.62,
+     "value": 1.61,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2272,39 +2227,39 @@
     "yig"
    ],
    "report_date": "2026-11-30",
-   "age_days": 17,
+   "age_days": 18,
    "tier_now": "Positive",
    "stated_upside_pct": 50.3,
-   "return_since_pct": -3.6,
+   "return_since_pct": -4.5,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 20.28,
+     "value": 19.36,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 22.35,
+     "value": 21.13,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 12.05,
+     "value": 11.05,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 62.04,
+     "value": 62.11,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 1.35,
+     "value": 1.33,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2317,39 +2272,39 @@
     "star"
    ],
    "report_date": "2026-12-09",
-   "age_days": 8,
+   "age_days": 9,
    "tier_now": "Positive",
    "stated_upside_pct": 153.1,
-   "return_since_pct": 14.6,
+   "return_since_pct": 12.9,
    "score": 1,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 4.55,
+     "value": -2.55,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 7.63,
+     "value": 4.44,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 4.42,
+     "value": 3.01,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 47.32,
+     "value": 45.42,
      "pass": true
     },
     {
      "key": "mult_52w_low",
-     "value": 2.0,
+     "value": 1.97,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2362,39 +2317,39 @@
     "kuvic"
    ],
    "report_date": "2026-08-06",
-   "age_days": 133,
+   "age_days": 134,
    "tier_now": "Winner",
    "stated_upside_pct": 112.8,
-   "return_since_pct": -12.0,
+   "return_since_pct": -13.0,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -33.92,
+     "value": -38.2,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -39.85,
+     "value": -39.09,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -33.88,
+     "value": -34.52,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -0.15,
+     "value": 1.89,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.24,
+     "value": 1.23,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2407,30 +2362,30 @@
     "voera"
    ],
    "report_date": "2026-08-21",
-   "age_days": 118,
+   "age_days": 119,
    "tier_now": "Positive",
    "stated_upside_pct": 124.2,
-   "return_since_pct": -41.3,
+   "return_since_pct": -41.4,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -36.17,
+     "value": -37.38,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -73.87,
+     "value": -74.16,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -41.65,
+     "value": -41.73,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -34.17,
+     "value": -33.18,
      "pass": false
     },
     {
@@ -2439,7 +2394,7 @@
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2452,30 +2407,30 @@
     "voera"
    ],
    "report_date": "2026-08-21",
-   "age_days": 118,
+   "age_days": 119,
    "tier_now": "Winner",
    "stated_upside_pct": 201.0,
-   "return_since_pct": -21.7,
+   "return_since_pct": -22.2,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -17.99,
+     "value": -15.96,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -48.95,
+     "value": -54.05,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -36.56,
+     "value": -36.69,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -9.25,
+     "value": -13.07,
      "pass": false
     },
     {
@@ -2484,7 +2439,7 @@
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2497,39 +2452,39 @@
     "ewha"
    ],
    "report_date": "2026-08-22",
-   "age_days": 117,
+   "age_days": 118,
    "tier_now": "Positive",
    "stated_upside_pct": 44.0,
-   "return_since_pct": -38.8,
+   "return_since_pct": -40.0,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -30.7,
+     "value": -30.64,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -13.69,
+     "value": -15.41,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -18.81,
+     "value": -20.29,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 26.0,
+     "value": 25.57,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.33,
+     "value": 1.31,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2542,39 +2497,39 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Positive",
    "stated_upside_pct": 61.5,
-   "return_since_pct": -16.6,
+   "return_since_pct": -17.0,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -13.97,
+     "value": -13.81,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -41.3,
+     "value": -39.53,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -22.82,
+     "value": -23.04,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -1.61,
+     "value": 1.45,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.04,
+     "value": 1.03,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2587,7 +2542,7 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Winner",
    "stated_upside_pct": 189.8,
    "return_since_pct": 9.1,
@@ -2595,22 +2550,22 @@
    "checks": [
     {
      "key": "ret_3m",
-     "value": 6.14,
+     "value": 4.5,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -25.33,
+     "value": -22.65,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -18.16,
+     "value": -18.11,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 14.36,
+     "value": 18.33,
      "pass": false
     },
     {
@@ -2619,7 +2574,7 @@
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2632,39 +2587,39 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Positive",
    "stated_upside_pct": 155.7,
-   "return_since_pct": -46.8,
+   "return_since_pct": -47.1,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -40.37,
+     "value": -39.8,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -55.01,
+     "value": -58.09,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -54.15,
+     "value": -54.03,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -15.32,
+     "value": -17.11,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.02,
+     "value": 1.01,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2677,39 +2632,39 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Positive",
    "stated_upside_pct": 5.7,
-   "return_since_pct": -45.2,
+   "return_since_pct": -42.7,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -50.2,
+     "value": -46.43,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -54.36,
+     "value": -50.24,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -43.6,
+     "value": -40.88,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -14.67,
+     "value": -9.26,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.26,
+     "value": 1.32,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2722,39 +2677,39 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Positive",
    "stated_upside_pct": 64.6,
-   "return_since_pct": -33.6,
+   "return_since_pct": -34.9,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -32.74,
+     "value": -32.92,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -56.26,
+     "value": -59.58,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -45.26,
+     "value": -46.18,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -16.57,
+     "value": -18.6,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.31,
+     "value": 1.28,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2767,39 +2722,39 @@
     "star"
    ],
    "report_date": "2026-09-08",
-   "age_days": 100,
+   "age_days": 101,
    "tier_now": "Positive",
    "stated_upside_pct": null,
-   "return_since_pct": -4.0,
+   "return_since_pct": -5.6,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -16.02,
+     "value": -13.27,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -13.22,
+     "value": -13.13,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 2.24,
+     "value": 0.6,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 26.48,
+     "value": 27.85,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.76,
+     "value": 1.73,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2812,39 +2767,84 @@
     "yig"
    ],
    "report_date": "2026-09-21",
-   "age_days": 87,
+   "age_days": 88,
    "tier_now": "Winner",
    "stated_upside_pct": 50.9,
-   "return_since_pct": -16.0,
+   "return_since_pct": -16.7,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -11.48,
+     "value": -16.52,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -49.62,
+     "value": -51.26,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -22.05,
+     "value": -22.75,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -9.92,
+     "value": -10.28,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 2.06,
+     "value": 2.04,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
+   "stale_price": false
+  },
+  {
+   "ticker": "078350",
+   "market": "KR",
+   "slug": "kr-078350",
+   "name": "한양디지텍",
+   "school": "kuvic",
+   "schools": [
+    "kuvic"
+   ],
+   "report_date": "2026-10-01",
+   "age_days": 78,
+   "tier_now": "Positive",
+   "stated_upside_pct": 36.1,
+   "return_since_pct": -38.6,
+   "score": 0,
+   "checks": [
+    {
+     "key": "ret_3m",
+     "value": 24.09,
+     "pass": false
+    },
+    {
+     "key": "ret_6m",
+     "value": -12.82,
+     "pass": false
+    },
+    {
+     "key": "vs_ma200",
+     "value": -15.61,
+     "pass": false
+    },
+    {
+     "key": "rs_6m",
+     "value": 28.16,
+     "pass": false
+    },
+    {
+     "key": "mult_52w_low",
+     "value": 1.61,
+     "pass": false
+    }
+   ],
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2857,30 +2857,30 @@
     "kuvic"
    ],
    "report_date": "2026-10-01",
-   "age_days": 77,
+   "age_days": 78,
    "tier_now": "Positive",
    "stated_upside_pct": 84.1,
-   "return_since_pct": -38.1,
+   "return_since_pct": -37.2,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -35.47,
+     "value": -35.74,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -48.05,
+     "value": -45.77,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -32.55,
+     "value": -31.39,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -8.36,
+     "value": -4.79,
      "pass": false
     },
     {
@@ -2889,7 +2889,7 @@
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2902,39 +2902,39 @@
     "kuvic"
    ],
    "report_date": "2026-10-09",
-   "age_days": 69,
+   "age_days": 70,
    "tier_now": "Positive",
    "stated_upside_pct": 51.9,
-   "return_since_pct": -20.9,
+   "return_since_pct": -17.8,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -15.0,
+     "value": -10.88,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 11.87,
+     "value": 16.2,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -5.64,
+     "value": -1.91,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 21.76,
+     "value": 24.11,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.21,
+     "value": 1.26,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-16",
+   "price_as_of": "2026-12-17",
    "stale_price": false
   },
   {
@@ -2947,39 +2947,39 @@
     "yig"
    ],
    "report_date": "2026-10-13",
-   "age_days": 65,
+   "age_days": 66,
    "tier_now": "Positive",
    "stated_upside_pct": 67.6,
-   "return_since_pct": -30.4,
+   "return_since_pct": -31.0,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -41.43,
+     "value": -41.44,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -60.78,
+     "value": -58.95,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -42.8,
+     "value": -43.19,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -21.08,
+     "value": -17.97,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.4,
+     "value": 1.39,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -2992,39 +2992,39 @@
     "yig"
    ],
    "report_date": "2026-10-13",
-   "age_days": 65,
+   "age_days": 66,
    "tier_now": "Positive",
    "stated_upside_pct": 125.0,
-   "return_since_pct": -17.1,
+   "return_since_pct": -16.4,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -14.81,
+     "value": -14.96,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -45.28,
+     "value": -46.04,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -25.88,
+     "value": -25.03,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -5.58,
+     "value": -5.06,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.34,
+     "value": 1.36,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3037,7 +3037,7 @@
     "smic"
    ],
    "report_date": "2026-10-18",
-   "age_days": 60,
+   "age_days": 61,
    "tier_now": "Positive",
    "stated_upside_pct": 96.3,
    "return_since_pct": -25.2,
@@ -3045,31 +3045,31 @@
    "checks": [
     {
      "key": "ret_3m",
-     "value": -24.64,
+     "value": -27.97,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -44.37,
+     "value": -43.67,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -23.5,
+     "value": -23.39,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -4.68,
+     "value": -2.69,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.5,
+     "value": 1.51,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3082,39 +3082,39 @@
     "smic"
    ],
    "report_date": "2026-10-18",
-   "age_days": 60,
+   "age_days": 61,
    "tier_now": "Positive",
    "stated_upside_pct": 69.9,
-   "return_since_pct": -23.4,
+   "return_since_pct": -20.3,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -30.26,
+     "value": -28.04,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -39.5,
+     "value": -35.75,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -28.12,
+     "value": -25.2,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -29.62,
+     "value": -27.84,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.36,
+     "value": 1.41,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-16",
+   "price_as_of": "2026-12-17",
    "stale_price": false
   },
   {
@@ -3127,39 +3127,84 @@
     "smic"
    ],
    "report_date": "2026-10-18",
-   "age_days": 60,
+   "age_days": 61,
    "tier_now": "Positive",
    "stated_upside_pct": 28.1,
-   "return_since_pct": -8.9,
+   "return_since_pct": -2.6,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -16.23,
+     "value": -4.94,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -25.37,
+     "value": -24.88,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -7.84,
+     "value": -1.6,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -15.48,
+     "value": -16.97,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.31,
+     "value": 1.4,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-16",
+   "price_as_of": "2026-12-17",
+   "stale_price": false
+  },
+  {
+   "ticker": "252990",
+   "market": "KR",
+   "slug": "kr-252990",
+   "name": "샘씨엔에스",
+   "school": "kuvic",
+   "schools": [
+    "kuvic"
+   ],
+   "report_date": "2026-11-06",
+   "age_days": 42,
+   "tier_now": "Winner",
+   "stated_upside_pct": 67.4,
+   "return_since_pct": 16.0,
+   "score": 0,
+   "checks": [
+    {
+     "key": "ret_3m",
+     "value": -20.66,
+     "pass": false
+    },
+    {
+     "key": "ret_6m",
+     "value": -8.67,
+     "pass": false
+    },
+    {
+     "key": "vs_ma200",
+     "value": -1.72,
+     "pass": false
+    },
+    {
+     "key": "rs_6m",
+     "value": 32.31,
+     "pass": false
+    },
+    {
+     "key": "mult_52w_low",
+     "value": 2.14,
+     "pass": false
+    }
+   ],
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3173,39 +3218,39 @@
     "star"
    ],
    "report_date": "2026-11-07",
-   "age_days": 40,
+   "age_days": 41,
    "tier_now": "Winner",
    "stated_upside_pct": 214.8,
-   "return_since_pct": 49.9,
+   "return_since_pct": 54.3,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": 2.59,
+     "value": 2.88,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -14.08,
+     "value": -19.51,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -15.07,
+     "value": -12.48,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 25.62,
+     "value": 21.47,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.61,
+     "value": 1.65,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3218,39 +3263,39 @@
     "smic"
    ],
    "report_date": "2026-11-07",
-   "age_days": 40,
+   "age_days": 41,
    "tier_now": "Positive",
    "stated_upside_pct": 132.8,
-   "return_since_pct": -15.3,
+   "return_since_pct": -9.7,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -22.61,
+     "value": -17.2,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -21.51,
+     "value": -12.05,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -24.21,
+     "value": -19.08,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -11.62,
+     "value": -4.14,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.16,
+     "value": 1.22,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-16",
+   "price_as_of": "2026-12-17",
    "stale_price": false
   },
   {
@@ -3263,39 +3308,39 @@
     "voera"
    ],
    "report_date": "2026-11-13",
-   "age_days": 34,
+   "age_days": 35,
    "tier_now": "Positive",
    "stated_upside_pct": 67.9,
-   "return_since_pct": -12.3,
+   "return_since_pct": -10.6,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -38.53,
+     "value": -35.32,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -19.89,
+     "value": -15.12,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -26.19,
+     "value": -24.68,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 19.8,
+     "value": 25.86,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.17,
+     "value": 1.18,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3309,30 +3354,30 @@
     "voera"
    ],
    "report_date": "2026-11-15",
-   "age_days": 32,
+   "age_days": 33,
    "tier_now": "Positive",
    "stated_upside_pct": 34.1,
-   "return_since_pct": -11.1,
+   "return_since_pct": -10.8,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -5.85,
+     "value": -6.16,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -13.08,
+     "value": -13.78,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -7.98,
+     "value": -7.61,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 26.61,
+     "value": 27.2,
      "pass": false
     },
     {
@@ -3341,7 +3386,7 @@
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3354,7 +3399,7 @@
     "voera"
    ],
    "report_date": "2026-11-15",
-   "age_days": 32,
+   "age_days": 33,
    "tier_now": "Positive",
    "stated_upside_pct": 32.5,
    "return_since_pct": -5.7,
@@ -3362,22 +3407,22 @@
    "checks": [
     {
      "key": "ret_3m",
-     "value": -28.96,
+     "value": -29.02,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -45.22,
+     "value": -45.64,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -34.99,
+     "value": -34.83,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -5.53,
+     "value": -4.66,
      "pass": false
     },
     {
@@ -3386,7 +3431,7 @@
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3399,39 +3444,39 @@
     "voera"
    ],
    "report_date": "2026-11-15",
-   "age_days": 32,
+   "age_days": 33,
    "tier_now": "Positive",
    "stated_upside_pct": 60.5,
-   "return_since_pct": 12.2,
+   "return_since_pct": 7.0,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -11.85,
+     "value": -17.55,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -19.96,
+     "value": -20.89,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -0.47,
+     "value": -5.12,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 19.73,
+     "value": 20.09,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.31,
+     "value": 1.25,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3444,39 +3489,39 @@
     "yig"
    ],
    "report_date": "2026-11-17",
-   "age_days": 30,
+   "age_days": 31,
    "tier_now": "Winner",
    "stated_upside_pct": 55.0,
-   "return_since_pct": 26.4,
+   "return_since_pct": 29.1,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -14.22,
+     "value": -12.37,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -25.05,
+     "value": -18.05,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -21.62,
+     "value": -19.67,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 14.64,
+     "value": 22.93,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.48,
+     "value": 1.51,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3489,39 +3534,39 @@
     "smic"
    ],
    "report_date": "2026-12-02",
-   "age_days": 15,
+   "age_days": 16,
    "tier_now": "Positive",
    "stated_upside_pct": 61.2,
-   "return_since_pct": -8.6,
+   "return_since_pct": -2.5,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -25.45,
+     "value": -24.49,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -8.28,
+     "value": -6.13,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -18.86,
+     "value": -13.41,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 1.6,
+     "value": 1.78,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.29,
+     "value": 1.37,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-16",
+   "price_as_of": "2026-12-17",
    "stale_price": false
   },
   {
@@ -3534,39 +3579,39 @@
     "smic"
    ],
    "report_date": "2026-12-02",
-   "age_days": 15,
+   "age_days": 16,
    "tier_now": "Positive",
    "stated_upside_pct": 65.3,
-   "return_since_pct": 1.3,
+   "return_since_pct": 0.9,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -3.96,
+     "value": -3.01,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": 19.69,
+     "value": 18.82,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": 10.36,
+     "value": 9.83,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": 29.58,
+     "value": 26.73,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.48,
+     "value": 1.47,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-16",
+   "price_as_of": "2026-12-17",
    "stale_price": false
   },
   {
@@ -3579,39 +3624,39 @@
     "star"
    ],
    "report_date": "2026-12-09",
-   "age_days": 8,
+   "age_days": 9,
    "tier_now": "Positive",
    "stated_upside_pct": 57.3,
-   "return_since_pct": -3.4,
+   "return_since_pct": 1.9,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -40.12,
+     "value": -34.92,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -48.11,
+     "value": -41.92,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -37.12,
+     "value": -33.46,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -8.41,
+     "value": -0.94,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.19,
+     "value": 1.25,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3624,39 +3669,39 @@
     "star"
    ],
    "report_date": "2026-12-09",
-   "age_days": 8,
+   "age_days": 9,
    "tier_now": "Positive",
    "stated_upside_pct": 42.8,
-   "return_since_pct": 5.1,
+   "return_since_pct": 2.6,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -31.02,
+     "value": -37.12,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -49.05,
+     "value": -50.41,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -28.41,
+     "value": -30.05,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -9.36,
+     "value": -9.43,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.27,
+     "value": 1.24,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3669,7 +3714,7 @@
     "star"
    ],
    "report_date": "2026-12-09",
-   "age_days": 8,
+   "age_days": 9,
    "tier_now": "Positive",
    "stated_upside_pct": 24.4,
    "return_since_pct": 4.5,
@@ -3677,22 +3722,22 @@
    "checks": [
     {
      "key": "ret_3m",
-     "value": -27.72,
+     "value": -30.62,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -51.6,
+     "value": -52.17,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -33.57,
+     "value": -33.45,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -11.9,
+     "value": -11.19,
      "pass": false
     },
     {
@@ -3701,7 +3746,7 @@
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3714,39 +3759,39 @@
     "star"
    ],
    "report_date": "2026-12-09",
-   "age_days": 8,
+   "age_days": 9,
    "tier_now": "Positive",
    "stated_upside_pct": 152.6,
-   "return_since_pct": 0.8,
+   "return_since_pct": -2.5,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -30.55,
+     "value": -30.92,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -48.22,
+     "value": -48.16,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -34.62,
+     "value": -36.76,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -8.52,
+     "value": -7.18,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.7,
+     "value": 1.65,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-17",
+   "price_as_of": "2026-12-18",
    "stale_price": false
   },
   {
@@ -3760,54 +3805,54 @@
     "yig"
    ],
    "report_date": "2026-12-11",
-   "age_days": 6,
+   "age_days": 7,
    "tier_now": "Positive",
    "stated_upside_pct": 185.9,
-   "return_since_pct": 10.8,
+   "return_since_pct": 21.4,
    "score": 0,
    "checks": [
     {
      "key": "ret_3m",
-     "value": -57.15,
+     "value": -54.22,
      "pass": false
     },
     {
      "key": "ret_6m",
-     "value": -66.75,
+     "value": -64.3,
      "pass": false
     },
     {
      "key": "vs_ma200",
-     "value": -47.99,
+     "value": -43.02,
      "pass": false
     },
     {
      "key": "rs_6m",
-     "value": -56.86,
+     "value": -56.39,
      "pass": false
     },
     {
      "key": "mult_52w_low",
-     "value": 1.27,
+     "value": 1.39,
      "pass": false
     }
    ],
-   "price_as_of": "2026-12-16",
+   "price_as_of": "2026-12-17",
    "stale_price": false
   }
  ],
  "consensus": {
   "window_days": 90,
-  "base_rate_pct": 33.5,
-  "n_reports": 890,
+  "base_rate_pct": 33.4,
+  "n_reports": 891,
   "groups": [
    {
     "label": "단독 커버",
-    "n": 805,
+    "n": 806,
     "success_pct": 32.8,
     "lift": 0.98,
-    "median_peak_pct": 53.2,
-    "median_latest_pct": -12.9
+    "median_peak_pct": 53.0,
+    "median_latest_pct": -12.4
    },
    {
     "label": "2개 학회",
@@ -3815,7 +3860,7 @@
     "success_pct": 40.5,
     "lift": 1.21,
     "median_peak_pct": 51.1,
-    "median_latest_pct": -6.6
+    "median_latest_pct": -6.5
    }
   ],
   "episodes": [
@@ -3827,8 +3872,8 @@
     "school": "yig",
     "n_schools": 2,
     "tier": "Positive",
-    "peak_pct": 11.8,
-    "latest_pct": 10.8
+    "peak_pct": 24.9,
+    "latest_pct": 21.4
    },
    {
     "ticker": "068270",
@@ -3839,7 +3884,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 2.7,
-    "latest_pct": -3.6
+    "latest_pct": -4.5
    },
    {
     "ticker": "033780",
@@ -3850,7 +3895,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 3.2,
-    "latest_pct": -11.1
+    "latest_pct": -10.8
    },
    {
     "ticker": "226950",
@@ -3861,7 +3906,7 @@
     "n_schools": 2,
     "tier": "Winner",
     "peak_pct": 62.6,
-    "latest_pct": 49.9
+    "latest_pct": 54.3
    },
    {
     "ticker": "028050",
@@ -3871,8 +3916,8 @@
     "school": "kuvic",
     "n_schools": 2,
     "tier": "Positive",
-    "peak_pct": 16.2,
-    "latest_pct": 13.1
+    "peak_pct": 20.5,
+    "latest_pct": 18.7
    },
    {
     "ticker": "222800",
@@ -3883,7 +3928,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 2.4,
-    "latest_pct": -36.3
+    "latest_pct": -36.6
    },
    {
     "ticker": "064290",
@@ -3894,7 +3939,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 27.4,
-    "latest_pct": -11.8
+    "latest_pct": -12.7
    },
    {
     "ticker": "122640",
@@ -3905,7 +3950,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 11.3,
-    "latest_pct": -2.2
+    "latest_pct": 2.2
    },
    {
     "ticker": "011070",
@@ -3916,7 +3961,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 19.5,
-    "latest_pct": -41.3
+    "latest_pct": -41.4
    },
    {
     "ticker": "120110",
@@ -3927,7 +3972,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 15.4,
-    "latest_pct": -48.3
+    "latest_pct": -48.6
    },
    {
     "ticker": "032350",
@@ -3938,7 +3983,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 3.3,
-    "latest_pct": -58.8
+    "latest_pct": -58.7
    },
    {
     "ticker": "082740",
@@ -3949,7 +3994,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 11.2,
-    "latest_pct": -59.5
+    "latest_pct": -58.8
    },
    {
     "ticker": "355150",
@@ -3960,7 +4005,7 @@
     "n_schools": 3,
     "tier": "Positive",
     "peak_pct": 3.1,
-    "latest_pct": -81.3
+    "latest_pct": -81.0
    },
    {
     "ticker": "036890",
@@ -3982,7 +4027,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 16.3,
-    "latest_pct": -80.5
+    "latest_pct": -80.2
    },
    {
     "ticker": "484870",
@@ -3993,7 +4038,7 @@
     "n_schools": 2,
     "tier": "Positive",
     "peak_pct": 20.3,
-    "latest_pct": -57.3
+    "latest_pct": -58.9
    },
    {
     "ticker": "218410",
@@ -4004,7 +4049,7 @@
     "n_schools": 2,
     "tier": "Double",
     "peak_pct": 263.1,
-    "latest_pct": 128.9
+    "latest_pct": 132.3
    },
    {
     "ticker": "062040",
@@ -4026,7 +4071,7 @@
     "n_schools": 2,
     "tier": "Double",
     "peak_pct": 145.5,
-    "latest_pct": -38.1
+    "latest_pct": -33.8
    },
    {
     "ticker": "103140",
@@ -4037,7 +4082,7 @@
     "n_schools": 2,
     "tier": "Winner",
     "peak_pct": 55.8,
-    "latest_pct": -49.2
+    "latest_pct": -48.7
    },
    {
     "ticker": "009150",
@@ -4048,7 +4093,7 @@
     "n_schools": 2,
     "tier": "Tenbagger",
     "peak_pct": 941.8,
-    "latest_pct": 320.7
+    "latest_pct": 321.1
    },
    {
     "ticker": "458870",
@@ -4059,7 +4104,7 @@
     "n_schools": 2,
     "tier": "Double",
     "peak_pct": 121.9,
-    "latest_pct": -37.6
+    "latest_pct": -30.0
    },
    {
     "ticker": "108490",
@@ -4070,7 +4115,7 @@
     "n_schools": 2,
     "tier": "Double",
     "peak_pct": 148.1,
-    "latest_pct": 45.7
+    "latest_pct": 43.3
    },
    {
     "ticker": "062040",
@@ -4081,7 +4126,7 @@
     "n_schools": 2,
     "tier": "Double",
     "peak_pct": 205.8,
-    "latest_pct": 26.7
+    "latest_pct": 26.8
    },
    {
     "ticker": "064760",
@@ -4092,7 +4137,7 @@
     "n_schools": 2,
     "tier": "Double",
     "peak_pct": 110.6,
-    "latest_pct": 11.8
+    "latest_pct": 8.5
    },
    {
     "ticker": "128940",
@@ -4103,7 +4148,7 @@
     "n_schools": 2,
     "tier": "Double",
     "peak_pct": 112.8,
-    "latest_pct": 52.1
+    "latest_pct": 51.6
    },
    {
     "ticker": "017800",
@@ -4114,7 +4159,7 @@
     "n_schools": 2,
     "tier": "Winner",
     "peak_pct": 31.4,
-    "latest_pct": -20.5
+    "latest_pct": -20.2
    },
    {
     "ticker": "064350",
@@ -4125,7 +4170,7 @@
     "n_schools": 2,
     "tier": "Winner",
     "peak_pct": 33.0,
-    "latest_pct": -67.6
+    "latest_pct": -68.1
    },
    {
     "ticker": "071970",
@@ -4136,7 +4181,7 @@
     "n_schools": 2,
     "tier": "Double",
     "peak_pct": 118.1,
-    "latest_pct": -26.8
+    "latest_pct": -26.0
    },
    {
     "ticker": "034020",
@@ -4147,7 +4192,7 @@
     "n_schools": 2,
     "tier": "Double",
     "peak_pct": 228.7,
-    "latest_pct": 15.2
+    "latest_pct": 19.0
    }
   ],
   "note": "합의 = 발간일 직전 90일 내 같은 종목을 커버한 학회 수(본인 포함). 리포트 단위 집계라 동시 커버 에피소드는 그룹에 중복 기여. 성공 = 발간 후 24개월 피크 +100% 이상(Double+)."
@@ -4212,9 +4257,9 @@
     "key": "all",
     "label": "전체",
     "n": [
-     883,
+     884,
      882,
-     872,
+     877,
      871,
      871,
      864,
@@ -4227,8 +4272,9 @@
      842,
      842,
      825,
+     825,
      824,
-     820,
+     818,
      817,
      815,
      815,
@@ -4237,26 +4283,25 @@
      815,
      815,
      815,
-     815,
-     801,
+     806,
      800,
-     797,
+     798,
+     790,
      787,
-     785,
+     782,
      777,
      777,
-     775,
      770,
      769,
      764,
      763,
      743,
-     742,
+     743,
      739,
-     738,
+     739,
      736,
      736,
-     734,
+     736,
      734,
      734,
      734,
@@ -4267,7 +4312,7 @@
     "mean": [
      0.0,
      1.03,
-     0.56,
+     0.6,
      1.34,
      1.54,
      1.62,
@@ -4280,10 +4325,10 @@
      2.9,
      3.66,
      2.02,
-     2.46,
-     2.68,
-     3.07,
-     3.21,
+     2.55,
+     2.67,
+     3.05,
+     3.18,
      3.59,
      2.58,
      2.6,
@@ -4291,25 +4336,25 @@
      2.37,
      2.4,
      3.08,
-     2.83,
+     2.97,
      3.29,
-     3.66,
-     3.5,
-     3.58,
-     4.35,
+     3.61,
+     3.38,
+     3.57,
+     4.24,
      4.92,
-     5.04,
+     4.95,
      5.43,
      5.06,
      5.33,
      5.25,
      5.64,
-     5.86,
+     5.9,
      5.52,
-     5.49,
+     5.44,
      5.77,
      5.09,
-     5.04,
+     5.24,
      5.39,
      5.23,
      5.25,
@@ -4320,7 +4365,7 @@
     "median": [
      0.0,
      0.1,
-     -0.65,
+     -0.6,
      -0.62,
      -1.08,
      -1.21,
@@ -4335,7 +4380,7 @@
      -2.42,
      -3.63,
      -3.3,
-     -3.47,
+     -3.52,
      -3.71,
      -3.79,
      -4.98,
@@ -4344,12 +4389,12 @@
      -6.01,
      -5.33,
      -6.19,
-     -7.13,
+     -6.95,
      -6.63,
-     -6.81,
-     -5.77,
+     -6.86,
      -5.83,
-     -7.1,
+     -5.83,
+     -7.08,
      -6.8,
      -6.91,
      -7.23,
@@ -4357,9 +4402,9 @@
      -7.59,
      -7.84,
      -7.59,
-     -7.5,
+     -7.49,
      -7.95,
-     -8.13,
+     -8.14,
      -8.15,
      -9.57,
      -9.75,
@@ -4373,7 +4418,7 @@
     "lo": [
      0.0,
      0.42,
-     -0.3,
+     -0.26,
      0.42,
      0.4,
      0.35,
@@ -4386,10 +4431,10 @@
      0.65,
      1.32,
      -0.24,
-     0.16,
+     0.23,
      0.25,
-     0.48,
-     0.58,
+     0.46,
+     0.53,
      0.53,
      -0.33,
      -0.43,
@@ -4397,25 +4442,25 @@
      -0.67,
      -0.8,
      -0.3,
-     -0.54,
-     -0.13,
-     0.05,
      -0.27,
-     -0.2,
-     0.37,
+     -0.13,
+     -0.04,
+     -0.4,
+     -0.21,
+     0.34,
      0.83,
-     0.81,
+     0.73,
      1.07,
      0.77,
      0.87,
      0.79,
      1.1,
-     1.31,
+     1.36,
      0.99,
      0.9,
      1.2,
      0.54,
-     0.37,
+     0.5,
      0.63,
      0.43,
      0.47,
@@ -4426,7 +4471,7 @@
     "hi": [
      0.0,
      1.65,
-     1.35,
+     1.4,
      2.32,
      2.73,
      2.94,
@@ -4439,10 +4484,10 @@
      5.19,
      6.11,
      4.44,
-     4.94,
-     5.26,
-     5.85,
-     6.13,
+     4.98,
+     5.22,
+     5.82,
+     6.08,
      7.0,
      5.59,
      5.75,
@@ -4450,25 +4495,25 @@
      5.6,
      5.8,
      6.63,
-     6.33,
+     6.43,
      6.95,
      7.55,
-     7.41,
-     7.55,
-     8.37,
+     7.31,
+     7.56,
+     8.31,
      9.12,
-     9.49,
+     9.37,
      9.94,
      9.57,
      10.02,
      9.8,
      10.17,
-     10.44,
+     10.49,
      10.06,
-     10.08,
+     10.0,
      10.33,
      9.67,
-     9.75,
+     9.98,
      10.2,
      10.09,
      9.97,
@@ -4487,7 +4532,7 @@
     "n": [
      282,
      282,
-     280,
+     281,
      280,
      280,
      278,
@@ -4500,9 +4545,9 @@
      274,
      274,
      272,
+     272,
      271,
      271,
-     270,
      270,
      270,
      270,
@@ -4526,7 +4571,7 @@
      256,
      256,
      255,
-     254,
+     255,
      253,
      253,
      253,
@@ -4540,7 +4585,7 @@
     "mean": [
      0.0,
      1.29,
-     1.02,
+     1.12,
      2.4,
      2.69,
      3.1,
@@ -4553,9 +4598,9 @@
      3.98,
      4.36,
      4.42,
-     4.44,
+     4.7,
      4.26,
-     3.96,
+     3.89,
      4.16,
      4.92,
      2.98,
@@ -4579,7 +4624,7 @@
      6.63,
      7.57,
      7.53,
-     7.37,
+     7.21,
      8.37,
      8.78,
      9.22,
@@ -4593,7 +4638,7 @@
     "median": [
      0.0,
      0.14,
-     -0.3,
+     -0.29,
      -0.62,
      -0.62,
      -1.17,
@@ -4606,9 +4651,9 @@
      -2.36,
      -1.24,
      -0.79,
-     -1.28,
+     -1.16,
      -2.35,
-     -1.7,
+     -1.83,
      -2.24,
      -2.96,
      -3.4,
@@ -4632,7 +4677,7 @@
      -5.36,
      -5.35,
      -6.06,
-     -5.28,
+     -5.4,
      -5.0,
      -2.55,
      -5.74,
@@ -4646,7 +4691,7 @@
     "lo": [
      0.0,
      0.23,
-     -0.51,
+     -0.41,
      0.68,
      0.74,
      0.88,
@@ -4659,9 +4704,9 @@
      0.49,
      0.54,
      0.54,
-     0.53,
+     0.8,
      0.1,
-     -0.22,
+     -0.3,
      -0.38,
      -0.83,
      -1.79,
@@ -4685,7 +4730,7 @@
      -0.32,
      0.47,
      0.42,
-     0.49,
+     0.34,
      1.18,
      1.45,
      1.65,
@@ -4699,7 +4744,7 @@
     "hi": [
      0.0,
      2.47,
-     2.76,
+     2.9,
      4.21,
      4.75,
      5.42,
@@ -4712,9 +4757,9 @@
      7.76,
      8.35,
      8.45,
-     8.66,
+     8.9,
      8.65,
-     8.67,
+     8.54,
      9.24,
      12.45,
      8.32,
@@ -4738,7 +4783,7 @@
      14.33,
      15.27,
      15.13,
-     14.78,
+     14.71,
      16.12,
      16.87,
      17.82,
@@ -4758,542 +4803,542 @@
      60.8
     ],
     "n": [
-     281,
-     281,
+     282,
+     282,
+     280,
      279,
-     278,
-     278,
-     275,
-     273,
-     273,
-     273,
-     273,
+     279,
+     276,
+     274,
+     274,
+     274,
+     274,
+     272,
      271,
-     270,
-     268,
-     268,
-     264,
-     264,
+     269,
+     269,
+     265,
+     265,
+     265,
      262,
+     262,
+     261,
+     261,
+     261,
+     261,
+     261,
+     261,
+     261,
      261,
      260,
      260,
-     260,
-     260,
-     260,
-     260,
-     260,
-     260,
-     259,
-     259,
-     259,
-     255,
+     257,
+     256,
      254,
+     251,
+     251,
+     251,
+     251,
      250,
      250,
-     250,
-     250,
-     250,
-     249,
-     249,
+     240,
+     240,
      239,
      239,
      238,
      238,
-     237,
-     237,
-     235,
-     235,
-     235,
-     235,
-     235,
-     235,
-     230
+     238,
+     236,
+     236,
+     236,
+     236,
+     236,
+     231
     ],
     "mean": [
      0.0,
-     1.07,
-     0.59,
-     1.12,
-     1.67,
-     1.94,
-     2.67,
-     2.45,
-     1.93,
-     2.83,
-     4.52,
-     3.42,
-     3.46,
-     4.56,
-     2.63,
-     2.61,
-     2.54,
-     3.69,
-     4.36,
-     4.73,
-     3.78,
-     3.29,
-     3.49,
+     1.1,
+     0.64,
+     1.21,
+     1.81,
+     2.2,
+     2.85,
+     2.66,
+     2.08,
+     3.05,
+     4.68,
+     3.59,
+     3.63,
+     4.78,
      2.77,
-     3.5,
-     3.86,
-     3.8,
-     3.96,
-     4.39,
-     4.51,
-     5.07,
-     4.83,
+     2.78,
+     2.84,
+     3.93,
+     4.49,
+     5.0,
+     4.08,
+     3.58,
+     3.77,
+     3.04,
+     3.72,
+     4.11,
+     4.15,
+     4.13,
+     4.53,
+     4.66,
+     5.32,
+     5.34,
+     5.87,
      5.52,
-     5.16,
-     4.52,
-     5.02,
-     4.48,
-     4.44,
-     6.26,
-     6.25,
-     6.12,
-     5.62,
-     4.94,
-     3.89,
-     2.48,
-     2.06,
-     0.79,
-     1.45,
-     1.94,
-     2.04,
-     0.24
+     4.99,
+     5.43,
+     4.99,
+     4.93,
+     6.67,
+     6.67,
+     6.62,
+     6.06,
+     5.38,
+     4.29,
+     3.47,
+     2.35,
+     1.12,
+     1.8,
+     2.25,
+     2.37,
+     0.52
     ],
     "median": [
      0.0,
-     0.24,
-     -0.48,
+     0.29,
+     -0.45,
      0.18,
-     -0.07,
-     -0.63,
-     -0.18,
-     -0.39,
-     -0.75,
-     -0.76,
-     -2.14,
-     -1.98,
-     -1.41,
-     -0.98,
-     -2.11,
-     -2.46,
-     -3.39,
-     -2.83,
+     -0.05,
+     -0.58,
+     -0.17,
+     -0.37,
+     -0.71,
+     -0.74,
+     -2.0,
+     -1.95,
+     -1.29,
+     -0.97,
+     -1.96,
+     -2.3,
+     -3.33,
+     -2.78,
      -2.75,
-     -3.98,
-     -5.14,
-     -4.65,
-     -3.65,
-     -5.1,
-     -4.76,
-     -6.66,
-     -7.48,
-     -7.69,
-     -7.51,
-     -4.41,
-     -5.68,
-     -7.45,
-     -7.09,
-     -7.59,
-     -8.53,
-     -9.42,
-     -8.8,
-     -10.14,
-     -8.77,
-     -10.13,
+     -3.21,
+     -5.13,
+     -4.62,
+     -3.64,
+     -4.97,
+     -4.46,
+     -6.61,
+     -7.35,
+     -7.58,
+     -7.08,
+     -4.13,
+     -5.34,
+     -7.15,
+     -7.04,
+     -7.57,
+     -8.5,
+     -9.08,
+     -8.33,
+     -9.98,
+     -8.64,
+     -10.04,
+     -9.76,
      -9.78,
-     -10.01,
-     -10.18,
-     -11.28,
-     -11.98,
-     -13.43,
-     -14.29,
-     -11.46,
-     -12.01,
-     -13.17,
-     -12.85
+     -10.13,
+     -10.81,
+     -11.94,
+     -13.39,
+     -14.09,
+     -11.45,
+     -12.0,
+     -13.14,
+     -12.65
     ],
     "lo": [
      0.0,
-     0.09,
-     -0.62,
-     -0.27,
-     -0.12,
-     -0.07,
-     0.25,
-     -0.29,
-     -0.96,
+     0.07,
+     -0.65,
      -0.19,
-     0.89,
-     -0.23,
-     -0.44,
-     0.5,
-     -1.18,
-     -1.34,
-     -1.61,
-     -0.7,
-     -0.3,
-     -0.26,
-     -1.12,
-     -1.5,
-     -1.57,
-     -2.16,
-     -1.76,
-     -1.81,
-     -1.69,
-     -1.61,
-     -1.15,
-     -1.37,
-     -1.4,
-     -1.82,
-     -1.5,
-     -2.05,
-     -2.27,
-     -2.0,
-     -2.27,
-     -2.69,
-     -1.11,
+     0.01,
+     0.13,
+     0.41,
+     -0.16,
+     -0.82,
+     -0.0,
+     1.18,
+     -0.05,
+     -0.18,
+     0.83,
+     -1.01,
      -1.19,
-     -1.66,
-     -2.05,
-     -2.83,
-     -3.95,
-     -5.47,
-     -5.6,
-     -6.54,
-     -6.21,
-     -5.84,
-     -5.82,
-     -7.18
+     -1.31,
+     -0.56,
+     -0.32,
+     0.02,
+     -0.86,
+     -1.43,
+     -1.36,
+     -2.1,
+     -1.82,
+     -1.98,
+     -1.65,
+     -1.5,
+     -1.13,
+     -1.11,
+     -1.26,
+     -1.23,
+     -1.09,
+     -2.01,
+     -2.42,
+     -1.96,
+     -2.11,
+     -2.44,
+     -0.93,
+     -1.16,
+     -1.04,
+     -1.61,
+     -2.5,
+     -3.43,
+     -4.29,
+     -5.58,
+     -6.38,
+     -6.14,
+     -5.76,
+     -5.64,
+     -7.11
     ],
     "hi": [
      0.0,
-     2.11,
-     1.81,
-     2.5,
-     3.49,
-     3.98,
-     5.01,
-     5.07,
-     4.79,
-     5.96,
-     8.12,
-     7.01,
-     7.14,
-     8.59,
-     6.38,
-     6.47,
-     6.57,
-     8.12,
-     9.01,
-     9.8,
-     8.96,
-     8.48,
-     8.64,
-     7.71,
-     8.77,
-     9.66,
-     9.65,
-     9.66,
+     2.05,
+     1.86,
+     2.58,
+     3.62,
+     4.31,
+     5.34,
+     5.43,
+     5.05,
+     6.36,
+     8.39,
+     7.24,
+     7.36,
+     8.72,
+     6.65,
+     6.71,
+     6.92,
+     8.24,
+     9.18,
+     10.14,
+     8.9,
+     8.38,
+     8.66,
+     7.99,
+     9.11,
+     9.93,
+     10.07,
+     9.85,
      10.23,
-     10.64,
-     11.93,
-     11.72,
-     12.81,
-     12.89,
-     11.89,
-     12.43,
-     11.52,
-     12.1,
-     14.62,
-     14.67,
-     14.3,
-     13.58,
-     13.3,
-     12.23,
-     10.81,
-     10.78,
-     8.7,
-     9.7,
-     10.24,
-     10.57,
-     7.78
+     10.5,
+     12.0,
+     12.01,
+     13.14,
+     13.15,
+     12.29,
+     13.03,
+     12.18,
+     12.71,
+     14.65,
+     14.76,
+     15.0,
+     13.98,
+     13.45,
+     12.35,
+     11.74,
+     10.44,
+     8.83,
+     9.68,
+     10.12,
+     10.49,
+     7.86
     ]
    },
    {
     "key": "high",
     "label": "상위 ⅓",
     "range": [
-     60.8,
+     60.9,
      808.0
     ],
     "n": [
      282,
-     281,
-     275,
-     275,
-     275,
-     273,
-     269,
-     269,
-     269,
-     265,
-     263,
+     280,
+     278,
+     274,
+     274,
+     272,
+     268,
+     268,
+     268,
+     264,
      262,
-     262,
-     262,
-     252,
-     252,
-     250,
-     249,
+     261,
+     261,
+     261,
+     251,
+     251,
+     251,
      248,
      248,
-     248,
-     248,
-     248,
-     248,
-     248,
-     248,
-     239,
-     238,
+     247,
+     247,
+     247,
+     247,
+     247,
+     247,
+     247,
+     242,
+     237,
      235,
-     232,
+     233,
      231,
-     228,
-     228,
-     226,
-     223,
-     223,
-     221,
+     229,
+     227,
+     227,
+     222,
+     222,
      220,
-     213,
+     219,
      212,
-     211,
-     211,
-     211,
-     211,
-     211,
-     211,
-     211,
-     211,
-     211,
+     212,
      210,
-     209
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     209,
+     208
     ],
     "mean": [
      0.0,
-     0.9,
-     0.35,
-     0.95,
-     0.99,
-     0.29,
-     -0.56,
-     -0.59,
-     0.16,
-     0.22,
-     1.09,
-     2.96,
-     2.32,
-     3.3,
-     -0.27,
+     0.87,
+     0.34,
+     0.86,
+     0.83,
+     0.02,
+     -0.75,
+     -0.82,
+     0.01,
+     -0.01,
      0.91,
+     2.78,
+     2.14,
+     3.06,
+     -0.42,
+     0.73,
+     1.74,
+     2.34,
      2.06,
-     2.6,
-     2.31,
-     2.4,
+     2.11,
+     2.04,
+     2.59,
+     3.3,
+     2.61,
+     1.83,
+     2.76,
      2.36,
-     2.9,
-     3.59,
-     2.89,
-     2.07,
-     3.03,
-     2.25,
-     1.96,
-     3.23,
-     3.14,
-     2.36,
-     4.04,
-     5.38,
-     5.76,
-     6.36,
-     5.98,
-     6.32,
-     6.02,
-     5.53,
-     5.16,
-     4.35,
-     4.86,
-     5.48,
-     4.16,
-     5.03,
-     5.95,
-     6.78,
-     6.01,
-     6.58,
-     7.58,
-     8.2
+     1.77,
+     2.92,
+     2.54,
+     2.04,
+     3.11,
+     5.0,
+     5.07,
+     5.85,
+     5.51,
+     5.75,
+     5.47,
+     5.07,
+     4.84,
+     3.78,
+     4.37,
+     4.99,
+     3.71,
+     4.65,
+     5.65,
+     6.44,
+     5.64,
+     6.25,
+     7.23,
+     7.93
     ],
     "median": [
      0.0,
-     -0.18,
-     -1.62,
-     -1.5,
-     -1.61,
-     -1.91,
-     -3.26,
-     -3.53,
-     -3.23,
+     -0.19,
+     -1.59,
+     -1.6,
+     -1.77,
+     -1.98,
+     -3.28,
+     -3.58,
+     -3.39,
      -2.97,
-     -3.23,
-     -2.6,
-     -4.16,
-     -4.1,
-     -6.22,
-     -6.55,
-     -3.96,
-     -4.73,
+     -3.49,
+     -2.69,
+     -4.34,
+     -4.12,
+     -6.48,
+     -6.75,
+     -4.06,
+     -5.09,
      -4.43,
      -4.23,
-     -5.93,
-     -5.3,
-     -6.9,
-     -7.36,
-     -6.17,
-     -6.97,
-     -8.48,
-     -7.92,
-     -9.44,
-     -8.91,
-     -9.7,
-     -9.04,
-     -8.13,
-     -9.3,
-     -9.64,
+     -6.0,
+     -5.41,
+     -7.07,
+     -7.45,
+     -6.4,
+     -7.18,
+     -8.37,
+     -8.18,
+     -9.52,
+     -9.41,
+     -9.98,
+     -9.09,
+     -8.21,
+     -9.41,
+     -9.73,
+     -9.08,
+     -8.76,
      -8.93,
-     -8.75,
-     -8.73,
-     -7.73,
+     -8.07,
      -8.33,
-     -7.67,
-     -8.32,
-     -7.63,
-     -10.48,
-     -10.95,
-     -10.58,
-     -9.27,
-     -7.95,
-     -8.7,
-     -9.12,
-     -10.98
+     -8.0,
+     -8.71,
+     -7.65,
+     -10.54,
+     -11.36,
+     -10.77,
+     -9.35,
+     -8.05,
+     -8.79,
+     -9.21,
+     -11.36
     ],
     "lo": [
      0.0,
-     -0.33,
-     -1.16,
-     -0.95,
-     -1.35,
-     -2.19,
-     -3.3,
-     -3.58,
-     -2.99,
-     -3.19,
-     -3.29,
-     -2.25,
-     -2.38,
-     -1.71,
-     -4.34,
-     -3.44,
-     -2.41,
-     -2.34,
-     -2.61,
-     -2.78,
-     -2.89,
-     -2.79,
-     -2.69,
-     -2.92,
-     -3.88,
-     -3.09,
-     -4.14,
-     -4.34,
-     -4.28,
-     -4.39,
-     -4.77,
-     -3.09,
-     -2.41,
-     -2.22,
-     -2.22,
-     -2.69,
-     -2.67,
-     -2.58,
-     -3.07,
-     -3.61,
-     -4.27,
-     -4.05,
-     -3.44,
-     -4.57,
-     -3.98,
-     -3.19,
+     -0.37,
+     -1.19,
+     -1.03,
+     -1.52,
+     -2.49,
+     -3.46,
+     -3.8,
+     -3.24,
+     -3.39,
+     -3.45,
      -2.4,
-     -3.2,
-     -2.96,
-     -2.04,
-     -1.53
+     -2.55,
+     -1.88,
+     -4.51,
+     -3.67,
+     -2.69,
+     -2.52,
+     -2.86,
+     -3.1,
+     -3.18,
+     -3.12,
+     -2.95,
+     -3.18,
+     -4.15,
+     -3.3,
+     -3.99,
+     -4.58,
+     -4.71,
+     -4.97,
+     -5.11,
+     -4.16,
+     -2.84,
+     -2.87,
+     -2.85,
+     -3.11,
+     -3.22,
+     -3.24,
+     -3.56,
+     -3.77,
+     -4.78,
+     -4.56,
+     -3.84,
+     -4.95,
+     -4.24,
+     -3.44,
+     -2.66,
+     -3.41,
+     -3.38,
+     -2.38,
+     -1.85
     ],
     "hi": [
      0.0,
-     2.27,
-     2.03,
-     2.8,
-     3.33,
-     2.85,
-     2.26,
-     2.53,
-     3.65,
-     3.74,
-     6.22,
-     9.94,
-     7.69,
-     8.91,
-     3.93,
-     5.53,
-     6.74,
-     7.88,
-     7.58,
-     7.94,
-     7.62,
-     9.05,
-     10.3,
-     8.98,
-     8.12,
-     9.53,
-     8.72,
-     8.63,
-     11.55,
-     10.83,
-     9.67,
-     11.51,
-     13.47,
-     14.05,
-     15.41,
-     14.77,
-     15.15,
-     14.48,
-     14.01,
-     13.78,
-     12.72,
-     13.72,
-     14.27,
-     13.02,
-     14.07,
-     15.33,
-     16.42,
-     15.32,
-     16.79,
-     17.75,
-     18.69
+     2.25,
+     2.0,
+     2.76,
+     3.29,
+     2.62,
+     2.15,
+     2.37,
+     3.53,
+     3.57,
+     6.04,
+     9.82,
+     7.54,
+     8.78,
+     3.84,
+     5.44,
+     6.49,
+     7.65,
+     7.39,
+     7.66,
+     7.31,
+     8.86,
+     10.08,
+     8.8,
+     8.0,
+     9.31,
+     8.89,
+     8.58,
+     11.17,
+     10.33,
+     9.41,
+     10.47,
+     12.94,
+     13.42,
+     14.8,
+     14.33,
+     14.74,
+     14.04,
+     13.66,
+     13.44,
+     12.21,
+     13.35,
+     13.96,
+     12.45,
+     13.69,
+     15.12,
+     16.09,
+     14.95,
+     16.52,
+     17.53,
+     18.61
     ]
    }
   ],

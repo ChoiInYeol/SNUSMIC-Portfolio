@@ -1,0 +1,80 @@
+{
+ "schema_version": "1.0",
+ "account_id": "funded-w50-v1",
+ "policy_version": "w-open-plan-v1",
+ "market": "KR",
+ "trading_day": "2026-12-21",
+ "open_at": "2026-12-21T00:00:00+00:00",
+ "basis_session": "2026-12-18",
+ "basis_observed_at": "2026-12-18T10:06:59.100537+00:00",
+ "skipped_closures": [],
+ "quantity_basis": "estimate_from_close",
+ "account_snapshot": {
+  "nav_est_krw": 264925765.28,
+  "cash_krw": 88791.13,
+  "incoming_contributions_krw": 0,
+  "reserved_for_earlier_plans_krw": 0,
+  "est_sell_proceeds_krw": 0,
+  "cash_after_plan_est_krw": 88791.13,
+  "target_budget_krw": 13246288.26,
+  "position_count": 19,
+  "slots_free": 11,
+  "marks": {
+   "KR": "2026-12-18",
+   "US": "2026-12-17"
+  },
+  "principal_krw": 152000000.0
+ },
+ "contributions": [],
+ "orders": [],
+ "excluded": [
+  {
+   "ticker": "278470",
+   "name": "에이피알",
+   "signal_id": "255e8b3cb0ccacc6fe2e0a439c57b36555f4c51c697198bb0439e57966424e8d",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 88,791원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "068270",
+   "name": "셀트리온",
+   "signal_id": "769c99e3ef6c58ea090574542870f0b041d28cbab22dae20d5943ff3497a9b4e",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 88,791원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "010060",
+   "name": "OCI홀딩스",
+   "signal_id": "e31d231c405cd7a0880ca2b6464f36f0d021a768f5f430e9579dedf2810e00d9",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 88,791원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "053610",
+   "name": "프로텍",
+   "signal_id": "aebc64dd0eb2ed91f70ccb90f0400e225c187c9bbf5618e93fb550503f756e9d",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 88,791원 < 진입 예산의 50%",
+   "final": true
+  },
+  {
+   "ticker": "001430",
+   "name": "세아베스틸지주",
+   "signal_id": "09421b5fa620f286d0fa62e1aaa1b30f4be6e7fdd0e267a648bd84fa367c3891",
+   "reason_code": "insufficient_cash",
+   "reason": "가용 현금 88,791원 < 진입 예산의 50%",
+   "final": true
+  }
+ ],
+ "no_trade_reason": "스탑 매도 신호 없음 · 매수 후보 5건 모두 제외(사유 참조)",
+ "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
+ "status": "active",
+ "plan_id": "f27fc4fbb3f7752e",
+ "revision": 1,
+ "frozen_at": "2026-12-18T10:06:59.100537+00:00",
+ "supersedes": null,
+ "revision_reason": null
+}
