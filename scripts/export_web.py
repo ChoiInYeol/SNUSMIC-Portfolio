@@ -368,6 +368,11 @@ def build_lab(tests: dict) -> dict:
         slots[pool] = {"start": t["start"], "end": t["end"], "rows": rows,
                        "dropped": [{"pile": r["pile"], "margin": r["margin"], "cagr_pct": _r(r["cagr"])} for r in t["rows"] if r["cagr"] <= index],
                        "index": {"cagr_pct": _r(t["index"]["cagr"]), "mdd_pct": _r(t["index"]["mdd"]), "sharpe": _r(t["index"]["sharpe"])},
+                       # Shown whether or not it beat the index: it was added after the other results were seen.
+                       "breakout": {"cagr_pct": _r((b := t["breakout"])["cagr"]), "low_cost_cagr_pct": _r(b["cheap_cagr"]), "mdd_pct": _r(b["mdd"]),
+                                    "sharpe": _r(b["sharpe"]), "halves_pct": [_r(v) for v in b["halves"]], "names": _r(b["names"], 1),
+                                    "turnover_pct": _r(100 * b["turnover"], 0), "shaken_pct": [_r(b["shaken"][0], 1), _r(b["shaken"][2], 1)],
+                                    "wins": b["wins"]},
                        "grid": [{"slots": g["slots"], "pile": g["pile"], "margin": g["margin"], "cagr_pct": _r(g["cagr"], 1) if g["cagr"] > index else None} for g in t["grid"]],
                        **_curves(t, {r["key"]: r["key"] for r in rows} | {"index": "index"})}
     rep = tests["reports"]
