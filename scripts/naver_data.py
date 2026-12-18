@@ -4,6 +4,7 @@
     uv run scripts/va.py naver --backtest  # also rerun scripts/naver_backtest.py (downloads the daily history)
     uv run scripts/va.py naver --offline   # use the copies already in cache/naver
     uv run scripts/va.py naver --publish   # also write data/gold/market, which the website shows
+    uv run scripts/naver_data.py --auto    # refresh-daily: publish only what a newer release changes
 
 The screen is one local file, cache/naver/screen.html.
 
@@ -11,7 +12,8 @@ A GitHub Actions job in naver-stock loads about 1,000 Korean and 1,000 US shares
 database in its releases. The rows are Naver's, so prices, minute bars and volumes stay in the git-ignored
 cache/naver: never write them, or anything that lets a reader rebuild them, into data/ or apps/web/data, which
 are public. publish() writes only what this project computes from them (RS, industry trends, period returns,
-backtest results), field by field. The daily publish steps do not read this module.
+backtest results), field by field. The daily publish steps do not read this module: refresh-daily runs
+`--auto` as a step of its own, with a read-only token, and goes on with the old market data if it fails.
 
     import naver_data as nd
     nd.minutes("KR", "005930", 30)   # regular session, open/high/low/close/volume, exchange-local start times
@@ -55,28 +57,36 @@ SESSIONS = {"KR": ("09:00", "15:30"), "US": ("09:30", "15:55")}
 MAX_BASIS_GAP = 0.005  # a larger gap to the adjusted daily close means a split, not rounding
 
 
+def _gh(*args: str) -> str:
+    return subprocess.run(["gh", *args, "-R", REPO], check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
+
+
+def _release(target: Path) -> str:
+    return {DB.name: "db", HISTORY.name: "history"}[target.name]
+
+
+def newest(target: Path) -> str:
+    """The name of the newest copy of one database in its release (GitHub CLI login or GH_TOKEN)."""
+    assets = json.loads(_gh("release", "view", _release(target), "--json", "assets"))["assets"]
+    return max(a["name"] for a in assets if a["name"].startswith(target.stem))
+
+
 def pull(target: Path) -> str:
-    """Download the newest copy of one database with the GitHub CLI's login. Returns its name."""
-    release = {DB.name: "db", HISTORY.name: "history"}[target.name]
-
-    def gh(*args: str) -> str:
-        return subprocess.run(["gh", *args, "-R", REPO], check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
-
-    assets = json.loads(gh("release", "view", release, "--json", "assets"))["assets"]
-    newest = max(a["name"] for a in assets if a["name"].startswith(target.stem))
+    """Download the newest copy of one database. Returns its name."""
+    newest_name = newest(target)
     stamp = target.with_suffix(".version")
-    if target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == newest:
-        return newest
+    if target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == newest_name:
+        return newest_name
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as folder:
-        gh("release", "download", release, "--pattern", newest, "--dir", folder)
+        _gh("release", "download", _release(target), "--pattern", newest_name, "--dir", folder)
         fresh = Path(folder) / target.name
-        with lzma.open(Path(folder) / newest) as source, fresh.open("wb") as out:
+        with lzma.open(Path(folder) / newest_name) as source, fresh.open("wb") as out:
             shutil.copyfileobj(source, out, 1 << 20)
         os.replace(fresh, target)
-    stamp.write_text(newest, encoding="utf-8")
+    stamp.write_text(newest_name, encoding="utf-8")
     _codes.cache_clear()
-    return newest
+    return newest_name
 
 
 def _read(query: str, *params: object, path: Path | None = None) -> pd.DataFrame:
@@ -256,7 +266,9 @@ def publish() -> None:
     groups = groups.sort_values(["market", "rs", "industry"], ascending=[True, False, True])
     rows = {name: json.loads(frame[list(fields)].to_json(orient="records", force_ascii=False))
             for name, frame, fields in (("stocks", ranked, RS_FIELDS), ("industries", groups, INDUSTRY_FIELDS))}
-    _write_gold(lake.GOLD_MARKET_RS, {"as_of": ranked.groupby("market")["date"].max().to_dict(), **rows})
+    source = DB.with_suffix(".version")
+    _write_gold(lake.GOLD_MARKET_RS, {"as_of": ranked.groupby("market")["date"].max().to_dict(),
+                                      "db": source.read_text(encoding="utf-8") if source.exists() else None, **rows})
     if BACKTEST.exists():
         _write_gold(lake.GOLD_MARKET_TESTS, json.loads(BACKTEST.read_text(encoding="utf-8")))
 
@@ -267,20 +279,46 @@ def _write_gold(path: Path, payload: dict) -> None:
     print(f"  wrote {lake.rel(path)} ({path.stat().st_size // 1024} KB)")
 
 
+def _published(path: Path, key: str) -> str | None:
+    return json.loads(path.read_text(encoding="utf-8")).get(key) if path.exists() else None
+
+
+def backtest() -> None:
+    import naver_backtest
+    result = {"history": HISTORY.with_suffix(".version").read_text(encoding="utf-8"), **naver_backtest.run()}
+    BACKTEST.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+
+
+def auto() -> int:
+    """Publish RS when the release holds a newer database, and rerun the backtests when it holds a newer history."""
+    fresh_db, fresh_history = newest(DB) != _published(lake.GOLD_MARKET_RS, "db"), newest(HISTORY) != _published(lake.GOLD_MARKET_TESTS, "history")
+    if not fresh_db and not fresh_history:
+        print("market data is current")
+        return 0
+    print(pull(DB))
+    if fresh_history:
+        print(pull(HISTORY))
+        backtest()
+    publish()
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--offline", action="store_true", help="use the copies already in cache/naver")
     parser.add_argument("--backtest", action="store_true", help="rerun the RS and industry backtests")
     parser.add_argument("--publish", action="store_true", help="write data/gold/market for the website")
     parser.add_argument("--no-open", action="store_true", help="write the screen without opening it")
+    parser.add_argument("--auto", action="store_true", help="publish only what a newer release changes (refresh-daily)")
     args = parser.parse_args()
+    if args.auto:
+        return auto()
     if not args.offline:
         print(pull(DB))
         if args.backtest:
             print(pull(HISTORY))
     if args.backtest:
-        import naver_backtest
-        BACKTEST.write_text(json.dumps(naver_backtest.run(), ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        backtest()
     book = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
     print(f"\n모델 장부({book['strategy']}, {book['as_of']})의 RS와 업종 추세")
     print(holdings(book).to_string(index=False, na_rep="-"))

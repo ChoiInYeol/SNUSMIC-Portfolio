@@ -31,6 +31,7 @@ gh run list --workflow refresh-daily.yml --limit 5
 |---|---|
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | 헬스 경고, 실패 알림, 포트폴리오·주문 계획 전송 |
 | `TELEGRAM_ALLOWED_CHAT_IDS`, `TELEGRAM_ALLOWED_USER_ID` | Telegram 봇 명령 허용 대상 |
+| `NAVER_STOCK_TOKEN` | `refresh-daily`가 비공개 naver-stock 릴리스를 읽음 (fine-grained, 그 저장소 Contents 읽기 전용). 없으면 시장·실험 페이지가 이전 값으로 남는다 |
 | `TELEGRAM_ACTIONS_TOKEN` | Telegram 명령으로 `refresh-daily`를 dispatch |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `telegram-webhook-setup` (Vercel 환경변수 `CRON_SECRET` 등 설정, 재배포) |
 

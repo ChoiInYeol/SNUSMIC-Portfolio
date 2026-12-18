@@ -173,7 +173,7 @@ def test_default_sender_uses_sota_validates_source_and_deduplicates_without_touc
         status_code = 200
         def json(self): return {"ok": True}
     calls = []
-    monkeypatch.setattr(sender.requests, "post", lambda *a, **kw: calls.append(kw["json"]["text"]) or Response())
+    monkeypatch.setattr(sender.requests, "post", lambda *a, **kw: calls.append(kw["json"]["text"] if "json" in kw else kw["data"]["caption"] + "\n" + kw["files"]["photo"][1].decode()) or Response())
     receipt = tmp_path / "receipt.json"
     assert sender.main(["--dry-run", "--receipt", str(receipt)]) == 0
     assert not calls and not receipt.exists()

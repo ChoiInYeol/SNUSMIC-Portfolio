@@ -1,6 +1,7 @@
 """Daily SOTA summary and canonical ledger link.
 
-Default source is the current research winner, explicitly labelled as a backtest model.
+Default source is the current research winner, explicitly labelled as a backtest model, sent as one
+picture with a two-line caption (telegram_card); the text below it is the fallback when no picture can be drawn.
 --source paper retains the separate forward-paper account digest.
 
 Dry-run sends nothing. Successful delivery is checkpointed per recipient/KST date. Missing secrets,
@@ -63,6 +64,23 @@ def sota_messages(doc: dict, report_day: str) -> list[str]:
     return ["\n".join(lines)]
 
 
+def sota_card(doc: dict, report_day: str) -> list:
+    """The model book as a picture: value, return and every holding by weight."""
+    from strategy_catalog import STRATEGIES
+    from telegram_card import Photo, e, pct, render, stats, table, tone, won
+    validate_lag = sota_messages(doc, report_day)  # validates and keeps the stale-date warning in one place
+    stale = "기준일을 확인하세요" in validate_lag[0]
+    rows = [[f"{e(p['name'])}<small>{e(p['ticker']) + ' ' if p['ticker'] != p['name'] else ''}{e(p['entry_date'])} 진입</small>", f"{p['weight_pct']:.1f}%",
+             f'<span class="{tone(p["return_pct"])}">{pct(p["return_pct"], 1)}</span>'] for p in sorted(doc["positions"], key=lambda p: -p["weight_pct"])]
+    body = (f"<h1>SOTA 운용 원장</h1><p class=\"sub\">{e(STRATEGIES.get(doc['strategy'], (doc['strategy'],))[0])}  {e(doc['as_of'])} 종가</p>"
+            + stats([("평가액", won(doc["nav_krw"]), ""), (f"{doc['simulation_start'][:4]}년부터", pct(doc["return_pct"]), tone(doc["return_pct"])),
+                     ("보유", f"{len(doc['positions'])}종목", "")])
+            + table([("종목", False), ("비중", True), ("수익률", True)], rows)
+            + "<footer>소수 주식 백테스트 모델입니다. 실제 계좌가 아닙니다.</footer>")
+    caption = f"SOTA 운용 원장 {doc['as_of']} 종가 {pct(doc['return_pct'])}" + ("\n평가일이 오래됐습니다. 기준일을 확인하세요." if stale else "")
+    return [Photo(png, f"{caption}\nhttps://verdict-archive.vercel.app/strategy#portfolio") for png in render([body])]
+
+
 def chunk(lines: list[str], continuation: str) -> list[str]:
     """Keep paragraphs together in short mobile pages, measured in UTF-16 units."""
     remaining = "\n".join(lines).replace("—", " ").replace("·", " ")
@@ -101,8 +119,9 @@ def delivered(scope: str, receipt: Path) -> bool:
     return _receipt_key(scope) in _receipts(receipt)["delivered"]
 
 
-def deliver(chunks: list[str], *, scope: str, receipt: Path, force: bool = False) -> int:
-    """Send once per recipient and `scope`; store a hashed receipt only after every chunk succeeded."""
+def deliver(chunks: list, *, scope: str, receipt: Path, force: bool = False) -> int:
+    """Send once per recipient and `scope`; store a hashed receipt only after every chunk succeeded.
+    A chunk is text or a telegram_card.Photo."""
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(); chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat:
         print("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID required. See docs/PORTFOLIO.md."); return 1
@@ -110,10 +129,14 @@ def deliver(chunks: list[str], *, scope: str, receipt: Path, force: bool = False
     receipts = _receipts(receipt)
     if key in receipts["delivered"] and not force:
         print("Already delivered for this recipient and scope."); return 0
-    for text in chunks:
-        text = text.replace("—", " ").replace("·", " ")
+    for item in chunks:
         try:
-            response = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat, "text": text, "disable_web_page_preview": True}, timeout=30)
+            if isinstance(item, str):
+                text = item.replace("—", " ").replace("·", " ")
+                response = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat, "text": text, "disable_web_page_preview": True}, timeout=30)
+            else:
+                response = requests.post(f"https://api.telegram.org/bot{token}/sendPhoto", data={"chat_id": chat, "caption": item.caption.replace("—", " ").replace("·", " ")},
+                                         files={"photo": ("card.png", item.png, "image/png")}, timeout=60)
             if response.status_code != 200 or response.json().get("ok") is not True:
                 print(f"Telegram delivery failed (HTTP {response.status_code})."); return 1
         except (requests.RequestException, ValueError):
@@ -121,6 +144,27 @@ def deliver(chunks: list[str], *, scope: str, receipt: Path, force: bool = False
     receipts["delivered"].append(key)
     replace_atomic(receipt, lambda fh: json.dump(receipts, fh))
     print(f"Delivered {len(chunks)} message(s) for {scope}."); return 0
+
+
+def pictures(card, text) -> list:
+    """The picture, or the text when it cannot be drawn (no browser or typeface): a message always goes out."""
+    try:
+        return card()
+    except Exception as error:  # noqa: BLE001 - any drawing failure falls back to text
+        print(f"::warning::picture not drawn ({type(error).__name__}: {error}); sending text")
+        return text()
+
+
+def preview(chunks: list) -> None:
+    """Dry run: print text and captions, save pictures under artifacts/telegram/preview."""
+    folder = lake.ROOT / "artifacts" / "telegram" / "preview"
+    for i, item in enumerate(chunks):
+        if isinstance(item, str):
+            print(item, end="\n\n"); continue
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{dt.datetime.now():%H%M%S}-{i}.png"
+        path.write_bytes(item.png)
+        print(f"[{path}]\n{item.caption}", end="\n\n")
 
 
 def main(argv=None) -> int:
@@ -135,12 +179,12 @@ def main(argv=None) -> int:
         doc = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
         model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
         validate(doc, model)
-        chunks = sota_messages(doc, day)
+        chunks = pictures(lambda: sota_card(doc, day), lambda: sota_messages(doc, day))
     else:
         doc = json.loads(lake.GOLD_PAPER_PORTFOLIO.read_text(encoding="utf-8"))
         chunks = messages(doc, day)
     if args.dry_run:
-        print("\n\n".join(chunks)); return 0
+        preview(chunks); return 0
     scope = f"sota:{day}" if args.source == "sota" else day
     return deliver(chunks, scope=scope, receipt=args.receipt, force=args.force)
 

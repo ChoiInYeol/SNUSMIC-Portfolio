@@ -25,6 +25,13 @@ import backtest.fx as fx_state  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
+def _cards_without_a_browser(monkeypatch):
+    """Telegram cards are drawn by Chromium; tests read their HTML (as the picture's bytes) and captions."""
+    import telegram_card
+    monkeypatch.setattr(telegram_card, "render", lambda cards: [card.encode() for card in cards])
+
+
+@pytest.fixture(autouse=True)
 def _restore_fx_state():
     """_USDKRW 전역을 테스트마다 원복 — 테스트 간 FX 누수 방지.
 

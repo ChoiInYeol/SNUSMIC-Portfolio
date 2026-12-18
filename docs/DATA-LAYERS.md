@@ -49,7 +49,7 @@ data/
     strategy/forward-record.json            공개 신호의 전진 채점 (build_forward_record.py)
     signals/{YYYY-MM-DD}.json, latest.json  그날의 신호, append-only (snapshot_signals.py)
     portfolio/sota.json, paper.json, funded.json   모델 장부·전진 모의 계좌·납입식 계좌
-    market/rs.json, tests.json              업종·종목 RS, RS 백테스트 결과 (va.py naver --publish)
+    market/rs.json, tests.json              업종·종목 RS, RS 백테스트 결과 (refresh-daily의 naver_data.py --auto, 새 릴리스가 있을 때만)
     market/parameters.json                  전략과 슬롯 교체의 파라미터 격자, 과최적화 검사 (va.py params, 손으로)
     ops/health.json                         파이프라인 헬스 기준값
     _cache/                                 백테스트 단계 캐시·시세 프레임 캐시 (git 제외)
