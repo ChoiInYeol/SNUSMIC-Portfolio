@@ -11,169 +11,169 @@
   "cost_per_side": 0.003,
   "parking_cost": 0.0005
  },
- "as_of": "2026-12-17",
- "source_as_of": "2026-12-18",
+ "as_of": "2026-12-18",
+ "source_as_of": "2026-12-21",
  "started_at": "2026-10-20T11:14:52.781189+00:00",
  "strategy": "W_allweather_chandelier",
  "mode": "forward_paper",
  "initial_capital_krw": 100000000.0,
- "nav_krw": 83299194.67883214,
+ "nav_krw": 83629294.20426528,
  "cash_krw": 0.0,
  "cash_weight_pct": 0.0,
- "return_pct": -16.700805321167856,
- "daily_return_pct": 2.6751052657290497,
+ "return_pct": -16.370705795734718,
+ "daily_return_pct": 0.39628177283810295,
  "fees_krw": 552883.3861406464,
  "positions": [
   {
    "id": "KR:072710",
    "name": "농심홀딩스",
-   "quote_date": "2026-12-17",
-   "value_krw": 5169538.69975862,
-   "weight_pct": 6.20598880900381,
-   "return_pct": 3.5222701142857415
+   "quote_date": "2026-12-18",
+   "value_krw": 5175225.761034482,
+   "weight_pct": 6.188293002203209,
+   "return_pct": 3.6361560000000237
   },
   {
    "id": "KR:008770",
    "name": "호텔신라",
-   "quote_date": "2026-12-17",
-   "value_krw": 4645315.676460473,
-   "weight_pct": 5.576663369160919,
-   "return_pct": -6.975524867021243
+   "quote_date": "2026-12-18",
+   "value_krw": 4625463.900065342,
+   "weight_pct": 5.530913472458114,
+   "return_pct": -7.373065359042541
   },
   {
    "id": "KR:195870",
    "name": "해성디에스",
-   "quote_date": "2026-12-17",
-   "value_krw": 4971043.241130208,
-   "weight_pct": 5.967696638960954,
-   "return_pct": -0.452688132094925
+   "quote_date": "2026-12-18",
+   "value_krw": 4965907.865881107,
+   "weight_pct": 5.938000449641287,
+   "return_pct": -0.5555262641898651
   },
   {
    "id": "KR:348210",
    "name": "넥스틴",
-   "quote_date": "2026-12-17",
-   "value_krw": 3671350.021530663,
-   "weight_pct": 4.40742558878978,
-   "return_pct": -26.479612459283373
+   "quote_date": "2026-12-18",
+   "value_krw": 3638931.9197952934,
+   "weight_pct": 4.351264654831559,
+   "return_pct": -27.128799104234503
   },
   {
    "id": "KR:020000",
    "name": "한섬",
-   "quote_date": "2026-12-17",
-   "value_krw": 4196329.728737775,
-   "weight_pct": 5.037659421459137,
-   "return_pct": -15.966664552238807
+   "quote_date": "2026-12-18",
+   "value_krw": 4193854.017983358,
+   "weight_pct": 5.014814554980977,
+   "return_pct": -16.016241741293523
   },
   {
    "id": "KR:036190",
    "name": "금화피에스시",
-   "quote_date": "2026-12-17",
-   "value_krw": 5060781.344014816,
-   "weight_pct": 6.075426495450686,
-   "return_pct": 1.3443565687790038
+   "quote_date": "2026-12-18",
+   "value_krw": 5099237.129303682,
+   "weight_pct": 6.097429349156948,
+   "return_pct": 2.11445046367853
   },
   {
    "id": "KR:119850",
    "name": "지엔씨에너지",
-   "quote_date": "2026-12-17",
-   "value_krw": 3867561.608173286,
-   "weight_pct": 4.642975989245794,
-   "return_pct": -22.55038974683543
+   "quote_date": "2026-12-18",
+   "value_krw": 3842365.7670776946,
+   "weight_pct": 4.5945213380525285,
+   "return_pct": -23.054947468354413
   },
   {
    "id": "KR:031980",
    "name": "피에스케이홀딩스",
-   "quote_date": "2026-12-17",
-   "value_krw": 3790469.7530435636,
-   "weight_pct": 4.550427849462501,
-   "return_pct": -24.09418781352234
+   "quote_date": "2026-12-18",
+   "value_krw": 3953267.308650302,
+   "weight_pct": 4.727132216367164,
+   "return_pct": -20.834095665212637
   },
   {
    "id": "KR:091580",
    "name": "상신이디피",
-   "quote_date": "2026-12-17",
-   "value_krw": 4361361.1811509775,
-   "weight_pct": 5.235778326509175,
-   "return_pct": -12.661837644787632
+   "quote_date": "2026-12-18",
+   "value_krw": 4303722.046598322,
+   "weight_pct": 5.146189606821795,
+   "return_pct": -13.816086486486467
   },
   {
    "id": "KR:267260",
    "name": "HD현대일렉트릭",
-   "quote_date": "2026-12-17",
-   "value_krw": 5489238.073323322,
-   "weight_pct": 6.589785284824895,
-   "return_pct": 9.924389689689717
+   "quote_date": "2026-12-18",
+   "value_krw": 5469313.434218701,
+   "weight_pct": 6.5399492920026985,
+   "return_pct": 9.525390090090124
   },
   {
    "id": "KR:011070",
    "name": "LG이노텍",
-   "quote_date": "2026-12-17",
-   "value_krw": 3887075.4367364375,
-   "weight_pct": 4.666402180385322,
-   "return_pct": -22.159616807738804
+   "quote_date": "2026-12-18",
+   "value_krw": 3881058.2920975266,
+   "weight_pct": 4.640788050438411,
+   "return_pct": -22.280112756952832
   },
   {
    "id": "KR:222800",
    "name": "심텍",
-   "quote_date": "2026-12-17",
-   "value_krw": 4310075.966942709,
-   "weight_pct": 5.174210847488515,
-   "return_pct": -13.688846456692893
+   "quote_date": "2026-12-18",
+   "value_krw": 4290484.712547515,
+   "weight_pct": 5.130361021663017,
+   "return_pct": -14.081169881889755
   },
   {
    "id": "KR:010140",
    "name": "삼성중공업",
-   "quote_date": "2026-12-17",
-   "value_krw": 4001262.518228101,
-   "weight_pct": 4.803482835164666,
-   "return_pct": -8.015246153846146
+   "quote_date": "2026-12-18",
+   "value_krw": 4147141.880871834,
+   "weight_pct": 4.958958365405313,
+   "return_pct": -4.6616353365384615
   },
   {
    "id": "KR:028050",
    "name": "삼성E&A",
-   "quote_date": "2026-12-17",
-   "value_krw": 4303244.595075505,
-   "weight_pct": 5.166009841592188,
-   "return_pct": -1.0730005805515197
+   "quote_date": "2026-12-18",
+   "value_krw": 4517148.5661757495,
+   "weight_pct": 5.401395060375106,
+   "return_pct": 3.844423367198857
   },
   {
    "id": "US:FIGR",
    "name": "FIGR",
-   "quote_date": "2026-12-17",
-   "value_krw": 4333411.162235705,
-   "weight_pct": 5.202224558044743,
-   "return_pct": 6.468389032452593
+   "quote_date": "2026-12-18",
+   "value_krw": 4247304.277470367,
+   "weight_pct": 5.078727876258634,
+   "return_pct": 4.352812881852852
   },
   {
    "id": "US:MTCH",
    "name": "MTCH",
-   "quote_date": "2026-12-17",
-   "value_krw": 3958042.876849871,
-   "weight_pct": 4.75159801017342,
-   "return_pct": -2.7541045511668583
+   "quote_date": "2026-12-18",
+   "value_krw": 3985431.918813945,
+   "weight_pct": 4.765593153374573,
+   "return_pct": -2.081178058414501
   },
   {
    "id": "US:PGNY",
    "name": "PGNY",
-   "quote_date": "2026-12-17",
-   "value_krw": 4139947.9761654194,
-   "weight_pct": 4.969973589933704,
-   "return_pct": 1.7151558434371106
+   "quote_date": "2026-12-18",
+   "value_krw": 4187789.946174066,
+   "weight_pct": 5.007563421431434,
+   "return_pct": 2.890594149257031
   },
   {
    "id": "US:RBLX",
    "name": "RBLX",
-   "quote_date": "2026-12-17",
-   "value_krw": 2647792.3601973657,
-   "weight_pct": 3.178653011480096,
-   "return_pct": -1.1275274297082194
+   "quote_date": "2026-12-18",
+   "value_krw": 2633175.8894386133,
+   "weight_pct": 3.148628616913899,
+   "return_pct": -1.67332800904878
   },
   {
    "id": "INDEX:AllWeather",
    "name": "올웨더 합성지수",
-   "quote_date": "2026-12-17",
-   "value_krw": 6495352.459077326,
-   "weight_pct": 7.797617352869696,
+   "quote_date": "2026-12-18",
+   "value_krw": 6472469.570067376,
+   "weight_pct": 7.739476497623324,
    "return_pct": null
   }
  ],
@@ -484,6 +484,13 @@
    "nav_krw": 83299194.67883214,
    "daily_return_pct": 2.6751052657290497,
    "return_pct": -16.700805321167856,
+   "rebalanced": false
+  },
+  {
+   "as_of": "2026-12-18",
+   "nav_krw": 83629294.20426528,
+   "daily_return_pct": 0.39628177283810295,
+   "return_pct": -16.370705795734718,
    "rebalanced": false
   }
  ],
@@ -937,6 +944,14 @@
   "late bar ignored after session seal: 003160 2026-11-12",
   "late bar ignored after session seal: 003160 2026-11-13",
   "late bar ignored after session seal: 003160 2026-12-14",
+  "late bar ignored after session seal: 006400 2026-12-08",
+  "late bar ignored after session seal: 006400 2026-12-09",
+  "late bar ignored after session seal: 006400 2026-12-10",
+  "late bar ignored after session seal: 006400 2026-12-11",
+  "late bar ignored after session seal: 006400 2026-12-14",
+  "late bar ignored after session seal: 006400 2026-12-15",
+  "late bar ignored after session seal: 006400 2026-12-16",
+  "late bar ignored after session seal: 006400 2026-12-17",
   "late bar ignored after session seal: 008770 2026-12-14",
   "late bar ignored after session seal: 010060 2026-12-07",
   "late bar ignored after session seal: 010060 2026-12-08",
@@ -1232,7 +1247,15 @@
   "late bar ignored after session seal: RIG 2026-10-20",
   "late bar ignored after session seal: RIG 2026-10-21",
   "late bar ignored after session seal: RIG 2026-10-22",
-  "late bar ignored after session seal: RIG 2026-10-23"
+  "late bar ignored after session seal: RIG 2026-10-23",
+  "late bar ignored after session seal: SDRL 2026-12-08",
+  "late bar ignored after session seal: SDRL 2026-12-09",
+  "late bar ignored after session seal: SDRL 2026-12-10",
+  "late bar ignored after session seal: SDRL 2026-12-11",
+  "late bar ignored after session seal: SDRL 2026-12-14",
+  "late bar ignored after session seal: SDRL 2026-12-15",
+  "late bar ignored after session seal: SDRL 2026-12-16",
+  "late bar ignored after session seal: SDRL 2026-12-17"
  ],
  "target_positions": [
   {
@@ -1258,6 +1281,16 @@
   {
    "id": "KR:278470",
    "name": "에이피알",
+   "weight_pct": 5.0
+  },
+  {
+   "id": "KR:006400",
+   "name": "삼성SDI",
+   "weight_pct": 5.0
+  },
+  {
+   "id": "US:SDRL",
+   "name": "SDRL",
    "weight_pct": 5.0
   }
  ],

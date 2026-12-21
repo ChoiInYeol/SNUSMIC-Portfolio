@@ -1,6 +1,6 @@
 {
  "schema_version": "1.0",
- "generated_at": "2026-12-18T10:06:54+00:00",
+ "generated_at": "2026-12-21T10:10:07+00:00",
  "method": "first_seen = UTC date of min(downloaded_at) over bronze manifest rows for the report's source PDF; reports with no manifest row are omitted",
  "first_seen": {
   "data/silver/reports/markdown/2020-06-22_equity-research-교촌에프앤비.md": "2026-06-10",
@@ -1317,6 +1317,9 @@
   "data/silver/reports/markdown/star/2026-12-09_STAR_디아이.md": "2026-12-13",
   "data/silver/reports/markdown/star/2026-12-09_STAR_하나마이크론.md": "2026-12-13",
   "data/silver/reports/markdown/star/2026-12-09_STAR_현대건설.md": "2026-12-13",
+  "data/silver/reports/markdown/star/2026-12-21_STAR_SDRL.md": "2026-12-21",
+  "data/silver/reports/markdown/star/2026-12-21_STAR_광통신산업.md": "2026-12-21",
+  "data/silver/reports/markdown/star/2026-12-21_STAR_삼성SDI.md": "2026-12-21",
   "data/silver/reports/markdown/voera/undated_[BUY] AI·EV Boom On! 플러그인, 삼성전기.md": "2026-06-10",
   "data/silver/reports/markdown/voera/undated_[BUY] ALD의 왕 주성전하 납시오, 주성엔지니어링.md": "2026-10-26",
   "data/silver/reports/markdown/voera/undated_[BUY] Become HRSG Itself, BHI.md": "2026-06-10",
