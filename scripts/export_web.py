@@ -414,9 +414,10 @@ def main() -> int:
     market, stocks = build_market(_load(lake.GOLD_MARKET_RS), book)
     lab = build_lab(_load(lake.GOLD_MARKET_TESTS))
     overfit = build_overfit(_load(lake.GOLD_PARAMETERS))
+    ideas = {**_load(lake.GOLD_IDEAS), "schema_version": SCHEMA_VERSION}
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy),
-                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit)):
+                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas)):
         _write(name, {**payload, "generated_at": generated_at})
     return 0
 

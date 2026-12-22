@@ -52,6 +52,7 @@ STEPS = (
     Step("reports", "build_report_performance.py", ("--cached-prices-only",), "parse reports, score them on stored prices"),
     Step("first-seen", "build_report_first_seen.py", (), "date each report was first held"),
     Step("backtest", "backtest_momentum.py", (), "the adopted strategies, headline, model book, paper accounts"),
+    Step("ideas", "build_ideas.py", (), "what to buy at the next open, with prices to size it by"),
     Step("robustness", "build_strategy_robustness.py", (), "headline robustness scenarios"),
     Step("signals", "snapshot_signals.py", (), "freeze today's signals (append-only)"),
     Step("forward", "build_forward_record.py", (), "score published signals forward"),

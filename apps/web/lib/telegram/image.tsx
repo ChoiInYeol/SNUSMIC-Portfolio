@@ -3,6 +3,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { ImageResponse } from "next/og";
 import type { CSSProperties } from "react";
+import type { Sheet } from "./orders.ts";
 import { commandTable, ledgerSummary, ledgerUrl, type Book, type LedgerCommand } from "./ledger.ts";
 
 export type LedgerImage = { png: Uint8Array; title: string; page: number; pages: number };
@@ -59,4 +60,36 @@ export function renderLedgerImages(command: LedgerCommand, doc: Book, date = tod
   if (cache.size >= 8) cache.delete(cache.keys().next().value!);
   cache.set(key, task);
   return task;
+}
+
+const won = (v: number) => `${Math.round(v).toLocaleString("en-US")}원`
+
+/** Order sheets, one picture each, narrow enough to read on a phone without zooming. */
+export async function renderSheets(sheets: Sheet[], heading: string): Promise<LedgerImage[]> {
+  const fonts = await loadFonts(), width = 900
+  return Promise.all(sheets.map(async (sheet, index) => {
+    const height = 160 + Math.max(1, sheet.rows.length) * 92 + (sheet.rows.length ? 82 : 0) + (sheet.proof ? 32 : 0)
+    const cell = (style: CSSProperties) => flex({ flexDirection: "column", alignItems: "flex-end", flexShrink: 0, ...style })
+    const image = new ImageResponse(<div style={flex({ width, height, padding: 32, flexDirection: "column", background: c.background, color: c.foreground, fontFamily: "Pretendard", fontSize: 26 })}>
+      <div style={flex({ justifyContent: "space-between", alignItems: "baseline" })}><div style={flex({ fontSize: 34, fontWeight: 700 })}>{sheet.title}</div><div style={flex({ fontSize: 22, color: c.muted })}>{heading}</div></div>
+      <div style={flex({ marginTop: 6, fontSize: 20, color: c.muted })}>{sheet.how}</div>
+      <div style={flex({ marginTop: 16, flexDirection: "column", borderTop: `2px solid ${c.foreground}` })}>
+        {sheet.rows.length ? sheet.rows.map((r) => <div key={r.id} style={flex({ height: 92, alignItems: "center", borderBottom: `1px solid ${c.border}` })}>
+          <div style={flex({ flexDirection: "column", width: 400, flexShrink: 0, overflow: "hidden" })}>
+            <div style={flex({ alignItems: "center" })}><div style={flex({ fontWeight: 700, maxWidth: r.held ? 320 : 390, whiteSpace: "nowrap", overflow: "hidden" })}>{r.name}</div>{r.held && <div style={flex({ marginLeft: 10, padding: "2px 8px", fontSize: 17, background: c.border, borderRadius: 4 })}>모델 보유</div>}</div>
+            <div style={flex({ marginTop: 2, fontSize: 18, color: c.muted, whiteSpace: "nowrap", overflow: "hidden" })}>{r.note}</div>
+          </div>
+          <div style={cell({ width: 220 })}>
+            <div style={flex({ fontSize: r.shares ? 34 : 20, fontWeight: 700, color: r.shares ? c.foreground : c.muted })}>{r.shares ? `${r.shares.toLocaleString("en-US")}주` : "1주보다 작음"}</div>
+            <div style={flex({ fontSize: 18, color: c.muted })}>{r.shares ? won(r.cost_krw) : ""}</div>
+          </div>
+          <div style={cell({ width: 216 })}><div style={flex()}>{r.price}</div><div style={flex({ fontSize: 18, color: c.down })}>{r.stop && `손절 ${r.stop}`}</div></div>
+        </div>) : <div style={flex({ height: 92, alignItems: "center", color: c.muted })}>{sheet.empty}</div>}
+      </div>
+      {sheet.rows.length > 0 && <div style={flex({ marginTop: 16, fontSize: 20 })}>{sheet.total}</div>}
+      {sheet.rows.length > 0 && <div style={flex({ marginTop: 6, fontSize: 18, color: c.muted })}>{sheet.exit}</div>}
+      {sheet.proof && <div style={flex({ marginTop: 6, fontSize: 18, color: c.muted })}>{sheet.proof}</div>}
+    </div>, { width, height, fonts })
+    return { png: new Uint8Array(await image.arrayBuffer()), title: sheet.title, page: index + 1, pages: sheets.length }
+  }))
 }

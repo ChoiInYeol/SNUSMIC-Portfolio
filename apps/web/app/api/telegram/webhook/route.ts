@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { bookStrategy, strategyData } from "@/lib/data";
+import { bookStrategy, clubLabel, ideasData, reportsData, stocksData, strategyData } from "@/lib/data";
+import { DEFAULT_CAPITAL } from "@/lib/sizing";
+import { keyboard, ORDER_COMMANDS, orderCaption, orderSheets, readMessage, sheetsText, stockCard, type OrderCommand } from "@/lib/telegram/orders";
 import { help, roleFor, renderCommand, requestRefresh, secretMatches, splitTelegram, TelegramUpdateSchema } from "@/lib/telegram/bot";
 import type { Book, LedgerCommand } from "@/lib/telegram/ledger";
 import type { LedgerImage } from "@/lib/telegram/image";
@@ -27,10 +29,14 @@ export async function POST(request: Request) {
   const parsed = TelegramUpdateSchema.safeParse(raw);
   if (!parsed.success) return NextResponse.json({ ok: true }, { headers });
   const update = parsed.data;
-  if (!update.message?.text?.startsWith("/")) return NextResponse.json({ ok: true }, { headers });
-  const words = update.message.text.trim().split(/\s+/);
-  const command = (words[0] ?? "").split("@", 1)[0]!.toLowerCase();
-  const textOnly = ["text", "텍스트"].includes(words[1]?.toLowerCase() ?? "");
+  if (!update.message?.text) return NextResponse.json({ ok: true }, { headers });
+  const personal = update.message.chat.type === "private";
+  const intent = readMessage(update.message.text, personal);
+  if (!intent) return NextResponse.json({ ok: true }, { headers });
+  const { command, textOnly } = intent;
+  // The buttons remember the last amount, so a reply that names none leaves them as they are.
+  const plain = ["/holdings", "/signals", "/status", "/trades", "/stock", "/refresh", "/chatid"].includes(command);
+  const buttons = personal && (intent.capital != null || !plain) ? keyboard(intent.capital) : null;
   const role = roleFor(update, config);
   // An administrator can discover a new group's id before explicitly adding it to the allowlist.
   const discoveringRoom = command === "/chatid" && config.userId !== "" &&
@@ -48,6 +54,20 @@ export async function POST(request: Request) {
       text = age > 600 || age < -60 ? "오래된 갱신 요청입니다. /refresh를 다시 보내 주세요." : await requestRefresh(update, config);
     } else {
       const query = ["/status", "/holdings", "/signals", "/trades"].includes(command);
+      const sizing = ORDER_COMMANDS.some((name) => name === command);
+      if (sizing) {
+        const key = command as OrderCommand, capital = intent.capital ?? DEFAULT_CAPITAL;
+        const sheets = orderSheets(key, capital, ideasData, book), caption = orderCaption(key, capital, intent.capital != null, ideasData);
+        text = `${caption}\n\n${sheetsText(sheets)}`;
+        if (!textOnly) {
+          try {
+            const images = await import("@/lib/telegram/image");
+            picture = { caption, images: await images.renderSheets(sheets, `${ideasData.as_of} 종가`) };
+          } catch { /* the text above says the same */ }
+        }
+      } else if (command === "/stock") {
+        text = stockCard(intent.query, intent.capital, { reports: reportsData.reports, stocks: stocksData.stocks, ideas: ideasData, book, clubLabel });
+      } else
       if (query && !textOnly) {
         try {
           const images = await import("@/lib/telegram/image");
@@ -59,7 +79,7 @@ export async function POST(request: Request) {
       } else {
         text = query ? renderCommand(command, book) : help(role ?? "admin");
       }
-      if (query && !picture) {
+      if ((query || sizing) && !picture) {
         const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
         if ((Date.parse(today) - Date.parse(book.as_of)) / 86_400_000 > 3) text = `⚠️ 평가일 확인\n저장된 기준일 ${book.as_of}\n휴장 또는 갱신 지연 여부를 확인하세요.\n\n${text}`;
       }
@@ -87,11 +107,14 @@ export async function POST(request: Request) {
         if (images.length === 1 && images[0]) {
           form.set("photo", new Blob([new Uint8Array(images[0].png)], { type: "image/png" }), "portfolio.png");
           form.set("caption", picture.caption);
+          if (buttons) form.set("reply_markup", JSON.stringify(buttons));
           await send("sendPhoto", form);
         } else {
-          form.set("media", JSON.stringify(images.map((_, i) => ({ type: "photo", media: `attach://page${i}`, ...(i === 0 ? { caption: picture.caption } : {}) }))));
+          form.set("media", JSON.stringify(images.map((_, i) => ({ type: "photo", media: `attach://page${i}`, ...(i === 0 && !personal ? { caption: picture.caption } : {}) }))));
           images.forEach((image, i) => form.set(`page${i}`, new Blob([new Uint8Array(image.png)], { type: "image/png" }), `portfolio-${image.page}.png`));
           await send("sendMediaGroup", form);
+          // An album cannot carry buttons: the caption follows as a message that does.
+          if (personal) await send("sendMessage", JSON.stringify({ chat_id: String(update.message.chat.id), text: picture.caption, disable_web_page_preview: true, ...(buttons ? { reply_markup: buttons } : {}) }));
         }
       }
       return NextResponse.json({ ok: true }, { headers });
@@ -100,6 +123,7 @@ export async function POST(request: Request) {
     for (const [index, part] of parts.entries()) {
       await send("sendMessage", JSON.stringify({ chat_id: String(update.message.chat.id),
           text: parts.length > 1 ? `📄 ${index + 1}/${parts.length}\n\n${part.trim()}` : part,
+          ...(buttons && index === parts.length - 1 ? { reply_markup: buttons } : {}),
           disable_web_page_preview: true }));
     }
     return NextResponse.json({ ok: true }, { headers });

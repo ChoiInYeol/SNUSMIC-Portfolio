@@ -288,6 +288,20 @@ export const StocksSchema = z.object({
 })
 export type Stock = z.infer<typeof StocksSchema>["stocks"][number]
 
+export const IdeasSchema = z.object({
+  ...envelope,
+  strengths_as_of: z.object({ KR: day, US: day }), usdkrw: num.positive(), stop_pct: num,
+  lists: z.array(z.object({
+    key: z.enum(["signal", "reports", "us"]), weight_pct: num.positive(),
+    evidence: z.object({ start: day, end: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num }).nullable(),
+    items: z.array(z.object({
+      market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, stop: num.nonnegative(),
+      reason: z.string(), rs: rs.nullable(), held: z.boolean(),
+    })),
+  })).length(3),
+})
+export type Ideas = z.infer<typeof IdeasSchema>
+
 const curves = { dates: z.array(day), lines: z.record(z.string(), z.array(num)) }
 const aligned = (t: { dates: string[]; lines: Record<string, number[]>; rows: { key: string }[] }) =>
   t.rows.every((r) => r.key in t.lines) && Object.values(t.lines).every((line) => line.length === t.dates.length)

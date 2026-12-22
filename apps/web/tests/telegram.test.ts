@@ -4,7 +4,9 @@ import test from "node:test"
 
 import { help, renderCommand, requestRefresh, requestScheduledRefresh, roleFor, secretMatches, splitTelegram, type TelegramUpdate } from "../lib/telegram/bot.ts"
 import { LEDGER_COMMANDS, ledgerText, type Book } from "../lib/telegram/ledger.ts"
-import { StrategyPageSchema } from "../lib/schemas.ts"
+import { keyboard, ORDER_COMMANDS, orderSheets, readMessage, sheetsText, stockCard } from "../lib/telegram/orders.ts"
+import { IdeasSchema, ReportsSchema, StocksSchema, StrategyPageSchema } from "../lib/schemas.ts"
+import { amountText, order, parseAmount } from "../lib/sizing.ts"
 
 const page = StrategyPageSchema.parse(JSON.parse(readFileSync(new URL("../data/strategy.json", import.meta.url), "utf8")))
 const book: Book = { ...page.portfolio, strategy: page.headline }
@@ -52,4 +54,47 @@ test("refresh dispatches main once and never queues behind an active run", async
   assert.ok((await requestRefresh(update("/refresh"), config, busy as typeof fetch)).includes("이미"))
   assert.equal(await requestScheduledRefresh(config, busy as typeof fetch), "active")
   assert.equal(await requestScheduledRefresh({ repository: "owner/repo" }), "unconfigured")
+})
+
+const ideas = IdeasSchema.parse(JSON.parse(readFileSync(new URL("../data/ideas.json", import.meta.url), "utf8")))
+const reports = ReportsSchema.parse(JSON.parse(readFileSync(new URL("../data/reports.json", import.meta.url), "utf8"))).reports
+const stocks = StocksSchema.parse(JSON.parse(readFileSync(new URL("../data/stocks.json", import.meta.url), "utf8"))).stocks
+const shelf = { reports, stocks, ideas, book, clubLabel: (key: string) => key }
+
+test("amounts are read the way people write them, and read back", () => {
+  const cases: [string, number | null][] = [["3000만", 3e7], ["3천만원", 3e7], ["1억 5천", 1.5e8], ["1.5억", 1.5e8], ["30,000,000원", 3e7], ["3000", 3e7],
+    ["1억2천3백만", 1.23e8], ["500만", 5e6], ["삼성전자", null], ["0", null], ["", null], ["-5만", null], ["9999999억", null]]
+  for (const [text, won] of cases) assert.equal(parseAmount(text), won, text)
+  for (const won of [1e7, 3e7, 1e8, 1.5e8, 123_450_000]) assert.equal(parseAmount(amountText(won)), won)
+})
+
+test("a message is a command, a button, an amount or a share", () => {
+  const read = (text: string, plain = true) => { const i = readMessage(text, plain); return i && [i.command, i.capital, i.query, i.textOnly] }
+  assert.deepEqual(read("/buy@bot 3천만원"), ["/buy", 3e7, "", false])
+  assert.deepEqual(read("3000만"), ["/buy", 3e7, "", false])
+  assert.deepEqual(read("살 종목 3,000만원"), ["/buy", 3e7, "", false])
+  assert.deepEqual(read("/holdings text"), ["/holdings", null, "", true])
+  assert.deepEqual(read("SK 하이닉스 1억 5천"), ["/stock", 1.5e8, "SK 하이닉스", false])
+  assert.deepEqual(read("/stock 005930"), ["/stock", null, "005930", false])
+  assert.equal(read("점심 뭐 먹지", false), null)
+  for (const button of keyboard(3e7).keyboard.flat()) assert.notEqual(read(button.text)?.[0], "/stock", button.text)
+})
+
+test("share counts fit the money, and the stop loss is what the shares would lose", () => {
+  const kr = order({ market: "KR", price: 10_000, stop: 9_200 }, 10, 10_000_000, 1400)
+  assert.deepEqual([kr.shares, kr.cost_krw, kr.loss_krw], [99, 992_970, 79_200])
+  assert.equal(order({ market: "US", price: 5000, stop: null }, 5, 10_000_000, 1400).shares, 0)
+  for (const command of ORDER_COMMANDS) for (const capital of [1e6, 3e7, 1e9]) for (const sheet of orderSheets(command, capital, ideas, book)) {
+    assert.ok(sheet.rows.reduce((sum, r) => sum + r.cost_krw, 0) <= capital, `${command} ${sheet.title}`)
+    assert.doesNotMatch(sheetsText([sheet]), /[—·]|NaN|undefined/)
+  }
+})
+
+test("a share is found by code or name, and an unclear name asks back", () => {
+  const first = reports[0]!
+  assert.ok(stockCard(first.ticker, null, shelf).includes(`/stocks/${first.ticker}`))
+  assert.match(stockCard("삼성", null, shelf), /^어느 종목[^]*삼성전자 005930/)
+  assert.ok(stockCard("없는회사", null, shelf).includes("없습니다"))
+  const idea = ideas.lists.flatMap((l) => l.items)[0]!
+  assert.match(stockCard(idea.ticker, 3e7, shelf), /3,000만원이면 [\d,]+주/)
 })

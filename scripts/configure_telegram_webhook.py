@@ -12,6 +12,10 @@ import requests
 
 WEBHOOK_URL = "https://verdict-archive.vercel.app/api/telegram/webhook"
 PUBLIC_COMMANDS = [
+    {"command": "buy", "description": "살 종목과 몇 주 (예: /buy 3000만)"},
+    {"command": "picks", "description": "신호와 상관없이 추천하는 강한 종목"},
+    {"command": "follow", "description": "모델 포트폴리오를 따라 살 때 몇 주"},
+    {"command": "stock", "description": "종목 하나 보기 (예: /stock 삼성전자)"},
     {"command": "status", "description": "SOTA 현황과 KOSPI 200MA 레짐"},
     {"command": "holdings", "description": "보유 수량, 현재 비중, 평가손익"},
     {"command": "signals", "description": "매수 대기와 스탑 근접 종목"},

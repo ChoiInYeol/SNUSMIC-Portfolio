@@ -30,10 +30,11 @@ export function roleFor(update: TelegramUpdate, config: BotConfig): "admin" | "m
 }
 
 export function help(role: "admin" | "member"): string {
-  return ["SOTA 운용 원장", "", "/status: 평가와 보유 원장", "/holdings: 진입일, 수량, 비중, 평가손익",
-    "/trades: 최근 매수와 매도 체결", "/signals: 매매 대기", "/help: 명령어",
+  return ["금액이나 종목 이름만 보내도 됩니다.", "3000만: 그 돈으로 살 종목과 주수", "삼성전자: 그 종목의 리포트와 강도", "",
+    "/buy 3000만: 신호 종목과 추천 종목, 몇 주", "/picks 3000만: 신호와 상관없이 추천하는 강한 종목", "/follow 3000만: 모델 포트폴리오를 그대로 따라 살 때 몇 주", "/stock 삼성전자: 종목 하나", "",
+    "/holdings: 모델 보유와 평가손익", "/signals: 매수와 매도 대기", "/trades: 최근 체결", "/status: 평가 현황",
     ...(role === "admin" ? ["", "관리자 전용", "/refresh: 보고서와 시세 갱신", "/chatid: 방 ID 확인"] : []),
-    "", "텍스트는 /holdings text", ledgerUrl()].join("\n");
+    "", "그림 대신 글로 보려면 뒤에 text", "추천은 정해 둔 규칙의 계산이고 수익을 보장하지 않습니다.", ledgerUrl()].join("\n");
 }
 
 export function renderCommand(command: string, doc: Book): string {

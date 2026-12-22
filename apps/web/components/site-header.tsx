@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 
 const NAV = [
   { href: "/", label: "개요" },
+  { href: "/ideas", label: "살 종목" },
   { href: "/clubs", label: "학회" },
   { href: "/stats", label: "통계" },
   { href: "/strategy", label: "전략" },
@@ -33,7 +34,7 @@ export function SiteHeader() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-2 py-1.5 sm:px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                  "rounded-md px-1.5 py-1.5 sm:px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
                   active && "bg-accent font-medium text-accent-foreground"
                 )}
               >

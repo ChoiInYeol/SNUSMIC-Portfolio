@@ -29,11 +29,11 @@ def database(tmp_path, monkeypatch):
     with closing(sqlite3.connect(path)) as db, db:
         db.execute("CREATE TABLE bars_5m (market, code, time, open, high, low, close, volume)")
         db.executemany("INSERT INTO bars_5m VALUES (?,?,?,?,?,?,?,?)", bars)
-        db.execute("CREATE TABLE bars_1d (market, code, date, adj_close)")
-        db.executemany("INSERT INTO bars_1d VALUES (?,?,?,?)",
+        db.execute("CREATE TABLE bars_1d (market, code, date, adj_close, close DEFAULT 123.45, volume DEFAULT 1000)")
+        db.executemany("INSERT INTO bars_1d (market, code, date, adj_close) VALUES (?,?,?,?)",
                        [("KR", "000001", "2026-12-15", 100), ("US", "BRKb", "2026-12-15", 53)])
-        db.execute("CREATE TABLE rs_scores (date, market, code, industry, rs, rs_month_ago, rs_weighted, rs_12m, rs_6m, rs_3m, rs_1m, name, close, return_1m, return_3m, return_12m, from_high)")
-        db.executemany("INSERT INTO rs_scores VALUES (?,?,?,?,?,?,80,90,50,70,90,'',123.45,1,3,12,-5)",
+        db.execute("CREATE TABLE rs_scores (date, market, code, industry, rs, rs_month_ago, rs_weighted, rs_12m, rs_6m, rs_3m, rs_1m, name, close, return_1m, return_3m, return_12m, from_high, strength DEFAULT 12.5)")
+        db.executemany("INSERT INTO rs_scores VALUES (?,?,?,?,?,?,80,90,50,70,90,'',123.45,1,3,12,-5,12.5)",
                        [("2026-12-14", "US", "BRKb", "보험", 10, 10), ("2026-12-15", "US", "BRKb", "보험", 60, 40),
                         ("2026-12-16", "KR", "000001", "반도체", 70, 80)])
         db.execute("CREATE TABLE industry_trends (date, market, industry, stage, rs, rs_month_ago, stocks, strong, return_1m, return_3m)")
@@ -105,11 +105,13 @@ def test_fill_costs_are_signed_by_side_and_skip_days_without_bars():
 
 def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
     monkeypatch.setattr(lake, "GOLD_MARKET_RS", tmp_path / "rs.json")
+    monkeypatch.setattr(lake, "GOLD_MARKET_LEADERS", tmp_path / "leaders.json")
     monkeypatch.setattr(lake, "rel", str)
     monkeypatch.setattr(nd, "BACKTEST", tmp_path / "missing.json")
     nd.publish()
     text = (tmp_path / "rs.json").read_text(encoding="utf-8")
-    assert "123.45" not in text and "close" not in text
+    leaders = (tmp_path / "leaders.json").read_text(encoding="utf-8")
+    assert "123.45" not in text + leaders and "close" not in text + leaders
     out = json.loads(text)
     assert out["as_of"] == {"KR": "2026-12-16", "US": "2026-12-15"}
     assert {s["ticker"]: s["name"] for s in out["stocks"]} == {"000001": "000001", "BRK-B": "BRK-B"}  # an empty name becomes the ticker

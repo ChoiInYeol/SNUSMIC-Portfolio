@@ -1,4 +1,4 @@
-"""Shares the paper accounts have recorded: they need prices even when no report names them any more.
+"""Shares that need prices though no report names them: the paper accounts' and the US leaders.
 
 A report's ticker can be corrected after an account bought the share it was first read as.
 """
@@ -17,3 +17,10 @@ def recorded_shares() -> set[tuple[str, str]]:
     rows = [row for doc in docs for row in (
         doc, *doc.get("bootstrap", ()), *doc.get("report_events", ()), *(doc.get("seed") or {}).get("positions", ()))]
     return {(row["market"], row["ticker"]) for row in rows if "ticker" in row}
+
+
+def leader_shares() -> set[tuple[str, str]]:
+    """The US shares build_ideas.py chooses from."""
+    if not lake.GOLD_MARKET_LEADERS.exists():
+        return set()
+    return {("US", row["ticker"]) for row in json.loads(lake.GOLD_MARKET_LEADERS.read_text(encoding="utf-8"))["US"]}

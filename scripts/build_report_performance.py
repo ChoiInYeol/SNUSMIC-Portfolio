@@ -21,7 +21,7 @@ import pandas as pd
 
 import lake
 import marcap
-from account_universe import recorded_shares
+from account_universe import leader_shares, recorded_shares
 from lake_prices import flush_bronze, read_price_csv, record_raw_prices, replace_atomic, save_price_frames, write_silver_prices
 from report_extract import extract
 from market_clock import closed_bar_end
@@ -2309,7 +2309,7 @@ def main() -> int:
     for r in company_reports:
         if r.ticker and r.report_date:
             groups.setdefault((r.market or "", r.ticker), []).append(r)
-    for share in sorted(recorded_shares()):
+    for share in sorted(recorded_shares() | leader_shares()):
         groups.setdefault(share, [])
 
     year_start = dt.date(as_of.year, 1, 1)

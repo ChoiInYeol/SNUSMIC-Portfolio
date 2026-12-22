@@ -10,11 +10,11 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
 - **Data lake (`data/`)**: `bronze/` raw and append-only, `silver/` validated, `gold/` aggregates
   (`reports/`, `strategy/`, `signals/`, `portfolio/`, `market/`, `ops/`). Every path comes from `scripts/lake.py`;
   never spell `data/...` literals in scripts.
-- **Serving**: `scripts/export_web.py` is the only writer of `apps/web/data/{reports,clubs,stats,strategy,market,stocks,lab,overfit}.json`:
+- **Serving**: `scripts/export_web.py` is the only writer of `apps/web/data/{reports,clubs,stats,strategy,market,stocks,lab,overfit,ideas}.json`:
   one page-shaped model per file, built from gold. Display names (clubs, strategies, families) live in
   `scripts/strategy_catalog.py`.
 - **Web (monorepo: npm workspaces + turbo)**:
-  - `apps/web`: Next.js 16 App Router, React 19. Eight pages: `/`, `/clubs` (+ `/clubs/[club]`), `/stocks/[ticker]` (rendered on first visit), `/stats`,
+  - `apps/web`: Next.js 16 App Router, React 19. Nine pages: `/`, `/ideas`, `/clubs` (+ `/clubs/[club]`), `/stocks/[ticker]` (rendered on first visit), `/stats`,
     `/strategy`, `/market`, `/lab`, `/lab/overfit`. Two request handlers: `/api/cron/refresh`, `/api/telegram/webhook`.
   - `packages/ui`: shadcn components (style `ui-sdk-mira`, built on `@ui-sdk/react`), theme tokens in
     `src/styles/globals.css`, recharts.

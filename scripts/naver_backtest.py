@@ -38,11 +38,10 @@ import naver_data as nd
 from backtest import costs, slots
 from backtest.config import CASH_YIELD_DAILY, SIM_START
 from backtest.metrics import excess_sharpe
+from backtest.trend import MONTH, REPORT_MONTHS, RS_FLOOR, WEIGHTS, YEAR, strength, template
 
 INDEX_ETF = {"KR": "069500", "US": "SPY"}
 FUNDS = {"069500", "229200", "SPY", "QQQ"}  # loaded to compare with, not to hold
-WEIGHTS = {63: 0.4, 126: 0.2, 189: 0.2, 252: 0.2}  # the same score as naver-stock's tools/analyze.py
-MONTH, YEAR = 21, 252
 LIQUID = 300       # eligible: the most traded shares of the last LIQUID_DAYS, as known that day
 LIQUID_DAYS = 60
 HELD = 20
@@ -73,10 +72,6 @@ def load(market: str) -> Market:
     shares = [c for c in wide["close"].columns if c not in FUNDS]
     industry = nd.scores().loc[market]["industry"].replace("", np.nan).reindex(shares)
     return Market(market, *(wide[name][shares] for name in ("open", "high", "low", "close", "volume")), index, industry)
-
-
-def strength(closes: pd.DataFrame) -> pd.DataFrame:
-    return 100 * sum(w * (closes / closes.shift(n) - 1) for n, w in WEIGHTS.items())
 
 
 def percentile(power: pd.DataFrame) -> pd.DataFrame:
@@ -350,9 +345,7 @@ def reports(markets: dict[str, Market]) -> dict:
 # ── Slots ────────────────────────────────────────────────────────────────────
 
 CHEAP = costs.case(min(costs.FRICTIONS))
-RS_FLOOR = 70
 TREND = 50    # a close below this average ends the trend
-REPORT_MONTHS = 18  # how long a buy report keeps a share eligible, as in the published S strategy
 # How far slots may pile up on one share: label -> (spread, cap)
 PILES = {"한 종목 한 칸": (1.0, 1), "힘에 비례": (1.0, None), "힘의 제곱": (0.5, None), "한 종목 집중": (0.0, None)}
 MARGINS = {"교체 안 함": None, "50% 강하면": 0.5, "25% 강하면": 0.25, "조금이라도": 0.0}
@@ -363,14 +356,6 @@ BREAKOUT_VOLUME = 1.5   # on this many times their average volume
 BREAKOUT = slots.Policy(10, None, 1.0, 1, stop=0.07)  # O'Neil: one slot each, no swaps, cut every loss at 7%
 SLOT_ROWS = (("한 종목 한 칸", "교체 안 함"), ("한 종목 한 칸", "25% 강하면"), ("힘에 비례", "25% 강하면"),
              ("힘의 제곱", "25% 강하면"), ("한 종목 집중", "25% 강하면"))
-
-
-def template(close: pd.DataFrame, high: pd.DataFrame, low: pd.DataFrame) -> pd.DataFrame:
-    """Minervini's trend template without its RS condition."""
-    ma50, ma150, ma200 = (close.rolling(n).mean() for n in (50, 150, 200))
-    top, bottom = high.rolling(YEAR).max(), low.rolling(YEAR).min()
-    return ((close > ma50) & (ma50 > ma150) & (ma150 > ma200) & (ma200 > ma200.shift(MONTH))
-            & (close >= 1.3 * bottom) & (close >= 0.75 * top))
 
 
 def breaks_out(close: pd.DataFrame, volume: pd.DataFrame) -> pd.DataFrame:

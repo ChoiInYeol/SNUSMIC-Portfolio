@@ -81,6 +81,28 @@ def sota_card(doc: dict, report_day: str) -> list:
     return [Photo(png, f"{caption}\nhttps://verdict-archive.vercel.app/strategy#portfolio") for png in render([body])]
 
 
+UNIT = 10_000_000  # the picture counts shares per 1,000만원; the bot does any other amount
+IDEA_TITLES = {"signal": "신호 종목", "reports": "학회가 꼽은 강한 종목", "us": "미국 강한 종목"}
+IDEA_ROWS = 5
+
+
+def ideas_card(ideas: dict) -> list:
+    """What could be bought at the next open, as one picture: the signals, then the strongest of each list."""
+    from telegram_card import Photo, e, render, table
+    body = f"<h1>살 종목</h1><p class=\"sub\">{e(ideas['as_of'])} 종가, 방법마다 1,000만원을 쓸 때</p>"
+    for group in ideas["lists"]:
+        rows = []
+        for i in group["items"][:IDEA_ROWS if group["key"] != "signal" else None]:
+            us = i["market"] == "US"
+            shares = int(UNIT * group["weight_pct"] / 100 / (i["price"] * (ideas["usdkrw"] if us else 1) * 1.003))
+            money = (lambda v: f"${v:,.2f}") if us else (lambda v: f"{v:,.0f}원")
+            rows.append([f"{e(i['name'])}{' <span class=muted>모델 보유</span>' if i['held'] else ''}<small>{f'RS {i['rs']}, ' if i['rs'] else ''}{e(i['reason'])}</small>",
+                         f"<b>{shares:,}주</b>" if shares else "<span class=muted>1주보다 작음</span>", f"{money(i['price'])}<small class=down>손절 {money(i['stop'])}</small>"])
+        body += f"<h2>{e(IDEA_TITLES[group['key']])}</h2>" + (table([("종목", False), ("몇 주", True), ("현재가", True)], rows) if rows else '<p class="muted">없습니다</p>')
+    body += "<footer>정해 둔 규칙의 계산이며 수익을 보장하지 않습니다.</footer>"
+    return [Photo(png, "봇에게 금액을 보내면 그 돈으로 몇 주인지 다시 계산합니다. 예: 3000만\nhttps://verdict-archive.vercel.app/ideas") for png in render([body])]
+
+
 def chunk(lines: list[str], continuation: str) -> list[str]:
     """Keep paragraphs together in short mobile pages, measured in UTF-16 units."""
     remaining = "\n".join(lines).replace("—", " ").replace("·", " ")
@@ -180,6 +202,9 @@ def main(argv=None) -> int:
         model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
         validate(doc, model)
         chunks = pictures(lambda: sota_card(doc, day), lambda: sota_messages(doc, day))
+        ideas = json.loads(lake.GOLD_IDEAS.read_text(encoding="utf-8")) if lake.GOLD_IDEAS.exists() else None
+        if ideas and ideas["as_of"] == doc["as_of"]:  # yesterday's list beside today's book would mislead
+            chunks += pictures(lambda: ideas_card(ideas), list)
     else:
         doc = json.loads(lake.GOLD_PAPER_PORTFOLIO.read_text(encoding="utf-8"))
         chunks = messages(doc, day)
