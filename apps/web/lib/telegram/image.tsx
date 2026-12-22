@@ -68,7 +68,7 @@ const won = (v: number) => `${Math.round(v).toLocaleString("en-US")}원`
 export async function renderSheets(sheets: Sheet[], heading: string): Promise<LedgerImage[]> {
   const fonts = await loadFonts(), width = 900
   return Promise.all(sheets.map(async (sheet, index) => {
-    const height = 160 + Math.max(1, sheet.rows.length) * 92 + (sheet.rows.length ? 82 : 0) + (sheet.proof ? 32 : 0) + (sheet.record ? 32 : 0)
+    const height = 160 + Math.max(1, sheet.rows.length) * 92 + (sheet.rows.length ? 82 : 0) + (sheet.proof ? 32 : 0) + (sheet.record ? 32 : 0) + (sheet.waiting ? 34 : 0)
     const cell = (style: CSSProperties) => flex({ flexDirection: "column", alignItems: "flex-end", flexShrink: 0, ...style })
     const image = new ImageResponse(<div style={flex({ width, height, padding: 32, flexDirection: "column", background: c.background, color: c.foreground, fontFamily: "Pretendard", fontSize: 26 })}>
       <div style={flex({ justifyContent: "space-between", alignItems: "baseline" })}><div style={flex({ fontSize: 34, fontWeight: 700 })}>{sheet.title}</div><div style={flex({ fontSize: 22, color: c.muted })}>{heading}</div></div>
@@ -89,6 +89,7 @@ export async function renderSheets(sheets: Sheet[], heading: string): Promise<Le
       {sheet.rows.length > 0 && <div style={flex({ marginTop: 16, fontSize: 20 })}>{sheet.total}</div>}
       {sheet.rows.length > 0 && <div style={flex({ marginTop: 6, fontSize: 18, color: c.muted })}>{sheet.exit}</div>}
       {sheet.proof && <div style={flex({ marginTop: 6, fontSize: 18, color: c.muted })}>{sheet.proof}</div>}
+      {sheet.waiting && <div style={flex({ marginTop: 8, fontSize: 19, whiteSpace: "nowrap", overflow: "hidden" })}>{sheet.waiting}</div>}
       {sheet.record && <div style={flex({ marginTop: 6, fontSize: 18, color: c.muted })}>{sheet.record}</div>}
     </div>, { width, height, fonts })
     return { png: new Uint8Array(await image.arrayBuffer()), title: sheet.title, page: index + 1, pages: sheets.length }

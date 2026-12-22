@@ -59,6 +59,18 @@ def test_a_close_decides_and_the_next_open_trades():
     assert count.tolist() == [1, 1, 1]
 
 
+def test_a_purchase_waits_for_the_next_open_and_gives_up_after_a_while():
+    """The day after a month end can be a holiday in one market only."""
+    shut = float("nan")
+    once = [True] + [False] * 7
+    _, count, _, _ = trade(np.ones((8, 1)), np.full((8, 1), 10.0), [[10], [shut], [shut]] + [[10]] * 5, once)
+    assert count.tolist() == [0, 0, 1, 1, 1, 1, 1]
+    _, count, _, _ = trade(np.ones((8, 1)), np.full((8, 1), 10.0), [[10]] + [[shut]] * 5 + [[10]] * 2, once)
+    assert count.sum() == 0
+    _, count, _, _ = trade(np.ones((8, 1)), np.full((8, 1), 10.0), [[10], [shut], [shut]] + [[10]] * 5, once, on=[1, 0, 0, 0, 0, 0, 0, 0])
+    assert count.sum() == 0  # the market turned before it could be bought
+
+
 def test_the_trailing_stop_only_rises():
     """Wider swings later must not lower it."""
     days = 6

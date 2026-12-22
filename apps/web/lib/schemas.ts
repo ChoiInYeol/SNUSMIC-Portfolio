@@ -248,25 +248,31 @@ export const StocksSchema = z.object({
 })
 export type Stock = z.infer<typeof StocksSchema>["stocks"][number]
 
+const IdeaRecord = z.object({
+  since: day.nullable(), scored: z.number().int(), waiting: z.number().int(), avg_return_pct: maybe, avg_index_pct: maybe, beat: z.number().int(),
+  picks: z.array(z.object({
+    market, ticker: z.string(), name: z.string(), listed: day, status: z.enum(["waiting", "held", "sold"]),
+    entry_date: day.nullable(), exit_date: day.nullable(), return_pct: maybe, index_pct: maybe,
+  })),
+})
+export type IdeaRecord = z.infer<typeof IdeaRecord>
+const IdeaItem = z.object({
+  market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, stop: num.nonnegative().nullable(),
+  reason: z.string(), weight_pct: num.positive(), rs: rs.nullable(), held: z.boolean(),
+})
+
 export const IdeasSchema = z.object({
   ...envelope,
   strengths_as_of: z.object({ KR: day, US: day }), usdkrw: num.positive(), stop_pct: num,
   lists: z.array(z.object({
-    key: z.enum(["signal", "reports", "KOSPI200", "KOSDAQ150"]),
-    trend: z.object({ up: z.boolean(), decided: day, next: day, gap: num, as_of: day }).nullable(),
-    evidence: z.object({ start: day, end: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num, proven: z.boolean() }).nullable(),
-    record: z.object({
-      since: day.nullable(), scored: z.number().int(), waiting: z.number().int(), avg_return_pct: maybe, avg_index_pct: maybe, beat: z.number().int(),
-      picks: z.array(z.object({
-        market, ticker: z.string(), name: z.string(), listed: day, status: z.enum(["waiting", "held", "sold"]),
-        entry_date: day.nullable(), exit_date: day.nullable(), return_pct: maybe, index_pct: maybe,
-      })),
-    }).nullable(),
-    items: z.array(z.object({
-      market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, stop: num.nonnegative().nullable(),
-      reason: z.string(), weight_pct: num.positive(), rs: rs.nullable(), held: z.boolean(),
-    })),
+    key: z.enum(["signal", "steady", "KOSPI200", "KOSDAQ150"]),
+    trend: z.object({ up: z.boolean(), decided: day, next: day, gap: num, as_of: day, average: z.number().int() }).nullable(),
+    evidence: z.object({ start: day, end: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num, low: num, high: num, made: day.nullable() }).nullable(),
+    record: IdeaRecord.nullable(),
+    items: z.array(IdeaItem),
+    waiting: z.array(IdeaItem), // what would be bought if the index were up today; empty while it is
   })).length(4),
+  compared: z.array(z.object({ key: z.literal("reports"), record: IdeaRecord })), // rules no longer recommended from, still scored
 })
 export type Ideas = z.infer<typeof IdeasSchema>
 

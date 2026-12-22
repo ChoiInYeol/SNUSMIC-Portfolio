@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { bookStrategy, ideasData, reportedTickers, strategyData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
-import { DEFAULT_CAPITAL, EXIT_TEXT, LIST_TEXT, noteOf, nowText } from "@/lib/sizing"
+import { COMPARED_TEXT, DEFAULT_CAPITAL, EXIT_TEXT, LIST_TEXT, noteOf, nowText, waitingText } from "@/lib/sizing"
 
 export const metadata: Metadata = {
   title: "매수 후보",
@@ -17,13 +17,14 @@ export default function IdeasPage() {
   const book = strategyData.portfolio
   const lists: SizerList[] = ideasData.lists.map((l) => ({
     key: l.key, label: LIST_TEXT[l.key].title, how: [LIST_TEXT[l.key].how, nowText(l)].filter(Boolean).join(" "), exit: EXIT_TEXT[l.key], evidence: l.evidence,
+    waiting: l.waiting.length ? { when: waitingText(l) ?? "", items: l.waiting.map((i) => ({ ticker: i.ticker, name: i.name, note: noteOf(i), linked: reportedTickers.has(i.ticker) })) } : null,
     items: l.items.map((i) => ({
       market: i.market, ticker: i.ticker, name: i.name, price: i.price, stop: i.stop, weight_pct: i.weight_pct, held: i.held,
       note: noteOf(i), linked: reportedTickers.has(i.ticker),
     })),
   }))
   lists.push({
-    key: "follow", label: "모델 포트폴리오", how: `${bookStrategy.name} 전략의 현재 비중대로 매수합니다.`, exit: EXIT_TEXT.follow, evidence: null,
+    key: "follow", label: "모델 포트폴리오", how: `${bookStrategy.name} 전략의 현재 비중대로 매수합니다.`, exit: EXIT_TEXT.follow, evidence: null, waiting: null,
     items: book.positions.filter((p) => !p.exit_pending).map((p) => ({
       market: p.market, ticker: p.ticker, name: p.name, price: p.price, stop: p.stop, weight_pct: p.weight_pct, held: false,
       note: `비중 ${pct(p.weight_pct, 1, false)}, 수익률 ${pct(p.return_pct)}`, linked: reportedTickers.has(p.ticker),
@@ -39,7 +40,10 @@ export default function IdeasPage() {
       />
       <OrderSizer lists={lists} usdkrw={ideasData.usdkrw} initial={DEFAULT_CAPITAL} />
       <Section id="record" title="선정 종목 성과" description="공개 후 첫 시가에 매수하고 안내한 조건에 매도한 모의 성과입니다. 매매 비용 0.3%를 반영하고 코스피, S&P 500과 비교합니다.">
-        <TrackRecord lists={ideasData.lists.flatMap((l) => l.record ? [{ key: l.key, label: LIST_TEXT[l.key].title, record: l.record }] : [])} />
+        <TrackRecord lists={[
+          ...ideasData.lists.flatMap((l) => l.record ? [{ key: l.key, label: LIST_TEXT[l.key].title, record: l.record }] : []),
+          ...ideasData.compared.map((c) => ({ key: c.key, label: COMPARED_TEXT[c.key], record: c.record })),
+        ]} />
       </Section>
     </>
   )

@@ -65,10 +65,14 @@ def test_indexes_that_hold_the_same_funds_share_one_table(monkeypatch):
     drawn = []
     monkeypatch.setattr(telegram_card, "render", lambda cards: drawn.extend(cards) or [b"png"])
     fund = {"market": "US", "ticker": "SPY", "name": "SPY", "price": 700.0, "stop": None, "reason": "미국 주식, 비중 30%", "weight_pct": 30, "rs": None, "held": False}
-    down = {"up": False, "decided": "2026-11-30", "next": "2026-12-30", "gap": -20, "as_of": "2026-12-22"}
-    doc = {"as_of": "2026-12-22", "usdkrw": 1400, "lists": [{"key": "KOSPI200", "trend": down, "items": [fund]}, {"key": "KOSDAQ150", "trend": down, "items": [fund]}]}
+    down = {"up": False, "decided": "2026-11-30", "next": "2026-12-30", "gap": -20, "as_of": "2026-12-22", "average": 200}
+    share = {**fund, "market": "KR", "ticker": "000001", "name": "가나", "price": 1000.0, "reason": "STAR 매수 리포트", "rs": 91}
+    doc = {"as_of": "2026-12-22", "usdkrw": 1400, "lists": [
+        {"key": "steady", "trend": {**down, "average": 100}, "items": [fund], "waiting": [share]},
+        {"key": "KOSPI200", "trend": down, "items": [fund], "waiting": []}, {"key": "KOSDAQ150", "trend": down, "items": [fund], "waiting": []}]}
     orders.ideas_card(doc)
-    assert drawn[0].count("SPY") == 1 and "코스피 200, 코스닥 150 하락장" in drawn[0] and "손절가 " not in drawn[0].split("<footer>")[0]
-    doc["lists"][1] = {"key": "KOSDAQ150", "trend": {**down, "up": True, "next": "2026-11-30"}, "items": [fund]}
+    assert drawn[0].count("SPY") == 1 and "리포트 종목, 코스피 200, 코스닥 150 하락장" in drawn[0] and "이동평균선 아래라 올웨더" in drawn[0] and "손절가 " not in drawn[0].split("<footer>")[0]
+    assert "상승장이 되면 살 리포트 종목" in drawn[0] and "가나" in drawn[0]
+    doc["lists"][2] = {"key": "KOSDAQ150", "trend": {**down, "up": True, "next": "2026-11-30"}, "items": [fund], "waiting": []}
     orders.ideas_card(doc)
     assert "코스닥 150 추세장" in drawn[1] and "자료 갱신 대기" in drawn[1]

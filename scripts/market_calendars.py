@@ -132,6 +132,21 @@ def first_trading_day_of_month(year: int, month: int, market: Market) -> dt.date
     return next_trading_day(dt.date(year, month, 1) - dt.timedelta(days=1), market)
 
 
+def _last_of_month(day: dt.date) -> dt.date:
+    after = (day.replace(day=1) + dt.timedelta(days=32)).replace(day=1)
+    return previous_trading_day(after, "KR")
+
+
+def month_end(today: dt.date) -> dt.date:
+    """The next close that decides a monthly rule: this month's last session, or next month's when `today` is it."""
+    return _last_of_month(today) if _last_of_month(today) > today else _last_of_month(next_trading_day(today, "KR"))
+
+
+def month_ended(today: dt.date) -> dt.date:
+    """The last close that decided one, `today` included."""
+    return _last_of_month(today) if _last_of_month(today) <= today else previous_trading_day(today.replace(day=1), "KR")
+
+
 def skipped_closures(after: dt.date, until: dt.date, market: Market) -> list[str]:
     """Calendar days strictly between two sessions that are weekday exchange holidays."""
     out = []

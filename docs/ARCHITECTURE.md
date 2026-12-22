@@ -50,6 +50,7 @@ flowchart TD
     perf & bt & sota & fwd & rob & stats -->|export_web.py| web[apps/web/data/*.json]
     ns[비공개 naver-stock 릴리스<br/>db · history · index] -->|naver_data.py| mk[gold/market/*.json]
     mk -->|build_ideas.py| ideas[gold/portfolio/ideas.json]
+    toml[strategies/steady-reports.toml] -->|factory/live.py| ideas
     mk & ideas --> web
 ```
 

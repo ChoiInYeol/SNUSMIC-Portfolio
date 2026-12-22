@@ -18,7 +18,6 @@ comparison leans against the rule. All settings were fixed before the first run;
 """
 from __future__ import annotations
 
-import datetime as dt
 import functools
 from dataclasses import dataclass
 
@@ -29,7 +28,7 @@ import naver_backtest as nb
 import naver_data as nd
 from backtest import costs
 from backtest.config import CASH_YIELD_DAILY
-from market_calendars import next_trading_day, previous_trading_day
+from market_calendars import month_end
 
 FUNDS = {"KOSPI200": "069500", "KOSDAQ150": "229200"}  # hold every share of the index
 AVERAGE = 200
@@ -252,12 +251,3 @@ def now() -> dict:
             "shares": [{"ticker": code, "name": names.get(code) or code, "rs": round(float(row["rs"]))} for code, row in d.shares.iterrows()],
         }
     return {"parked": PARKED, "held": HELD, "indexes": out}
-
-
-def month_end(today: dt.date) -> dt.date:
-    """The next close that decides: this month's last session, or next month's when `today` is it."""
-    def last(day: dt.date) -> dt.date:
-        after = (day.replace(day=1) + dt.timedelta(days=32)).replace(day=1)
-        return previous_trading_day(after, "KR")
-    return last(today) if last(today) > today else last(next_trading_day(today, "KR"))
-

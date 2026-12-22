@@ -4,16 +4,15 @@ import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
 import { reportedTickers } from "@/lib/data"
 import { date, num } from "@/lib/format"
-import type { Ideas } from "@/lib/schemas"
+import type { IdeaRecord } from "@/lib/schemas"
 
-type Record = NonNullable<Ideas["lists"][number]["record"]>
 const STATUS = { waiting: "매수 대기", held: "보유", sold: "매도" } as const
 const SHOWN = 20
 
 /** What each recommended list has really returned since it was first published, wins and losses alike. */
-export function TrackRecord({ lists }: { lists: { key: string; label: string; record: Record }[] }) {
+export function TrackRecord({ lists }: { lists: { key: string; label: string; record: IdeaRecord }[] }) {
   const scored = lists.filter((l) => l.record.scored > 0)
-  if (scored.length === 0) return <p className="rounded-xl border p-4 text-sm text-muted-foreground">{date(lists[0]?.record.since)}부터 집계합니다. 아직 매수한 종목이 없습니다.</p>
+  if (scored.length === 0) return <p className="rounded-xl border p-4 text-sm text-muted-foreground">{date(lists.map((l) => l.record.since).filter((d) => d != null).sort()[0] ?? null)}부터 집계합니다. 아직 매수한 종목이 없습니다.</p>
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       {scored.map(({ key, label, record: r }) => (

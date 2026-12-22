@@ -442,6 +442,8 @@ def build_growth(graph: dict, growth: dict, signals: dict, patterns: dict, trial
     def row(name: str, stand: dict, key: str) -> dict:
         return {"key": key, "name": name, **{w: {k: _r(stand[w][k], 1) for k in ("cagr", "index_cagr", "mdd", "index_mdd", "gap", "timing", "list", "pick")} for w in ("all", *windows)}}
     grown = growth["line"][-1]
+    latest = max(t.get("engine", 1) for t in trials)
+    trials = [t for t in trials if t.get("engine", 1) == latest]  # what an engine since corrected said stays on record only
     return {
         "schema_version": SCHEMA_VERSION, "as_of": growth["data"], "since": grown["since"], "settings": graph["settings"], "links": graph["links"], "families_total": graph["families_total"],
         "runs": signals["tests"] + sum(t["settings"] for t in trials), "periods": signals["periods"], "average": {w: _r(graph["average"][w], 1) for w in windows}, "agree": {k: _r(v, 2) for k, v in signals["agree"].items()},

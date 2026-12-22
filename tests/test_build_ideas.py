@@ -1,9 +1,12 @@
-"""scripts/build_ideas.py: what the slot rule would buy on today's prices."""
+"""scripts/build_ideas.py: what each rule holds or would buy on today's prices."""
 import datetime as dt
 
 import build_ideas as ideas
+import lake
 import numpy as np
 import pandas as pd
+import pytest
+from factory import live, spec
 
 TODAY = dt.date(2026, 12, 21)
 
@@ -37,3 +40,56 @@ def test_an_index_list_holds_its_shares_or_the_parked_funds(monkeypatch):
     assert (share["market"], share["weight_pct"], share["rs"], share["stop"], share["reason"]) == ("KR", 5, 97, None, "은행")
     (fund,) = ideas.index_items({**state, "up": False}, trend, {}, TODAY)  # the one without a price is left out, not guessed
     assert (fund["market"], fund["ticker"], fund["weight_pct"], fund["rs"]) == ("US", "SPY", 30, None)
+
+
+def test_a_month_is_decided_once_and_the_next_one_goes_on_from_it(monkeypatch):
+    asked = []
+
+    def decide(plan, quotes, held=frozenset()):
+        asked.append((quotes, set(held)))
+        return live.Decision(True, 3.0, ("KR_000002",), ("KR_000002",))
+    monkeypatch.setattr(live, "recent", lambda day: day)
+    monkeypatch.setattr(live, "decide", decide)
+    november = {"day": "2026-11-30", "up": True, "shares": ["KR_000001"]}
+    records = [{"as_of": "2026-11-30", "decided": {"steady": november}}, {"as_of": "2026-12-01"}]
+    assert ideas.steady(None, TODAY, records) is november and not asked
+    assert ideas.steady(None, dt.date(2026, 12, 30), records) == {"day": "2026-12-30", "up": True, "shares": ["KR_000002"]}
+    assert asked == [(pd.Timestamp("2026-12-30"), {"KR_000001"})]
+    ideas.steady(None, dt.date(2026, 11, 27), records)  # an earlier day never reads a later decision
+    assert asked[-1] == (pd.Timestamp("2026-10-30"), set())
+
+
+def quotes(rise: list[float], index: float = 1.0, days: int = 300) -> live.Quotes:
+    steps = np.arange(days)[:, None]
+    close = 100 * (1 + np.array(rise) * steps / days)
+    shape = close.shape
+    return live.Quotes(pd.bdate_range("2025-01-01", periods=days), [f"KR_{i}" for i in range(len(rise))],
+                       {"close": close, "high": close, "low": close, "report_age": np.zeros(shape), "index": 100 * (1 + index * steps / days)}, np.ones(shape, bool))
+
+
+def test_a_held_share_stays_until_it_falls_out_of_the_wider_rank():
+    plan = spec.load("steady-reports").plan()
+    many = quotes([1 + i / 100 for i in range(40)])  # KR_39 is the strongest
+    fresh = live.decide(plan, many)
+    assert fresh.up and set(fresh.shares) == {f"KR_{i}" for i in range(20, 40)} and fresh.shares[0] == "KR_39"
+    later = live.decide(plan, many, {"KR_10", "KR_9"})  # the 30th stays, the 31st does not
+    assert "KR_10" in later.shares and "KR_9" not in later.shares and len(later.shares) == 20 and "KR_20" not in later.shares
+    down = live.decide(plan, quotes([1.0, 2.0], index=-0.5))
+    assert not down.up and down.shares == () and down.ranked == ("KR_1", "KR_0")
+
+
+def test_the_words_on_the_site_are_what_the_file_says():
+    plan = spec.load("steady-reports").plan()
+    text = (lake.ROOT / "apps" / "web" / "lib" / "sizing.ts").read_text(encoding="utf-8")
+    assert f"코스피가 {live.average(plan)}일선 위면 최근 18개월 매수 리포트 종목 중 RS 상위 {plan.hold}종목을 {100 * plan.size:g}%씩" in text
+    assert "report_age <= 378" in plan.filters and plan.rebalance == "monthly" and plan.parked == "allweather"
+
+
+def test_the_index_average_is_the_rules_own():
+    import index_trend
+    assert ideas.INDEX_AVERAGE == index_trend.AVERAGE
+
+
+def test_a_file_that_trades_between_decisions_is_refused():
+    with pytest.raises(spec.SpecError):
+        live.decide(spec.load("report-rs").plan(), quotes([1.0]))

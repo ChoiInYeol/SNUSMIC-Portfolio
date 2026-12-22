@@ -1,6 +1,7 @@
 """One simulation for every strategy file: decided at a close, traded at the next open, costs both ways.
 
-Money not in shares earns `parked` (cash or a portfolio of funds). A share without an open that day waits; a delisted
+Money not in shares earns `parked` (cash or a portfolio of funds). A share without an open that day waits: a sale
+until it trades, a purchase for WAIT sessions (the two markets of a report list close on different holidays). A delisted
 one is sold at its last close. Between rebalances shares leave by their exits, and with `refill` the best share not yet
 held takes the empty place at once.
 """
@@ -9,6 +10,9 @@ from __future__ import annotations
 import functools
 
 import numpy as np
+
+WAIT = 5
+VERSION = 2  # raised when the same setting would give another result, so that older trials are not taken as known
 
 
 @functools.cache
@@ -29,6 +33,7 @@ def _simulate(opened, close, score, leave, dead, atr, raw, rebalance, on, parked
     quantity, paid, peak, floor = np.zeros(shares), np.zeros(shares), np.zeros(shares), np.zeros(shares)
     since, barred = np.zeros(shares, np.int64), np.full(shares, -1)
     goal = np.full(shares, np.nan)  # NaN: leave as it is. Otherwise the part of the money it should be.
+    asked = np.zeros(shares, np.int64)  # sessions a purchase has waited
     idle, turnover, total = 1.0, 0.0, 1.0
     values, count, invested = np.zeros(days - first), np.zeros(days - first), np.zeros(days - first)
     last = close[max(first - 1, 0)].copy()
@@ -48,7 +53,9 @@ def _simulate(opened, close, score, leave, dead, atr, raw, rebalance, on, parked
                     price = opened[t, i]
                     if not price > 0:
                         if quantity[i] == 0:
-                            goal[i] = np.nan  # cannot be bought today; the next decision may ask again
+                            asked[i] += 1
+                            if asked[i] >= WAIT:
+                                goal[i] = np.nan  # the next decision may ask again
                         continue
                     change = goal[i] * worth - quantity[i] * price
                     if change < 0:
@@ -101,6 +108,8 @@ def _simulate(opened, close, score, leave, dead, atr, raw, rebalance, on, parked
                     goal[i] = 0.0
                 else:
                     held += 1
+            elif on[t] <= 0 or dead[t, i] or leave[t, i]:
+                goal[i] = np.nan  # no longer wanted before it could be bought
         if on[t] <= 0:
             continue
         fresh = rebalance[t] or (t > 0 and on[t - 1] <= 0) or t == first - 1
@@ -108,6 +117,9 @@ def _simulate(opened, close, score, leave, dead, atr, raw, rebalance, on, parked
             continue
         ok = np.flatnonzero(np.isfinite(score[t]))
         order = ok[np.argsort(-score[t, ok], kind="mergesort")]
+        for i in range(shares):
+            if quantity[i] == 0:
+                goal[i] = np.nan  # decided afresh, a waiting purchase too
         place[:] = shares
         for k in range(len(order)):
             place[order[k]] = k
@@ -134,7 +146,7 @@ def _simulate(opened, close, score, leave, dead, atr, raw, rebalance, on, parked
             if not chosen[i] and quantity[i] == 0 and barred[i] < t and not dead[t, i]:
                 chosen[i] = True
                 filled += 1
-                goal[i] = on[t] * size
+                goal[i], asked[i] = on[t] * size, 0
         if fresh and (reweight or on[t] != on[t - 1]):
             weigh = 0.0
             for i in range(shares):

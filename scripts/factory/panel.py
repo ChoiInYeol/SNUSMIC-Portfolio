@@ -113,13 +113,12 @@ def _index_list(name: str) -> Panel:
                  m.close.ffill().to_numpy(np.float64), m.gone.to_numpy(), m.total.to_numpy(np.float64), _parked(days, index_trend.total("KOSPI200")), first)
 
 
-def _report_list(old: bool = False) -> Panel:
-    import index_trend
-    import naver_backtest as nb
-    from backtest.warehouse import load_kospi, load_kospi_total_return, load_usdkrw
-    kospi, total = load_kospi(), load_kospi_total_return()
-    reports = _reports()
-    names = sorted(set(reports.loc[(reports["market"] == "KR") & (reports["day"] < OLD[1]), "share"] if old else reports["share"]))
+def _quoted(names: list[str], days: pd.DatetimeIndex) -> tuple:
+    """The stored prices of shares with a report, on `days`, and what their reports say: all a formula needs but the market's ranks.
+
+    fields, member, and the pieces _report_list goes on with: bars, close, rate, since (sessions without a bar), shares.
+    """
+    from backtest.warehouse import load_usdkrw
     bars = {}
     for share in names:
         path = lake.SILVER_PRICES / f"{share}.csv"
@@ -128,9 +127,6 @@ def _report_list(old: bool = False) -> Panel:
             own = own[~own.index.duplicated(keep="last") & (own["close"] > 0)]
             if len(own) > YEAR // 2:
                 bars[share] = own
-    begin = pd.Timestamp(SIM_START) - pd.DateOffset(years=2)
-    markets = {} if old else {market: nb.load(market) for market in ("KR", "US")}
-    days = kospi.index[kospi.index < OLD[1]] if old else pd.DatetimeIndex(sorted(set().union(*(m.close.loc[begin:].index for m in markets.values()))))
     shares = list(bars)
     dollar = load_usdkrw().dropna()
     dollar = dollar.reindex(dollar.index.union(days)).ffill().reindex(days)
@@ -141,21 +137,35 @@ def _report_list(old: bool = False) -> Panel:
     close = raw["close"].reindex(known).ffill().reindex(days)
     fresh = since <= STALE
     rate = pd.DataFrame({s: dollar if s.startswith("US") else 1.0 for s in shares}, index=days)
-    fields = {f: raw[f].reindex(days) for f in ("open", "high", "low", "volume")}
+    frames = {f: raw[f].reindex(days) for f in ("open", "high", "low", "volume")}
     # A day only the other market traded repeats the last close, so that windows have no holes.
-    fields |= {f: fields[f].fillna(close).where(fresh) for f in ("high", "low")} | {"close": close.where(fresh), "value": (close * fields["volume"].fillna(0.0) * rate).where(fresh)}
-    fields["volume"] = fields["volume"].fillna(0.0)
-    fields["cap"] = close * np.nan
+    frames |= {f: frames[f].fillna(close).where(fresh) for f in ("high", "low")} | {"close": close.where(fresh), "value": (close * frames["volume"].fillna(0.0) * rate).where(fresh)}
+    frames["volume"] = frames["volume"].fillna(0.0)
+    fields = {k: v.reindex(index=days, columns=shares).to_numpy(np.float64) for k, v in frames.items()}
+    fields |= _report_fields(days, shares, fields["close"])
+    member = (fields["report_age"] <= REPORT_YEARS * YEAR) & fresh.to_numpy() & np.isfinite(fields["close"])
+    return fields, member, bars, close, rate, since, shares
+
+
+def _report_list(old: bool = False) -> Panel:
+    import index_trend
+    import naver_backtest as nb
+    from backtest.warehouse import load_kospi, load_kospi_total_return
+    kospi, total = load_kospi(), load_kospi_total_return()
+    reports = _reports()
+    names = sorted(set(reports.loc[(reports["market"] == "KR") & (reports["day"] < OLD[1]), "share"] if old else reports["share"]))
+    begin = pd.Timestamp(SIM_START) - pd.DateOffset(years=2)
+    markets = {} if old else {market: nb.load(market) for market in ("KR", "US")}
+    days = kospi.index[kospi.index < OLD[1]] if old else pd.DatetimeIndex(sorted(set().union(*(m.close.loc[begin:].index for m in markets.values()))))
+    fields, member, bars, close, rate, since, shares = _quoted(names, days)
     rs = [_market_rs(pd.DataFrame({s.split("_", 1)[1]: bars[s]["close"] for s in shares if s.startswith(market)}), market, markets[market]).rename(
         columns=lambda c, market=market: f"{market}_{c}") for market in markets]
-    fields["rs"] = close * np.nan if old else pd.concat([r.reindex(r.index.union(days)).ffill(limit=STALE).reindex(days) for r in rs], axis=1)
-    arrays = {k: v.reindex(index=days, columns=shares).to_numpy(np.float64) for k, v in fields.items()}
-    arrays |= _report_fields(days, shares, arrays["close"]) | _groups(shares, len(days))
+    ranks = close * np.nan if old else pd.concat([r.reindex(r.index.union(days)).ffill(limit=STALE).reindex(days) for r in rs], axis=1)
+    arrays = fields | {"cap": np.full((len(days), len(shares)), np.nan), "rs": ranks.reindex(index=days, columns=shares).to_numpy(np.float64)} | _groups(shares, len(days))
     dead = (since > 21).to_numpy() & np.isfinite(close.to_numpy())
     won = (close * rate).to_numpy()
-    opened = (raw["open"].where(raw["open"] > 0).reindex(days) * rate.shift(1)).to_numpy()
+    opened = np.where((fields["open"] > 0) & (fields["volume"] > 0), fields["open"], np.nan) * rate.shift(1).to_numpy()  # Yahoo repeats a price on some holidays
     opened = np.where(dead, won, opened)
-    member = (arrays["report_age"] <= REPORT_YEARS * YEAR) & fresh.to_numpy() & np.isfinite(arrays["close"])
     level, bench = (s.reindex(s.index.union(days)).ffill().reindex(days).to_numpy(np.float64) for s in (kospi, total))
     arrays |= _levels(member, won, {g: arrays[g] for g in report_sectors.GROUPS}) | _club_records(days, shares, opened, won, bench)
     return Panel("REPORTS_OLD" if old else "REPORTS", days, shares, {**arrays, "index": level[:, None]}, member, opened, won, dead, bench,

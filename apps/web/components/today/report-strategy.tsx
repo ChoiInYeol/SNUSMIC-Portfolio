@@ -4,6 +4,7 @@ import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
 import { bookStrategy, ideasData, reportedTickers, strategyData } from "@/lib/data"
 import { krw, num, pct, price } from "@/lib/format"
+import { waitingText } from "@/lib/sizing"
 
 const SHOWN = 5
 const NEAR = 3 // percent above the stop
@@ -23,7 +24,8 @@ function Card({ title, action, children }: { title: string; action: { href: stri
 /** The strategy that follows the clubs' reports: how it has done, what it trades next, and the strongest shares they cover. */
 export function ReportStrategy() {
   const { portfolio: book } = strategyData
-  const strong = ideasData.lists.find((l) => l.key === "reports")!.items
+  const steady = ideasData.lists.find((l) => l.key === "steady")!
+  const strong = steady.trend?.up ? steady.items.filter((i) => i.rs != null) : steady.waiting
   const signals = ideasData.lists.find((l) => l.key === "signal")!.items
   const leaving = book.positions.filter((p) => p.exit_pending)
   const near = book.positions.filter((p) => !p.exit_pending && p.to_stop_pct != null && p.to_stop_pct <= NEAR)
@@ -72,7 +74,7 @@ export function ReportStrategy() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card title="리포트 종목 중 RS 상위" action={{ href: "/ideas?list=reports", label: "몇 주 살지 보기" }}>
+        <Card title="리포트 종목 중 RS 상위" action={{ href: "/ideas?list=steady", label: "몇 주 살지 보기" }}>
           <ol className="divide-y">
             {strong.slice(0, SHOWN).map((s) => (
               <li key={s.ticker} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
@@ -87,6 +89,7 @@ export function ReportStrategy() {
               </li>
             ))}
           </ol>
+          {!steady.trend?.up && <p className="mt-auto border-t px-4 py-2.5 text-xs/relaxed break-keep text-muted-foreground">하락장이라 지금은 올웨더를 보유합니다. 위 종목은 {waitingText(steady)}</p>}
         </Card>
         <Card title="보유 종목 중 수익률 상위" action={{ href: "/portfolio", label: `${num(book.positions.length)}종목 모두 보기` }}>
           <ol className="divide-y">

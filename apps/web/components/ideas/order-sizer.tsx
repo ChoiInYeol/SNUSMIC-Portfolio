@@ -8,7 +8,7 @@ import { useState, useSyncExternalStore } from "react"
 
 import { Held } from "@/components/market/stage"
 import { StockName } from "@/components/stock/stock-name"
-import { num, pct, price } from "@/lib/format"
+import { date, num, pct, price } from "@/lib/format"
 import type { Ideas } from "@/lib/schemas"
 import { amountText, order, parseAmount } from "@/lib/sizing"
 
@@ -18,10 +18,11 @@ export type SizerList = {
   how: string
   exit: string
   evidence: Ideas["lists"][number]["evidence"]
+  waiting: { when: string; items: { ticker: string; name: string; note: string; linked: boolean }[] } | null
   items: { market: "KR" | "US"; ticker: string; name: string; price: number; stop: number | null; weight_pct: number; note: string; held: boolean; linked: boolean }[]
 }
 
-// "/ideas?list=reports" opens that list; the page itself stays static.
+// "/ideas?list=steady" opens that list; the page itself stays static.
 const stay = () => () => {}
 const asked = () => new URLSearchParams(window.location.search).get("list")
 
@@ -60,7 +61,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
         <p>{list.how} {list.exit}</p>
         {list.evidence && (
           <p className="text-xs/relaxed text-muted-foreground">
-            {list.evidence.start.slice(0, 4)}년 이후 백테스트: CAGR {pct(list.evidence.cagr_pct)} (지수 {pct(list.evidence.index_cagr_pct)}), MDD {pct(list.evidence.mdd_pct)} (지수 {pct(list.evidence.index_mdd_pct)}).{!list.evidence.proven && " 지수를 이긴다고 입증된 것은 아닙니다."}
+            {list.evidence.start.slice(0, 4)}년 이후 백테스트: CAGR {pct(list.evidence.cagr_pct)} (지수 {pct(list.evidence.index_cagr_pct)}), MDD {pct(list.evidence.mdd_pct)} (지수 {pct(list.evidence.index_mdd_pct)}).{list.evidence.low <= 0 && " 지수를 이긴다고 입증된 것은 아닙니다."}{list.evidence.made && ` ${date(list.evidence.made)}에 만든 규칙이라 그 전 성과는 참고용입니다.`}
           </p>
         )}
       </div>
@@ -113,6 +114,20 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
           </ul>
           <p className="text-sm tabular-nums" aria-live="polite">매수 {num(spent)}원, 잔액 {num(capital - spent)}원{stops && `, 전 종목 손절 시 -${num(loss)}원`}</p>
         </>
+      )}
+      {list.waiting && (
+        <section aria-labelledby="waiting" className="mt-2">
+          <h3 id="waiting" className="text-sm font-semibold">상승장이 되면 살 종목</h3>
+          <p className="mt-0.5 mb-2 text-xs text-muted-foreground">{list.waiting.when} 순위는 매일 바뀝니다.</p>
+          <ol className="grid gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-2">
+            {list.waiting.items.map((i) => (
+              <li key={i.ticker} className="flex flex-wrap items-baseline justify-between gap-x-3 bg-card px-4 py-2 text-sm">
+                <span className="font-medium"><StockName name={i.name} ticker={i.ticker} linked={i.linked} /></span>
+                <span className="text-xs text-muted-foreground tabular-nums">{i.note}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
     </div>
   )
