@@ -35,7 +35,7 @@ RS_RULES: dict[str, tuple[str, str]] = {
     "pullback": ("눌림목", "RS 80 이상 중 1개월 수익률 하위 20종목"),
     "improving": ("RS 급상승", "RS 50 이상 중 1개월 RS 상승 폭 상위 20종목"),
     "weak": ("RS 하위", "비교용. RS 하위 20종목"),
-    "equal": ("전 종목 동일 비중", "비교 기준. 300종목 동일 비중"),
+    "equal": ("전 종목 동일 비중", "비교 기준. 거래대금 상위 300종목 동일 비중"),
 }
 
 # Retired strategies that the parameter tests still show, as the evidence for retiring them.

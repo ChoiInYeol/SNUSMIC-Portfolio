@@ -284,7 +284,7 @@ export type SlotTest = z.infer<typeof SlotTest>
 export const LabSchema = z.object({
   ...envelope,
   costs: z.object({ sell_tax_pct: num, friction_pct: num }),
-  rules: z.object({ KR: RuleTest, US: RuleTest }),
+  rules: z.object({ KR: RuleTest, KR200: RuleTest, US: RuleTest }),
   slots: z.object({ REPORTS: SlotTest, KR: SlotTest, US: SlotTest }),
   reports: z.object({ n: z.number().int(), rho: num, p: num }),
 })

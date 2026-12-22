@@ -78,6 +78,34 @@ def test_later_prices_do_not_change_a_decision(walk):
         pd.testing.assert_series_equal(getattr(signals[day], name), getattr(again, name))
 
 
+def test_only_the_largest_of_that_day_are_ranked_and_chosen(walk):
+    """A share outside the list then is not eligible, however large it is today."""
+    size = pd.DataFrame(1.0, index=walk.index, columns=walk.columns)
+    size.loc[size.index[:-60], "S00"] = 1001.0  # joined the list 60 sessions ago
+    busy = market(walk)
+    busy.volume["S00"] *= 1000  # the most traded, so only its size can keep it out
+    m = dataclasses.replace(busy, size=size)
+    signals = bt.targets(m)
+    for day, s in signals.items():
+        assert ("S00" in s.rs.index) == (size.at[day, "S00"] <= bt.LARGEST)
+    assert all("S00" in s.rs.index for s in bt.targets(busy).values())
+    panel, _ = bt.market_panel(m, floor=1)
+    assert not panel.buyable[:-60, walk.columns.get_loc("S00")].any()
+    assert "industry" not in {row["key"] for row in bt.rules(m)["rows"]}  # no classification of the past is held
+
+
+def test_a_delisted_share_is_sold_at_its_last_close():
+    days = pd.bdate_range("2024-01-01", periods=5)
+    close = pd.DataFrame({"A": [10.0, 10, 4, np.nan, np.nan]}, index=days)
+    gone = pd.DataFrame({"A": [False, False, False, True, True]}, index=days)
+    m = dataclasses.replace(market(close, close.where(~gone, close.ffill())), gone=gone)
+    signal = bt.Signals(*[pd.Series(dtype=float)] * 6, market_up=True)
+    plan = iter([["A"], []])
+    nav, _ = bt.simulate(m, {days[0]: signal, days[3]: signal}, lambda s: next(plan), held=1)
+    assert nav.iloc[-1] == pytest.approx(nav.iloc[0] * 0.4 * (1 - costs.BASE.sell), rel=1e-3)
+    assert not bt.market_panel(m)[0].intact[-1].any()  # the slot rule lets go of it too
+
+
 def test_trades_happen_at_the_next_open_and_pay_costs_by_direction():
     days = pd.bdate_range("2024-01-01", periods=4)
     close = pd.DataFrame({"A": [10.0, 10, 12, 12], "B": [10.0, 10, 10, 10]}, index=days)

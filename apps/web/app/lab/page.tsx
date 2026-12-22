@@ -15,7 +15,12 @@ export const metadata: Metadata = {
 
 const POOLS = [
   { key: "REPORTS", label: "학회 리포트", index: "코스피" },
-  { key: "KR", label: "국내 대형주", index: "KODEX 200" },
+  { key: "KR", label: "국내 1,000위", index: "KODEX 200" },
+  { key: "US", label: "미국 대형주", index: "SPY" },
+] as const
+const MARKETS = [
+  { key: "KR", label: "국내 1,000위", index: "KODEX 200" },
+  { key: "KR200", label: "국내 200위", index: "KODEX 200" },
   { key: "US", label: "미국 대형주", index: "SPY" },
 ] as const
 // The backtest's own labels (scripts/naver_backtest.py PILES, MARGINS): one slot per share, swapped for one 25% stronger.
@@ -26,10 +31,10 @@ const SWAP = "25% 강하면"
 export default function LabPage() {
   const { slots, rules, costs, reports, as_of } = labData
   const way = (margin: string) => POOLS.map((p) => slots[p.key].rows.find((r) => r.pile === EVEN && r.margin === margin))
-  const monthly = [rules.KR, rules.US].map((t) => ({ rows: t.rows, index: t.rows.find((r) => r.key === "index")! }))
+  const monthly = MARKETS.map((m) => ({ ...m, rows: rules[m.key].rows, result: rules[m.key].rows.find((r) => r.key === "index")! }))
   // Below the index everywhere is retired; holding every share equally stays as the yardstick.
-  const kept = rules.KR.rows.filter((r) => r.key !== "index" && (r.key === "equal"
-    || monthly.some((t) => (t.rows.find((x) => x.key === r.key)?.cagr_pct ?? -100) > t.index.cagr_pct)))
+  const kept = rules.US.rows.filter((r) => r.key !== "index" && (r.key === "equal"
+    || monthly.some((t) => (t.rows.find((x) => x.key === r.key)?.cagr_pct ?? -100) > t.result.cagr_pct)))
   const { pass } = overfitData
   const clean = overfitData.rules.filter((r) => Object.values(r.passed).every(Boolean)).length
   const swapped = way(SWAP), stayed = way(KEEP)
@@ -66,10 +71,10 @@ export default function LabPage() {
         </p>
       </Section>
 
-      <Section id="rules" title="월간 RS 전략" description="매월 말 조건에 맞는 종목을 동일 비중으로 교체합니다. 배당과 환율은 제외했습니다.">
+      <Section id="rules" title="월간 RS 전략" description="매월 말 조건에 맞는 종목을 동일 비중으로 교체합니다. 국내는 매월 당시 시가총액 1,000위와 200위 이내에서 고릅니다.">
         <ResultTable
           caption="월간 RS 규칙별 CAGR과 MDD"
-          markets={[{ label: "국내 대형주", index: "KODEX 200", result: monthly[0]!.index }, { label: "미국 대형주", index: "SPY", result: monthly[1]!.index }]}
+          markets={monthly}
           rows={kept.map((r) => ({ name: r.name, note: r.rule, results: monthly.map((t) => t.rows.find((x) => x.key === r.key)) }))}
         />
       </Section>
@@ -90,10 +95,11 @@ export default function LabPage() {
 
       <Section id="notes" title="유의 사항">
         <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed break-keep text-muted-foreground">
-          <li>대형주 결과는 현재 상장된 종목만으로 계산해 실제보다 높습니다(생존 편향).</li>
+          <li>국내는 상장폐지된 종목까지 넣어 계산했습니다. 미국은 당시 시가총액 자료가 없어 현재 대형주만으로 계산했고, 실제보다 높은 수치입니다(생존 편향).</li>
+          <li>배당과 환율은 월간 RS 전략에서 제외했습니다.</li>
           <li>매도 시 거래세 {pct(costs.sell_tax_pct, 2, false)}, 매매 시 수수료와 슬리피지 {pct(costs.friction_pct, 2, false)}를 반영했습니다.</li>
           <li>매수 리포트 {num(reports.n)}건에서 발간 시점의 RS와 1년 초과수익은 {reports.p > 0.05 ? "유의한 관계가 없었습니다" : "유의한 관계가 있었습니다"}(순위상관 {num(reports.rho, 2)}).</li>
-          <li>일봉 출처: 네이버 증권</li>
+          <li>일봉 출처: 네이버 증권, KRX(FinanceData/marcap)</li>
         </ul>
       </Section>
     </>

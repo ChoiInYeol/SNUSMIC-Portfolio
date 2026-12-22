@@ -344,7 +344,7 @@ def build_lab(tests: dict) -> dict:
     }
 
 
-POOL_NAMES = {"REPORTS": "종목 교체, 학회 리포트", "KR": "종목 교체, 국내 대형주", "US": "종목 교체, 미국 대형주"}
+POOL_NAMES = {"REPORTS": "종목 교체, 학회 리포트", "KR": "종목 교체, 국내 1,000위", "US": "종목 교체, 미국 대형주"}
 
 
 def build_overfit(tests: dict) -> dict:

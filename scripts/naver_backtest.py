@@ -4,15 +4,16 @@
 
 Three kinds of test, because they can be trusted to different degrees.
 
-1. `rules`: monthly portfolios of the about 1,000 largest shares per market. The list is today's, so every
-   company that has since shrunk or been delisted is missing and every absolute return is too high. `equal`
-   holds the whole eligible list and carries the same flaw, so only the gap to `equal` says something about a
-   rule, and even that gap is flattered: past winners that later collapsed are gone.
+1. `rules`: monthly portfolios of the 1,000 largest shares per market. Korea's list is the one of each day, from
+   the archive of every share then listed (marcap.py), shares since delisted included; `KR200` is the same on the
+   200 largest. The US list is today's, because no past share counts are held: every company that has since shrunk
+   or been delisted is missing and every return is too high, a rule's gap to `equal` included. On Korea's shares
+   the same shortcut turned the RS rule's -23% a year into +14% (2026-12-22).
 2. `reports`: one-year excess return of the clubs' buy reports, split by the stock's RS on the report date.
    The reports were chosen at the time, so this one does not depend on today's list (only the ranking scale does).
 
 3. `slots`: Minervini's trend template with RS of 70 or more, traded in a fixed number of slots that better
-   shares may take over (backtest/slots.py). Run on the same two lists (flawed as in 1) and on shares with a
+   shares may take over (backtest/slots.py). Run on the same two lists (the US one flawed as in 1) and on shares with a
    club buy report in the last 18 months (chosen at the time, in KRW, from 2020 like the published strategies).
    `breakout` is one more rule on the same lists, O'Neil's: buy only on the day a share passing the template with
    a weighted RS of 70 or more closes at a 50-session high on 1.5 times its average volume, cut every loss at 7%,
@@ -34,6 +35,7 @@ import pandas as pd
 
 import event_study
 import lake
+import marcap
 import naver_data as nd
 from backtest import costs, slots
 from backtest.config import CASH_YIELD_DAILY, SIM_START
@@ -43,6 +45,7 @@ from strategy_catalog import RS_RULES
 
 INDEX_ETF = {"KR": "069500", "US": "SPY"}
 FUNDS = {"069500", "229200", "SPY", "QQQ"}  # loaded to compare with, not to hold
+LARGEST = 1000     # shares per market, as naver-stock loads them
 LIQUID = 300       # eligible: the most traded shares of the last LIQUID_DAYS, as known that day
 LIQUID_DAYS = 60
 HELD = 20
@@ -61,10 +64,18 @@ class Market:
     volume: pd.DataFrame
     index: pd.Series          # the index ETF's close
     industry: pd.Series       # today's classification
+    size: pd.DataFrame | None = None  # rank by market value at each close; None where only today's list is known
+    gone: pd.DataFrame | None = None  # delisted by that session; `open` then repeats the last close, to sell at
+
+    def among(self, frame: pd.DataFrame, largest: int = LARGEST) -> pd.DataFrame:
+        """Only the shares that were among the `largest` on each day."""
+        return frame if self.size is None else frame.where(self.size <= largest)
 
 
 def load(market: str) -> Market:
     bars = nd.long_daily(market)
+    if market == "KR":
+        return _korea(bars)
     wide = {name: bars[name].unstack("ticker") for name in ("open", "high", "low", "close", "volume")}
     fund = INDEX_ETF[market]
     sessions = wide["close"][fund].dropna().index
@@ -73,6 +84,46 @@ def load(market: str) -> Market:
     shares = [c for c in wide["close"].columns if c not in FUNDS]
     industry = nd.scores().loc[market]["industry"].replace("", np.nan).reindex(shares)
     return Market(market, *(wide[name][shares] for name in ("open", "high", "low", "close", "volume")), index, industry)
+
+
+def _korea(bars: pd.DataFrame) -> Market:
+    """Every share that was ever among the LARGEST: the archive to its last session, naver-stock's bars after it.
+
+    naver-stock goes on loading a share that drops out of its list, so the days after the archive stay complete.
+    """
+    seam = pd.Timestamp(marcap.ARCHIVE_END)
+    recent = {name: bars[name].unstack("ticker") for name in ("open", "high", "low", "close", "volume")}
+    index = recent["close"][INDEX_ETF["KR"]].dropna()
+    sessions = index.index
+    held = pd.concat([marcap.year(y)[["Date", "Code", "Marcap"]] for y in range(sessions[0].year, seam.year + 1)])
+    worth = held.pivot(index="Date", columns="Code", values="Marcap").astype(float)
+    later = {day: listing for day in sessions[sessions > seam] if (listing := marcap.listing(day.date())) is not None}
+    if later:
+        worth = pd.concat([worth, pd.DataFrame({day: (x["Close"] * x["Stocks"]).astype(float) for day, x in later.items()}).T])
+    worth = worth.reindex(sessions).ffill(limit=STALE)
+    size = worth.rank(axis=1, ascending=False)
+    codes = [code for code, best in size.min().items() if best <= LARGEST]
+    parts = {}
+    for code in codes:
+        raw = marcap.quotes(code, sessions[0].date(), marcap.ARCHIVE_END)
+        own = marcap.adjust(raw)
+        # adjust() leaves volume in shares of the day; value traded must stay price times volume.
+        own["volume"] = (raw["Volume"].astype(float) * raw["Close"].astype(float)).reindex(own.index) / own["close"]
+        if code in recent["close"]:
+            new = pd.DataFrame({name: frame[code] for name, frame in recent.items()}).loc[seam:].dropna(subset=["close"])
+            if len(own) and len(new) and own.index[-1] == new.index[0] == seam:
+                basis = new["close"].iloc[0] / own["close"].iloc[-1]  # splits since the archive
+                own[["open", "high", "low", "close"]] *= basis
+                own["volume"] /= basis
+            own = pd.concat([own, new[new.index > seam]])
+        parts[code] = own
+    wide = {name: pd.DataFrame({code: own[name] for code, own in parts.items()}, dtype=float).reindex(sessions) for name in recent}
+    opened, high, low = (wide[name].where(wide[name] > 0) for name in ("open", "high", "low"))
+    listed = worth[codes].notna()
+    gone = ~listed[::-1].cummax()[::-1]
+    close = wide["close"]
+    industry = nd.scores().loc["KR"]["industry"].replace("", np.nan).reindex(codes)
+    return Market("KR", opened.where(~gone, close.ffill()), high, low, close, wide["volume"], index, industry, size[codes], gone)
 
 
 def percentile(power: pd.DataFrame) -> pd.DataFrame:
@@ -86,12 +137,16 @@ def percentile(power: pd.DataFrame) -> pd.DataFrame:
 RECENT = {63: 0.5, 126: 0.3, 252: 0.2}
 
 
-def blend(closes: pd.DataFrame) -> pd.DataFrame:
-    return sum(w * percentile(closes / closes.shift(n) - 1) for n, w in RECENT.items())
+def _everyone(frame: pd.DataFrame) -> pd.DataFrame:
+    return frame
 
 
-def weighted(closes: pd.DataFrame) -> pd.DataFrame:
-    return percentile(blend(closes))
+def blend(closes: pd.DataFrame, among: Callable[[pd.DataFrame], pd.DataFrame] = _everyone) -> pd.DataFrame:
+    return sum(w * percentile(among(closes / closes.shift(n) - 1)) for n, w in RECENT.items())
+
+
+def weighted(closes: pd.DataFrame, among: Callable[[pd.DataFrame], pd.DataFrame] = _everyone) -> pd.DataFrame:
+    return percentile(blend(closes, among))
 
 
 def place(known: np.ndarray, value: float) -> float:
@@ -106,11 +161,11 @@ class Scale:
     blends: dict[pd.Timestamp, np.ndarray]
 
     @classmethod
-    def of(cls, closes: pd.DataFrame) -> Scale:
+    def of(cls, closes: pd.DataFrame, among: Callable[[pd.DataFrame], pd.DataFrame] = _everyone) -> Scale:
         def sessions(frame: pd.DataFrame) -> dict[pd.Timestamp, np.ndarray]:
             return {day: np.sort(row[~np.isnan(row)]) for day, row in zip(frame.index, frame.to_numpy(), strict=True)
                     if np.count_nonzero(~np.isnan(row)) >= LIQUID}
-        return cls({n: sessions(closes / closes.shift(n) - 1) for n in RECENT}, sessions(blend(closes)))
+        return cls({n: sessions(among(closes / closes.shift(n) - 1)) for n in RECENT}, sessions(blend(closes, among)))
 
     def rate(self, close: pd.Series) -> pd.Series:
         """The share's weighted RS on each of its sessions that the market rated; NaN before a year of prices."""
@@ -164,10 +219,10 @@ RULES: dict[str, tuple[str, str, Callable[[Signals], list[str]]]] = {key: (*RS_R
 }.items()}
 
 
-def targets(m: Market, every: int | None = None) -> dict[pd.Timestamp, Signals]:
+def targets(m: Market, every: int | None = None, largest: int = LARGEST) -> dict[pd.Timestamp, Signals]:
     """Signals at each decision close: month ends, or every `every` sessions."""
     close = m.close.ffill(limit=STALE)
-    rs = percentile(strength(close))
+    rs = percentile(m.among(strength(close), largest))
     value = (m.close * m.volume).fillna(0).rolling(LIQUID_DAYS).median()
     traded = m.volume.fillna(0).rolling(STALE).sum() > 0
     month = close / close.shift(MONTH) - 1
@@ -186,7 +241,7 @@ def targets(m: Market, every: int | None = None) -> dict[pd.Timestamp, Signals]:
     for day in decisions:
         score = rs.loc[day].where(traded.loc[day])
         score = score[score.notna()]
-        if len(score) < LIQUID or day == days[-1]:
+        if len(score) < min(LIQUID, largest // 2) or day == days[-1]:
             continue
         pick = value.loc[day].reindex(score.index).nlargest(LIQUID).index
         before = rs_before.loc[day]
@@ -250,26 +305,29 @@ def summarize(nav: pd.Series, base: pd.Series | None = None) -> dict:
     return out
 
 
-def rules(m: Market) -> dict:
+def rules(m: Market, largest: int = LARGEST) -> dict:
     market = m.name
-    signals = targets(m)
+    signals = targets(m, largest=largest)
+    # Only shares still listed have an industry, so choosing by it would bring today's list back in.
+    known = {key: rule for key, rule in RULES.items() if m.size is None or key != "industry"}
+    everyone = min(LIQUID, largest)
     navs, turns = {}, {}
-    for key, (_, _, rule) in RULES.items():
-        navs[key], turns[key] = simulate(m, signals, rule, LIQUID if key == "equal" else HELD)
+    for key, (_, _, rule) in known.items():
+        navs[key], turns[key] = simulate(m, signals, rule, everyone if key == "equal" else HELD)
     base = navs["equal"]
     index = m.index.reindex(base.index)
     # Bought at the same first open would need the ETF's open; its previous close is within a day of it.
     index = index / m.index.shift(1)[base.index[0]]
-    cheap = {key: simulate(m, signals, rule, LIQUID if key == "equal" else HELD, CHEAP)[0]
-             for key, (_, _, rule) in RULES.items()}
+    cheap = {key: simulate(m, signals, rule, everyone if key == "equal" else HELD, CHEAP)[0]
+             for key, (_, _, rule) in known.items()}
     rows = [{"key": key, "name": name, "rule": text, "turnover": turns[key], **summarize(navs[key], base),
-             "cheap_cagr": summarize(cheap[key])["cagr"]} for key, (name, text, _) in RULES.items()]
+             "cheap_cagr": summarize(cheap[key])["cagr"]} for key, (name, text, _) in known.items()]
     rows.append({"key": "index", "name": {"KR": "KODEX 200", "US": "SPY"}[market], "rule": "지수 ETF 매수 후 보유, 배당 제외",
                  "turnover": 0.0, **summarize(index, base)})
     rows[-1]["cheap_cagr"] = rows[-1]["cagr"]
     grid = []
     for every, label in ((5, "매주"), (None, "매달"), (63, "분기마다")):
-        chosen = signals if every is None else targets(m, every)
+        chosen = signals if every is None else targets(m, every, largest)
         for held in (10, 20, 40):
             nav, turn = simulate(m, chosen, lambda s, n=held: _top(s.rs, n), held)
             grid.append({"every": label, "held": held, "turnover": turn, **summarize(nav)})
@@ -308,7 +366,7 @@ def reports(markets: dict[str, Market]) -> dict:
     index = {name: closes(f"IDX_{name}") for name in ("KOSPI", "KOSDAQ", "US")}
     power = {}
     for market, m in markets.items():
-        full = strength(m.close.ffill(limit=STALE))
+        full = m.among(strength(m.close.ffill(limit=STALE)))
         power[market] = full[full.notna().sum(axis=1) >= LIQUID]
     rows = []
     for row in table.itertuples():
@@ -366,17 +424,17 @@ def market_panel(m: Market, floor: int = RS_FLOOR, trend: int = TREND, breakout:
     """`breakout`: the breakout rule's entries, ranked by weighted RS. Otherwise the slot rules', ranked by strength."""
     close = m.close.ffill(limit=STALE)
     power = strength(close)
-    rs = percentile(power)
+    rs = percentile(m.among(power))
     value = (m.close * m.volume).fillna(0).rolling(LIQUID_DAYS).median()
     liquid = value.where(rs.notna()).rank(axis=1, ascending=False) <= LIQUID
     traded = m.volume.fillna(0).rolling(STALE).sum() > 0
     if breakout:
-        power = weighted(close)
+        power = weighted(close, m.among)
         buyable = template(close, m.high, m.low) & (power >= floor) & liquid & traded & breaks_out(close, m.volume)
     else:
         buyable = template(close, m.high, m.low) & (rs >= floor) & liquid & traded
     # Without prices for STALE sessions nothing is known to have broken; the share waits until it trades.
-    intact = (close > close.rolling(trend).mean()) | close.isna()
+    intact = (close > close.rolling(trend).mean()) | (close.isna() if m.gone is None else close.isna() & ~m.gone)
     panel = slots.Panel(m.open.where(m.open > 0).to_numpy(), m.close.ffill().to_numpy(), power.to_numpy(),
                         buyable.to_numpy(), intact.to_numpy())
     return panel, int(np.argmax((rs.notna().sum(axis=1) >= LIQUID).to_numpy())) + 1
@@ -389,9 +447,9 @@ def report_panel(markets: dict[str, Market], floor: int = RS_FLOOR, trend: int =
     table = table[table["rating_class"] == "buy"].dropna(subset=["report_date", "ticker"])
     ranks = {}
     for market, m in markets.items():
-        full = strength(m.close.ffill(limit=STALE))
+        full = m.among(strength(m.close.ffill(limit=STALE)))
         ranks[market] = {day: np.sort(row[~np.isnan(row)]) for day, row in zip(full.index, full.to_numpy(), strict=True)}
-    scales = {market: Scale.of(m.close.ffill(limit=STALE)) for market, m in markets.items()} if breakout else {}
+    scales = {market: Scale.of(m.close.ffill(limit=STALE), m.among) for market, m in markets.items()} if breakout else {}
     days = pd.DatetimeIndex(sorted(set(markets["KR"].close.index) | set(markets["US"].close.index)))
     dollar = pd.read_csv(lake.SILVER_PRICES / "IDX_USDKRW.csv", index_col=0, parse_dates=True)["close"].sort_index()
     dollar = dollar.reindex(dollar.index.union(days)).ffill().reindex(days)
@@ -495,5 +553,5 @@ def run() -> dict:
               for market, m in markets.items()}
     tested["REPORTS"] = slot_tests(*report_panel(markets), kospi, report_panel(markets, breakout=True)[0])
     return {"costs": [{"friction": f, "buy": costs.case(f).buy, "sell": costs.case(f).sell} for f in costs.FRICTIONS],
-            "rules": {market: rules(m) for market, m in markets.items()}, "reports": reports(markets), "slots": tested,
+            "rules": {**{market: rules(m) for market, m in markets.items()}, "KR200": rules(markets["KR"], 200)}, "reports": reports(markets), "slots": tested,
             "draws": {"n": DRAWS, "left_out": LEFT_OUT}}
