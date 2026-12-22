@@ -5,19 +5,27 @@ import notify_telegram_refresh as notify
 
 
 @pytest.fixture
-def env(monkeypatch):
+def env(monkeypatch, tmp_path):
     values = {"TELEGRAM_BOT_TOKEN": "secret-bot", "TELEGRAM_CHAT_ID": "123", "VERCEL_TOKEN": "secret-vercel",
               "VERCEL_PROJECT_ID": "prj_test", "VERCEL_ORG_ID": "team_test", "GITHUB_REPOSITORY": "owner/repo",
               "TELEGRAM_ACTIONS_TOKEN": "secret-actions", "GITHUB_TOKEN": "ephemeral-gh-token", "READ_ONLY": "false"}
     for key, value in values.items(): monkeypatch.setenv(key, value)
     monkeypatch.delenv("TELEGRAM_ALLOWED_USER_ID", raising=False)
     monkeypatch.delenv("TELEGRAM_ALLOWED_CHAT_IDS", raising=False)
+    monkeypatch.setattr(setup, "BUILD", tmp_path)
 
 
 def test_missing_dispatch_secret_fails_before_any_configuration(env, monkeypatch):
     monkeypatch.delenv("TELEGRAM_ACTIONS_TOKEN")
     monkeypatch.setattr(setup, "api", lambda *a, **kw: pytest.fail("must not change production"))
     with pytest.raises(ValueError, match="TELEGRAM_ACTIONS_TOKEN"):
+        setup.main()
+
+
+def test_nothing_changes_without_a_build_to_deploy(env, monkeypatch, tmp_path):
+    monkeypatch.setattr(setup, "BUILD", tmp_path / "missing")
+    monkeypatch.setattr(setup, "api", lambda *a, **kw: pytest.fail("must not change production"))
+    with pytest.raises(ValueError, match="build"):
         setup.main()
 
 
@@ -28,11 +36,12 @@ def test_setup_uses_production_only_secrets_and_registers_after_a_verified_deplo
         if url.endswith("getChat"): return {"ok": True, "result": {"type": "private"}}
         if url == "https://api.github.com/repos/owner/repo": return {"id": 123}
         if "/v9/projects/" in url: return {"name": "verdict-archive"}
-        if url.endswith("/deployments"): return {"id": "dpl_test"}
-        if "/deployments/dpl_test" in url: return {"readyState": "READY"}
         return {"ok": True}
     monkeypatch.setattr(setup, "api", api)
+    monkeypatch.setattr(setup, "deploy", lambda token: calls.append(("deploy", {})))
     assert setup.main() == 0
+    order = [url for url, _ in calls]
+    assert max(i for i, url in enumerate(order) if url.endswith("/env")) < order.index("deploy") < order.index(setup.WEBHOOK_URL)
     env_calls = [kw["json"] for url, kw in calls if url.endswith("/env")]
     assert all(e["type"] == "sensitive" and e["target"] == ["production"] for e in env_calls)
     assert next(e["value"] for e in env_calls if e["key"] == "TELEGRAM_ACTIONS_TOKEN") == "secret-actions"

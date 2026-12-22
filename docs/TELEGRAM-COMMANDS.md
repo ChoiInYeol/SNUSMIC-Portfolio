@@ -62,9 +62,10 @@
 gh workflow run telegram-webhook-setup.yml --ref main
 ```
 
-설정 workflow는 입력을 검사하고 Vercel production 환경에 Secret을 등록한다. main을 새로 배포하고
+설정 workflow는 먼저 사이트를 빌드하고, 입력을 검사한 뒤 Vercel production 환경에 Secret을 등록한다. 그 빌드를 배포하고
 보호된 엔드포인트가 동작하는 것을 확인한 뒤 Telegram `setWebhook`·`setMyCommands`를 설정한다.
 토큰·웹훅 서명 값은 로그에 쓰지 않는다. 설치 시 실제 포트폴리오 메시지는 전송하지 않는다.
+웹훅 서명 값은 실행할 때마다 바뀐다. 등록 뒤 단계에서 실패하면 다음 배포부터 봇이 응답하지 못하므로 workflow를 다시 실행한다.
 조회만 먼저 연결하려면 `-f read_only=true`를 지정한다.
 
 ## 공유 그룹 연결

@@ -1,12 +1,18 @@
 """Install the command webhook using existing Actions secrets; never logs credential values.
 
-Run via telegram-webhook-setup.yml. Installs production-only Vercel secrets, deploys main,
-verifies the protected route, then registers Telegram's webhook and command menu.
+Run via telegram-webhook-setup.yml, which builds the site first. Installs production-only Vercel secrets,
+deploys that build, verifies the protected route, then registers Telegram's webhook and command menu.
+
+The webhook secret is new on every run, and the deployment picks it up before Telegram does: if this stops
+halfway, the next deployment of the site would refuse Telegram's messages until the workflow is run again.
+A build that fails does so before anything here has changed.
 """
 import os
 import re
 import secrets
+import subprocess
 import time
+from pathlib import Path
 
 import requests
 
@@ -29,6 +35,17 @@ ADMIN_COMMANDS = PUBLIC_COMMANDS + [
 
 
 WEB_ROOT = "apps/web"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+BUILD = REPO_ROOT / ".vercel" / "output"
+VERCEL_CLI = "vercel@69.1.0"  # as in refresh-daily.yml
+
+
+def deploy(token):
+    """Upload the build made beforehand. Asking Vercel to build main fails whenever its newest commit is a daily
+    refresh: vercel.json skips [prebuilt] commits."""
+    done = subprocess.run(["npx", "--yes", VERCEL_CLI, "deploy", "--prebuilt", "--prod", f"--token={token}"], cwd=REPO_ROOT, stdout=subprocess.DEVNULL)
+    if done.returncode:
+        raise RuntimeError("Vercel deployment failed after the secrets changed: run this workflow again")
 
 
 def api(method, url, *, label, **kwargs):
@@ -64,6 +81,8 @@ def main():
         raise ValueError("invalid configured chat/repository")
     if not re.fullmatch(r"[\w-]+", project) or not re.fullmatch(r"[\w-]+", team):
         raise ValueError("invalid Vercel project/team")
+    if not BUILD.is_dir():
+        raise ValueError("no build to deploy: run `vercel build --prod` first")
     tg = f"https://api.telegram.org/bot{bot}"
     me = api("POST", f"{tg}/getMe", label="Telegram bot validation")
     destination = api("POST", f"{tg}/getChat", label="Telegram chat validation", json={"chat_id": chat})
@@ -107,20 +126,7 @@ def main():
         if saved.get("failed"):
             raise RuntimeError(f"Vercel {key} configuration was rejected")
     print("Production command environment configured (values hidden).", flush=True)
-    deploy = api("POST", "https://api.vercel.com/v13/deployments", label="Vercel deployment", headers=vh, params=params,
-                 json={"name": project_doc["name"], "project": project, "target": "production",
-                       "gitSource": {"type": "github", "repoId": str(repository["id"]), "ref": "main"}})
-    deployment_id = deploy["id"]
-    print(f"Deploying main: {deployment_id}", flush=True)
-    for _ in range(150):
-        state = api("GET", f"https://api.vercel.com/v13/deployments/{deployment_id}", label="Vercel deployment status", headers=vh, params=params)
-        if state.get("readyState") == "READY":
-            break
-        if state.get("readyState") in ("ERROR", "CANCELED"):
-            raise RuntimeError("Vercel deployment failed; webhook registration was not changed")
-        time.sleep(4)
-    else:
-        raise RuntimeError("Vercel deployment timed out; webhook registration was not changed")
+    deploy(vercel)
     # Probe the stable production alias, not a preview domain, before moving Telegram delivery.
     for attempt in range(15):
         try:
