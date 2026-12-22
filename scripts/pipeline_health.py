@@ -246,6 +246,14 @@ def collect_metrics() -> dict:
         pass
 
     metrics["signals_latest_exists"] = SIGNALS_LATEST.exists()
+    metrics["accounts_stale"] = None
+    try:  # both are written by the backtest step, minutes apart
+        written = [json.loads(path.read_text(encoding="utf-8"))[key] for path, key in
+                   ((lake.GOLD_FUNDED_ACCOUNT, "as_of"), (lake.GOLD_SOTA_PORTFOLIO, "generated_at"))]
+        account, book_at = map(dt.datetime.fromisoformat, written)
+        metrics["accounts_stale"] = book_at - account > dt.timedelta(hours=1)
+    except Exception:
+        pass
     metrics["book_stale"] = None
     try:
         book = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
@@ -345,6 +353,8 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
             notes.append(f"{market} 종목 시세가 {behind}거래일 밀림(마지막 {last}) — {MAX_MISSED_SESSIONS + 1}거래일부터 게시 차단")
     if metrics.get("book_stale"):
         notes.append("모델 포트폴리오 장부가 오늘 갱신되지 않음(어제 장부를 게시) — backtest 로그의 model book 오류 확인")
+    if metrics.get("accounts_stale"):
+        notes.append("모의 계좌가 오늘 갱신되지 않음(주문 안내도 나가지 않음) — backtest 로그의 paper accounts 오류 확인")
     if metrics.get("doubtful_reports"):
         notes.append("적힌 현재가가 시세와 다른 새 리포트(종목·날짜·목표가 오독 의심, corrections.json으로 교정): "
                      + ", ".join(metrics["doubtful_reports"]))

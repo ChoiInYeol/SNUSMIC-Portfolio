@@ -21,6 +21,7 @@ import pandas as pd
 
 import lake
 import marcap
+from account_universe import recorded_shares
 from lake_prices import flush_bronze, read_price_csv, record_raw_prices, replace_atomic, save_price_frames, write_silver_prices
 from report_extract import extract
 from market_clock import closed_bar_end
@@ -2304,13 +2305,14 @@ def main() -> int:
     for r in company_reports:
         if r.ticker and r.report_date:
             groups.setdefault((r.market or "", r.ticker), []).append(r)
+    for share in sorted(recorded_shares()):
+        groups.setdefault(share, [])
 
     year_start = dt.date(as_of.year, 1, 1)
     price_cache: dict[tuple[str, str], pd.DataFrame] = {}
 
     def price_start(reports: list[ParsedReport]) -> dt.date:
-        min_date = min(date_from_string(r.report_date) for r in reports if date_from_string(r.report_date))
-        assert min_date is not None
+        min_date = min((d for r in reports if (d := date_from_string(r.report_date))), default=year_start)
         # YTD needs the prior year end; the backtest needs ATR(63)/MA200 to exist on the first entry day,
         # otherwise every early position silently falls back to a fixed -25% stop.
         return min(min_date, year_start) - dt.timedelta(days=INDICATOR_WARMUP_DAYS)

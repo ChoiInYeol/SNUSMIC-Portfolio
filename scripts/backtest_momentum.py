@@ -27,6 +27,7 @@ from backtest import (  # noqa: F401
     config, costs, fx, warehouse, accounting, metrics, strategies, reporting,
 )
 import lake  # noqa: E402
+from account_universe import recorded_shares  # noqa: E402
 from backtest.config import *  # noqa: F401,F403
 from backtest.fx import *  # noqa: F401,F403
 from backtest.warehouse import *  # noqa: F401,F403
@@ -896,9 +897,13 @@ def main() -> int:
         print(f"::error::model book not updated: {type(exc).__name__}: {exc}", flush=True)
     try:
         # Forward accounting starts at cash on first actual observation, never at historical NAV.
+        account_prices = dict(prices)
+        for market, ticker in sorted(recorded_shares()):
+            if ticker not in prices and (df := load_prices(ticker, market)) is not None:
+                account_prices[ticker] = df
         capture_paper_portfolio(strategy=headline_key, as_of=calendar[-1].isoformat(),
                                nav=float(headline_nav.iloc[-1]), positions=headline.get("open_positions", {}),
-                               prices=prices, fx_rate=_fx,
+                               prices=account_prices, fx_rate=_fx,
                                core={"INDEX:AllWeather": all_weather, "INDEX:KOSPI": kospi, "INDEX:SP500": sp500},
                                reports=reports, ticker_reports=ticker_reports,
                                policy={"atr_period": t_atr_period, "atr_mult": t_atr_mult, "max_positions": t_max_pos})

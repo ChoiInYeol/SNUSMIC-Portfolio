@@ -155,3 +155,8 @@ def test_one_stalled_market_blocks_even_when_the_other_is_current():
     assert health.diagnose(metrics, {"priced_rows": 990}, now=now) == []
     # 12:00 UTC is after Monday's Korean close: one session behind is worth a warning, not a block.
     assert [note[:8] for note in health.warnings_for(metrics, None, now=now)] == ["KR 종목 시세"]
+
+
+def test_a_stopped_account_is_named_in_the_message():
+    notes = health.warnings_for({"accounts_stale": True}, None)
+    assert len(notes) == 1 and "모의 계좌" in notes[0]
