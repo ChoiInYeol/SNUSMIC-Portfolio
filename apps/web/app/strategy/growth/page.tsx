@@ -45,11 +45,11 @@ export default function GrowthPage() {
         meta={`${date(d.as_of)} 종가 기준 백테스트 ${num(d.runs)}회`}
       />
 
-      <Section id="tree" className="mt-0" title="가계도" description="점은 신호 조합 하나입니다. 선을 따라가면 조건을 하나씩 바꿔 앞 기간 성적이 가장 나아지는 쪽으로 이동합니다. 색은 고른 기간의 초과수익이 전체 평균보다 높으면 붉은색, 낮으면 푸른색입니다.">
+      <Section id="tree" className="mt-0" title="가계도" description="점은 신호 조합이고, 큰 점은 조건을 하나씩 바꿔 가면 많은 조합이 모이는 곳입니다. 고른 기간의 초과수익이 전체 평균보다 높으면 붉은색, 낮으면 푸른색입니다.">
         <figure>
-          <FamilyGraph nodes={d.nodes} near={d.near} axes={d.axes} average={d.average} windows={windows.map(({ value, label }) => ({ value, label }))} />
+          <FamilyGraph nodes={d.nodes} bridges={d.bridges} families={d.families} axes={d.axes} average={d.average} windows={windows.map(({ value, label }) => ({ value, label }))} />
           <figcaption className="mt-2 text-xs/relaxed break-keep text-muted-foreground">
-            전체 {num(d.settings)}개 중 {num(d.nodes.length - trials.length)}개를 그렸습니다. 큰 점일수록 많은 조합이 그곳을 거치고, 끝까지 따라가면 {d.families}개 계열로 나뉩니다. 속이 빈 점은 신호 묶음에 더해 본 가설, 옅은 선은 조건이 한두 개만 다른 조합입니다.
+            모이는 조합이 많은 점부터 그렸고, 이 점들로 모이는 조합이 전체의 {pct(d.covered, 0, false)}입니다. 점선은 서로 다른 계열에서 조건이 가장 비슷한 조합끼리 이은 것이고, 속이 빈 작은 점은 신호 묶음에 더해 본 가설입니다.
           </figcaption>
         </figure>
       </Section>
@@ -195,7 +195,7 @@ export default function GrowthPage() {
             </TableBody>
           </Table>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">t값이 높은 12개입니다. 나머지는 가계도에서 신호 묶음에 이어진 빈 점으로 볼 수 있습니다.</p>
+        <p className="mt-2 text-xs text-muted-foreground">t값이 높은 12개입니다. 나머지는 공개 저장소의 시험 기록에 있습니다.</p>
       </Section>
 
       <Section id="notes" title="유의 사항">

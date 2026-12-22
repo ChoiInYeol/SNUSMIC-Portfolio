@@ -25,7 +25,7 @@ import sys
 
 import lake
 from lake_prices import replace_atomic
-from strategy_catalog import BENCHMARKS, CLUBS, FACTORY_PARTS, FAMILIES, GOALS, INDEXES, PARKED, RETIRED, RS_RULES, SIGNAL_AXES, STRATEGIES
+from strategy_catalog import BENCHMARKS, CLUBS, FACTORY_PARTS, FAMILIES, GOALS, INDEXES, PARKED, RETIRED, RS_RULES, SIGNAL_AXES, SIGNAL_TAGS, STRATEGIES
 
 SCHEMA_VERSION = "1"
 MODERN_START = "2019-07-01"
@@ -425,9 +425,14 @@ def build_growth(graph: dict, growth: dict, signals: dict, patterns: dict, trial
             return names[path, json.dumps(values)]
         axis, words = SIGNAL_AXES[path]
         return f"{axis}: {words.get(str(values[0]), values[0])}"
+
+    def tag(t: dict) -> str:
+        path, value = t["part"], str(t["value"])
+        axis, words = SIGNAL_AXES[path]
+        return SIGNAL_TAGS[path][value] if path in SIGNAL_TAGS else f"{axis} {words[value]}" if path in ("bio", "tech", "industry", "consumer") else words[value]
     nodes = []
     for n in graph["nodes"]:
-        own = {"x": n["x"], "y": n["y"], "parent": n["parent"], "kind": n.get("kind") or n["mark"] or "setting"}
+        own = {"x": n["x"], "y": n["y"], "r": n["r"], "parent": n["parent"], "kind": n.get("kind") or n["mark"] or "setting"}
         if "trial" in n:
             own |= {"name": called(n["trial"]["path"], n["trial"]["values"]), **{w: _r(n["trial"][w], 1) for w in windows}, "t": _r(n["trial"]["t"], 1)}
         else:
@@ -438,9 +443,11 @@ def build_growth(graph: dict, growth: dict, signals: dict, patterns: dict, trial
         return {"key": key, "name": name, **{w: {k: _r(stand[w][k], 1) for k in ("cagr", "index_cagr", "mdd", "index_mdd", "gap", "timing", "list", "pick")} for w in ("all", *windows)}}
     grown = growth["line"][-1]
     return {
-        "schema_version": SCHEMA_VERSION, "as_of": growth["data"], "since": grown["since"], "settings": graph["settings"], "links": graph["links"], "families": graph["families_total"],
+        "schema_version": SCHEMA_VERSION, "as_of": growth["data"], "since": grown["since"], "settings": graph["settings"], "links": graph["links"], "families_total": graph["families_total"],
         "runs": signals["tests"] + sum(t["settings"] for t in trials), "periods": signals["periods"], "average": {w: _r(graph["average"][w], 1) for w in windows}, "agree": {k: _r(v, 2) for k, v in signals["agree"].items()},
-        "axes": [{"name": SIGNAL_AXES[a["part"]][0], "values": [SIGNAL_AXES[a["part"]][1][str(v)] for v in a["values"]]} for a in graph["axes"]], "nodes": nodes, "near": [[a, b] for a, b, _ in graph["near"]],
+        "axes": [{"name": SIGNAL_AXES[a["part"]][0], "values": [SIGNAL_AXES[a["part"]][1][str(v)] for v in a["values"]]} for a in graph["axes"]], "nodes": nodes, "bridges": graph["bridges"],
+        "families": [{"root": next(k for k, n in enumerate(graph["nodes"]) if n["parent"] is None and n["family"] == place), "share": _r(f["share"], 0), "tags": [tag(t) for t in f["traits"][:3]]} for place, f in enumerate(graph["families"])],
+        "covered": _r(graph["covered"], 0),
         "deciles": [{w: _r(d[w], 1) for w in windows} for d in graph["deciles"]],
         "goals": [{"name": GOALS[g["metric"], g["window"]], "need": g["value"], "now": None if g["now"] is None else _r(g["now"], 1), "reached": g["reached"]} for g in growth["goals"]],
         "tried": len(trials), "kept": len(growth["line"]) - 1,

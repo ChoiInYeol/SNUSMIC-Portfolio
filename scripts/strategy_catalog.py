@@ -80,6 +80,13 @@ SIGNAL_AXES: dict[str, tuple[str, dict[str, str]]] = {
     "portfolio.hold": ("종목 수", {"10": "10종목", "20": "20종목", "30": "30종목", "40": "40종목"}), "portfolio.keep": ("보유 종목 유지", {"1.0": "순위 안일 때만", "2.0": "순위의 2배까지"}),
     "portfolio.parked": ("쉬는 돈", {"cash": "현금", "allweather": "올웨더"}),
 }
+# The same as a tag on the family tree; what is missing here is named by its value alone.
+SIGNAL_TAGS: dict[str, dict[str, str]] = {
+    "rs": {"0": "RS 제외", "1": "RS"}, "upside": {"0": "남은 폭 제외", "1": "목표가까지 남은 폭"}, "fresh": {"0": "발표 시기 제외", "1": "최근 발표"}, "count": {"0": "리포트 수 제외", "1": "리포트 수"},
+    "high": {"0": "최고가 제외", "1": "52주 최고가"}, "volume": {"0": "거래대금 제외", "1": "거래대금 증가"}, "years": {"1": "리포트 1년", "2": "리포트 2년"},
+    "stated": {"0": "상승여력 무관", "30": "상승여력 30% 이상"}, "market.on": {"False": "항상 투자", "index > mean(index, 200)": "상승장만 투자"}, "rebalance": {"monthly": "매월 교체", "quarterly": "분기 교체"},
+    "portfolio.keep": {"1.0": "순위 밖이면 교체", "2.0": "느슨한 교체"},
+}
 GOALS: dict[tuple[str, str], str] = {
     ("gap", "later"): "2024년 이후 지수 대비 연 초과수익", ("gap", "old"): "2008~2019년 지수 대비 연 초과수익", ("mdd", "all"): "2020년 이후 MDD", ("mdd", "old"): "2008~2019년 MDD",
     ("gap", "live"): "확정한 날 이후 지수 대비 초과수익",

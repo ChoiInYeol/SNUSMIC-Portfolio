@@ -339,17 +339,18 @@ export type Factory = z.infer<typeof FactorySchema>
 const Windows = { seen: num, later: num, old: num }
 const Beside = z.object({ cagr: num, index_cagr: num, mdd: num, index_mdd: num, gap: num, timing: num, list: num, pick: num })
 const Era = z.object({ reports: num, hit: num, peak: num, after: num, hold: num, target: num, trend: num })
-const Place = { x: num, y: num, parent: z.number().int().nullable(), ...Windows }
+const Place = { x: num, y: num, r: num, parent: z.number().int().nullable(), ...Windows }
 /** A way to combine the signals (its choices as places in `axes`), or an idea tried on the grown strategy. */
 const GrowthNode = z.union([
   z.object({ ...Place, kind: z.enum(["setting", "start", "best"]), at: z.array(z.number().int()), size: z.number().int(), steps: z.number().int(), alike: num }),
   z.object({ ...Place, kind: z.enum(["trial", "version"]), name: z.string(), t: num }),
 ])
 export const GrowthSchema = z.object({
-  ...envelope, since: day, settings: z.number().int(), links: z.number().int(), families: z.number().int(), runs: z.number().int(), tried: z.number().int(), kept: z.number().int(),
+  ...envelope, since: day, settings: z.number().int(), links: z.number().int(), families_total: z.number().int(), runs: z.number().int(), tried: z.number().int(), kept: z.number().int(),
   periods: z.object({ seen: z.array(z.string()).length(2), later: z.array(z.string()).length(2), old: z.array(z.string()).length(2) }),
   average: z.object(Windows), agree: z.object({ later: num, old: num }), top: z.object(Windows),
-  axes: z.array(z.object({ name: z.string(), values: z.array(z.string()) })), nodes: z.array(GrowthNode).min(1), near: z.array(z.tuple([z.number().int(), z.number().int()])),
+  axes: z.array(z.object({ name: z.string(), values: z.array(z.string()) })), nodes: z.array(GrowthNode).min(1), bridges: z.array(z.tuple([z.number().int(), z.number().int(), z.number().int()])),
+  families: z.array(z.object({ root: z.number().int(), share: num, tags: z.array(z.string()) })), covered: num,
   deciles: z.array(z.object(Windows)).length(10),
   goals: z.array(z.object({ name: z.string(), need: num, now: num.nullable(), reached: z.boolean() })),
   effects: z.array(z.object({ axis: z.string(), value: z.string(), chosen: z.boolean(), ...Windows })),

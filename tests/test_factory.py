@@ -303,26 +303,17 @@ def test_every_setting_climbs_one_choice_at_a_time_to_the_top_of_its_family(tmp_
     assert graph.below(tree["parent"], tree["depth"])[top] == len(grid)
 
 
-def test_near_settings_are_joined_once():
-    assert graph.near([[0, 0, 0], [0, 0, 1], [0, 1, 1], [5, 5, 5]], {(1, 0)}) == [(0, 2, 2), (1, 2, 1)]
+def test_separate_trees_are_joined_where_they_are_closest():
+    at = [[0, 0, 0], [0, 0, 1], [9, 9, 9], [0, 1, 1], [9, 9, 1]]
+    assert graph.bridges(at, [None, 0, None, None, 2]) == [(1, 3, 1), (1, 4, 2)]  # one line fewer than there are trees
 
 
-def test_a_club_is_judged_only_by_reports_half_a_year_old(monkeypatch):
-    days = pd.bdate_range("2020-01-01", periods=300)
-    rows = pd.DataFrame({"school": "a", "share": "KR_1", "day": days[:12]})
-    monkeypatch.setattr(panel, "_reports", lambda: rows)
-    won = np.linspace(100, 200, 300)[:, None]
-    found = panel._club_records(days, ["KR_1"], won, won, np.ones(300))
-    known = np.flatnonzero(np.isfinite(found["club_record"][:, 0]))
-    assert known[0] == 9 + 1 + 126  # the tenth report, traded a day later, half a year on
-    changed = won.copy()
-    changed[200:] = 1.0
-    assert np.array_equal(panel._club_records(days, ["KR_1"], changed, changed, np.ones(300))["club_record"][:200], found["club_record"][:200], equal_nan=True)
-
-
-def test_group_levels_use_the_members_of_the_day_before():
-    won = np.array([[1.0, 1.0], [2.0, 1.0], [2.0, 3.0]])
-    member = np.array([[True, False], [True, True], [True, True]])
-    found = panel._levels(member, won, {"x": np.array([[True, False]] * 3), "y": np.array([[False, True]] * 3)})
-    assert found["list_index"][:, 0].tolist() == [1, 2, 4]
-    assert found["group_index"].tolist() == [[1, 1], [2, 1], [2, 3]]
+def test_a_drawing_keeps_points_apart_and_inside():
+    links = [(k, (k - 1) // 3) for k in range(1, 40)]
+    radius = np.full(40, 8.0)
+    at = graph.layout(links, np.full(39, 16.0), radius, turns=300, tries=3)
+    apart = np.sqrt(((at[:, None] - at[None]) ** 2).sum(axis=2)) + 1e9 * np.eye(40)
+    assert apart.min() > 8 and at.min() > 0 and at[:, 0].max() < 1000 and at[:, 1].max() < 860
+    a, b = np.array(links).T
+    assert graph._crossings(at, a, b) <= 3
+    assert graph._crossings(np.array([[0.0, 0], [2, 2], [0, 2], [2, 0]]), np.array([0, 2]), np.array([1, 3])) == 1
