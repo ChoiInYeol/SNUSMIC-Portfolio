@@ -1509,13 +1509,14 @@ def performance_bucket(ret: float | None) -> str:
 
 class _Quotes:
     """A ticker's sorted bars as arrays, so each report window is a binary search instead of a frame filter."""
-    __slots__ = ("ns", "close", "high")
+    __slots__ = ("ns", "close", "high", "low")
 
     def __init__(self, prices: pd.DataFrame):
         prices = prices.sort_index()
         self.ns = prices.index.asi8
         self.close = prices["close"].to_numpy(dtype=float)
         self.high = prices["high"].to_numpy(dtype=float) if "high" in prices.columns else None
+        self.low = prices["low"].to_numpy(dtype=float) if "low" in prices.columns else self.close
 
     def left(self, day: dt.date) -> int:  # first bar on or after day
         return int(np.searchsorted(self.ns, pd.Timestamp(day).value, "left"))
@@ -1599,8 +1600,11 @@ def evaluate_report(parsed: ParsedReport, prices: pd.DataFrame, as_of: dt.date, 
         # This eliminates spurious 적중 D+0: a target cannot be "hit" on the same day
         # the report is published, since the investor could not act on it yet.
         after = max(first, q.right(report_dt))
-        reached = np.flatnonzero(q.high[after:last + 1] >= parsed.target_price)
-        hit = bool(len(reached))
+        falling = rating_class != "buy" and parsed.target_price < start_close  # a sell is right when the price falls
+        reached = np.flatnonzero((q.low[after:last + 1] <= parsed.target_price) & (q.low[after:last + 1] > 0) if falling
+                                 else q.high[after:last + 1] >= parsed.target_price)
+        # A sell whose price was already under the target when it came out has nothing left to reach.
+        hit = None if rating_class == "sell" and not falling else bool(len(reached))
         if hit:
             hit_day = q.date(after + int(reached[0]))
             first_hit_date = hit_day.isoformat()

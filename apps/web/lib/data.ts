@@ -24,6 +24,9 @@ export const overfitData = OverfitSchema.parse(overfitJson)
 const labels = new Map(clubsData.clubs.map((c) => [c.key, c.label]))
 export const clubLabel = (key: string) => labels.get(key) ?? key
 
+// Shares a club has written about: each has a page at /stocks/[ticker].
+export const reportedTickers: ReadonlySet<string> = new Set(reportsData.reports.map((r) => r.ticker))
+
 // The strategy the model book follows: the headline, or yesterday's if today's book failed to rebuild.
 export const bookStrategy = strategyData.strategies.find((s) => s.key === strategyData.portfolio.strategy)!
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowDown, IconArrowUp, IconArrowsSort, IconFileText, IconSearch } from "@tabler/icons-react"
+import { IconArrowDown, IconArrowUp, IconArrowsSort, IconSearch } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@workspace/ui/components/empty"
 import { Input } from "@workspace/ui/components/input"
@@ -11,19 +11,14 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { cn } from "@workspace/ui/lib/utils"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 
+import { Hit, ISSUE, Sources, STANCE, Target } from "@/components/report-cells"
 import { Signed } from "@/components/signed"
-import { date, pct, price, textUrl } from "@/lib/format"
+import { StockName } from "@/components/stock/stock-name"
+import { date, pct, price } from "@/lib/format"
 import { compareReports, DEFAULT_SORT, loadReports, REPORT_PAGE as PAGE, type Sort, type SortKey } from "@/lib/report-rows"
 import type { Report } from "@/lib/schemas"
 
 type Era = "modern" | "archive" | "all"
-const STANCE: Record<Report["stance"], string> = { buy: "매수", soft_buy: "중립", sell: "매도" }
-const ISSUE: Record<string, string> = {
-  no_price_on_or_after_report_date: "시세 없음",
-  delisted: "상장폐지",
-  missing_report_date: "발간일 없음",
-  missing_market_prices: "시세 없음",
-}
 
 function SortHead({ label, column, sort, onSort, className }: {
   label: string; column: SortKey; sort: Sort; onSort: (key: SortKey) => void; className?: string
@@ -41,34 +36,6 @@ function SortHead({ label, column, sort, onSort, className }: {
         <Icon aria-hidden className={cn("size-3.5", !active && "opacity-40")} />
       </button>
     </TableHead>
-  )
-}
-
-function Target({ r }: { r: Report }) {
-  if (r.target == null) return <span className="text-muted-foreground">–</span>
-  return (
-    <span className="flex flex-col items-end">
-      <span>{price(r.target, r.market)}</span>
-      <span className="text-[0.7rem] text-muted-foreground">{pct(r.upside_pct)}</span>
-    </span>
-  )
-}
-
-function Hit({ r }: { r: Report }) {
-  if (r.target_hit == null) return <span className="text-muted-foreground">–</span>
-  return r.target_hit
-    ? <span className="font-medium">도달{r.days_to_target != null && <span className="font-normal text-muted-foreground"> · {r.days_to_target}일</span>}</span>
-    : <span className="text-muted-foreground">미도달</span>
-}
-
-function Sources({ r }: { r: Report }) {
-  return (
-    <span className="inline-flex gap-2">
-      {r.pdf_url && <a href={r.pdf_url} className="tap-area underline-offset-4 hover:underline" target="_blank" rel="noreferrer">원문</a>}
-      <a href={textUrl(r.text_path)} className="tap-area inline-flex items-center gap-0.5 underline-offset-4 hover:underline" target="_blank" rel="noreferrer">
-        <IconFileText aria-hidden className="size-3.5" />전사본
-      </a>
-    </span>
   )
 }
 
@@ -190,7 +157,7 @@ export function ReportTable({ initial, total, clubs, caption, onlyClub }: {
                   <TableRow key={r.id}>
                     <TableCell className="whitespace-nowrap tabular-nums">{date(r.date)}</TableCell>
                     <th scope="row" className="p-2 text-left font-medium">
-                      {r.name} <span className="text-[0.7rem] font-normal text-muted-foreground">{r.ticker}</span>
+                      <StockName name={r.name} ticker={r.ticker} linked />
                     </th>
                     {showClubFilter && <TableCell className="whitespace-nowrap">{labels.get(r.club) ?? r.club}</TableCell>}
                     <TableCell>{STANCE[r.stance]}</TableCell>
@@ -210,7 +177,7 @@ export function ReportTable({ initial, total, clubs, caption, onlyClub }: {
             {visible.map((r) => (
               <li key={r.id} className="flex flex-col gap-1.5 p-3 text-sm">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-medium">{r.name} <span className="text-xs font-normal text-muted-foreground">{r.ticker}</span></span>
+                  <span className="font-medium"><StockName name={r.name} ticker={r.ticker} linked /></span>
                   {r.issue ? <span className="text-xs text-muted-foreground">{ISSUE[r.issue] ?? r.issue}</span> : <Signed value={r.return_pct} className="font-medium" />}
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">

@@ -7,7 +7,7 @@ import { BookStanding } from "@/components/market/book-standing"
 import { MarketBoard } from "@/components/market/market-board"
 import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
-import { bookStrategy, marketData, stocksData } from "@/lib/data"
+import { bookStrategy, marketData, reportedTickers, stocksData } from "@/lib/data"
 import { date, num } from "@/lib/format"
 import type { Market } from "@/lib/schemas"
 import { STOCK_PAGE } from "@/lib/stock-rows"
@@ -48,6 +48,7 @@ export default function MarketPage() {
         positions={positions}
         initial={{ KR: stocks.KR.slice(0, STOCK_PAGE), US: stocks.US.slice(0, STOCK_PAGE) }}
         totals={{ KR: stocks.KR.length, US: stocks.US.length }}
+        reported={stocksData.stocks.map((s) => s.ticker).filter((t) => reportedTickers.has(t))}
       />
       <Section
         id="book"

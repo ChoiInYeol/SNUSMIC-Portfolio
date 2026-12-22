@@ -3,6 +3,8 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { RsTrack } from "@/components/market/rs-track"
 import { StageMark } from "@/components/market/stage"
 import { Signed } from "@/components/signed"
+import { StockName } from "@/components/stock/stock-name"
+import { reportedTickers } from "@/lib/data"
 import { pct } from "@/lib/format"
 import type { BookPosition } from "@/lib/schemas"
 
@@ -29,7 +31,7 @@ export function BookStanding({ positions }: { positions: BookPosition[] }) {
             {positions.map((p) => (
               <TableRow key={`${p.market}-${p.ticker}`}>
                 <th scope="row" className="p-2 text-left font-medium whitespace-nowrap">
-                  {p.name} {p.ticker !== p.name && <span className="text-[0.7rem] font-normal text-muted-foreground">{p.ticker}</span>}
+                  <StockName name={p.name} ticker={p.ticker} linked={reportedTickers.has(p.ticker)} />
                 </th>
                 <TableCell className="text-right">{pct(p.weight_pct, 1, false)}</TableCell>
                 <TableCell className="text-right"><Signed value={p.return_pct} /></TableCell>
@@ -47,7 +49,7 @@ export function BookStanding({ positions }: { positions: BookPosition[] }) {
         {positions.map((p) => (
           <li key={`${p.market}-${p.ticker}`} className="flex flex-col gap-1.5 p-3 text-sm">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-medium">{p.name} <span className="text-xs font-normal text-muted-foreground">비중 {pct(p.weight_pct, 1, false)}</span></span>
+              <span className="font-medium"><StockName name={p.name} ticker={p.ticker} linked={reportedTickers.has(p.ticker)} /> <span className="text-xs font-normal text-muted-foreground">비중 {pct(p.weight_pct, 1, false)}</span></span>
               <span className="font-semibold tabular-nums">{p.rs ?? "–"}</span>
             </div>
             <RsTrack now={p.rs} before={p.rs_month_ago} className="w-full" />

@@ -22,10 +22,11 @@ import { KpiList } from "@/components/kpi"
 import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
+import { StockName } from "@/components/stock/stock-name"
 import { StrategyTable } from "@/components/strategy/strategy-table"
 import { WealthExplorer } from "@/components/strategy/wealth-explorer"
 import { VerdictBadge } from "@/components/verdict-badge"
-import { bookStrategy, clubLabel, strategyData } from "@/lib/data"
+import { bookStrategy, clubLabel, reportedTickers, strategyData } from "@/lib/data"
 import { date, krw, num, pct, price, ratio } from "@/lib/format"
 
 export const metadata: Metadata = {
@@ -248,10 +249,7 @@ export default function StrategyPage() {
                         scope="row"
                         className="p-2 text-left font-medium whitespace-nowrap"
                       >
-                        {p.name}{" "}
-                        <span className="text-[0.7rem] font-normal text-muted-foreground">
-                          {p.ticker}
-                        </span>
+                        <StockName name={p.name} ticker={p.ticker} linked={reportedTickers.has(p.ticker)} />
                       </th>
                       <TableCell className="whitespace-nowrap tabular-nums">
                         {date(p.entry_date)}

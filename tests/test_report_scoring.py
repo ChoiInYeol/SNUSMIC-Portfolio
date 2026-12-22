@@ -102,3 +102,14 @@ def test_a_printed_price_far_from_the_shares_own_is_flagged(monkeypatch):
     # An E-mart report carrying Samsung Biologics' code.
     r = rescaled(targeted("2023-02-13", 211_000.0, "₩175,500", 819_000.0), flat(819_000.0), flat(819_000.0)["close"], monkeypatch)
     assert "printed_price_mismatch" in r.qa_flags
+
+
+def test_a_sell_target_is_reached_by_falling_not_on_the_first_day():
+    prices = flat(100.0, "2024-01-02", "2024-12-31").assign(open=100.0, high=101.0, low=99.0, volume=1.0)
+    r = report("2024-02-01")
+    r.rating, r.target_price = "Sell", 80.0
+    assert perf.evaluate_report(r, prices, dt.date(2024, 12, 31)).target_hit_until_latest is False
+    fallen = prices.copy()
+    fallen.loc["2024-06-03", "low"] = 79.0
+    row = perf.evaluate_report(r, fallen, dt.date(2024, 12, 31))
+    assert row.target_hit_until_latest is True and row.first_target_hit_date == "2024-06-03"
