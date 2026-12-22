@@ -587,7 +587,7 @@
    "pending_exit": false
   }
  ],
- "as_of": "2026-12-22T02:20:00.718261+00:00",
+ "as_of": "2026-12-22T03:24:31.671885+00:00",
  "contributions": [
   {
    "installment": 41,
@@ -681,11 +681,11 @@
     "cash_krw": 88791.13,
     "incoming_contributions_krw": 0,
     "reserved_for_earlier_plans_krw": 0,
-    "est_sell_proceeds_krw": 0,
-    "cash_after_plan_est_krw": 88791.13,
+    "est_sell_proceeds_krw": 10364181.32,
+    "cash_after_plan_est_krw": 10452972.45,
     "target_budget_krw": 13287302.38,
     "position_count": 19,
-    "slots_free": 11,
+    "slots_free": 12,
     "marks": {
      "KR": "2026-12-21",
      "US": "2026-12-21"
@@ -693,7 +693,39 @@
     "principal_krw": 152000000.0
    },
    "contributions": [],
-   "orders": [],
+   "orders": [
+    {
+     "side": "sell",
+     "ticker": "MTCH",
+     "market": "US",
+     "name": "MTCH",
+     "instrument": {
+      "symbol": "US:MTCH",
+      "venue": "NYSE/NASDAQ",
+      "currency": "USD",
+      "lot": 1
+     },
+     "signal_id": null,
+     "reason_code": "error_correction",
+     "reason": "오류 정정: 일본 IBJ 리포트를 비교 회사 Match Group으로 잘못 읽음",
+     "budget_krw": null,
+     "est_price": 42.43000030517578,
+     "est_fx": 1338.800048828125,
+     "est_shares": 183,
+     "est_gross_krw": 10395367.43,
+     "est_cost_krw": 31186.1,
+     "est_cash_flow_krw": 10364181.32,
+     "current_weight_pct": 3.9117674642239177,
+     "planned_weight_pct": 0.0,
+     "atr_prior": null,
+     "conditions": [
+      "보유 전량을 시가에 매도(수량 확정, 금액은 종가 기준 추정)",
+      "시가 없음·거래정지 시 미체결, 다음 거래일 계획에서 재시도"
+     ],
+     "seq": 1,
+     "order_id": "027e5de684ffc345-01"
+    }
+   ],
    "excluded": [
     {
      "ticker": "SDRL",
@@ -704,14 +736,14 @@
      "final": false
     }
    ],
-   "no_trade_reason": "스탑 매도 신호 없음 · 매수 후보 1건 모두 제외(사유 참조)",
+   "no_trade_reason": null,
    "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
    "status": "active",
-   "plan_id": "62c20245fce3cc2c",
-   "revision": 1,
-   "frozen_at": "2026-12-22T02:20:00.718261+00:00",
-   "supersedes": null,
-   "revision_reason": null,
+   "plan_id": "027e5de684ffc345",
+   "revision": 2,
+   "frozen_at": "2026-12-22T03:24:31.671885+00:00",
+   "supersedes": "62c20245fce3cc2c",
+   "revision_reason": "새 관측으로 결정이 바뀌어 개정",
    "outcome": "awaiting_open",
    "fills": []
   }
@@ -986,11 +1018,23 @@
    "market": "US",
    "trading_day": "2026-12-22",
    "revision": 1,
-   "status": "active",
+   "status": "superseded",
    "supersedes": null,
    "frozen_at": "2026-12-22T02:20:00.718261+00:00",
    "basis_session": "2026-12-21",
    "orders": 0,
+   "outcome": "superseded"
+  },
+  {
+   "plan_id": "027e5de684ffc345",
+   "market": "US",
+   "trading_day": "2026-12-22",
+   "revision": 2,
+   "status": "active",
+   "supersedes": "62c20245fce3cc2c",
+   "frozen_at": "2026-12-22T03:24:31.671885+00:00",
+   "basis_session": "2026-12-21",
+   "orders": 1,
    "outcome": "awaiting_open"
   }
  ],
