@@ -13,6 +13,8 @@ dependencies = [
     "playwright>=1.40",
     "typer>=0.15",
     "pyarrow>=18",
+    "polars>=1.17",
+    "numba>=0.61",
 ]
 # PDF→markdown + OCR: kordoc (Node), pinned in tools/kordoc — see scripts/transcribe_pdfs.py
 

@@ -7,11 +7,12 @@ import { cn } from "@workspace/ui/lib/utils"
 import { ThemeToggle } from "@/components/theme-toggle"
 
 const NAV = [
-  { href: "/", label: "홈", also: [] },
+  { href: "/", label: "오늘", also: [] },
   { href: "/ideas", label: "매수 후보", also: [] },
-  { href: "/clubs", label: "학회", also: ["/stats"] },
+  { href: "/portfolio", label: "보유", also: [] },
   { href: "/strategy", label: "전략", also: ["/lab"] },
   { href: "/market", label: "시장", also: [] },
+  { href: "/reports", label: "리포트", also: ["/clubs", "/stats", "/stocks"] },
 ] as const
 
 export function SiteHeader() {

@@ -10,7 +10,7 @@ grids (W's come from the 2020-2023 search in chandelier_params.json) and the res
 
 Strategies: S, W and B in KRW against the NASDAQ 100 in KRW with dividends. One share's weight is 1/slots; W keeps
 its ratio of 1.5 names allowed per slot, S has at least 1/cap names
-and looks back 18 months at most: some share listed within that time always cuts the common window shorter. Slot rotation: the three pools of
+and looks back 18 months at most: some share listed within that time always cuts the common window shorter. Slot rotation: the pools of
 scripts/naver_backtest.py (private prices; only statistics are written) against each pool's index.
 """
 from __future__ import annotations
@@ -57,7 +57,7 @@ SLOT_AXES: dict[str, Axis] = {
     "stop": ("손절", {"5%": 0.05, "8%": 0.08, "12%": 0.12, "20%": 0.2, "없음": 1.0}, "8%"),
     "trend": ("추세 이탈 기준", {"20일선": 20, "50일선": 50, "100일선": 100}, "50일선"),
 }
-POOLS = {"REPORTS": "코스피", "KR": "KODEX 200", "US": "SPY"}
+POOLS = {"REPORTS": "코스피 TR", "KOSPI200": "코스피 200 TR", "KOSDAQ150": "코스닥 150 TR", "US": "SPY"}
 STRATEGY_INDEX = "NASDAQ100"
 
 _STATE: dict = {}
@@ -144,15 +144,18 @@ def _run_slots(p: dict) -> np.ndarray:
 
 def slot_tests(workers: int) -> dict:
     import naver_backtest as nb
+    import index_trend
+    from backtest.warehouse import load_kospi_total_return
     markets = {market: nb.load(market) for market in ("KR", "US")}
-    kospi = pd.read_csv(lake.SILVER_PRICES / "IDX_KOSPI.csv", index_col=0, parse_dates=True)["close"].sort_index()
+    pools = {name: markets["US"] if name == "US" else index_trend.load(name) for name in nb.POOLS}
+    kospi = load_kospi_total_return()
     used = {name: SLOT_AXES[name][1][SLOT_AXES[name][2]] for name in ("floor", "trend")}
     out = {}
     for pool_name in POOLS:
         def panel(**change):
             if pool_name == "REPORTS":
                 return nb.report_panel(markets, **{**used, **change})
-            return *nb.market_panel(markets[pool_name], **{**used, **change}), markets[pool_name].close.index
+            return *nb.market_panel(pools[pool_name], **{**used, **change}), pools[pool_name].close.index
         with tempfile.TemporaryDirectory() as folder:
             main, first, days = panel()
             for name in ("open", "close", "strength"):
@@ -164,7 +167,7 @@ def slot_tests(workers: int) -> dict:
             np.save(Path(folder) / "first.npy", first)
             with ProcessPoolExecutor(workers, initializer=_load_panel, initargs=(folder,)) as pool:
                 values = np.column_stack(list(pool.map(_run_slots, settings(SLOT_AXES), chunksize=40)))
-        series = kospi if pool_name == "REPORTS" else markets[pool_name].index
+        series = kospi if pool_name == "REPORTS" else pools[pool_name].bench
         series = series.reindex(series.index.union(days)).ffill().reindex(days).to_numpy()[first - 1:]
         # Values start at 1 at the close before the first trade, like the index.
         navs = np.vstack([np.ones((1, values.shape[1])), values])

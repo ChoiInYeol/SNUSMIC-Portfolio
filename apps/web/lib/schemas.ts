@@ -252,8 +252,9 @@ export const IdeasSchema = z.object({
   ...envelope,
   strengths_as_of: z.object({ KR: day, US: day }), usdkrw: num.positive(), stop_pct: num,
   lists: z.array(z.object({
-    key: z.enum(["signal", "reports"]), weight_pct: num.positive(),
-    evidence: z.object({ start: day, end: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num }).nullable(),
+    key: z.enum(["signal", "reports", "KOSPI200", "KOSDAQ150"]),
+    trend: z.object({ up: z.boolean(), decided: day, next: day, gap: num, as_of: day }).nullable(),
+    evidence: z.object({ start: day, end: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num, proven: z.boolean() }).nullable(),
     record: z.object({
       since: day.nullable(), scored: z.number().int(), waiting: z.number().int(), avg_return_pct: maybe, avg_index_pct: maybe, beat: z.number().int(),
       picks: z.array(z.object({
@@ -262,10 +263,10 @@ export const IdeasSchema = z.object({
       })),
     }).nullable(),
     items: z.array(z.object({
-      market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, stop: num.nonnegative(),
-      reason: z.string(), rs: rs.nullable(), held: z.boolean(),
+      market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, stop: num.nonnegative().nullable(),
+      reason: z.string(), weight_pct: num.positive(), rs: rs.nullable(), held: z.boolean(),
     })),
-  })).length(2),
+  })).length(4),
 })
 export type Ideas = z.infer<typeof IdeasSchema>
 
@@ -284,8 +285,8 @@ export type SlotTest = z.infer<typeof SlotTest>
 export const LabSchema = z.object({
   ...envelope,
   costs: z.object({ sell_tax_pct: num, friction_pct: num }),
-  rules: z.object({ KR: RuleTest, KR200: RuleTest, US: RuleTest }),
-  slots: z.object({ REPORTS: SlotTest, KR: SlotTest, US: SlotTest }),
+  rules: z.object({ KOSPI200: RuleTest, KOSDAQ150: RuleTest, US: RuleTest }),
+  slots: z.object({ REPORTS: SlotTest, KOSPI200: SlotTest, KOSDAQ150: SlotTest, US: SlotTest }),
   reports: z.object({ n: z.number().int(), rho: num, p: num }),
 })
 export type Lab = z.infer<typeof LabSchema>
@@ -301,4 +302,23 @@ const OverfitRule = z.object({
 export type OverfitRule = z.infer<typeof OverfitRule>
 export const OverfitSchema = z.object({
   ...envelope, pass: z.object({ neighbours: num, pbo: num, walk_forward: num, bootstrap: num }), rules: z.array(OverfitRule).min(1),
+})
+
+const TrendRow = z.object({
+  key: z.enum(["rule", "cash", "fund", "always", "parked", "index"]), name: z.string(), cagr_pct: num, mdd_pct: num, gap: num, low: num, high: num,
+})
+export const TrendIndex = z.object({
+  key: z.enum(["KOSPI200", "KOSDAQ150"]), name: z.string(), as_of: day, up: z.boolean(), decided: day, next: day, gap: num, decided_gap: num,
+  chart: z.object({ dates: z.array(day).min(2), gap: z.array(num) }),
+  shares: z.array(z.object({ ticker: z.string(), name: z.string(), rs })),
+  test: z.object({
+    start: day, end: day, invested_pct: num, switches: z.number().int(), rows: z.array(TrendRow).length(6), late_gap: num,
+    sweep: z.object({ tried: z.number().int(), beat: z.number().int(), median_pct: num }),
+    years: z.array(z.object({ year: z.number().int(), rule: num, index: num, parked: num })),
+    dates: z.array(day).min(2), on: z.array(z.number().int()), curves: z.object({ rule: z.array(num), index: z.array(num), parked: z.array(num) }),
+  }),
+})
+export type TrendIndex = z.infer<typeof TrendIndex>
+export const TrendSchema = z.object({
+  ...envelope, indexes: z.array(TrendIndex).length(2), parked: z.array(z.object({ ticker: z.string(), name: z.string(), weight_pct: num.positive() })).min(1),
 })

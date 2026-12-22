@@ -34,6 +34,7 @@ SITE = "https://verdict-archive.vercel.app"
 EVENING = 16  # from this hour in Seoul the Korean close is in and both opens are ahead
 UNIT = 10_000_000  # the candidates count shares per 1,000만원; the bot does any other amount
 IDEA_TITLES = {"signal": "매수 신호", "reports": "학회 리포트 RS 상위"}
+INDEX_TITLES = {"KOSPI200": "코스피 200", "KOSDAQ150": "코스닥 150"}
 IDEA_ROWS = 5
 
 
@@ -112,7 +113,7 @@ def messages(doc: dict, plans: list[dict], missing: list[str] = ()) -> list[str]
         lines += [f"입금 {c['amount_krw']:,.0f}원 반영" for c in plan["contributions"]]
     lines += [f"\n{COUNTRY[m]}: 계획 없음, 주문 보류" for m in missing]
     lines += ["", f"보유 {len(doc['positions'])}종목", *(f"{p['name']} {p['shares']:,}주, 손절가 {_stop(p)}" for p in _holdings(doc))]
-    lines += ["", "수량은 종가 기준이며 시가에 따라 바뀝니다.", f"{SITE}/strategy#account"]
+    lines += ["", "수량은 종가 기준이며 시가에 따라 바뀝니다.", f"{SITE}/portfolio#account"]
     return chunk(lines, "오늘의 주문 (계속)\n")
 
 
@@ -144,21 +145,31 @@ def card(doc: dict, plans: list[dict], missing: list[str] = ()) -> list:
         body += f"<h2>보유 {len(rows)}종목</h2>" + table([("종목", False), ("수량", True), ("수익률", True), ("현재가", True), ("손절가", True)], rows)
     body += "<footer>수량은 종가 기준이며 시가에 따라 바뀝니다.</footer>"
     caption = ", ".join([*(f"{COUNTRY[p['market']]} {_summary(p)}" for p in plans), *(f"{COUNTRY[m]} 계획 없음" for m in missing)])
-    return [Photo(png, f"{caption}\n{SITE}/strategy#account") for png in render([body])]
+    return [Photo(png, f"{caption}\n{SITE}/portfolio#account") for png in render([body])]
 
 
 def ideas_card(ideas: dict) -> list:
     """What could be bought at the next open: the signals, then the strongest of each list."""
     from telegram_card import Photo, e, render, table
     body = f'<h1>매수 후보</h1><p class="sub">{_day(ideas["as_of"])} 종가, 목록별 1,000만원 기준</p>'
-    for group in ideas["lists"]:
+    # An index that does not trend up holds the same funds as the other: one table for both.
+    parked = [g for g in ideas["lists"] if g["trend"] and not g["trend"]["up"]]
+    for group in [g for g in ideas["lists"] if g not in parked[1:]]:
+        same = parked if group in parked else [group]
         rows = []
         for i in group["items"][:IDEA_ROWS if group["key"] != "signal" else None]:
-            shares = int(UNIT * group["weight_pct"] / 100 / (i["price"] * (ideas["usdkrw"] if i["market"] == "US" else 1) * 1.003))
+            shares = int(UNIT * i["weight_pct"] / 100 / (i["price"] * (ideas["usdkrw"] if i["market"] == "US" else 1) * 1.003))
+            stop = "" if i["stop"] is None else f"<small class=down>손절가 {_quote(i['stop'], i['market'])}</small>"
             rows.append([f"{e(i['name'])}{' <span class=muted>모델 보유</span>' if i['held'] else ''}<small>{f'RS {i['rs']}, ' if i['rs'] else ''}{e(i['reason'])}</small>",
                          f"<b>{shares:,}주</b>" if shares else "<span class=muted>1주 미만</span>",
-                         f"{_quote(i['price'], i['market'])}<small class=down>손절가 {_quote(i['stop'], i['market'])}</small>"])
-        body += f"<h2>{e(IDEA_TITLES[group['key']])}</h2>" + (table([("종목", False), ("수량", True), ("현재가", True)], rows) if rows else '<p class="muted">해당 없음</p>')
+                         f"{_quote(i['price'], i['market'])}{stop}"])
+        if trend := group["trend"]:
+            title = ", ".join(INDEX_TITLES[g["key"]] for g in same) + (" 추세장" if trend["up"] else " 하락장")
+            note = f"200일선 {'위, RS 상위 종목' if trend['up'] else '아래, 올웨더'} 보유. "
+            note += f"다음 판단 {_day(trend['next'])}" if trend["next"] >= ideas["as_of"] else "판단일이 지나 자료 갱신 대기 중"
+        else:
+            title, note = IDEA_TITLES[group["key"]], ""
+        body += f"<h2>{e(title)}</h2>" + (f'<p class="muted">{e(note)}</p>' if note else "") + (table([("종목", False), ("수량", True), ("현재가", True)], rows) if rows else '<p class="muted">해당 없음</p>')
     body += "<footer>종가가 손절가 아래면 다음 거래일 시가에 매도. RS 상위 종목은 50일선 이탈 시에도 매도</footer>"
     return [Photo(png, f"금액을 보내면 수량을 계산합니다. 예: 3000만\n{SITE}/ideas") for png in render([body])]
 

@@ -18,7 +18,8 @@ import lake
 from backtest.parking_engine import market_open
 from backtest.slots import STOP
 
-LISTS = ("reports",)  # the signals have their own record (build_forward_record.py)
+LISTS = ("reports",)  # scored here; the signals have their own record (build_forward_record.py)
+LOGGED = (*LISTS, "KOSPI200", "KOSDAQ150")  # the monthly index lists are kept, to be scored once months have passed
 COST = 0.003          # each way, as the share counts assume
 INDEX = {"KR": "IDX_KOSPI", "US": "IDX_US"}
 
@@ -29,7 +30,7 @@ def keep(ideas: dict, now: dt.datetime) -> None:
     if path.exists():
         return
     lists = {g["key"]: [{k: i[k] for k in ("market", "ticker", "name", "price")} for i in g["items"]]
-             for g in ideas["lists"] if g["key"] in LISTS}
+             for g in ideas["lists"] if g["key"] in LOGGED}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"as_of": ideas["as_of"], "recorded_at": now.isoformat(timespec="seconds"), "lists": lists},
                                ensure_ascii=False, indent=1), encoding="utf-8")

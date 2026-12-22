@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { bookStrategy, ideasData, reportedTickers, strategyData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
-import { DEFAULT_CAPITAL, EXIT_TEXT, LIST_TEXT } from "@/lib/sizing"
+import { DEFAULT_CAPITAL, EXIT_TEXT, LIST_TEXT, noteOf, nowText } from "@/lib/sizing"
 
 export const metadata: Metadata = {
   title: "매수 후보",
@@ -16,10 +16,10 @@ export const metadata: Metadata = {
 export default function IdeasPage() {
   const book = strategyData.portfolio
   const lists: SizerList[] = ideasData.lists.map((l) => ({
-    key: l.key, label: LIST_TEXT[l.key].title, how: LIST_TEXT[l.key].how, exit: EXIT_TEXT[l.key], evidence: l.evidence,
+    key: l.key, label: LIST_TEXT[l.key].title, how: [LIST_TEXT[l.key].how, nowText(l)].filter(Boolean).join(" "), exit: EXIT_TEXT[l.key], evidence: l.evidence,
     items: l.items.map((i) => ({
-      market: i.market, ticker: i.ticker, name: i.name, price: i.price, stop: i.stop, weight_pct: l.weight_pct, held: i.held,
-      note: i.rs == null ? i.reason : `RS ${i.rs}, ${i.reason}`, linked: reportedTickers.has(i.ticker),
+      market: i.market, ticker: i.ticker, name: i.name, price: i.price, stop: i.stop, weight_pct: i.weight_pct, held: i.held,
+      note: noteOf(i), linked: reportedTickers.has(i.ticker),
     })),
   }))
   lists.push({

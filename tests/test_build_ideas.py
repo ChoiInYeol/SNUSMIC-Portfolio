@@ -27,3 +27,13 @@ def test_a_share_too_weak_for_its_market_is_left_out(monkeypatch):
     monkeypatch.setattr(ideas, "load_prices", lambda ticker, market: bars(200))
     pool = [{"market": "KR", "ticker": "000001", "name": "가", "reason": ""}]
     assert ideas.leaders(pool, {"KR": np.linspace(0, 1000, 100)}, TODAY) == []
+
+
+def test_an_index_list_holds_its_shares_or_the_parked_funds(monkeypatch):
+    monkeypatch.setattr(ideas, "load_prices", lambda ticker, market: None if ticker == "DBC" else bars(200))
+    trend = {"held": 20, "parked": {"SPY": 0.3, "DBC": 0.075}}
+    state = {"up": True, "shares": [{"ticker": "000001", "name": "가", "rs": 97}]}
+    (share,) = ideas.index_items(state, trend, {"000001": "은행"}, TODAY)
+    assert (share["market"], share["weight_pct"], share["rs"], share["stop"], share["reason"]) == ("KR", 5, 97, None, "은행")
+    (fund,) = ideas.index_items({**state, "up": False}, trend, {}, TODAY)  # the one without a price is left out, not guessed
+    assert (fund["market"], fund["ticker"], fund["weight_pct"], fund["rs"]) == ("US", "SPY", 30, None)

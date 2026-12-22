@@ -22,6 +22,7 @@ def market(close: pd.DataFrame, opened: pd.DataFrame | None = None) -> bt.Market
 @pytest.fixture
 def walk(monkeypatch):
     monkeypatch.setattr(bt, "LIQUID", 10)
+    monkeypatch.setattr(bt, "FEWEST_RATED", 10)
     days = pd.bdate_range("2020-01-01", periods=420)
     steps = np.random.default_rng(3).normal(0.0005, 0.02, (len(days), 12))
     return pd.DataFrame(100 * np.exp(steps.cumsum(axis=0)), index=days, columns=[f"S{i:02}" for i in range(12)])

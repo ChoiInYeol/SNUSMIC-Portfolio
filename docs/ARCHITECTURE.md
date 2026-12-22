@@ -1,7 +1,7 @@
 # 아키텍처와 데이터 계보
 
 2026-12 재구축 이후의 구조다. 런타임 데이터베이스는 없다. 데이터는 `data/`(bronze·silver·gold) 아래 버전 관리되는 파일이고,
-웹사이트는 그중 `export_web.py`가 만든 페이지 모델 네 개만 읽는다.
+웹사이트는 그중 `export_web.py`가 만든 페이지 모델만 읽는다.
 
 ## 1. 전체 구조
 
@@ -47,7 +47,10 @@ flowchart TD
     sig -->|build_forward_record.py| fwd[gold/strategy/forward-record.json]
     bt -->|build_strategy_robustness.py| rob[gold/strategy/robustness.json]
     perf -->|build_stats.py| stats[gold/reports/stats.json]
-    perf & bt & sota & fwd & rob & stats -->|export_web.py| web[apps/web/data/reports · clubs · stats · strategy.json]
+    perf & bt & sota & fwd & rob & stats -->|export_web.py| web[apps/web/data/*.json]
+    ns[비공개 naver-stock 릴리스<br/>db · history · index] -->|naver_data.py| mk[gold/market/*.json]
+    mk -->|build_ideas.py| ideas[gold/portfolio/ideas.json]
+    mk & ideas --> web
 ```
 
 | 파일 | 정본 여부 | 복구 |
@@ -77,6 +80,6 @@ flowchart TD
 ## 4. 웹
 
 - 모노레포: npm workspaces + turbo. `apps/web`(Next.js 16 App Router), `packages/ui`(shadcn, ui-sdk 기반 컴포넌트와 테마 토큰).
-- 페이지: `/` 홈, `/clubs`, `/clubs/[club]`(6개, 빌드 때 생성), `/stats`, `/strategy`, `/market`(업종 지도와 종목 RS 순위), `/lab`(종목 교체·RS 백테스트와 과최적화 검사. `/lab/overfit`은 여기로 넘긴다). 메뉴는 홈, 매수 후보, 학회, 전략, 시장이고 `/stats`는 학회, `/lab`은 전략에서 들어간다. 모두 정적이다.
+- 페이지: `/` 오늘(추세 상태, 전략별 할 일, 전략 성과), `/ideas` 매수 후보, `/portfolio` 보유(모델 포트폴리오, 모의 계좌, 공개 신호 성적), `/strategy` 전략 비교, `/strategy/trend` 지수 추세 전략, `/lab` 실험, `/market` 업종과 종목 RS, `/reports` 리포트 성적표, `/clubs`, `/clubs/[club]`, `/stats`. 메뉴는 앞의 넷과 시장, 리포트이고 `/strategy/trend`와 `/lab`은 전략, `/clubs`와 `/stats`는 리포트에서 들어간다. 모두 정적이다.
 - 데이터 경계: `apps/web/lib/data.ts`(server-only)가 `apps/web/data/*.json`을 `lib/schemas.ts`의 zod로 파싱한다. 형식이 틀리면 빌드가 실패한다.
 - 요청 핸들러: `/api/cron/[job]`(Vercel Cron → `refresh`는 `refresh-daily`, `stops`는 `stop-watch` dispatch), `/api/telegram/webhook`(조회 명령, 표 이미지).

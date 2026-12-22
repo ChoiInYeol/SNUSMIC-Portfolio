@@ -288,6 +288,40 @@ def adjust(raw: pd.DataFrame) -> pd.DataFrame:
     return out[out["close"] > 0]
 
 
+def panel(codes: list[str], start: dt.date) -> dict[str, pd.DataFrame]:
+    """adjust(quotes(code, start, ARCHIVE_END)) of many shares at once, as sessions by codes: open, high, low, close,
+    volume and Marcap. The yearly files are column stores, so polars reads only these columns and splits the work
+    over the cores; volume is value traded over the adjusted close, so that price times volume stays the value."""
+    import polars as pl
+    price = ["Open", "High", "Low", "Close"]
+    fields = [*price, "Changes", "Volume", "Marcap"]
+    rows = pl.concat([  # the years differ in number and time types
+        pl.scan_parquet(lake.MARCAP_CACHE / f"marcap-{y}.parquet")
+        .select(pl.col("Code").cast(pl.String), pl.col("Date").cast(pl.Date), pl.col("Market").cast(pl.String), pl.col(fields).cast(pl.Float64))
+        for y in range(start.year, ARCHIVE_END.year + 1)])
+    base = pl.col("Close") - pl.col("Changes")
+    ratio = base / pl.col("Close").shift(1).over("Code", order_by="Date")
+    sane = (ratio > 0) & ((pl.col("Close") / base - 1).abs() <= SCALE_LIMIT)
+    later = pl.col("ratio").cum_prod(reverse=True).shift(-1, fill_value=1.0).over("Code", order_by="Date")
+    table = (rows
+             .filter(pl.col("Market").is_in(list(MARKETS)), pl.col("Code").is_in(codes), pl.col("Date") >= start)
+             .with_columns(ratio=pl.when(sane).then(ratio).otherwise(1.0).fill_null(1.0).fill_nan(1.0))
+             .with_columns(later=later, traded=pl.col("Volume") * pl.col("Close"))
+             .with_columns((pl.col(price) * pl.col("later")).round(2))
+             .filter(pl.col("Close") > 0)
+             .select("Code", "Date", *price, (pl.col("traded") / pl.col("Close")).alias("Volume"), "Marcap")
+             .collect(engine="streaming"))
+    # One look-up of where each row goes, then six columns poured into place: far quicker than six pivots.
+    days, at_day = np.unique(table["Date"].to_numpy(), return_inverse=True)
+    shares, at_share = np.unique(table["Code"].to_numpy().astype(str), return_inverse=True)
+    out = {}
+    for name in [*price, "Volume", "Marcap"]:
+        wide = np.full((len(days), len(shares)), np.nan)
+        wide[at_day, at_share] = table[name].to_numpy()
+        out[name if name == "Marcap" else name.lower()] = pd.DataFrame(wide, index=pd.DatetimeIndex(days).as_unit("ns"), columns=shares)
+    return out
+
+
 def names(on_or_before: dt.date) -> dict[str, str]:
     """Latest name per code: the newest listing over the archive's final year."""
     df = year(min(on_or_before, ARCHIVE_END).year)

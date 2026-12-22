@@ -10,21 +10,22 @@
  "lists": [
   {
    "key": "signal",
-   "weight_pct": 5.0,
+   "trend": null,
    "evidence": null,
    "items": [],
    "record": null
   },
   {
    "key": "reports",
-   "weight_pct": 10.0,
+   "trend": null,
    "evidence": {
     "start": "2020-01-02",
     "end": "2026-12-21",
     "cagr_pct": 19.9,
     "mdd_pct": -57.4,
-    "index_cagr_pct": 13.4,
-    "index_mdd_pct": -48.5
+    "index_cagr_pct": 15.8,
+    "index_mdd_pct": -48.0,
+    "proven": false
    },
    "items": [
     {
@@ -35,6 +36,7 @@
      "quote_date": "2026-12-22",
      "stop": 57592.0,
      "reason": "STAR 매수 리포트 2026.09.08",
+     "weight_pct": 10.0,
      "rs": 99,
      "held": false
     },
@@ -46,6 +48,7 @@
      "quote_date": "2026-12-22",
      "stop": 55016.0,
      "reason": "STAR 매수 리포트 2025.12.12",
+     "weight_pct": 10.0,
      "rs": 98,
      "held": false
     },
@@ -57,6 +60,7 @@
      "quote_date": "2026-12-22",
      "stop": 101936.0,
      "reason": "STAR 매수 리포트 2026.09.08",
+     "weight_pct": 10.0,
      "rs": 96,
      "held": false
     },
@@ -68,6 +72,7 @@
      "quote_date": "2026-12-22",
      "stop": 66240.0,
      "reason": "KUVIC 매수 리포트 2026.11.06",
+     "weight_pct": 10.0,
      "rs": 96,
      "held": true
     },
@@ -79,6 +84,7 @@
      "quote_date": "2026-12-21",
      "stop": 128.248,
      "reason": "SMIC 매수 리포트 2026.12.02",
+     "weight_pct": 10.0,
      "rs": 97,
      "held": false
     },
@@ -90,6 +96,7 @@
      "quote_date": "2026-12-21",
      "stop": 35.2544,
      "reason": "SMIC 매수 리포트 2026.12.02",
+     "weight_pct": 10.0,
      "rs": 96,
      "held": true
     },
@@ -101,6 +108,7 @@
      "quote_date": "2026-12-22",
      "stop": 68632.0,
      "reason": "KUVIC 매수 리포트 2026.11.06",
+     "weight_pct": 10.0,
      "rs": 93,
      "held": true
     },
@@ -112,6 +120,7 @@
      "quote_date": "2026-12-22",
      "stop": 63296.0,
      "reason": "STAR 매수 리포트 2026.03.14",
+     "weight_pct": 10.0,
      "rs": 93,
      "held": false
     },
@@ -123,6 +132,7 @@
      "quote_date": "2026-12-21",
      "stop": 115.1012,
      "reason": "SMIC 매수 리포트 2025.12.01",
+     "weight_pct": 10.0,
      "rs": 74,
      "held": false
     },
@@ -134,6 +144,7 @@
      "quote_date": "2026-12-22",
      "stop": 125580.0,
      "reason": "Voera 매수 리포트 2025.11.19",
+     "weight_pct": 10.0,
      "rs": 79,
      "held": false
     }
@@ -280,6 +291,170 @@
      }
     ]
    }
+  },
+  {
+   "key": "KOSPI200",
+   "trend": {
+    "up": false,
+    "decided": "2026-11-30",
+    "next": "2026-12-30",
+    "gap": -21.6,
+    "as_of": "2026-12-22"
+   },
+   "evidence": {
+    "start": "2007-04-02",
+    "end": "2026-12-22",
+    "cagr_pct": 12.5,
+    "mdd_pct": -50.2,
+    "index_cagr_pct": 9.2,
+    "index_mdd_pct": -52.9,
+    "proven": false
+   },
+   "items": [
+    {
+     "market": "US",
+     "ticker": "SPY",
+     "name": "SPY",
+     "price": 731.48,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "미국 주식, 비중 30%",
+     "weight_pct": 30.0,
+     "rs": null,
+     "held": false
+    },
+    {
+     "market": "US",
+     "ticker": "TLT",
+     "name": "TLT",
+     "price": 79.98,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "미국 장기채, 비중 40%",
+     "weight_pct": 40.0,
+     "rs": null,
+     "held": false
+    },
+    {
+     "market": "US",
+     "ticker": "IEF",
+     "name": "IEF",
+     "price": 90.72,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "미국 중기채, 비중 15%",
+     "weight_pct": 15.0,
+     "rs": null,
+     "held": false
+    },
+    {
+     "market": "US",
+     "ticker": "GLD",
+     "name": "GLD",
+     "price": 331.29,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "금, 비중 7.5%",
+     "weight_pct": 7.5,
+     "rs": null,
+     "held": false
+    },
+    {
+     "market": "US",
+     "ticker": "DBC",
+     "name": "DBC",
+     "price": 28.46,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "원자재, 비중 7.5%",
+     "weight_pct": 7.5,
+     "rs": null,
+     "held": false
+    }
+   ],
+   "record": null
+  },
+  {
+   "key": "KOSDAQ150",
+   "trend": {
+    "up": false,
+    "decided": "2026-11-30",
+    "next": "2026-12-30",
+    "gap": -22.5,
+    "as_of": "2026-12-22"
+   },
+   "evidence": {
+    "start": "2015-10-01",
+    "end": "2026-12-22",
+    "cagr_pct": 13.6,
+    "mdd_pct": -31.7,
+    "index_cagr_pct": 1.6,
+    "index_mdd_pct": -57.2,
+    "proven": false
+   },
+   "items": [
+    {
+     "market": "US",
+     "ticker": "SPY",
+     "name": "SPY",
+     "price": 731.48,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "미국 주식, 비중 30%",
+     "weight_pct": 30.0,
+     "rs": null,
+     "held": false
+    },
+    {
+     "market": "US",
+     "ticker": "TLT",
+     "name": "TLT",
+     "price": 79.98,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "미국 장기채, 비중 40%",
+     "weight_pct": 40.0,
+     "rs": null,
+     "held": false
+    },
+    {
+     "market": "US",
+     "ticker": "IEF",
+     "name": "IEF",
+     "price": 90.72,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "미국 중기채, 비중 15%",
+     "weight_pct": 15.0,
+     "rs": null,
+     "held": false
+    },
+    {
+     "market": "US",
+     "ticker": "GLD",
+     "name": "GLD",
+     "price": 331.29,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "금, 비중 7.5%",
+     "weight_pct": 7.5,
+     "rs": null,
+     "held": false
+    },
+    {
+     "market": "US",
+     "ticker": "DBC",
+     "name": "DBC",
+     "price": 28.46,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "원자재, 비중 7.5%",
+     "weight_pct": 7.5,
+     "rs": null,
+     "held": false
+    }
+   ],
+   "record": null
   }
  ]
 }

@@ -64,6 +64,7 @@ GOLD_MARKET = GOLD / "market"                                  # va.py naver --p
 GOLD_MARKET_RS = GOLD_MARKET / "rs.json"
 GOLD_MARKET_TESTS = GOLD_MARKET / "tests.json"
 GOLD_MARKET_STRENGTHS = GOLD_MARKET / "strengths.json"         # every share's strength per market, to rank others by
+GOLD_INDEX_TREND = GOLD_MARKET / "index_trend.json"           # KOSPI 200 / KOSDAQ 150: up or not, and the shares
 GOLD_PARAMETERS = GOLD_MARKET / "parameters.json"
 GOLD_HEALTH = GOLD / "ops" / "health.json"
 MARCAP_CACHE = ROOT / "cache" / "marcap"  # marcap-{year}.parquet through 2026-12-11, not downloadable again; listing/{date}.csv (git-ignored)

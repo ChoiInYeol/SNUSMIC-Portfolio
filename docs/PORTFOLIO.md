@@ -14,7 +14,7 @@
 
 ## 모델 포트폴리오
 
-`/strategy`의 모델 포트폴리오와 봇의 `/holdings`, `/trades`는 대표 전략의 **백테스트 보유 상태**다. 시작자금 1억원의 소수 주식 모델이며
+`/portfolio`의 모델 포트폴리오와 봇의 `/holdings`, `/trades`는 대표 전략의 **백테스트 보유 상태**다. 시작자금 1억원의 소수 주식 모델이며
 실계좌나 모의 계좌의 잔고가 아니다.
 
 Python writer `sota_portfolio.py`가 `lake.GOLD_SOTA_PORTFOLIO`(Gold `portfolio/sota.json`, 스키마 2.0)를 만든다.

@@ -62,7 +62,7 @@ def below_stop(positions: list[dict], quotes: dict) -> list[dict]:
 def message(hits: list[dict], today: dt.date) -> list[str]:
     lines = [f"손절가 이탈 (모의 계좌, {max(p['at'] for p in hits):%H:%M} 시세)", ""]
     lines += [f"{p['name']} {p['shares']:,}주, 현재가 {_quote(p['price'], 'KR')}, 손절가 {_quote(p['stop'], 'KR')}" for p in hits]
-    lines += ["", f"오늘 종가가 이대로면 {_day(next_trading_day(today, 'KR').isoformat())} 시가에 매도합니다.", f"{SITE}/strategy#account"]
+    lines += ["", f"오늘 종가가 이대로면 {_day(next_trading_day(today, 'KR').isoformat())} 시가에 매도합니다.", f"{SITE}/portfolio#account"]
     return chunk(lines, "손절가 이탈 (계속)\n")
 
 

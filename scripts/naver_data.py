@@ -51,6 +51,7 @@ from market_calendars import SPECIAL_HOURS
 REPO = "ChoiInYeol/naver-stock"
 DB = lake.NAVER_CACHE / "tables.sqlite"
 HISTORY = lake.NAVER_CACHE / "history.sqlite"  # daily bars since 2016, for backtests; loaded only on demand
+INDEX = lake.NAVER_CACHE / "index.sqlite"      # past members and levels of the KOSPI 200 and KOSDAQ 150
 BACKTEST = lake.NAVER_CACHE / "backtest.json"
 BREAKS = Path(__file__).parent / "backtest" / "naver_breaks.json"
 TIMEZONES = {"KR": "Asia/Seoul", "US": "America/New_York"}
@@ -65,7 +66,7 @@ def _gh(*args: str) -> str:
 
 
 def _release(target: Path) -> str:
-    return {DB.name: "db", HISTORY.name: "history"}[target.name]
+    return {DB.name: "db", HISTORY.name: "history", INDEX.name: "index"}[target.name]
 
 
 def newest(target: Path) -> str:
@@ -145,6 +146,36 @@ def minutes(market: str, symbol: str, interval: int = 5) -> pd.DataFrame:
     return out.dropna(subset=["close"])
 
 
+def _nightly(market: str) -> pd.DataFrame:
+    prices = ["open", "high", "low", "close"]
+    bars = _read("SELECT code, date, open, high, low, close, volume, adj_close FROM bars_1d WHERE market = ?", market)
+    ratio = bars.pop("adj_close") / bars["close"]
+    bars[prices] = bars[prices].mul(ratio, axis=0)
+    bars["volume"] /= ratio
+    return bars
+
+
+def _long(market: str) -> pd.DataFrame:
+    """bars_1d_long from a column store made beside the database the first time: a tenth of the time to read."""
+    import polars as pl
+    store = HISTORY.with_suffix(".parquet")
+    if not store.exists() or store.stat().st_mtime < HISTORY.stat().st_mtime:
+        rows = _read("SELECT market, code, date, open, high, low, close, volume FROM bars_1d_long ORDER BY market, code, date", path=HISTORY)
+        fresh = store.with_suffix(".tmp")
+        pl.from_pandas(rows).write_parquet(fresh, compression="zstd")
+        os.replace(fresh, store)
+    return pl.scan_parquet(store).filter(pl.col("market") == market).drop("market").collect(engine="streaming").to_pandas()
+
+
+def recent_daily(market: str) -> pd.DataFrame:
+    """The nightly table's last 300 sessions or so, adjusted for splits, indexed by (date, ticker)."""
+    bars = _nightly(market)
+    bars["ticker"] = bars.pop("code").map(ticker)
+    bars["date"] = pd.to_datetime(bars["date"])
+    bars[["open", "high", "low"]] = bars[["open", "high", "low"]].where(bars[["open", "high", "low"]] > 0)
+    return bars[bars["close"] > 0].set_index(["date", "ticker"]).sort_index()
+
+
 def long_daily(market: str) -> pd.DataFrame:
     """Daily bars since 2016 adjusted for splits (not dividends), indexed by (date, ticker).
 
@@ -154,11 +185,8 @@ def long_daily(market: str) -> pd.DataFrame:
     as zero prices and are left out. backtest/naver_breaks.json corrects the days found wrong against other sources.
     """
     prices = ["open", "high", "low", "close"]
-    old = _read("SELECT code, date, open, high, low, close, volume FROM bars_1d_long WHERE market = ?", market, path=HISTORY)
-    new = _read("SELECT code, date, open, high, low, close, volume, adj_close FROM bars_1d WHERE market = ?", market)
-    ratio = new.pop("adj_close") / new["close"]
-    new[prices] = new[prices].mul(ratio, axis=0)
-    new["volume"] /= ratio
+    old = _long(market)
+    new = _nightly(market)
     old, new = old.set_index(["code", "date"]), new.set_index(["code", "date"])
     basis = (new["open"] / old["open"].where(old["open"] > 0)).groupby("code").median()
     basis = basis.where((basis - 1).abs() > MAX_BASIS_GAP, 1.0).reindex(old.index.get_level_values("code")).to_numpy()
@@ -284,6 +312,9 @@ def publish() -> None:
     _write_gold(lake.GOLD_MARKET_RS, {"as_of": ranked.groupby("market")["date"].max().to_dict(),
                                       "db": source.read_text(encoding="utf-8") if source.exists() else None, **rows})
     _write_gold(lake.GOLD_MARKET_STRENGTHS, strengths())
+    if INDEX.exists():
+        import index_trend
+        _write_gold(lake.GOLD_INDEX_TREND, index_trend.now())
     if BACKTEST.exists():
         _write_gold(lake.GOLD_MARKET_TESTS, json.loads(BACKTEST.read_text(encoding="utf-8")))
 
@@ -317,7 +348,7 @@ def auto() -> int:
     if not fresh_db and not fresh_history:
         print("market data is current")
         return 0
-    print(pull(DB))
+    print(pull(DB), pull(INDEX))
     if fresh_history:
         print(pull(HISTORY))
         backtest()
@@ -336,7 +367,7 @@ def main() -> int:
     if args.auto:
         return auto()
     if not args.offline:
-        print(pull(DB))
+        print(pull(DB), pull(INDEX))
         if args.backtest:
             print(pull(HISTORY))
     if args.backtest:

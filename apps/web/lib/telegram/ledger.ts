@@ -60,7 +60,7 @@ export function commandTable(command: LedgerCommand, book: Book): LedgerTable {
   }
 }
 
-export const ledgerUrl = () => `${SITE}/strategy#portfolio`
+export const ledgerUrl = () => `${SITE}/portfolio`
 
 export function ledgerText(command: LedgerCommand, book: Book): string {
   const table = commandTable(command, book)

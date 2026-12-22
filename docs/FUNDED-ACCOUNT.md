@@ -69,7 +69,7 @@ uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
 | Bronze | `BRONZE_FUNDED/sessions/{KR\|US}/{date}.json` (+`~NN` 추가분) | 완료된 세션의 시가·종가·ATR·관측 환율 |
 | Bronze | `BRONZE_FUNDED/plans/{KR\|US}/{date}/{정책버전}/rNN.json` | 동결된 주문 계획. account+시장+거래일+정책버전 디렉터리, 개정은 rNN |
 | Silver | `SILVER_FUNDED_LEDGER` | Bronze 재생 원장 |
-| Gold | `GOLD_FUNDED_ACCOUNT` = `data/gold/portfolio/funded.json` | 저녁 알림(`send_telegram_orders.py`), `/strategy`의 모의 계좌 |
+| Gold | `GOLD_FUNDED_ACCOUNT` = `data/gold/portfolio/funded.json` | 저녁 알림(`send_telegram_orders.py`), `/portfolio`의 모의 계좌 |
 
 - **계획(plan)**: 시장별 마지막 완료 종가로 만든 다음 실제 거래일 시가 주문. KRW 예산과 종가 기준 **추정** 수량,
   현재→계획 비중, 사유, 조건, 납입·선행 계획 예약을 담는다. 대상 시가를 보지 않는다.

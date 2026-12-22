@@ -49,11 +49,12 @@ data/
     strategy/forward-record.json            공개 신호의 전진 채점 (build_forward_record.py)
     signals/{YYYY-MM-DD}.json, latest.json  그날의 신호, append-only (snapshot_signals.py)
     portfolio/sota.json, funded.json   모델 장부·납입식 계좌
+    market/index_trend.json                 코스피 200·코스닥 150의 추세 여부와 종목 (naver_data.py --publish)
     market/rs.json, tests.json              업종·종목 RS, RS 백테스트 결과 (refresh-daily의 naver_data.py --auto, 새 릴리스가 있을 때만)
     market/parameters.json                  전략과 슬롯 교체의 파라미터 격자, 과최적화 검사 (va.py params, 손으로)
     ops/health.json                         파이프라인 헬스 기준값
     _cache/                                 백테스트 단계 캐시·시세 프레임 캐시 (git 제외)
-apps/web/data/{reports,clubs,stats,strategy,market,stocks,lab}.json   서빙: 페이지 모델 (export_web.py)
+apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,ideas}.json   서빙: 페이지 모델 (export_web.py)
 ```
 
 ## 생산자와 소비자
@@ -122,15 +123,20 @@ apps/web/data/{reports,clubs,stats,strategy,market,stocks,lab}.json   서빙: �
 만들어 연다. 모델 장부 종목의 RS와 30분봉, 업종 추세, RS 순위, 백테스트가 나온다. 이 화면은 이 컴퓨터에서만 열린다.
 코드에서는 `scripts/naver_data.py`의 `minutes`, `long_daily`, `scores`, `industries`, `fill_costs`를 쓴다.
 
-`--backtest`를 붙이면 2016년부터의 일봉(`cache/naver/history.sqlite`)도 받아 `scripts/naver_backtest.py`를 다시 돌린다. RS·업종 규칙
+`--backtest`를 붙이면 2016년부터의 일봉(`cache/naver/history.sqlite`)도 받아 `scripts/naver_backtest.py`를 다시 돌린다. 지수 추세 전략(`scripts/index_trend.py`), RS·업종 규칙
 8개의 월간 포트폴리오, 학회 리포트의 발간 직전 RS별 1년 초과수익, 추세 템플릿과 RS로 고른 종목을 정해진 슬롯 안에서 갈아타는
 시험(`scripts/backtest/slots.py`)이다. 대표 전략 선정에는 쓰지 않는다. 슬롯 시험은 48가지 조합을 한꺼번에 돌리므로, 그중 하나를 공개
 전략으로 올리려면 나머지 조합도 DSR 시도 수에 넣어야 한다.
 
-- **생존 편향**: 국내는 `cache/marcap`(상장폐지 포함)으로 매일 당시 시가총액 1,000위 이내에서 고르고, 그 뒤는 naver-stock 일봉으로 잇는다.
-  naver-stock은 순위에서 밀려난 종목도 계속 받는다. 상장폐지되면 마지막 종가에 판다. 미국은 과거 주식 수 자료가 없어 지금 큰 회사만으로
+- **지수 구성종목**: 국내 규칙은 당시 코스피 200(2007년~)과 코스닥 150(2015년~) 구성종목에서 고른다. 분기 말 목록은 KRX에서 krx-data로 한 번 받아
+  naver-stock 릴리스 `index`에 두었고(`cache/naver/index.sqlite`), 2026-12-16부터는 naver-stock이 지수를 담는 ETF의 구성종목을 매일 쌓는다.
+  지수 값은 KRX 일별 값에 ETF의 등락을 이어 붙이고, 비교할 때는 ETF의 분배금을 재투자한 값을 쓴다.
+- **생존 편향**: 국내 시세는 `cache/marcap`(상장폐지 포함)에 naver-stock 일봉을 잇는다. 상장폐지되면 마지막 종가에 판다. 학회 리포트 종목의 RS는
+  당시 시가총액 1,000위 이내와 견준다. 미국은 과거 주식 수 자료가 없어 지금 큰 회사만으로
   계산하므로 실제보다 높다. 국내에서 같은 지름길은 RS 상위의 연 -23%를 +14%로 바꿨다(당시 200위 이내로 좁히면 차이가 거의 없다).
   업종 분류는 지금 상장된 종목만 있어 국내 주도 업종 규칙은 계산하지 않는다.
+- **읽는 방식**: 큰 시세표는 열 단위 파일(parquet)로 두고 polars로 필요한 열과 행만 읽는다. 하루씩 도는 슬롯 계산은 numba로 컴파일한다. 바꾸기 전과
+  시세는 한 칸도 다르지 않고 결과는 2e-14까지 같다. 국내 자료 조립 54초 → 11초, 슬롯 설정 96가지 18초 → 1초, 전체 백테스트와 설정 43,200가지는 약 5분이다.
 - 긴 일봉에는 분할·분사가 반영되지 않은 날과 다른 회사의 시세가 섞여 있었다. 미국 전 종목을 Yahoo와, 국내 481종목을 silver와
   대조해 틀린 날만 `scripts/backtest/naver_breaks.json`에 적고 읽을 때 바로잡는다.
 

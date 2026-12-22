@@ -108,6 +108,7 @@ def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
     monkeypatch.setattr(lake, "GOLD_MARKET_STRENGTHS", tmp_path / "strengths.json")
     monkeypatch.setattr(lake, "rel", str)
     monkeypatch.setattr(nd, "BACKTEST", tmp_path / "missing.json")
+    monkeypatch.setattr(nd, "INDEX", tmp_path / "missing.sqlite")
     nd.publish()
     text = (tmp_path / "rs.json").read_text(encoding="utf-8")
     strengths = (tmp_path / "strengths.json").read_text(encoding="utf-8")
@@ -125,7 +126,7 @@ def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
 
 def test_no_daily_publish_step_reads_the_private_database():
     users = {p.name for p in (lake.ROOT / "scripts").rglob("*.py") if "naver_data" in p.read_text(encoding="utf-8")}
-    assert users == {"naver_data.py", "naver_backtest.py", "lake.py", "va.py"}  # lake: the path; va: the `naver` command
+    assert users == {"naver_data.py", "naver_backtest.py", "index_trend.py", "lake.py", "va.py"}  # lake: the path; va: the `naver` command
     assert "naver" not in {step.name for step in __import__("va").STEPS}
 
 
@@ -143,7 +144,7 @@ def test_auto_publishes_only_what_a_newer_release_changes(tmp_path, monkeypatch)
     assert nd.auto() == 0 and calls == []
     releases["tables"] = "tables-2.sqlite.xz"
     nd.auto()
-    assert calls == ["tables", "publish"]
+    assert calls == ["tables", "index", "publish"]
     calls.clear(); releases["history"] = "history-2.sqlite.xz"
     nd.auto()
-    assert calls == ["tables", "history", "backtest", "publish"]
+    assert calls == ["tables", "index", "history", "backtest", "publish"]

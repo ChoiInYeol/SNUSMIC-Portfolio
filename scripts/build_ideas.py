@@ -1,15 +1,18 @@
 """Write data/gold/portfolio/ideas.json: what a reader could buy at the next open, with prices to size it by.
 
-Two lists, each with its own sizing (share of the money given to that method):
+Lists, each with its own sizing (share of the money given to that method):
 
 - signal   the adopted strategy's pending buys: a club's buy report enters at the next open, at 5% of the account,
            with the chandelier stop of the last close.
 - reports  shares with a club buy report in the last 18 months that pass Minervini's trend template with RS of 70
            or more, strongest first. Ten slots, 10% each: what the slot rule on /lab would fill today.
 
-The second ignores the signals. It beat its index in the /lab backtest, which travels with the list as its evidence.
-There is no list of large Korean shares (the same rule lost to the index) nor of large US shares (tested only on
-today's large companies, which flatters it).
+- KOSPI200, KOSDAQ150   the monthly rule of index_trend.py as decided at the last month end: the strongest members at
+           5% each while the index trends up, the all-weather funds otherwise. No stop: it is decided once a month.
+
+All but the first ignore the signals. Each beat its index in the backtest, which travels with the list as its evidence
+with whether the gap is sure (`proven`: the 95% interval lies above 0).
+There is no list of large US shares: that rule was tested only on today's large companies, which flatters it.
 Prices are the pipeline's own (never Naver's). The market's strengths come from the last naver-stock load
 (data/gold/market/strengths.json); trend and strength are worked out again on today's prices.
 
@@ -31,6 +34,7 @@ from backtest.slots import STOP
 from backtest.trend import REPORT_MONTHS, RS_FLOOR, YEAR, strength, template
 from backtest.warehouse import load_prices
 from lake_prices import replace_atomic
+from strategy_catalog import PARKED
 
 SLOTS = 10
 STALE_DAYS = 7  # a share whose last bar is older is halted or delisted
@@ -63,10 +67,10 @@ def strong(bars: pd.DataFrame, known: np.ndarray) -> tuple[float, int] | None:
     return (float(power), min(rs, 99)) if rs >= RS_FLOOR else None
 
 
-def item(market: str, ticker: str, name: str, bars: pd.DataFrame, stop: float, reason: str, **more: object) -> dict:
+def item(market: str, ticker: str, name: str, bars: pd.DataFrame, stop: float | None, reason: str, weight: float, **more: object) -> dict:
     price = float(bars["close"].iloc[-1])
     return {"market": market, "ticker": ticker, "name": name, "price": round(price, 4), "quote_date": f"{bars.index[-1]:%Y-%m-%d}",
-            "stop": round(stop, 4), "reason": reason, **more}
+            "stop": None if stop is None else round(stop, 4), "reason": reason, "weight_pct": round(100 * weight, 2), **more}
 
 
 def signals(book: dict, today: dt.date) -> list[dict]:
@@ -80,7 +84,7 @@ def signals(book: dict, today: dt.date) -> list[dict]:
         clubs = ", ".join(SCHOOLS.get(s, s) for s in buy["trigger_schools"])
         out.append(item(buy["market"], buy["ticker"], buy["display_name"], bars,
                         max(bars["close"].iloc[-1] - params["atr_mult"] * bars[atr].iloc[-1], 0),
-                        f"{clubs} 매수 리포트 {buy['trigger_reports'][0]['report_date'].replace('-', '.')}", rs=None))
+                        f"{clubs} 매수 리포트 {buy['trigger_reports'][0]['report_date'].replace('-', '.')}", POSITION_WEIGHT, rs=None))
     return out
 
 
@@ -93,7 +97,7 @@ def leaders(pool: list[dict], known: dict[str, np.ndarray], today: dt.date) -> l
         if rated:
             power, rs = rated
             found.append((power, item(share["market"], share["ticker"], share["name"], bars,
-                                      bars["close"].iloc[-1] * (1 - STOP), share["reason"], rs=rs)))
+                                      bars["close"].iloc[-1] * (1 - STOP), share["reason"], 1 / SLOTS, rs=rs)))
     return [row for _, row in sorted(found, key=lambda pair: -pair[0])[:SLOTS]]
 
 
@@ -106,23 +110,52 @@ def reported(today: dt.date) -> list[dict]:
              "reason": f"{SCHOOLS.get(r.school, r.school)} 매수 리포트 {r.report_date.replace('-', '.')}"} for r in latest.itertuples()]
 
 
-def evidence(tests: dict) -> dict:
+def index_items(state: dict, trend: dict, industries: dict[str, str | None], today: dt.date) -> list[dict]:
+    """The month's shares while the index trends up, else the parked funds."""
+    if state["up"]:
+        rows = [("KR", s["ticker"], s["name"], industries.get(s["ticker"]) or "", 1 / trend["held"], s["rs"]) for s in state["shares"]]
+    else:
+        rows = [("US", ticker, ticker, f"{PARKED[ticker]}, 비중 {100 * weight:g}%", weight, None) for ticker, weight in trend["parked"].items()]
+    out = []
+    for market, ticker, name, reason, weight, rs in rows:
+        bars = quote(market, ticker, today)
+        if bars is None:
+            print(f"::warning::{ticker} has no recent price and is left out of the list")
+            continue
+        out.append(item(market, ticker, name, bars, None, reason, weight, rs=rs))
+    return out
+
+
+def index_evidence(test: dict) -> dict:
+    rows = {r["key"]: r for r in test["rows"]}
+    rule, index = rows["rule"], rows["index"]
+    return {"start": test["start"], "end": test["end"], "cagr_pct": round(rule["cagr"], 1), "mdd_pct": round(rule["mdd"], 1),
+            "index_cagr_pct": round(index["cagr"], 1), "index_mdd_pct": round(index["mdd"], 1), "proven": rule["low"] > 0}
+
+
+def evidence(tests: dict, checks: dict) -> dict:
     slots = tests["slots"]["REPORTS"]
     row = next(r for r in slots["rows"] if r["key"] == RULE)
     return {"start": slots["start"], "end": slots["end"], "cagr_pct": round(row["cagr"], 1), "mdd_pct": round(row["mdd"], 1),
-            "index_cagr_pct": round(slots["index"]["cagr"], 1), "index_mdd_pct": round(slots["index"]["mdd"], 1)}
+            "index_cagr_pct": round(slots["index"]["cagr"], 1), "index_mdd_pct": round(slots["index"]["mdd"], 1),
+            "proven": checks["slots"]["REPORTS"]["bootstrap"]["low"] > 0}
 
 
 def build() -> dict:
     book, market, tests = _json(lake.GOLD_SOTA_PORTFOLIO), _json(lake.GOLD_MARKET_STRENGTHS), _json(lake.GOLD_MARKET_TESTS)
     today = dt.date.fromisoformat(book["as_of"])
-    korean = {(s["market"], s["ticker"]): s["name"] for s in _json(lake.GOLD_MARKET_RS)["stocks"]}
+    trend, rated = _json(lake.GOLD_INDEX_TREND), _json(lake.GOLD_MARKET_RS)["stocks"]
+    korean = {(s["market"], s["ticker"]): s["name"] for s in rated if s["market"] == "KR"}
+    industries = {s["ticker"]: s["industry"] for s in rated if s["market"] == "KR"}
     known = {name: np.array(values) for name, values in market["strengths"].items()}
     dollar = pd.read_csv(lake.SILVER_PRICES / "IDX_USDKRW.csv", index_col=0, parse_dates=True)["close"].dropna()
     dollar = dollar[: pd.Timestamp(today)]
     lists = [
-        {"key": "signal", "weight_pct": POSITION_WEIGHT * 100, "evidence": None, "items": signals(book, today)},
-        {"key": "reports", "weight_pct": 100 / SLOTS, "evidence": evidence(tests), "items": leaders(reported(today), known, today)},
+        {"key": "signal", "trend": None, "evidence": None, "items": signals(book, today)},
+        {"key": "reports", "trend": None, "evidence": evidence(tests, _json(lake.GOLD_PARAMETERS)), "items": leaders(reported(today), known, today)},
+        *({"key": index, "trend": {k: state[k] for k in ("up", "decided", "next", "gap", "as_of")},
+           "evidence": index_evidence(tests["index_trend"][index]), "items": index_items(state, trend, industries, today)}
+          for index, state in trend["indexes"].items()),
     ]
     held = {(p["market"], p["ticker"]) for p in book["positions"]}
     for group in lists:

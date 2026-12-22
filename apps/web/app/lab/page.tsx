@@ -15,12 +15,13 @@ export const metadata: Metadata = {
 
 const POOLS = [
   { key: "REPORTS", label: "학회 리포트", index: "코스피" },
-  { key: "KR", label: "국내 1,000위", index: "KODEX 200" },
+  { key: "KOSPI200", label: "코스피 200", index: "코스피 200" },
+  { key: "KOSDAQ150", label: "코스닥 150", index: "코스닥 150" },
   { key: "US", label: "미국 대형주", index: "SPY" },
 ] as const
 const MARKETS = [
-  { key: "KR", label: "국내 1,000위", index: "KODEX 200" },
-  { key: "KR200", label: "국내 200위", index: "KODEX 200" },
+  { key: "KOSPI200", label: "코스피 200", index: "코스피 200" },
+  { key: "KOSDAQ150", label: "코스닥 150", index: "코스닥 150" },
   { key: "US", label: "미국 대형주", index: "SPY" },
 ] as const
 // The backtest's own labels (scripts/naver_backtest.py PILES, MARGINS): one slot per share, swapped for one 25% stronger.
@@ -47,7 +48,7 @@ export default function LabPage() {
       </nav>
       <PageHeader
         title="실험"
-        description={`규칙 ${overfitData.rules.length}개 중 과최적화 검사를 모두 통과한 것은 ${clean ? `${clean}개입니다` : "없습니다"}. 결과는 참고용이며, 매수 후보의 RS 상위 목록에만 씁니다.`}
+        description={`규칙 ${overfitData.rules.length}개 중 과최적화 검사를 모두 통과한 것은 ${clean ? `${clean}개입니다` : "없습니다"}. 참고용 결과입니다.`}
         meta={`${date(as_of)} 종가 기준 백테스트`}
       />
 
@@ -71,7 +72,7 @@ export default function LabPage() {
         </p>
       </Section>
 
-      <Section id="rules" title="월간 RS 전략" description="매월 말 조건에 맞는 종목을 동일 비중으로 교체합니다. 국내는 매월 당시 시가총액 1,000위와 200위 이내에서 고릅니다.">
+      <Section id="rules" title="월간 RS 전략" description="매월 말 조건에 맞는 종목을 동일 비중으로 교체합니다. 국내는 당시 지수 구성종목에서 고릅니다.">
         <ResultTable
           caption="월간 RS 규칙별 CAGR과 MDD"
           markets={monthly}
@@ -95,8 +96,8 @@ export default function LabPage() {
 
       <Section id="notes" title="유의 사항">
         <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed break-keep text-muted-foreground">
-          <li>국내는 상장폐지된 종목까지 넣어 계산했습니다. 미국은 당시 시가총액 자료가 없어 현재 대형주만으로 계산했고, 실제보다 높은 수치입니다(생존 편향).</li>
-          <li>배당과 환율은 월간 RS 전략에서 제외했습니다.</li>
+          <li>국내는 당시 구성종목과 상장폐지된 종목까지 넣어 계산했습니다. 미국은 당시 시가총액 자료가 없어 현재 대형주만으로 계산했고, 실제보다 높은 수치입니다(생존 편향).</li>
+          <li>지수에는 분배금 재투자를 반영했고, 월간 RS 전략의 종목 배당과 환율은 제외했습니다. 시작 시점은 코스피 200이 {rules.KOSPI200.start.slice(0, 4)}년, 코스닥 150이 {rules.KOSDAQ150.start.slice(0, 4)}년, 미국이 {rules.US.start.slice(0, 4)}년입니다.</li>
           <li>매도 시 거래세 {pct(costs.sell_tax_pct, 2, false)}, 매매 시 수수료와 슬리피지 {pct(costs.friction_pct, 2, false)}를 반영했습니다.</li>
           <li>매수 리포트 {num(reports.n)}건에서 발간 시점의 RS와 1년 초과수익은 {reports.p > 0.05 ? "유의한 관계가 없었습니다" : "유의한 관계가 있었습니다"}(순위상관 {num(reports.rho, 2)}).</li>
           <li>일봉 출처: 네이버 증권, KRX(FinanceData/marcap)</li>

@@ -58,3 +58,17 @@ def test_candidates_go_out_only_on_the_evening_of_their_close(tmp_path, monkeypa
     def sent(day, hour):
         return orders.todays_ideas(dt.datetime(2026, 12, day, hour, tzinfo=orders.KST)) is not None
     assert sent(21, 19) and not sent(21, 5) and not sent(22, 5) and not sent(22, 19)
+
+
+def test_indexes_that_hold_the_same_funds_share_one_table(monkeypatch):
+    import telegram_card
+    drawn = []
+    monkeypatch.setattr(telegram_card, "render", lambda cards: drawn.extend(cards) or [b"png"])
+    fund = {"market": "US", "ticker": "SPY", "name": "SPY", "price": 700.0, "stop": None, "reason": "미국 주식, 비중 30%", "weight_pct": 30, "rs": None, "held": False}
+    down = {"up": False, "decided": "2026-11-30", "next": "2026-12-30", "gap": -20, "as_of": "2026-12-22"}
+    doc = {"as_of": "2026-12-22", "usdkrw": 1400, "lists": [{"key": "KOSPI200", "trend": down, "items": [fund]}, {"key": "KOSDAQ150", "trend": down, "items": [fund]}]}
+    orders.ideas_card(doc)
+    assert drawn[0].count("SPY") == 1 and "코스피 200, 코스닥 150 하락장" in drawn[0] and "손절가 " not in drawn[0].split("<footer>")[0]
+    doc["lists"][1] = {"key": "KOSDAQ150", "trend": {**down, "up": True, "next": "2026-11-30"}, "items": [fund]}
+    orders.ideas_card(doc)
+    assert "코스닥 150 추세장" in drawn[1] and "자료 갱신 대기" in drawn[1]

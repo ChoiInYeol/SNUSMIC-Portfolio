@@ -4,7 +4,7 @@ import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { SegmentedControl, SegmentedControlItem } from "@workspace/ui/components/segmented-control"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 
 import { Held } from "@/components/market/stage"
 import { StockName } from "@/components/stock/stock-name"
@@ -21,15 +21,21 @@ export type SizerList = {
   items: { market: "KR" | "US"; ticker: string; name: string; price: number; stop: number | null; weight_pct: number; note: string; held: boolean; linked: boolean }[]
 }
 
+// "/ideas?list=reports" opens that list; the page itself stays static.
+const stay = () => () => {}
+const asked = () => new URLSearchParams(window.location.search).get("list")
+
 /** Whole shares for the reader's own amount. One list at a time: each spends all of it. */
 export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usdkrw: number; initial: number }) {
   const [typed, setTyped] = useState(amountText(initial))
   const [capital, setCapital] = useState(initial)
-  const [key, setKey] = useState(lists[0]?.key ?? "")
-  const list = lists.find((l) => l.key === key) ?? lists[0]
+  const [chosen, setKey] = useState<string | null>(null)
+  const linked = useSyncExternalStore(stay, asked, () => null)
+  const list = lists.find((l) => l.key === (chosen ?? linked)) ?? lists[0]
   if (!list) return null
   const invalid = parseAmount(typed) == null
   const rows = list.items.map((i) => order(i, i.weight_pct, capital, usdkrw))
+  const stops = rows.some((r) => r.stop != null)
   const spent = rows.reduce((sum, r) => sum + r.cost_krw, 0), loss = rows.reduce((sum, r) => sum + (r.loss_krw ?? 0), 0)
 
   return (
@@ -54,7 +60,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
         <p>{list.how} {list.exit}</p>
         {list.evidence && (
           <p className="text-xs/relaxed text-muted-foreground">
-            {list.evidence.start.slice(0, 4)}년 이후 백테스트: CAGR {pct(list.evidence.cagr_pct)} (지수 {pct(list.evidence.index_cagr_pct)}), MDD {pct(list.evidence.mdd_pct)} (지수 {pct(list.evidence.index_mdd_pct)}).
+            {list.evidence.start.slice(0, 4)}년 이후 백테스트: CAGR {pct(list.evidence.cagr_pct)} (지수 {pct(list.evidence.index_cagr_pct)}), MDD {pct(list.evidence.mdd_pct)} (지수 {pct(list.evidence.index_mdd_pct)}).{!list.evidence.proven && " 지수를 이긴다고 입증된 것은 아닙니다."}
           </p>
         )}
       </div>
@@ -71,8 +77,8 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
                   <TableHead scope="col" className="text-right">수량</TableHead>
                   <TableHead scope="col" className="text-right">매수 금액</TableHead>
                   <TableHead scope="col" className="text-right">현재가</TableHead>
-                  <TableHead scope="col" className="text-right">손절가</TableHead>
-                  <TableHead scope="col" className="text-right">손절 시 손실</TableHead>
+                  {stops && <TableHead scope="col" className="text-right">손절가</TableHead>}
+                  {stops && <TableHead scope="col" className="text-right">손절 시 손실</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -83,8 +89,8 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
                     <TableCell className="text-right text-base font-semibold whitespace-nowrap">{r.shares ? `${num(r.shares)}주` : <span className="text-xs font-normal text-muted-foreground">1주 미만</span>}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">{r.shares ? `${num(r.cost_krw)}원` : "–"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">{price(r.price, r.market)}</TableCell>
-                    <TableCell className="text-right whitespace-nowrap">{price(r.stop, r.market)}</TableCell>
-                    <TableCell className="text-right whitespace-nowrap text-down">{r.loss_krw ? `-${num(r.loss_krw)}원` : "–"}</TableCell>
+                    {stops && <TableCell className="text-right whitespace-nowrap">{price(r.stop, r.market)}</TableCell>}
+                    {stops && <TableCell className="text-right whitespace-nowrap text-down">{r.loss_krw ? `-${num(r.loss_krw)}원` : "–"}</TableCell>}
                   </TableRow>
                 ))}
               </TableBody>
@@ -96,7 +102,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="font-medium"><StockName name={r.name} ticker={r.ticker} linked={r.linked} /> {r.held && <Held />}</span>
                   <span className="text-xs text-muted-foreground">{r.note}</span>
-                  <span className="text-xs text-muted-foreground tabular-nums">현재가 {price(r.price, r.market)}, 손절가 {price(r.stop, r.market)}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">현재가 {price(r.price, r.market)}{stops && `, 손절가 ${price(r.stop, r.market)}`}</span>
                 </div>
                 <div className="flex shrink-0 flex-col items-end tabular-nums">
                   <span className="text-base font-semibold">{r.shares ? `${num(r.shares)}주` : <span className="text-xs font-normal text-muted-foreground">1주 미만</span>}</span>
@@ -105,7 +111,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
               </li>
             ))}
           </ul>
-          <p className="text-sm tabular-nums" aria-live="polite">매수 {num(spent)}원, 잔액 {num(capital - spent)}원, 전 종목 손절 시 -{num(loss)}원</p>
+          <p className="text-sm tabular-nums" aria-live="polite">매수 {num(spent)}원, 잔액 {num(capital - spent)}원{stops && `, 전 종목 손절 시 -${num(loss)}원`}</p>
         </>
       )}
     </div>

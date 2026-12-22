@@ -45,10 +45,17 @@ export type IdeaList = Ideas["lists"][number]
 export const LIST_TEXT: Record<IdeaList["key"], { title: string; how: string }> = {
   signal: { title: "매수 신호", how: "새 매수 리포트가 나온 종목을 다음 거래일 시가에 매수합니다. 종목당 5%." },
   reports: { title: "학회 리포트 RS 상위", how: "최근 18개월 매수 리포트 종목 중 RS 상위입니다. 종목당 10%." },
+  KOSPI200: { title: "코스피 200 추세", how: "코스피 200이 200일선 위면 구성종목 중 RS 상위 20종목을 5%씩, 아래면 올웨더를 보유합니다." },
+  KOSDAQ150: { title: "코스닥 150 추세", how: "코스닥 150이 200일선 위면 구성종목 중 RS 상위 20종목을 5%씩, 아래면 올웨더를 보유합니다." },
 }
 
-const TREND_EXIT = "종가가 매수가 -8% 또는 50일선 아래면 다음 거래일 시가에 매도합니다."
-const STOP_EXIT = "종가가 손절가 아래면 다음 거래일 시가에 매도합니다. 손절가는 주가를 따라 올라갑니다."
-export const EXIT_TEXT: Record<IdeaList["key"] | "follow", string> = { signal: STOP_EXIT, follow: STOP_EXIT, reports: TREND_EXIT }
+/** What the rule says today, for the lists an index decides: "지금은 하락장이라 올웨더입니다." */
+export const nowText = (list: IdeaList) => list.trend && `지금은 ${list.trend.up ? "추세장이라 RS 상위 종목" : "하락장이라 올웨더"}입니다.`
 
-export const orders = (list: IdeaList, capital: number, usdkrw: number) => list.items.map((i) => order(i, list.weight_pct, capital, usdkrw))
+const TREND_EXIT = "종가가 매수가 -8% 또는 50일선 아래면 다음 거래일 시가에 매도합니다."
+const MONTH_EXIT = "손절가 없이, 매월 마지막 거래일 종가로 다시 판단해 교체합니다."
+const STOP_EXIT = "종가가 손절가 아래면 다음 거래일 시가에 매도합니다. 손절가는 주가를 따라 올라갑니다."
+export const EXIT_TEXT: Record<IdeaList["key"] | "follow", string> = { signal: STOP_EXIT, follow: STOP_EXIT, reports: TREND_EXIT, KOSPI200: MONTH_EXIT, KOSDAQ150: MONTH_EXIT }
+
+export const orders = (list: IdeaList, capital: number, usdkrw: number) => list.items.map((i) => order(i, i.weight_pct, capital, usdkrw))
+export const noteOf = (i: { rs: number | null; reason: string }) => [i.rs != null && `RS ${i.rs}`, i.reason].filter(Boolean).join(", ")

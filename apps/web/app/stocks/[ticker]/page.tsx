@@ -62,7 +62,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[ticker]"
   return (
     <>
       <nav aria-label="경로" className="mb-3 text-xs text-muted-foreground">
-        <Link href="/#reports" className="tap-area underline-offset-4 hover:underline">리포트</Link> / {s.name}
+        <Link href="/reports#reports" className="tap-area underline-offset-4 hover:underline">리포트</Link> / {s.name}
       </nav>
       <PageHeader
         title={s.name}

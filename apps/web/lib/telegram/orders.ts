@@ -1,7 +1,7 @@
 import type { Ideas, Report, Stock } from "@/lib/schemas"
 
 import { date, num, pct, price } from "../format.ts"
-import { amountText, DEFAULT_CAPITAL, EXIT_TEXT, LIST_TEXT, order, orders, parseAmount, type IdeaList, type Order, type Priced } from "../sizing.ts"
+import { amountText, DEFAULT_CAPITAL, EXIT_TEXT, LIST_TEXT, noteOf, nowText, order, orders, parseAmount, type IdeaList, type Order, type Priced } from "../sizing.ts"
 import { SITE, type Book } from "./ledger.ts"
 
 export const ORDER_COMMANDS = ["/buy", "/follow"] as const
@@ -69,20 +69,20 @@ const row = (o: Order<Priced & { ticker: string; name: string }>, note: string, 
 
 function total(rows: SheetRow[], capital: number): string {
   const spent = rows.reduce((sum, r) => sum + r.cost_krw, 0), loss = rows.reduce((sum, r) => sum + (r.loss_krw ?? 0), 0)
-  return `매수 ${num(spent)}원, 잔액 ${num(capital - spent)}원, 전 종목 손절 시 -${num(loss)}원`
+  return `매수 ${num(spent)}원, 잔액 ${num(capital - spent)}원${loss ? `, 전 종목 손절 시 -${num(loss)}원` : ""}`
 }
 
 const proof = (list: IdeaList) => list.evidence &&
-  `백테스트 ${list.evidence.start.slice(0, 4)}~: CAGR ${pct(list.evidence.cagr_pct)} (지수 ${pct(list.evidence.index_cagr_pct)}), MDD ${pct(list.evidence.mdd_pct)} (지수 ${pct(list.evidence.index_mdd_pct)})`
+  `백테스트 ${list.evidence.start.slice(0, 4)}~: CAGR ${pct(list.evidence.cagr_pct)} (지수 ${pct(list.evidence.index_cagr_pct)}), MDD ${pct(list.evidence.mdd_pct)} (지수 ${pct(list.evidence.index_mdd_pct)})${list.evidence.proven ? "" : ", 입증 전"}`
 
 const FEWEST = 5 // an average of fewer picks says nothing
 const record = (list: IdeaList) => !list.record ? null : list.record.scored < FEWEST ? null
   : `선정 종목 성과 ${date(list.record.since)}~: ${list.record.scored}종목 평균 ${pct(list.record.avg_return_pct)} (지수 ${pct(list.record.avg_index_pct)})`
 
 function ideaSheet(list: IdeaList, capital: number, usdkrw: number): Sheet {
-  const rows = orders(list, capital, usdkrw).map((o) => row(o, o.rs == null ? o.reason : `RS ${o.rs}, ${o.reason}`, o.held))
+  const rows = orders(list, capital, usdkrw).map((o) => row(o, noteOf(o), o.held))
   const text = LIST_TEXT[list.key]
-  return { ...text, exit: EXIT_TEXT[list.key], rows, empty: "해당 종목 없음", total: total(rows, capital), proof: proof(list), record: record(list) }
+  return { title: text.title, how: nowText(list) ?? text.how, exit: EXIT_TEXT[list.key], rows, empty: "해당 종목 없음", total: total(rows, capital), proof: proof(list), record: record(list) }
 }
 
 export function orderSheets(command: OrderCommand, capital: number, ideas: Ideas, book: Book): Sheet[] {
@@ -95,12 +95,17 @@ export function orderSheets(command: OrderCommand, capital: number, ideas: Ideas
       how: [book.strategy, book.parked_weight_pct >= 1 && `${book.parking_name} ${pct(book.parked_weight_pct, 0, false)}는 현금으로 유지`, leaving && `매도 대기 ${leaving}종목 제외`].filter(Boolean).join(", "),
     }]
   }
-  return ideas.lists.map((l) => ideaSheet(l, capital, ideas.usdkrw))
+  // Indexes that do not trend up hold the same funds: one picture for both.
+  const parked = ideas.lists.filter((l) => l.trend && !l.trend.up)
+  return ideas.lists.filter((l) => !parked.slice(1).includes(l)).map((l) => {
+    const sheet = ideaSheet(l, capital, ideas.usdkrw)
+    return parked.length > 1 && l === parked[0] ? { ...sheet, title: parked.map((p) => LIST_TEXT[p.key].title).join(", "), proof: null } : sheet
+  })
 }
 
 export function sheetsText(sheets: Sheet[]): string {
   return sheets.map((s) => [s.title, s.how, "", ...(s.rows.length ? s.rows.map((r) =>
-    `${r.name}: ${r.shares ? `${num(r.shares)}주, ${num(r.cost_krw)}원` : "1주 미만"}\n  현재가 ${r.price}, 손절가 ${r.stop || "없음"}${r.held ? ", 모델 보유" : ""}`) : [s.empty]),
+    `${r.name}: ${r.shares ? `${num(r.shares)}주, ${num(r.cost_krw)}원` : "1주 미만"}\n  현재가 ${r.price}${r.stop && `, 손절가 ${r.stop}`}${r.held ? ", 모델 보유" : ""}`) : [s.empty]),
   "", ...(s.rows.length ? [s.exit, s.total] : []), ...(s.proof ? [s.proof] : []), ...(s.record ? [s.record] : [])].join("\n")).join("\n\n")
 }
 
@@ -138,8 +143,8 @@ export function stockCard(query: string, capital: number | null, shelf: Shelf): 
   for (const list of shelf.ideas.lists) {
     const item = list.items.find((i) => i.ticker === ticker)
     if (!item) continue
-    const o = order(item, list.weight_pct, capital ?? DEFAULT_CAPITAL, shelf.ideas.usdkrw)
-    lines.push(`${LIST_TEXT[list.key].title}: ${amountText(capital ?? DEFAULT_CAPITAL)}이면 ${num(o.shares)}주, 손절가 ${price(o.stop, o.market)}`)
+    const o = order(item, item.weight_pct, capital ?? DEFAULT_CAPITAL, shelf.ideas.usdkrw)
+    lines.push(`${LIST_TEXT[list.key].title}: ${amountText(capital ?? DEFAULT_CAPITAL)}이면 ${num(o.shares)}주${o.stop == null ? "" : `, 손절가 ${price(o.stop, o.market)}`}`)
   }
   if (reports.length) {
     lines.push("", `학회 리포트 ${reports.length}건${scored.length ? `, 목표가 도달 ${scored.filter((r) => r.target_hit).length}/${scored.length}` : ""}`)

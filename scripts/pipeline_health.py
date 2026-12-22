@@ -261,6 +261,10 @@ def collect_metrics() -> dict:
                                                      for path in (lake.GOLD_FUNDED_ACCOUNT, lake.GOLD_SOTA_PORTFOLIO)))
     except Exception:
         pass
+    try:  # the month end the index rule decides on
+        metrics["trend_due"] = min(i["next"] for i in json.loads(lake.GOLD_INDEX_TREND.read_text(encoding="utf-8"))["indexes"].values())
+    except Exception:
+        metrics["trend_due"] = None
     metrics["book_stale"] = None
     try:
         book = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
@@ -358,6 +362,8 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
     for market, last in (metrics.get("latest_bar") or {}).items():
         if last and (behind := missed_sessions(last, (market,), instant)) and behind <= MAX_MISSED_SESSIONS:
             notes.append(f"{'한국' if market == 'KR' else '미국'} 시세 {behind}거래일 지연 (마지막 {last})")
+    if metrics.get("trend_due") and missed_sessions(metrics["trend_due"], ("KR",), instant) >= 1:
+        notes.append(f"지수 추세 판단일({metrics['trend_due']})이 지났는데 시장 자료 미갱신 (va naver --publish)")
     if metrics.get("book_stale"):
         notes.append("모델 포트폴리오 미갱신, 이전 자료 게시 (backtest 로그 확인)")
     if metrics.get("accounts_stale"):

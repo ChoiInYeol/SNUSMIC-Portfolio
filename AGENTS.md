@@ -10,12 +10,12 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
 - **Data lake (`data/`)**: `bronze/` raw and append-only, `silver/` validated, `gold/` aggregates
   (`reports/`, `strategy/`, `signals/`, `portfolio/`, `market/`, `ops/`). Every path comes from `scripts/lake.py`;
   never spell `data/...` literals in scripts.
-- **Serving**: `scripts/export_web.py` is the only writer of `apps/web/data/{reports,clubs,stats,strategy,market,stocks,lab,overfit,ideas}.json`:
+- **Serving**: `scripts/export_web.py` is the only writer of `apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,ideas}.json`:
   one page-shaped model per file, built from gold. Display names (clubs, strategies, families) live in
   `scripts/strategy_catalog.py`.
 - **Web (monorepo: npm workspaces + turbo)**:
-  - `apps/web`: Next.js 16 App Router, React 19. Eight pages: `/`, `/ideas`, `/clubs` (+ `/clubs/[club]`), `/stocks/[ticker]` (rendered on first visit), `/stats`,
-    `/strategy`, `/market`, `/lab`. Two request handlers: `/api/cron/[job]` (refresh, stops), `/api/telegram/webhook`.
+  - `apps/web`: Next.js 16 App Router, React 19. Pages: `/` (today), `/ideas`, `/portfolio`, `/strategy`, `/strategy/trend`, `/lab`, `/market`,
+    `/reports`, `/clubs` (+ `/clubs/[club]`), `/stats`, `/stocks/[ticker]` (rendered on first visit). Two request handlers: `/api/cron/[job]` (refresh, stops), `/api/telegram/webhook`.
   - `packages/ui`: shadcn components (style `ui-sdk-mira`, built on `@ui-sdk/react`), theme tokens in
     `src/styles/globals.css`, recharts.
   - Next 16 differs from older versions: read `node_modules/next/dist/docs/` before using an API you are unsure
@@ -31,6 +31,8 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
 4. `data/gold/signals/{date}.json`, `data/gold/portfolio/ideas/{date}.json` and `data/bronze/**` are append-only records; never rewrite or delete them.
 5. No look-ahead: a signal or score uses only data available at its `as_of` date.
 6. Add a page or a field only for something a reader uses. Delete what nothing reads.
+7. Large price tables are column stores (parquet) read lazily with polars, only the columns and rows needed; day-by-day
+   simulations run compiled (numba). Load once, then try many settings. A faster path must reproduce the old numbers.
 
 ## Frontend rules
 

@@ -24,7 +24,7 @@ import sys
 
 import lake
 from lake_prices import replace_atomic
-from strategy_catalog import BENCHMARKS, CLUBS, FAMILIES, RETIRED, RS_RULES, STRATEGIES
+from strategy_catalog import BENCHMARKS, CLUBS, FAMILIES, INDEXES, PARKED, RETIRED, RS_RULES, STRATEGIES
 
 SCHEMA_VERSION = "1"
 MODERN_START = "2019-07-01"
@@ -344,7 +344,31 @@ def build_lab(tests: dict) -> dict:
     }
 
 
-POOL_NAMES = {"REPORTS": "종목 교체, 학회 리포트", "KR": "종목 교체, 국내 1,000위", "US": "종목 교체, 미국 대형주"}
+POOL_NAMES = {"REPORTS": "종목 교체, 학회 리포트", **{key: f"종목 교체, {name}" for key, name in INDEXES.items()}, "US": "종목 교체, 미국 대형주"}
+TREND_ROWS = {"rule": "추세장엔 RS 상위, 하락장엔 올웨더", "cash": "추세장엔 RS 상위, 하락장엔 현금", "fund": "추세장엔 지수 ETF, 하락장엔 올웨더",
+              "always": "항상 RS 상위", "parked": "항상 올웨더", "index": "지수 (분배금 재투자)"}
+
+
+def build_trend(now: dict, tests: dict) -> dict:
+    """The index trend rule: where each index stands, what the rule holds, and what it would have earned."""
+    indexes = []
+    for key, state in now["indexes"].items():
+        t = tests["index_trend"][key]
+        rows = {r["key"]: r for r in t["rows"]}
+        indexes.append({
+            "key": key, "name": INDEXES[key],
+            **{k: state[k] for k in ("as_of", "up", "decided", "next", "gap", "decided_gap", "chart", "shares")},
+            "test": {
+                "start": t["start"], "end": t["end"], "invested_pct": _r(t["invested"], 0), "switches": t["switches"],
+                "rows": [{"key": k, "name": name, "cagr_pct": _r(rows[k]["cagr"]), "mdd_pct": _r(rows[k]["mdd"]), "gap": _r(rows[k]["gap"]),
+                          "low": _r(rows[k]["low"]), "high": _r(rows[k]["high"])} for k, name in TREND_ROWS.items()],
+                "late_gap": _r(rows["rule"]["late_gap"]), "sweep": {"tried": t["sweep"]["tried"], "beat": t["sweep"]["beat"], "median_pct": _r(t["sweep"]["median"])},
+                "years": [{k: v if k == "year" else _r(v) for k, v in y.items()} for y in t["years"]],
+                "dates": t["dates"], "on": t["on"], "curves": {k: [_r(v, 3) for v in values] for k, values in t["curves"].items()},
+            },
+        })
+    return {"schema_version": SCHEMA_VERSION, "as_of": max(i["as_of"] for i in indexes), "indexes": indexes,
+            "parked": [{"ticker": ticker, "name": PARKED[ticker], "weight_pct": _r(100 * weight)} for ticker, weight in now["parked"].items()]}
 
 
 def build_overfit(tests: dict) -> dict:
@@ -369,10 +393,11 @@ def main() -> int:
     market, stocks = build_market(_load(lake.GOLD_MARKET_RS), book)
     lab = build_lab(_load(lake.GOLD_MARKET_TESTS))
     overfit = build_overfit(_load(lake.GOLD_PARAMETERS))
+    trend = build_trend(_load(lake.GOLD_INDEX_TREND), _load(lake.GOLD_MARKET_TESTS))
     ideas = {**_load(lake.GOLD_IDEAS), "schema_version": SCHEMA_VERSION}
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy),
-                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas)):
+                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas), ("trend.json", trend)):
         _write(name, {**payload, "generated_at": generated_at})
     return 0
 
