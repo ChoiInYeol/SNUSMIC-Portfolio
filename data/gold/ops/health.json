@@ -1,11 +1,12 @@
 {
- "checked_at": "2026-12-21",
+ "checked_at": "2026-12-22",
  "manifest_pdfs": 2492,
  "transcripts_md": 1718,
  "parsed_rows": 1716,
- "parse_issue_rows": 214,
- "performance_rows": 1521,
- "priced_rows": 1489,
+ "parse_issue_rows": 189,
+ "performance_rows": 1697,
+ "priced_rows": 1496,
+ "doubtful_reports": [],
  "latest_bar": {
   "KR": "2026-12-21",
   "US": "2026-12-18"
