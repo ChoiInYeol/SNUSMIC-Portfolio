@@ -46,6 +46,9 @@ def todays_plans(doc: dict, now: dt.datetime, receipt: Path | None = None) -> tu
     for market in MARKETS:
         expected = expected_session(market, now).isoformat()
         plan = doc["latest_plans"].get(market)
+        seeded = ((doc.get("segments") or {}).get("backtest") or {}).get("marks", {}).get(market)
+        if plan is None and seeded and seeded >= expected:
+            continue  # opened after this close: the first plan follows the market's next one
         if plan is None or plan["basis_session"] < expected:
             problems.append(f"{market}: {expected} 종가 기준 계획 없음(파이프라인·시세 미준비) — 전송하지 않음")
         elif market_open(dt.date.fromisoformat(plan["trading_day"]), market) <= now:

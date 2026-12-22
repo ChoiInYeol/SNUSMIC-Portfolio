@@ -459,3 +459,11 @@ def test_float_budget_drift_does_not_revise_or_resend(lake_tmp):
     assert fa.freeze_plan(drifted, at("2026-10-20", dt.time(12, 0)))["plan_id"] == plan["plan_id"]
     drifted["orders"] = [{**o, "est_shares": o["est_shares"] - 1} for o in plan["orders"]]
     assert fa.freeze_plan(drifted, at("2026-10-20", dt.time(12, 0)))["revision"] == 2
+
+
+def test_an_account_opened_after_the_close_is_not_a_missing_plan():
+    import send_telegram_orders as sender
+    doc = {"latest_plans": {"KR": None, "US": None}, "segments": {"backtest": {"marks": {"KR": "2026-12-21", "US": "2026-12-21"}}}}
+    assert sender.todays_plans(doc, at("2026-12-22", dt.time(4, 0))) == ([], [])
+    plans, problems = sender.todays_plans(doc, at("2026-12-22"))  # Seoul has closed again and there is still no plan
+    assert plans == [] and len(problems) == 1 and problems[0].startswith("KR")
