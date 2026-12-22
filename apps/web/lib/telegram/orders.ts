@@ -73,7 +73,7 @@ function total(rows: SheetRow[], capital: number): string {
 }
 
 const proof = (list: IdeaList) => list.evidence &&
-  `백테스트 ${list.evidence.start.slice(0, 4)}~: CAGR ${pct(list.evidence.cagr_pct)} (지수 ${pct(list.evidence.index_cagr_pct)}), MDD ${pct(list.evidence.mdd_pct)} (지수 ${pct(list.evidence.index_mdd_pct)})${list.key === "us" ? ". 현재 대형주 기준이라 실제보다 높음" : ""}`
+  `백테스트 ${list.evidence.start.slice(0, 4)}~: CAGR ${pct(list.evidence.cagr_pct)} (지수 ${pct(list.evidence.index_cagr_pct)}), MDD ${pct(list.evidence.mdd_pct)} (지수 ${pct(list.evidence.index_mdd_pct)})`
 
 const FEWEST = 5 // an average of fewer picks says nothing
 const record = (list: IdeaList) => !list.record ? null : list.record.scored < FEWEST ? null

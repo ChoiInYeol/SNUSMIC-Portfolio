@@ -29,7 +29,7 @@ def prices(tmp_path, monkeypatch):
 
 
 def listed(day, at, *tickers):
-    return {"as_of": day, "recorded_at": at, "lists": {"reports": [{"market": "KR", "ticker": t, "name": t, "price": 1} for t in tickers], "us": []}}
+    return {"as_of": day, "recorded_at": at, "lists": {"reports": [{"market": "KR", "ticker": t, "name": t, "price": 1} for t in tickers]}}
 
 
 def test_an_open_that_had_passed_is_never_used(prices):
@@ -52,10 +52,10 @@ def test_a_fall_of_eight_percent_sells_at_the_next_open_and_the_share_may_return
 
 
 def test_a_days_lists_are_written_once(prices):
-    ideas = {"as_of": "2026-12-21", "lists": [{"key": "signal", "items": []}, {"key": "us", "items": [{"market": "US", "ticker": "A", "name": "A", "price": 1, "stop": 1}]}]}
+    ideas = {"as_of": "2026-12-21", "lists": [{"key": "signal", "items": []}, {"key": "reports", "items": [{"market": "US", "ticker": "A", "name": "A", "price": 1, "stop": 1}]}]}
     record.keep(ideas, dt.datetime(2026, 12, 22, tzinfo=UTC))
     ideas["lists"][1]["items"] = []
     record.keep(ideas, dt.datetime(2026, 12, 23, tzinfo=UTC))
     (kept,) = record.logs()
-    assert kept["recorded_at"].startswith("2026-12-22") and kept["lists"] == {"us": [{"market": "US", "ticker": "A", "name": "A", "price": 1}]}
-    assert record.score([kept])["us"] == {"since": "2026-12-21", "scored": 0, "waiting": 0, "avg_return_pct": None, "avg_index_pct": None, "beat": 0, "picks": []}
+    assert kept["recorded_at"].startswith("2026-12-22") and kept["lists"] == {"reports": [{"market": "US", "ticker": "A", "name": "A", "price": 1}]}
+    assert record.score([kept])["reports"] == {"since": "2026-12-21", "scored": 0, "waiting": 0, "avg_return_pct": None, "avg_index_pct": None, "beat": 0, "picks": []}

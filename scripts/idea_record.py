@@ -18,8 +18,8 @@ import lake
 from backtest.parking_engine import market_open
 from backtest.slots import STOP
 
-LISTS = ("reports", "us")  # the signals have their own record (build_forward_record.py)
-COST = 0.003               # each way, as the share counts assume
+LISTS = ("reports",)  # the signals have their own record (build_forward_record.py)
+COST = 0.003          # each way, as the share counts assume
 INDEX = {"KR": "IDX_KOSPI", "US": "IDX_US"}
 
 

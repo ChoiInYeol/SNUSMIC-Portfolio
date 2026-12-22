@@ -105,13 +105,13 @@ def test_fill_costs_are_signed_by_side_and_skip_days_without_bars():
 
 def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
     monkeypatch.setattr(lake, "GOLD_MARKET_RS", tmp_path / "rs.json")
-    monkeypatch.setattr(lake, "GOLD_MARKET_LEADERS", tmp_path / "leaders.json")
+    monkeypatch.setattr(lake, "GOLD_MARKET_STRENGTHS", tmp_path / "strengths.json")
     monkeypatch.setattr(lake, "rel", str)
     monkeypatch.setattr(nd, "BACKTEST", tmp_path / "missing.json")
     nd.publish()
     text = (tmp_path / "rs.json").read_text(encoding="utf-8")
-    leaders = (tmp_path / "leaders.json").read_text(encoding="utf-8")
-    assert "123.45" not in text + leaders and "close" not in text + leaders
+    strengths = (tmp_path / "strengths.json").read_text(encoding="utf-8")
+    assert "123.45" not in text + strengths and "close" not in text + strengths
     out = json.loads(text)
     assert out["as_of"] == {"KR": "2026-12-16", "US": "2026-12-15"}
     assert {s["ticker"]: s["name"] for s in out["stocks"]} == {"000001": "000001", "BRK-B": "BRK-B"}  # an empty name becomes the ticker

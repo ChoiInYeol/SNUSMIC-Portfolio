@@ -33,7 +33,7 @@ COUNTRY = {"KR": "한국", "US": "미국"}
 SITE = "https://verdict-archive.vercel.app"
 EVENING = 16  # from this hour in Seoul the Korean close is in and both opens are ahead
 UNIT = 10_000_000  # the candidates count shares per 1,000만원; the bot does any other amount
-IDEA_TITLES = {"signal": "매수 신호", "reports": "학회 리포트 RS 상위", "us": "미국 대형주 RS 상위"}
+IDEA_TITLES = {"signal": "매수 신호", "reports": "학회 리포트 RS 상위"}
 IDEA_ROWS = 5
 
 

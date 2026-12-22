@@ -45,11 +45,10 @@ export type IdeaList = Ideas["lists"][number]
 export const LIST_TEXT: Record<IdeaList["key"], { title: string; how: string }> = {
   signal: { title: "매수 신호", how: "새 매수 리포트가 나온 종목을 다음 거래일 시가에 매수합니다. 종목당 5%." },
   reports: { title: "학회 리포트 RS 상위", how: "최근 18개월 매수 리포트 종목 중 RS 상위입니다. 종목당 10%." },
-  us: { title: "미국 대형주 RS 상위", how: "미국 대형주 중 RS 상위입니다. 종목당 10%." },
 }
 
 const TREND_EXIT = "종가가 매수가 -8% 또는 50일선 아래면 다음 거래일 시가에 매도합니다."
 const STOP_EXIT = "종가가 손절가 아래면 다음 거래일 시가에 매도합니다. 손절가는 주가를 따라 올라갑니다."
-export const EXIT_TEXT: Record<IdeaList["key"] | "follow", string> = { signal: STOP_EXIT, follow: STOP_EXIT, reports: TREND_EXIT, us: TREND_EXIT }
+export const EXIT_TEXT: Record<IdeaList["key"] | "follow", string> = { signal: STOP_EXIT, follow: STOP_EXIT, reports: TREND_EXIT }
 
 export const orders = (list: IdeaList, capital: number, usdkrw: number) => list.items.map((i) => order(i, list.weight_pct, capital, usdkrw))

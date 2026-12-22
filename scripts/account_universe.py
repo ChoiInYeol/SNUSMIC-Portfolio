@@ -1,4 +1,4 @@
-"""Shares that need prices though no report names them: the funded account's and the US leaders.
+"""Shares that need prices though no report names them: the funded account's and the recommended ones.
 
 A report's ticker can be corrected after an account bought the share it was first read as.
 """
@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 
 import lake
+from idea_record import LISTS
 
 
 def recorded_shares() -> set[tuple[str, str]]:
@@ -19,10 +20,7 @@ def recorded_shares() -> set[tuple[str, str]]:
     return {(row["market"], row["ticker"]) for row in rows if "ticker" in row}
 
 
-def leader_shares() -> set[tuple[str, str]]:
-    """The US shares build_ideas.py chooses from, and every share it has recommended: their record goes on."""
-    named = {(row["market"], row["ticker"]) for path in lake.GOLD_IDEAS_LOG.glob("*.json")
-             for rows in json.loads(path.read_text(encoding="utf-8"))["lists"].values() for row in rows}
-    if not lake.GOLD_MARKET_LEADERS.exists():
-        return named
-    return named | {("US", row["ticker"]) for row in json.loads(lake.GOLD_MARKET_LEADERS.read_text(encoding="utf-8"))["US"]}
+def recommended_shares() -> set[tuple[str, str]]:
+    """Every share build_ideas.py has recommended: its record goes on."""
+    return {(row["market"], row["ticker"]) for path in lake.GOLD_IDEAS_LOG.glob("*.json")
+            for key, rows in json.loads(path.read_text(encoding="utf-8"))["lists"].items() if key in LISTS for row in rows}

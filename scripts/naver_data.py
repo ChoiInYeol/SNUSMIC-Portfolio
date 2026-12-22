@@ -283,27 +283,17 @@ def publish() -> None:
     source = DB.with_suffix(".version")
     _write_gold(lake.GOLD_MARKET_RS, {"as_of": ranked.groupby("market")["date"].max().to_dict(),
                                       "db": source.read_text(encoding="utf-8") if source.exists() else None, **rows})
-    _write_gold(lake.GOLD_MARKET_LEADERS, leaders())
+    _write_gold(lake.GOLD_MARKET_STRENGTHS, strengths())
     if BACKTEST.exists():
         _write_gold(lake.GOLD_MARKET_TESTS, json.loads(BACKTEST.read_text(encoding="utf-8")))
 
 
-def leaders(count: int = 60) -> dict:
-    """The strongest US shares the slot rule could buy, and every share's strength per market to rank others by.
+def strengths() -> dict:
+    """Every share's strength per market, for build_ideas.py to rank its own prices against."""
+    rated = scores().dropna(subset=["strength"]).groupby("market")
+    return {"as_of": rated["date"].max().to_dict(),
+            "strengths": {market: sorted(round(float(v), 1) for v in group["strength"]) for market, group in rated}}
 
-    build_ideas.py checks the trend again on its own prices, so the pool is wider than the ten it shows.
-    """
-    from naver_backtest import FUNDS, LIQUID, LIQUID_DAYS, RS_FLOOR
-    rated = scores().dropna(subset=["rs", "strength"])
-    bars = _read("SELECT code, date, close * volume AS value FROM bars_1d WHERE market = 'US'")
-    value = bars.pivot(index="date", columns="code", values="value").tail(LIQUID_DAYS).median()
-    us = rated.loc["US"].assign(value=lambda d: d["code"].map(value))
-    us = us[~us.index.isin(FUNDS)]
-    us = us[us["value"].rank(ascending=False) <= LIQUID]
-    us = us[us["rs"] >= RS_FLOOR].sort_values("strength", ascending=False).head(count)
-    return {"as_of": rated.groupby("market")["date"].max().to_dict(),
-            "strengths": {market: sorted(round(float(v), 1) for v in group["strength"]) for market, group in rated.groupby("market")},
-            "US": [{"ticker": ticker, "name": row["name"] or ticker, "industry": row["industry"] or None} for ticker, row in us.iterrows()]}
 
 def _write_gold(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)

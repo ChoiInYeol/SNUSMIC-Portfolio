@@ -55,7 +55,6 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
         {list.evidence && (
           <p className="text-xs/relaxed text-muted-foreground">
             {list.evidence.start.slice(0, 4)}년 이후 백테스트: CAGR {pct(list.evidence.cagr_pct)} (지수 {pct(list.evidence.index_cagr_pct)}), MDD {pct(list.evidence.mdd_pct)} (지수 {pct(list.evidence.index_mdd_pct)}).
-            {list.key === "us" && " 현재 대형주만으로 계산해 실제보다 높은 수치입니다."}
           </p>
         )}
       </div>
