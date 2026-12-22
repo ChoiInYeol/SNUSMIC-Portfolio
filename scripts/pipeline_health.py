@@ -206,6 +206,15 @@ def _doubtful_reports(today: dt.date) -> list[str]:
         return []
 
 
+def account_behind(account: dict, book: dict) -> bool:
+    """Whether the model book is priced on a close the mock account has not recorded. Dates, not run times: a rerun
+    between closes has nothing new to record."""
+    closes: dict[str, str] = {}
+    for p in book["positions"]:
+        closes[p["market"]] = max(closes.get(p["market"], ""), p["quote_date"])
+    return any(account["marks"].get(market, "") < day for market, day in closes.items())
+
+
 def collect_metrics() -> dict:
     metrics: dict = {"checked_at": dt.date.today().isoformat()}
 
@@ -247,11 +256,9 @@ def collect_metrics() -> dict:
 
     metrics["signals_latest_exists"] = SIGNALS_LATEST.exists()
     metrics["accounts_stale"] = None
-    try:  # both are written by the backtest step, minutes apart
-        written = [json.loads(path.read_text(encoding="utf-8"))[key] for path, key in
-                   ((lake.GOLD_FUNDED_ACCOUNT, "as_of"), (lake.GOLD_SOTA_PORTFOLIO, "generated_at"))]
-        account, book_at = map(dt.datetime.fromisoformat, written)
-        metrics["accounts_stale"] = book_at - account > dt.timedelta(hours=1)
+    try:
+        metrics["accounts_stale"] = account_behind(*(json.loads(path.read_text(encoding="utf-8"))
+                                                     for path in (lake.GOLD_FUNDED_ACCOUNT, lake.GOLD_SOTA_PORTFOLIO)))
     except Exception:
         pass
     metrics["book_stale"] = None

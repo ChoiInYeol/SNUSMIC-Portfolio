@@ -157,6 +157,13 @@ def test_one_stalled_market_blocks_even_when_the_other_is_current():
     assert [note[:5] for note in health.warnings_for(metrics, None, now=now)] == ["한국 시세"]
 
 
+def test_an_account_is_stale_only_when_it_missed_a_close():
+    book = {"positions": [{"market": "KR", "quote_date": "2026-12-22"}, {"market": "US", "quote_date": "2026-12-21"}]}
+    assert health.account_behind({"marks": {"KR": "2026-12-21", "US": "2026-12-21"}}, book)
+    assert not health.account_behind({"marks": {"KR": "2026-12-22", "US": "2026-12-21"}}, book)
+    assert not health.account_behind({"marks": {"KR": "2026-12-22", "US": "2026-12-22"}}, book)
+
+
 def test_a_stopped_account_is_named_in_the_message():
     notes = health.warnings_for({"accounts_stale": True}, None)
     assert len(notes) == 1 and "모의 계좌" in notes[0]
