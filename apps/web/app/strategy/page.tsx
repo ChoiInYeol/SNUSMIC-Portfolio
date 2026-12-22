@@ -54,7 +54,8 @@ export default function StrategyPage() {
   const book = d.portfolio
   const wealth = d.wealth
   const benchmarks = Object.entries(wealth.benchmarks).map(([key, b]) => ({ key, label: b.label, values: b.values }))
-  const ranked = [...d.strategies].sort((a, b) => b.in_sample.sharpe - a.in_sample.sharpe)
+  // Equal to two decimals: the one the model book follows comes first.
+  const ranked = [...d.strategies].sort((a, b) => b.in_sample.sharpe - a.in_sample.sharpe || Number(b.key === d.headline) - Number(a.key === d.headline))
   const top = ranked.slice(0, TOP)
   const pending = [
     ...book.positions
@@ -392,7 +393,7 @@ export default function StrategyPage() {
         title="전략 비교"
         description={`판정 기준: ${d.notes.verdict_rules}`}
       >
-        <StrategyTable strategies={d.strategies} benchmarks={benchmarks.map(({ key, label }) => ({ key, label }))} book={book.strategy} lowCostLabel={d.notes.low_cost_label} />
+        <StrategyTable strategies={ranked} benchmarks={benchmarks.map(({ key, label }) => ({ key, label }))} book={book.strategy} lowCostLabel={d.notes.low_cost_label} />
       </Section>
 
       <Section
