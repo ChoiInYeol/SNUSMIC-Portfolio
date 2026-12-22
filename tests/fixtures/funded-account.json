@@ -1,13 +1,13 @@
 {
  "schema_version": "1.0",
- "account_id": "funded-w50-v1",
+ "account_id": "funded-w50-v2",
  "policy_version": "w-open-plan-v1",
  "mode": "forward_paper_funded",
  "strategy": "W_allweather_chandelier",
  "started_at": "2026-10-20T11:30:00+00:00",
  "epoch_kst_date": "2026-10-20",
  "config": {
-  "account_id": "funded-w50-v1",
+  "account_id": "funded-w50-v2",
   "policy_version": "w-open-plan-v1",
   "strategy": "W_allweather_chandelier",
   "initial_capital_krw": 50000000,
@@ -125,7 +125,7 @@
  "latest_plans": {
   "KR": {
    "schema_version": "1.0",
-   "account_id": "funded-w50-v1",
+   "account_id": "funded-w50-v2",
    "policy_version": "w-open-plan-v1",
    "market": "KR",
    "trading_day": "2026-11-04",
@@ -183,24 +183,24 @@
       "실행 시 현금이 예산의 50% 미만이면 매수 생략"
      ],
      "seq": 1,
-     "order_id": "3cc63e862b8a693b-01"
+     "order_id": "5d0da494c712c575-01"
     }
    ],
    "excluded": [],
    "no_trade_reason": null,
    "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
    "status": "active",
-   "plan_id": "3cc63e862b8a693b",
+   "plan_id": "5d0da494c712c575",
    "revision": 2,
    "frozen_at": "2026-11-03T12:00:00+00:00",
-   "supersedes": "129049a8fbfd8dd6",
+   "supersedes": "2a937646d84429c0",
    "revision_reason": "새 관측으로 결정이 바뀌어 개정",
    "outcome": "awaiting_open",
    "fills": []
   },
   "US": {
    "schema_version": "1.0",
-   "account_id": "funded-w50-v1",
+   "account_id": "funded-w50-v2",
    "policy_version": "w-open-plan-v1",
    "market": "US",
    "trading_day": "2026-11-03",
@@ -231,7 +231,7 @@
    "no_trade_reason": "스탑 매도 신호 없음 · 신규 매수 신호 없음",
    "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
    "status": "active",
-   "plan_id": "ffe92e5e02dc9bf1",
+   "plan_id": "a6715eb7b0b70a69",
    "revision": 1,
    "frozen_at": "2026-11-03T11:30:00+00:00",
    "supersedes": null,
@@ -242,7 +242,7 @@
  },
  "plans": [
   {
-   "plan_id": "8a10b4e1677c98e4",
+   "plan_id": "cccd856b9cee3224",
    "market": "KR",
    "trading_day": "2026-10-21",
    "revision": 1,
@@ -254,7 +254,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "d8e9247d280d1acd",
+   "plan_id": "489eab2528e24388",
    "market": "KR",
    "trading_day": "2026-10-22",
    "revision": 1,
@@ -266,7 +266,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "8dd6975c6ab5c9ef",
+   "plan_id": "88557ebd5753dde5",
    "market": "KR",
    "trading_day": "2026-10-23",
    "revision": 1,
@@ -278,7 +278,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "12921498acc26e3a",
+   "plan_id": "8efda941a514b2d4",
    "market": "KR",
    "trading_day": "2026-10-26",
    "revision": 1,
@@ -290,7 +290,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "a81eda5457a01d92",
+   "plan_id": "b56cdfee1515512d",
    "market": "KR",
    "trading_day": "2026-10-27",
    "revision": 1,
@@ -302,7 +302,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "80a1b4912c98b5db",
+   "plan_id": "af1493bd9f6f3cc5",
    "market": "KR",
    "trading_day": "2026-10-28",
    "revision": 1,
@@ -314,7 +314,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "0249dab2dc1f8031",
+   "plan_id": "0048f0754423fd45",
    "market": "KR",
    "trading_day": "2026-10-29",
    "revision": 1,
@@ -326,7 +326,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "eb2aa036d865a150",
+   "plan_id": "0c01375111609b18",
    "market": "KR",
    "trading_day": "2026-10-30",
    "revision": 1,
@@ -338,7 +338,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "00a33d966017d378",
+   "plan_id": "cba77a2534dcde2e",
    "market": "KR",
    "trading_day": "2026-11-02",
    "revision": 1,
@@ -350,7 +350,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "dc629a9bdc83a693",
+   "plan_id": "73ae70ef8efdaa8d",
    "market": "KR",
    "trading_day": "2026-11-03",
    "revision": 1,
@@ -362,7 +362,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "129049a8fbfd8dd6",
+   "plan_id": "2a937646d84429c0",
    "market": "KR",
    "trading_day": "2026-11-04",
    "revision": 1,
@@ -374,19 +374,19 @@
    "outcome": "superseded"
   },
   {
-   "plan_id": "3cc63e862b8a693b",
+   "plan_id": "5d0da494c712c575",
    "market": "KR",
    "trading_day": "2026-11-04",
    "revision": 2,
    "status": "active",
-   "supersedes": "129049a8fbfd8dd6",
+   "supersedes": "2a937646d84429c0",
    "frozen_at": "2026-11-03T12:00:00+00:00",
    "basis_session": "2026-11-03",
    "orders": 1,
    "outcome": "awaiting_open"
   },
   {
-   "plan_id": "34d6f06a1d0077c0",
+   "plan_id": "79d9489d30a59dc1",
    "market": "US",
    "trading_day": "2026-10-20",
    "revision": 1,
@@ -398,7 +398,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "fc7dc273e156965f",
+   "plan_id": "f83f90796996a978",
    "market": "US",
    "trading_day": "2026-10-21",
    "revision": 1,
@@ -410,7 +410,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "51b198ad6ea8fb9f",
+   "plan_id": "52991e3a7ef8bc0c",
    "market": "US",
    "trading_day": "2026-10-22",
    "revision": 1,
@@ -422,7 +422,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "c9fe5849b5aa446f",
+   "plan_id": "85c01021d77fc45a",
    "market": "US",
    "trading_day": "2026-10-23",
    "revision": 1,
@@ -434,7 +434,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "adc5d94b3388f68e",
+   "plan_id": "8295974a54ffb6aa",
    "market": "US",
    "trading_day": "2026-10-26",
    "revision": 1,
@@ -446,7 +446,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "a12796e92ac89b71",
+   "plan_id": "fb30c1ce7c6c8a42",
    "market": "US",
    "trading_day": "2026-10-27",
    "revision": 1,
@@ -458,7 +458,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "775959c06e33444e",
+   "plan_id": "7f7caed14fe49919",
    "market": "US",
    "trading_day": "2026-10-28",
    "revision": 1,
@@ -470,7 +470,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "c7f74f6e534aebb0",
+   "plan_id": "402f60a483ff4005",
    "market": "US",
    "trading_day": "2026-10-29",
    "revision": 1,
@@ -482,7 +482,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "bd37896ac4e8a374",
+   "plan_id": "3c9deed70d93063c",
    "market": "US",
    "trading_day": "2026-10-30",
    "revision": 1,
@@ -494,7 +494,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "7ca227031a93778d",
+   "plan_id": "822c7047a8e9f8f9",
    "market": "US",
    "trading_day": "2026-11-02",
    "revision": 1,
@@ -506,7 +506,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "ffe92e5e02dc9bf1",
+   "plan_id": "a6715eb7b0b70a69",
    "market": "US",
    "trading_day": "2026-11-03",
    "revision": 1,
@@ -520,9 +520,9 @@
  ],
  "fills": [
   {
-   "fill_id": "8a10b4e1677c98e4-01",
-   "plan_id": "8a10b4e1677c98e4",
-   "order_id": "8a10b4e1677c98e4-01",
+   "fill_id": "cccd856b9cee3224-01",
+   "plan_id": "cccd856b9cee3224",
+   "order_id": "cccd856b9cee3224-01",
    "trading_day": "2026-10-21",
    "market": "KR",
    "ticker": "005930",
@@ -537,9 +537,9 @@
    "cash_flow_krw": -2497470.0
   },
   {
-   "fill_id": "fc7dc273e156965f-01",
-   "plan_id": "fc7dc273e156965f",
-   "order_id": "fc7dc273e156965f-01",
+   "fill_id": "f83f90796996a978-01",
+   "plan_id": "f83f90796996a978",
+   "order_id": "f83f90796996a978-01",
    "trading_day": "2026-10-21",
    "market": "US",
    "ticker": "AAPL",
@@ -554,9 +554,9 @@
    "cash_flow_krw": -2387140.0
   },
   {
-   "fill_id": "12921498acc26e3a-01",
-   "plan_id": "12921498acc26e3a",
-   "order_id": "12921498acc26e3a-01",
+   "fill_id": "8efda941a514b2d4-01",
+   "plan_id": "8efda941a514b2d4",
+   "order_id": "8efda941a514b2d4-01",
    "trading_day": "2026-10-26",
    "market": "KR",
    "ticker": "005930",
@@ -571,9 +571,9 @@
    "cash_flow_krw": 0.0
   },
   {
-   "fill_id": "a81eda5457a01d92-01",
-   "plan_id": "a81eda5457a01d92",
-   "order_id": "a81eda5457a01d92-01",
+   "fill_id": "b56cdfee1515512d-01",
+   "plan_id": "b56cdfee1515512d",
+   "order_id": "b56cdfee1515512d-01",
    "trading_day": "2026-10-27",
    "market": "KR",
    "ticker": "005930",

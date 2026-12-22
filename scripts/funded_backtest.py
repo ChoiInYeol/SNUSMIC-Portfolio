@@ -1,4 +1,4 @@
-"""Backtest segment (백테스트 구간, simulated) of funded-w50-v1 — the seed of the live account.
+"""Backtest segment (백테스트 구간, simulated) of funded-w50-v2 — the seed of the live account.
 
 Replays the SAME decision code as the live account over history, in memory, one simulated pipeline
 evening (20:30 KST) at a time: `funded_account.build_plan` freezes each market's next-open plan from its
@@ -105,6 +105,8 @@ def simulate(*, reports: list[dict], prices: dict, benchmarks: dict[str, pd.Seri
     day = start
     while (evening := dt.datetime.combine(day, EVENING, fa.KST)) <= end_at:
         instants.append(evening); day += dt.timedelta(days=1)
+    if end_at > instants[-1]:
+        instants.append(end_at)  # sessions that closed after the last evening belong to this segment, not to the live one
     plan_index: dict[tuple[str, str], dict] = {}
     pointer = 0
     for now in instants:

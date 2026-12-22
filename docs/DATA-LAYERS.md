@@ -30,7 +30,7 @@ data/
     reference/krx_names.json                기존 pykrx 공식 종목명 스냅샷 (보존)
     reference/krx_name_observations.jsonl    새 공식명 조회: 수집 시각·벤더 버전 포함, append-only
     benchmarks/top10/{kr|us}/{YYYY-MM}.json 월말 시가총액 상위 15종목, 그 달 한 번 정해 고정 (build_benchmarks.py)
-    portfolio/funded-w50-v1/                납입식 모의 계정: genesis·납입·신호·세션·동결 주문 계획 (docs/FUNDED-ACCOUNT.md)
+    portfolio/funded-w50-v2/                납입식 모의 계정: genesis·납입·신호·세션·동결 주문 계획 (docs/FUNDED-ACCOUNT.md)
   silver/                                   검증·표준화
     reports/markdown/{school}/*.md          kordoc 전사본
     reports/parsed.csv, parse_issues.csv    리포트 1건당 1행 / 파싱 이슈

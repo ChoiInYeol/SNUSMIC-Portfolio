@@ -164,7 +164,7 @@ def build_account(funded: dict | None, as_of: str) -> dict | None:
     live, combined = funded["segments"]["live"], funded["segments"]["combined"]
     positions = sorted(funded["positions"], key=lambda p: -p["value_krw"])
     marks = sorted({p["quote_date"] for p in positions})
-    plans = sorted(funded["latest_plans"].values(), key=lambda plan: plan["market"])
+    plans = sorted(filter(None, funded["latest_plans"].values()), key=lambda plan: plan["market"])  # none before the first evening
     nxt = funded["next_contribution"]
     return {
         "id": funded["account_id"], "strategy": funded["strategy"], "live_since": funded["epoch_kst_date"],

@@ -1,13 +1,13 @@
 {
  "schema_version": "1.0",
- "account_id": "funded-w50-v1",
+ "account_id": "funded-w50-v2",
  "policy_version": "w-open-plan-v1",
  "mode": "forward_paper_funded",
  "strategy": "W_allweather_chandelier",
  "started_at": "2026-10-20T11:00:00+00:00",
  "epoch_kst_date": "2026-10-20",
  "config": {
-  "account_id": "funded-w50-v1",
+  "account_id": "funded-w50-v2",
   "policy_version": "w-open-plan-v1",
   "strategy": "W_allweather_chandelier",
   "initial_capital_krw": 50000000,
@@ -63,8 +63,8 @@
     "KR": "2026-10-19",
     "US": "2026-10-16"
    },
-   "run_id": "41ea66eb9ffc68ef",
-   "artifact_sha256": "9ae23fb0b91d228c509c13dd785eb5d06351b55cd9087da4b6762fbf591662ff",
+   "run_id": "e68176bae563271f",
+   "artifact_sha256": "4fd1b6ac964aa556034c36a9c8e1eaff094fb16281d23ef05674dba457cbf0a8",
    "principal_krw": 54000000.0,
    "nav_krw": 53984670.0,
    "investment_pnl_krw": -15330.0,
@@ -96,8 +96,8 @@
  "seed": {
   "source": "backtest",
   "artifact": "tests/fixtures/funded-backtest-sample.json",
-  "artifact_sha256": "9ae23fb0b91d228c509c13dd785eb5d06351b55cd9087da4b6762fbf591662ff",
-  "run_id": "41ea66eb9ffc68ef",
+  "artifact_sha256": "4fd1b6ac964aa556034c36a9c8e1eaff094fb16281d23ef05674dba457cbf0a8",
+  "run_id": "e68176bae563271f",
   "availability": "publication_date",
   "start_at": "2026-09-01T08:30:00+09:00",
   "end_at": "2026-10-19T11:30:00+00:00",
@@ -184,7 +184,7 @@
  "latest_plans": {
   "KR": {
    "schema_version": "1.0",
-   "account_id": "funded-w50-v1",
+   "account_id": "funded-w50-v2",
    "policy_version": "w-open-plan-v1",
    "market": "KR",
    "trading_day": "2026-11-03",
@@ -215,7 +215,7 @@
    "no_trade_reason": "스탑 매도 신호 없음 · 신규 매수 신호 없음",
    "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
    "status": "active",
-   "plan_id": "dc629a9bdc83a693",
+   "plan_id": "73ae70ef8efdaa8d",
    "revision": 1,
    "frozen_at": "2026-11-02T11:30:00+00:00",
    "supersedes": null,
@@ -225,7 +225,7 @@
   },
   "US": {
    "schema_version": "1.0",
-   "account_id": "funded-w50-v1",
+   "account_id": "funded-w50-v2",
    "policy_version": "w-open-plan-v1",
    "market": "US",
    "trading_day": "2026-11-02",
@@ -256,7 +256,7 @@
    "no_trade_reason": "스탑 매도 신호 없음 · 신규 매수 신호 없음",
    "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
    "status": "active",
-   "plan_id": "7ca227031a93778d",
+   "plan_id": "822c7047a8e9f8f9",
    "revision": 1,
    "frozen_at": "2026-11-02T11:30:00+00:00",
    "supersedes": null,
@@ -267,7 +267,7 @@
  },
  "plans": [
   {
-   "plan_id": "8a10b4e1677c98e4",
+   "plan_id": "cccd856b9cee3224",
    "market": "KR",
    "trading_day": "2026-10-21",
    "revision": 1,
@@ -279,7 +279,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "00a33d966017d378",
+   "plan_id": "cba77a2534dcde2e",
    "market": "KR",
    "trading_day": "2026-11-02",
    "revision": 1,
@@ -291,7 +291,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "dc629a9bdc83a693",
+   "plan_id": "73ae70ef8efdaa8d",
    "market": "KR",
    "trading_day": "2026-11-03",
    "revision": 1,
@@ -303,7 +303,7 @@
    "outcome": "awaiting_open"
   },
   {
-   "plan_id": "34d6f06a1d0077c0",
+   "plan_id": "79d9489d30a59dc1",
    "market": "US",
    "trading_day": "2026-10-20",
    "revision": 1,
@@ -315,7 +315,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "bd37896ac4e8a374",
+   "plan_id": "3c9deed70d93063c",
    "market": "US",
    "trading_day": "2026-10-30",
    "revision": 1,
@@ -327,7 +327,7 @@
    "outcome": "executed"
   },
   {
-   "plan_id": "7ca227031a93778d",
+   "plan_id": "822c7047a8e9f8f9",
    "market": "US",
    "trading_day": "2026-11-02",
    "revision": 1,

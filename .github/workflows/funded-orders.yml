@@ -1,5 +1,5 @@
 name: funded-orders
-# Next-open order plans for the funded paper account (funded-w50-v1).
+# Next-open order plans for the funded paper account (funded-w50-v2).
 # Gated on data readiness, not a fixed clock: runs only after a refresh workflow on main succeeded
 # (pipeline, publication checks incl. funded_account.py --check, and the artifact commit). Both refresh
 # workflows run the same backtest hook, so plans frozen by the manual full sweep are delivered too;

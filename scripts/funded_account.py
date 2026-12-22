@@ -1,6 +1,6 @@
 """Funded forward-paper account: 50M KRW start, stepped monthly contributions, W policy, next-open plans.
 
-A separate account id and epoch (`funded-w50-v1`). The 100M execution-v2 account and its Bronze are
+A separate account id and epoch (`funded-w50-v2`). The 100M execution-v2 account and its Bronze are
 never read or reinterpreted here. Bronze (append-only, `lake.BRONZE_FUNDED`):
 
   account.json                              genesis: epoch, frozen config, bootstrap candidates, known report ids
@@ -8,7 +8,6 @@ never read or reinterpreted here. Bronze (append-only, `lake.BRONZE_FUNDED`):
   signals/{report_id[:24]}.json             buy reports first observed after the epoch
   sessions/{KR|US}/{date}.json              completed session bars (open/close/ATR) and observed USDKRW
   plans/{KR|US}/{date}/{policy}/rNN.json    next-open order plans frozen after the close; revisions explicit
-  corrections/{report_id[:24]}.json         signals found to be data errors: what they bought is sold at the next open
 
 Silver and Gold replay only those files. A plan is frozen from the last completed close of its own
 market and never sees the open it targets; fills exist only once a later session record carries that
@@ -43,7 +42,7 @@ from paper_execution import already_held, report_id
 
 KST = ZoneInfo("Asia/Seoul")
 SCHEMA_VERSION = "1.0"
-ACCOUNT_ID = "funded-w50-v1"
+ACCOUNT_ID = "funded-w50-v2"
 POLICY_VERSION = "w-open-plan-v1"
 PROPOSED_LABEL = "제안값(미확정)"
 BACKTEST_LABEL = "백테스트 구간 (simulated)"
@@ -245,11 +244,6 @@ def load_bronze() -> dict | None:
     for s in signals:
         if _instant(s["observed_at"]) < epoch or s["report_date"] > _instant(s["observed_at"]).astimezone(KST).date().isoformat():
             raise ValueError(f"invalid signal availability {s['id']}")
-    known = {s["id"] for s in signals}
-    corrections = [_read(p) for p in sorted((base / "corrections").glob("*.json"))]
-    for c in corrections:
-        if c["signal_id"] not in known or _instant(c["recorded_at"]) < epoch or not c["reason"]:
-            raise ValueError(f"invalid correction {c['signal_id']}")
     plans = []
     for path in sorted((base / "plans").glob("*/*/*/r*.json")):
         plan = _read(path)
@@ -269,8 +263,7 @@ def load_bronze() -> dict | None:
         if plan["revision"] != (previous["revision"] + 1 if same else 1) or \
                 plan.get("supersedes") != (previous["plan_id"] if same else None):
             raise ValueError(f"plan revisions must be explicit and contiguous: {plan['plan_id']}")
-    return {"genesis": genesis, "contributions": contributions, "sessions": sessions, "signals": signals, "plans": plans,
-            "corrections": corrections}
+    return {"genesis": genesis, "contributions": contributions, "sessions": sessions, "signals": signals, "plans": plans}
 
 
 # ── replay (silver) ─────────────────────────────────────────────────────────
@@ -626,17 +619,12 @@ def build_plan(bronze: dict, market: str, now: dt.datetime) -> dict | None:
     nav_est = st["nav"] + sum(c["amount_krw"] for c in incoming)
     budget_target = nav_est * cfg["position_weight"]
     orders, excluded = [], []
-    # By signal, not by share: a sound report may buy the same share again.
-    errors = {c["signal_id"]: c["reason"] for c in bronze.get("corrections", ()) if _instant(c["recorded_at"]) <= now}
-    sells = [p for p in st["positions"].values() if p["market"] == market and (p["pending_exit"] or p.get("signal_id") in errors)]
+    sells = [p for p in st["positions"].values() if p["market"] == market and p["pending_exit"]]
     for pos in sorted(sells, key=lambda p: p["ticker"]):
         gross = pos["shares"] * pos["last_close"] * pos["fx"]
-        error = errors.get(pos.get("signal_id"))
         orders.append({"side": "sell", "ticker": pos["ticker"], "market": market, "name": pos["name"],
-                       "instrument": pos["instrument"], "signal_id": None,
-                       "reason_code": "error_correction" if error else "chandelier_stop",
-                       "reason": f"오류 정정: {error}" if error else
-                       f"샹들리에 스탑: {pos['quote_date']} 종가 {pos['last_close']:,.2f} < 스탑 {pos['stop']:,.2f}",
+                       "instrument": pos["instrument"], "signal_id": None, "reason_code": "chandelier_stop",
+                       "reason": f"샹들리에 스탑: {pos['quote_date']} 종가 {pos['last_close']:,.2f} < 스탑 {pos['stop']:,.2f}",
                        "budget_krw": None, "est_price": pos["last_close"], "est_fx": pos["fx"], "est_shares": pos["shares"],
                        "est_gross_krw": round(gross, 2), "est_cost_krw": round(gross * cost, 2),
                        "est_cash_flow_krw": round(gross * (1 - cost), 2),
@@ -757,17 +745,6 @@ def finalize_plan(candidate: dict, latest: dict | None, now: dt.datetime, reason
     return {**candidate, "orders": orders, "plan_id": plan_id, "revision": revision, "frozen_at": now.isoformat(),
             "supersedes": latest["plan_id"] if latest else None,
             "revision_reason": reason or ("새 관측으로 결정이 바뀌어 개정" if latest else None)}
-
-
-def correct_signal(ticker: str, reason: str, now: dt.datetime) -> dict:
-    """Record that the signal behind a holding was a data error. The next plan of its market sells the holding."""
-    position = _run(load_bronze(), until=now)["positions"].get(ticker)
-    if position is None or not position.get("signal_id"):
-        raise ValueError(f"{ticker} is not held through a recorded signal")
-    record = {"schema_version": SCHEMA_VERSION, "account_id": ACCOUNT_ID, "signal_id": position["signal_id"], "market": position["market"],
-              "ticker": ticker, "reason": reason, "recorded_at": now.isoformat()}
-    _publish(_base() / "corrections" / f"{position['signal_id'][:24]}.json", record)
-    return record
 
 
 def cancel_plan(market: str, day: str, reason: str, now: dt.datetime) -> dict:
@@ -1066,9 +1043,6 @@ if __name__ == "__main__":
     uncancel.add_argument("--market", choices=MARKETS, required=True)
     uncancel.add_argument("--day", required=True)
     uncancel.add_argument("--reason", required=True)
-    correct = sub.add_parser("correct", help="sell a holding whose signal was a data error, at the next open")
-    correct.add_argument("--ticker", required=True)
-    correct.add_argument("--reason", required=True)
     parser.add_argument("--check", action="store_true", help="alias of the check command")
     args = parser.parse_args()
     if args.check or args.command == "check":
@@ -1079,9 +1053,6 @@ if __name__ == "__main__":
         write()
     elif args.command == "cancel":
         cancel_plan(args.market, args.day, args.reason, dt.datetime.now(dt.timezone.utc))
-        write()
-    elif args.command == "correct":
-        correct_signal(args.ticker, args.reason, dt.datetime.now(dt.timezone.utc))
         write()
     elif args.command == "uncancel":
         uncancel_plan(args.market, args.day, args.reason, dt.datetime.now(dt.timezone.utc))

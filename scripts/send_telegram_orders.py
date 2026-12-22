@@ -1,4 +1,4 @@
-"""Next-open order plan digest for the funded account (funded-w50-v1). Mock account, not broker orders.
+"""Next-open order plan digest for the funded account (funded-w50-v2). Mock account, not broker orders.
 
 Sends a market's plan only when it is today's: frozen from that market's latest completed session
 (own cutoff and holidays) and its targeted open has not started. A plan already delivered before its

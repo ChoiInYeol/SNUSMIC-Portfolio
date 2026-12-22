@@ -12,7 +12,7 @@ import { reportedTickers } from "@/lib/data"
 import { date, krw, num, pct, price } from "@/lib/format"
 import type { Account } from "@/lib/schemas"
 
-const REASON: Record<string, string> = { chandelier_stop: "스탑 이탈", new_report: "새 매수 리포트", error_correction: "오류 정정" }
+const REASON: Record<string, string> = { chandelier_stop: "스탑 이탈", new_report: "새 매수 리포트" }
 
 export function AccountSection({ account, strategyName }: { account: Account; strategyName: string }) {
   const orders = account.orders.filter((plan) => plan.items.length > 0)
