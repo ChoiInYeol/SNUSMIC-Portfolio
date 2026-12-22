@@ -1,0 +1,42 @@
+name: stop-watch
+# Before the Korean close: tells the owner which held shares trade below their stop. Vercel Cron
+# (vercel.json → /api/cron/stops) starts it; GitHub's own schedule runs hours late, after the close.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print without sending
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: stop-watch
+  cancel-in-progress: false
+jobs:
+  notify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - uses: actions/cache/restore@v4
+        with:
+          path: artifacts/telegram-stops
+          key: telegram-stops-${{ github.run_id }}
+          restore-keys: telegram-stops-
+      - name: Check stops
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: uv run python scripts/send_telegram_stops.py ${{ inputs.dry_run && '--dry-run' || '' }}
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('artifacts/telegram-stops/**') != ''
+        with:
+          path: artifacts/telegram-stops
+          key: telegram-stops-${{ github.run_id }}-${{ github.run_attempt }}

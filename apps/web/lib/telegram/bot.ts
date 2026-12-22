@@ -62,11 +62,11 @@ const RunsSchema = z.object({ workflow_runs: z.array(z.object({
 })) });
 
 // The scheduler's own trigger (Vercel Cron): GitHub's schedule starts hours late. Never queues behind a live run.
-export async function requestScheduledRefresh(config: Pick<BotConfig, "githubToken" | "repository">,
+export async function dispatchScheduled(workflow: string, config: Pick<BotConfig, "githubToken" | "repository">,
   request: GithubFetch = fetch): Promise<"dispatched" | "active" | "unconfigured"> {
   if (!config.githubToken) return "unconfigured";
   if (!/^[\w.-]+\/[\w.-]+$/.test(config.repository)) throw new Error("Invalid repository");
-  const base = `https://api.github.com/repos/${config.repository}/actions/workflows/refresh-daily.yml`;
+  const base = `https://api.github.com/repos/${config.repository}/actions/workflows/${workflow}`;
   const headers = { Authorization: `Bearer ${config.githubToken}`, Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" };
   const existing = await request(`${base}/runs?per_page=30`, { headers, cache: "no-store", signal: AbortSignal.timeout(8000) });

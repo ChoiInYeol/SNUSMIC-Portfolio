@@ -8,6 +8,7 @@
 |---|---|---|
 | `refresh-daily` | Vercel Cron(평일 09:30 UTC = 18:30 KST), GitHub cron(같은 시각, 예비), 수동, Telegram `/refresh` | 수집 → 전사 → 파싱·시세·채점 → 백테스트 → 신호 스냅샷 → 통계 → `export_web` → 헬스 체크 → 빌드 → 봇 커밋 |
 | `funded-orders` | `refresh-daily` 성공 후(`workflow_run`), 수동 | 저녁 알림: 모의 계좌의 다음 시가 주문과 보유, 매수 후보를 Telegram으로 전송 |
+| `stop-watch` | Vercel Cron(평일 05:00 UTC = 14시대 KST), 수동 | 모의 계좌의 국내 보유 종목이 손절가 아래면 Telegram으로 알림. 없으면 보내지 않는다 |
 | `tests` | main push, PR | pytest, `npm test`, lint, typecheck, build |
 | `telegram-webhook-setup` | 수동 | Vercel 환경변수와 Telegram webhook 등록 |
 
@@ -83,7 +84,7 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 
 일곱 페이지(`/`, `/ideas`, `/clubs`, `/stats`, `/strategy`, `/market`, `/lab`)와 학회 상세 6개는 빌드 때 정적으로 만든다. 리포트 목록(`/data/reports.json`)과 종목 순위(`/data/stocks.json`)는 `public/`의 정적 파일로 나가고 리포트 벽은 브라우저가 그린다.
 
-배포 저장 용량(Deployment Storage)은 프로젝트에 남아 있는 배포의 빌드 산출물을 날마다 재서 누적한다. 지운 배포도 이미 잰 날의 기록은 그대로다. `prune-deployments`가 라이브 배포 하나만 남기므로 배포 한 개(정적 산출물 약 9MB)만 쌓인다. 요청 핸들러는 `/api/cron/refresh`와 `/api/telegram/webhook` 두 개뿐이다. 공개 REST API(`/api/v1`, `/api/v2`)는 2026-12 재구축 때 없앴다.
+배포 저장 용량(Deployment Storage)은 프로젝트에 남아 있는 배포의 빌드 산출물을 날마다 재서 누적한다. 지운 배포도 이미 잰 날의 기록은 그대로다. `prune-deployments`가 라이브 배포 하나만 남기므로 배포 한 개(정적 산출물 약 9MB)만 쌓인다. 요청 핸들러는 `/api/cron/[job]`과 `/api/telegram/webhook` 두 개뿐이다. 공개 REST API(`/api/v1`, `/api/v2`)는 2026-12 재구축 때 없앴다.
 
 ## 보안 이력
 

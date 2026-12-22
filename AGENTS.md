@@ -15,7 +15,7 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
   `scripts/strategy_catalog.py`.
 - **Web (monorepo: npm workspaces + turbo)**:
   - `apps/web`: Next.js 16 App Router, React 19. Eight pages: `/`, `/ideas`, `/clubs` (+ `/clubs/[club]`), `/stocks/[ticker]` (rendered on first visit), `/stats`,
-    `/strategy`, `/market`, `/lab`. Two request handlers: `/api/cron/refresh`, `/api/telegram/webhook`.
+    `/strategy`, `/market`, `/lab`. Two request handlers: `/api/cron/[job]` (refresh, stops), `/api/telegram/webhook`.
   - `packages/ui`: shadcn components (style `ui-sdk-mira`, built on `@ui-sdk/react`), theme tokens in
     `src/styles/globals.css`, recharts.
   - Next 16 differs from older versions: read `node_modules/next/dist/docs/` before using an API you are unsure

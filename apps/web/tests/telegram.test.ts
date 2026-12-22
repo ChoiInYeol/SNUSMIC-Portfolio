@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 
-import { help, renderCommand, requestRefresh, requestScheduledRefresh, roleFor, secretMatches, splitTelegram, type TelegramUpdate } from "../lib/telegram/bot.ts"
+import { help, renderCommand, dispatchScheduled, requestRefresh, roleFor, secretMatches, splitTelegram, type TelegramUpdate } from "../lib/telegram/bot.ts"
 import { LEDGER_COMMANDS, ledgerText, type Book } from "../lib/telegram/ledger.ts"
 import { keyboard, ORDER_COMMANDS, orderSheets, readMessage, sheetsText, stockCard } from "../lib/telegram/orders.ts"
 import { IdeasSchema, ReportsSchema, StocksSchema, StrategyPageSchema } from "../lib/schemas.ts"
@@ -52,8 +52,18 @@ test("refresh dispatches main once and never queues behind an active run", async
   assert.deepEqual(JSON.parse(String(calls[1]?.body)), { ref: "main", inputs: { telegram_request_id: "456" } })
   const busy = async () => json({ workflow_runs: [{ id: 1, display_title: "refresh-daily", status: "in_progress", html_url: "https://github.com/o/r/actions/runs/1" }] })
   assert.ok((await requestRefresh(update("/refresh"), config, busy as typeof fetch)).includes("이미"))
-  assert.equal(await requestScheduledRefresh(config, busy as typeof fetch), "active")
-  assert.equal(await requestScheduledRefresh({ repository: "owner/repo" }), "unconfigured")
+  assert.equal(await dispatchScheduled("refresh-daily.yml", config, busy as typeof fetch), "active")
+  assert.equal(await dispatchScheduled("refresh-daily.yml", { repository: "owner/repo" }), "unconfigured")
+})
+
+test("each scheduled job starts its own workflow", async () => {
+  const urls: string[] = []
+  const idle = async (url: string | URL | Request) => {
+    urls.push(String(url))
+    return String(url).includes("/runs?") ? json({ workflow_runs: [] }) : new Response(null, { status: 204 })
+  }
+  assert.equal(await dispatchScheduled("stop-watch.yml", config, idle as typeof fetch), "dispatched")
+  assert.ok(urls.length === 2 && urls.every((url) => url.includes("/workflows/stop-watch.yml/")))
 })
 
 const ideas = IdeasSchema.parse(JSON.parse(readFileSync(new URL("../data/ideas.json", import.meta.url), "utf8")))

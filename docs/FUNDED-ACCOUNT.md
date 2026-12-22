@@ -138,6 +138,8 @@ uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
   (백테스트 훅이 계획을 동결하고, 전송 직전에 이 워크플로가 `funded_account.py --check`로 재생 검증한다).
   영수증 캐시는 restore/save로 나눠 실패한 실행에서도 저장한다(부분 전송 후 재실행 시 성공한 계획은 다시 보내지 않음.
   한 계획의 메시지 일부만 간 경우는 그 계획 전체를 다시 보낸다). 수동 실행 기본값은 dry-run이다.
+- 장중 예고는 `scripts/send_telegram_stops.py`(`stop-watch.yml`)가 맡는다: 마감 전 Yahoo 분봉이 손절가 아래인 국내 보유 종목만 하루 한 번 보낸다.
+  손절가는 오르기만 하므로 종가가 그대로면 다음 시가 매도가 확정된다. 전일 종가와 31% 넘게 차이 나면 주식 수가 바뀐 것으로 보고 뺀다.
 
 ```powershell
 uv run python scripts/send_telegram_orders.py --dry-run
