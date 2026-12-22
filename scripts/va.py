@@ -218,7 +218,7 @@ def params() -> None:
 
 
 @app.command()
-def factory(do: str = typer.Argument(help="build, check, study or list"), keys: list[str] = typer.Argument(None, help="strategy files in strategies/, without .toml")) -> None:
+def factory(do: str = typer.Argument(help="build, check, study, sweep, grow, try or list"), keys: list[str] = typer.Argument(None, help="strategy files in strategies/, without .toml")) -> None:
     """Strategies as files: read one, search its settings, judge it (docs/ALPHA-FACTORY.md; needs cache/naver for build)."""
     raise typer.Exit(run("alpha_factory.py", do, *(keys or [])))
 

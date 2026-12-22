@@ -69,5 +69,21 @@ FACTORY_PARTS: dict[str, tuple[str, dict[str, str]]] = {
     "exit.refill": ("빈자리", {"True": "바로 채움", "False": "다음 교체일까지 둠"}),
 }
 
+# The axes of strategies/report-signals.toml: name, and what each value is called.
+_WAYS_OUT = {"hold": "그대로 보유", "target": "목표가에 매도", "trend": "200일선 이탈 시 매도"}
+_SWITCH = {"0": "안 봄", "1": "봄"}
+SIGNAL_AXES: dict[str, tuple[str, dict[str, str]]] = {
+    "rs": ("RS", _SWITCH), "upside": ("목표가까지 남은 폭", _SWITCH), "fresh": ("최근 발표", _SWITCH), "count": ("1년간 리포트 수", _SWITCH), "high": ("52주 최고가 근접", _SWITCH), "volume": ("거래대금 증가", _SWITCH),
+    "bio": ("바이오·의료", _WAYS_OUT), "tech": ("기술", _WAYS_OUT), "industry": ("산업재·소재", _WAYS_OUT), "consumer": ("소비·금융", _WAYS_OUT),
+    "years": ("리포트 유효 기간", {"1": "1년", "2": "2년"}), "stated": ("제시 상승여력", {"0": "제한 없음", "30": "30% 이상"}),
+    "market.on": ("투자 시점", {"False": "항상", "index > mean(index, 200)": "지수가 200일선 위일 때"}), "rebalance": ("교체 주기", {"monthly": "매월", "quarterly": "분기"}),
+    "portfolio.hold": ("종목 수", {"10": "10종목", "20": "20종목", "30": "30종목", "40": "40종목"}), "portfolio.keep": ("보유 종목 유지", {"1.0": "순위 안일 때만", "2.0": "순위의 2배까지"}),
+    "portfolio.parked": ("쉬는 돈", {"cash": "현금", "allweather": "올웨더"}),
+}
+GOALS: dict[tuple[str, str], str] = {
+    ("gap", "later"): "2024년 이후 지수 대비 연 초과수익", ("gap", "old"): "2008~2019년 지수 대비 연 초과수익", ("mdd", "all"): "2020년 이후 MDD", ("mdd", "old"): "2008~2019년 MDD",
+    ("gap", "live"): "확정한 날 이후 지수 대비 초과수익",
+}
+
 # Retired strategies that the parameter tests still show, as the evidence for retiring them.
 RETIRED: dict[str, str] = {"B_36mo": "36개월 보유 (제외)"}

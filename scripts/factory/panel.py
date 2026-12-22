@@ -1,7 +1,8 @@
 """The data every formula reads: one set of days-by-shares arrays per list of shares, built once and kept on disk.
 
-Lists: `REPORTS` (shares a club has written about, Korea and the US, in won, from 2020), `KOSPI200` and `KOSDAQ150`
-(members of the time, delisted ones included). The arrays are private prices and stay in cache/factory.
+Lists: `REPORTS` (shares a club has written about, Korea and the US, in won, from 2020), `REPORTS_OLD` (the same for
+2008-2019, Korea only: no search looks at it, so it can check one), `KOSPI200` and `KOSDAQ150` (members of the time,
+delisted ones included). The arrays are private prices and stay in cache/factory.
 
 Fields a formula may use (docs/ALPHA-FACTORY.md lists them for a reader):
     open high low close volume value   the share's own prices in its own currency, adjusted for splits; value traded
@@ -11,6 +12,15 @@ Fields a formula may use (docs/ALPHA-FACTORY.md lists them for a reader):
     report_age                         sessions since the newest club buy report known at that close; none before the first
     report_count                       buy reports in the last 252 sessions
     report_upside                      % from the price at publication to the target of that newest report
+    target                             that target, on the basis of `close`
+    report_close                       close on the day of that report
+    target_before                      target of the share's report before it, within two years; none if there was none
+    report_clubs                       different clubs with a buy report in the last 252 sessions
+    reached                            a test: some close since that report was at the target or above
+    bio tech industry consumer         tests: the share's broad group (scripts/report_sectors.py); report lists only
+    group_index list_index             level of the share's broad group, and of the whole list, in equal weights; report lists only
+    club_record club_average           mean % over the index in the half year after a report, over the 40 newest such reports of
+                                       the club behind the share's newest one, and of all clubs, known that day; report lists only
 """
 from __future__ import annotations
 
@@ -23,13 +33,14 @@ import numpy as np
 import pandas as pd
 
 import lake
+import report_sectors
 from backtest.config import CASH_YIELD_DAILY, SIM_START
 from backtest.trend import YEAR, strength
 
 FOLDER = lake.ROOT / "cache" / "factory"
-UNIVERSES = ("REPORTS", "KOSPI200", "KOSDAQ150")
-MATRICES = ("open", "high", "low", "close", "volume", "value", "cap", "rs", "report_age", "report_count", "report_upside")
+UNIVERSES = ("REPORTS", "REPORTS_OLD", "KOSPI200", "KOSDAQ150")
 STALE = 5
+OLD = pd.Timestamp("2008-01-02"), pd.Timestamp("2020-01-01")
 REPORT_YEARS = 2  # a share stays in REPORTS this long after its newest buy report
 
 
@@ -44,33 +55,44 @@ class Panel:
     trade_close: np.ndarray
     dead: np.ndarray
     bench: np.ndarray                # the index with distributions reinvested
-    parked: dict[str, np.ndarray]    # daily returns: cash, allweather, four
+    parked: dict[str, np.ndarray]    # daily returns: cash, allweather, four, index
     first: int                       # the first day anything may be traded
 
 
 def _reports() -> pd.DataFrame:
     table = pd.read_csv(lake.GOLD_REPORT_PERFORMANCE, encoding="utf-8-sig", dtype={"ticker": str},
-                        usecols=["market", "ticker", "report_date", "rating_class", "stated_upside_pct"])
+                        usecols=["school", "market", "ticker", "report_date", "rating_class", "stated_upside_pct", "target_price"])
     table = table[(table["rating_class"] == "buy") & table["market"].isin(["KR", "US"])].dropna(subset=["report_date"])
     return table.assign(share=table["market"] + "_" + table["ticker"], day=pd.to_datetime(table["report_date"])).sort_values("day")
 
 
-def _report_fields(days: pd.DatetimeIndex, shares: list[str]) -> dict[str, np.ndarray]:
+def _report_fields(days: pd.DatetimeIndex, shares: list[str], close: np.ndarray) -> dict[str, np.ndarray]:
     """A report counts from the close of its own day: it is traded at the next open, as the published strategies do."""
     shape = (len(days), len(shares))
-    age, count, upside = np.full(shape, np.nan), np.zeros(shape), np.full(shape, np.nan)
+    age, count, upside, target = np.full(shape, np.nan), np.zeros(shape), np.full(shape, np.nan), np.full(shape, np.nan)
+    reached, start, before = np.zeros(shape, bool), np.full(shape, np.nan), np.full(shape, np.nan)
+    clubs = {club: np.zeros(shape, bool) for club in _reports()["school"].unique()}
     at = {share: j for j, share in enumerate(shares)}
     for share, rows in _reports().groupby("share"):
         if share not in at:
             continue
         j = at[share]
-        for day, stated in zip(rows["day"], rows["stated_upside_pct"]):
+        last = None  # day and target of the report before
+        for day, stated, aim, club in zip(rows["day"], rows["stated_upside_pct"], rows["target_price"], rows["school"]):
             i = int(days.searchsorted(day))
-            if i < len(days):
+            if days[0] <= day and i < len(days):  # an older one is no report of the first day
                 age[i:, j] = np.arange(len(days) - i)
-                upside[i:, j] = stated
+                upside[i:, j], target[i:, j] = stated, aim
+                with np.errstate(invalid="ignore"):
+                    reached[i:, j] = np.logical_or.accumulate(close[i:, j] >= aim)
+                start[i:, j] = close[i, j]
+                if last is None or day > last[0]:  # two clubs on one day are not one after the other
+                    before[i:, j] = last[1] if last and i - last[2] <= REPORT_YEARS * YEAR else np.nan
+                    last = day, aim, i
+                clubs[club][i:i + YEAR, j] = True
                 count[i:i + YEAR, j] += 1
-    return {"report_age": age, "report_count": count, "report_upside": upside}
+    return {"report_age": age, "report_count": count, "report_upside": upside, "target": target, "reached": reached, "report_close": start, "target_before": before,
+            "report_clubs": np.sum(list(clubs.values()), axis=0).astype(float)}
 
 
 def _index_list(name: str) -> Panel:
@@ -82,7 +104,8 @@ def _index_list(name: str) -> Panel:
     close = m.close.ffill(limit=STALE)
     fields = {"open": m.open, "high": m.high, "low": m.low, "close": close, "volume": m.volume, "value": m.close * m.volume, "cap": _caps(days, codes),
               "rs": _market_rs(close, "KR")}
-    fields = {k: v.reindex(index=days, columns=codes).to_numpy(np.float64) for k, v in fields.items()} | _report_fields(days, shares)
+    fields = {k: v.reindex(index=days, columns=codes).to_numpy(np.float64) for k, v in fields.items()}
+    fields |= _report_fields(days, shares, fields["close"])
     first = int(days.searchsorted(pd.Timestamp({"KOSPI200": "2007-04-02", "KOSDAQ150": "2015-10-01"}[name])))
     member = (m.size <= nb.LARGEST).to_numpy() & np.isfinite(fields["close"])
     traded = m.volume.fillna(0).rolling(STALE).sum().to_numpy() > 0
@@ -90,12 +113,13 @@ def _index_list(name: str) -> Panel:
                  m.close.ffill().to_numpy(np.float64), m.gone.to_numpy(), m.total.to_numpy(np.float64), _parked(days, index_trend.total("KOSPI200")), first)
 
 
-def _report_list() -> Panel:
+def _report_list(old: bool = False) -> Panel:
     import index_trend
     import naver_backtest as nb
     from backtest.warehouse import load_kospi, load_kospi_total_return, load_usdkrw
     kospi, total = load_kospi(), load_kospi_total_return()
-    names = sorted(set(_reports()["share"]))
+    reports = _reports()
+    names = sorted(set(reports.loc[(reports["market"] == "KR") & (reports["day"] < OLD[1]), "share"] if old else reports["share"]))
     bars = {}
     for share in names:
         path = lake.SILVER_PRICES / f"{share}.csv"
@@ -104,9 +128,9 @@ def _report_list() -> Panel:
             own = own[~own.index.duplicated(keep="last") & (own["close"] > 0)]
             if len(own) > YEAR // 2:
                 bars[share] = own
-    start = pd.Timestamp(SIM_START) - pd.DateOffset(years=2)
-    markets = {market: nb.load(market) for market in ("KR", "US")}
-    days = pd.DatetimeIndex(sorted(set(markets["KR"].close.loc[start:].index) | set(markets["US"].close.loc[start:].index)))
+    begin = pd.Timestamp(SIM_START) - pd.DateOffset(years=2)
+    markets = {} if old else {market: nb.load(market) for market in ("KR", "US")}
+    days = kospi.index[kospi.index < OLD[1]] if old else pd.DatetimeIndex(sorted(set().union(*(m.close.loc[begin:].index for m in markets.values()))))
     shares = list(bars)
     dollar = load_usdkrw().dropna()
     dollar = dollar.reindex(dollar.index.union(days)).ffill().reindex(days)
@@ -123,17 +147,64 @@ def _report_list() -> Panel:
     fields["volume"] = fields["volume"].fillna(0.0)
     fields["cap"] = close * np.nan
     rs = [_market_rs(pd.DataFrame({s.split("_", 1)[1]: bars[s]["close"] for s in shares if s.startswith(market)}), market, markets[market]).rename(
-        columns=lambda c, market=market: f"{market}_{c}") for market in ("KR", "US")]
-    fields["rs"] = pd.concat([r.reindex(r.index.union(days)).ffill(limit=STALE).reindex(days) for r in rs], axis=1)
-    arrays = {k: v.reindex(index=days, columns=shares).to_numpy(np.float64) for k, v in fields.items()} | _report_fields(days, shares)
+        columns=lambda c, market=market: f"{market}_{c}") for market in markets]
+    fields["rs"] = close * np.nan if old else pd.concat([r.reindex(r.index.union(days)).ffill(limit=STALE).reindex(days) for r in rs], axis=1)
+    arrays = {k: v.reindex(index=days, columns=shares).to_numpy(np.float64) for k, v in fields.items()}
+    arrays |= _report_fields(days, shares, arrays["close"]) | _groups(shares, len(days))
     dead = (since > 21).to_numpy() & np.isfinite(close.to_numpy())
     won = (close * rate).to_numpy()
     opened = (raw["open"].where(raw["open"] > 0).reindex(days) * rate.shift(1)).to_numpy()
     opened = np.where(dead, won, opened)
     member = (arrays["report_age"] <= REPORT_YEARS * YEAR) & fresh.to_numpy() & np.isfinite(arrays["close"])
     level, bench = (s.reindex(s.index.union(days)).ffill().reindex(days).to_numpy(np.float64) for s in (kospi, total))
-    return Panel("REPORTS", days, shares, {**arrays, "index": level[:, None]}, member, opened, won, dead, bench,
-                 _parked(days, index_trend.total("KOSPI200")), int(days.searchsorted(pd.Timestamp(SIM_START))))
+    arrays |= _levels(member, won, {g: arrays[g] for g in report_sectors.GROUPS}) | _club_records(days, shares, opened, won, bench)
+    return Panel("REPORTS_OLD" if old else "REPORTS", days, shares, {**arrays, "index": level[:, None]}, member, opened, won, dead, bench,
+                 _parked(days, index_trend.total("KOSPI200")), int(days.searchsorted(OLD[0] if old else pd.Timestamp(SIM_START))))
+
+
+def _groups(shares: list[str], days: int) -> dict[str, np.ndarray]:
+    placed = report_sectors.groups(shares)
+    return {g: np.tile([placed[s] == g for s in shares], (days, 1)) for g in report_sectors.GROUPS}
+
+
+def _levels(member: np.ndarray, won: np.ndarray, groups: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+    """Equal weights each day in the members of the day before."""
+    with np.errstate(all="ignore"):
+        moves = won[1:] / won[:-1] - 1
+
+    def level(inside: np.ndarray) -> np.ndarray:
+        own = inside[:-1] & np.isfinite(moves)
+        return np.concatenate([[1.0], np.cumprod(1 + np.where(own, moves, 0.0).sum(axis=1) / np.maximum(own.sum(axis=1), 1))])
+    each = {g: level(member & rows) for g, rows in groups.items()}
+    return {"group_index": np.sum([each[g][:, None] * rows for g, rows in groups.items()], axis=0), "list_index": level(member)[:, None]}
+
+
+def _club_records(days: pd.DatetimeIndex, shares: list[str], opened: np.ndarray, won: np.ndarray, bench: np.ndarray, half: int = YEAR // 2, newest: int = 40) -> dict[str, np.ndarray]:
+    """A report counts from half a year after it: nothing about it is known before."""
+    at, done, latest = {s: j for j, s in enumerate(shares)}, [], []
+    for club, share, day in _reports()[["school", "share", "day"]].itertuples(index=False):
+        i = int(days.searchsorted(day))
+        if share not in at or day < days[0] or i + 1 >= len(days):
+            continue
+        latest.append((i, at[share], club))
+        if i + 1 + half < len(days) and opened[i + 1, at[share]] > 0 and won[i + 1 + half, at[share]] > 0:
+            done.append((i + 1 + half, club, 100 * (won[i + 1 + half, at[share]] / opened[i + 1, at[share]] - bench[i + 1 + half] / bench[i])))
+    done.sort(key=lambda d: d[0])
+
+    def running(rows: list) -> np.ndarray:
+        out, known, k = np.full(len(days), np.nan), [], 0
+        for i in range(len(days)):
+            while k < len(rows) and rows[k][0] <= i:
+                known.append(rows[k][2])
+                k += 1
+            if len(known) >= 10:
+                out[i] = np.mean(known[-newest:])
+        return out
+    clubs = {c: running([d for d in done if d[1] == c]) for c in {c for _, _, c in latest}}
+    record = np.full((len(days), len(shares)), np.nan)
+    for i, j, club in latest:
+        record[i:, j] = clubs[club][i:]
+    return {"club_record": record, "club_average": np.nanmean([*clubs.values()], axis=0)[:, None] if clubs else np.full((len(days), 1), np.nan)}
 
 
 def _caps(days: pd.DatetimeIndex, codes: list[str]) -> pd.DataFrame:
@@ -182,11 +253,12 @@ def _parked(days: pd.DatetimeIndex, kospi: pd.Series) -> dict[str, np.ndarray]:
 # ── Kept on disk ─────────────────────────────────────────────────────────────
 
 def build(name: str) -> Path:
-    p = _report_list() if name == "REPORTS" else _index_list(name)
+    p = _report_list(name == "REPORTS_OLD") if name.startswith("REPORTS") else _index_list(name)
     folder = FOLDER / name
     folder.mkdir(parents=True, exist_ok=True)
     arrays = {**{f"field.{k}": v for k, v in p.fields.items()}, "member": p.member, "trade_open": p.trade_open, "trade_close": p.trade_close,
-              "dead": p.dead, "bench": p.bench, **{f"parked.{k}": v for k, v in p.parked.items()}}
+              "dead": p.dead, "bench": p.bench, **{f"parked.{k}": v for k, v in p.parked.items()},
+              "parked.index": np.nan_to_num(p.bench / np.concatenate([p.bench[:1], p.bench[:-1]]) - 1)}
     for key, value in arrays.items():
         np.save(folder / f"{key}.npy", np.ascontiguousarray(value))
     (folder / "about.json").write_text(json.dumps({"days": [f"{d:%Y-%m-%d}" for d in p.days], "shares": p.shares, "first": p.first}), encoding="utf-8")

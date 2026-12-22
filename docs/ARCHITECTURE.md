@@ -80,6 +80,6 @@ flowchart TD
 ## 4. 웹
 
 - 모노레포: npm workspaces + turbo. `apps/web`(Next.js 16 App Router), `packages/ui`(shadcn, ui-sdk 기반 컴포넌트와 테마 토큰).
-- 페이지: `/` 오늘(대표 리포트 전략의 매매와 보유, 새 리포트, 전략 성과, 지수 추세), `/ideas` 매수 후보, `/portfolio` 보유(모델 포트폴리오, 모의 계좌, 공개 신호 성적), `/strategy` 전략 비교, `/strategy/trend` 지수 추세 전략, `/lab` 실험, `/lab/factory` 알파 팩토리, `/market` 업종과 종목 RS, `/reports` 리포트 성적표, `/clubs`, `/clubs/[club]`, `/stats`. 메뉴는 앞의 넷과 시장, 리포트이고 `/strategy/trend`와 `/lab`은 전략, `/clubs`와 `/stats`는 리포트에서 들어간다. 모두 정적이다.
+- 페이지: `/` 오늘(대표 리포트 전략의 매매와 보유, 새 리포트, 전략 성과, 지수 추세), `/ideas` 매수 후보, `/portfolio` 보유(모델 포트폴리오, 모의 계좌, 공개 신호 성적), `/strategy` 전략 비교, `/strategy/trend` 지수 추세 전략, `/strategy/growth` 리포트 전략 가계도, `/lab` 실험, `/lab/factory` 알파 팩토리, `/market` 업종과 종목 RS, `/reports` 리포트 성적표, `/clubs`, `/clubs/[club]`, `/stats`. 메뉴는 앞의 넷과 시장, 리포트이고 `/strategy/trend`, `/strategy/growth`, `/lab`은 전략, `/clubs`와 `/stats`는 리포트에서 들어간다. 모두 정적이다.
 - 데이터 경계: `apps/web/lib/data.ts`(server-only)가 `apps/web/data/*.json`을 `lib/schemas.ts`의 zod로 파싱한다. 형식이 틀리면 빌드가 실패한다.
 - 요청 핸들러: `/api/cron/[job]`(Vercel Cron → `refresh`는 `refresh-daily`, `stops`는 `stop-watch` dispatch), `/api/telegram/webhook`(조회 명령, 표 이미지).

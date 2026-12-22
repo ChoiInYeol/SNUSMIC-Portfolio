@@ -15,6 +15,9 @@
     [params]
     past = 252
 
+    [words]                                   # a word [params] may take, and the formula it stands for
+    target = "reached"
+
     [signal]
     score = "change(delay(close, 21), $past - 21)"   # the highest are bought
 
@@ -30,7 +33,7 @@
     size = 0.05                               # money per share; 1 / hold unless given
     keep = 1.0                                # a held share stays while it ranks within hold x keep
     weight = "equal"                          # or a formula: money in proportion to it
-    parked = "cash"                           # cash, allweather, four
+    parked = "cash"                           # cash, allweather, four, index
 
     [exit]                                    # between rebalances; leave out what is not used
     stop = 0.08
@@ -50,6 +53,7 @@
     filters = 3                               # filters on at once
     invested = 30                             # % of the time in shares, on average
     names = 5                                 # shares held, while any are
+    some = ["rs", "upside"]                   # parameters of which at least one is not 0
 """
 from __future__ import annotations
 
@@ -65,11 +69,11 @@ from pathlib import Path
 import lake
 
 FOLDER = lake.ROOT / "strategies"
-KNOWN = {"": {"name", "source", "idea", "note", "made", "aim", "universe", "rebalance", "params", "off", "signal", "filters", "market", "portfolio", "exit", "search", "limits"},
+KNOWN = {"": {"name", "source", "idea", "note", "made", "aim", "universe", "rebalance", "params", "words", "off", "signal", "filters", "market", "portfolio", "exit", "search", "limits"},
          "signal": {"score"}, "market": {"on", "check"}, "portfolio": {"hold", "size", "keep", "weight", "parked", "reweight"},
-         "exit": {"stop", "trail", "atr", "when", "days", "refill", "cooldown"}, "limits": {"filters", "invested", "names"}}
+         "exit": {"stop", "trail", "atr", "when", "days", "refill", "cooldown"}, "limits": {"filters", "invested", "names", "some"}}
 REBALANCE = ("daily", "weekly", "monthly", "quarterly")
-PARKED = ("cash", "allweather", "four")
+PARKED = ("cash", "allweather", "four", "index")
 
 
 class SpecError(ValueError):
@@ -115,13 +119,16 @@ class Spec:
 
     @property
     def limits(self) -> dict:
-        return {"filters": 99, "invested": 30, "names": 5, **self.doc.get("limits", {})}
+        return {"filters": 99, "invested": 30, "names": 5, "some": [], **self.doc.get("limits", {})}
 
     def grid(self) -> list[tuple[int, ...]]:
         return [at for at in itertools.product(*(range(len(v)) for v in self.axes.values())) if self.allowed(at)]
 
     def allowed(self, at: tuple[int, ...]) -> bool:
-        """No more filters on than the file permits."""
+        """No more filters on than the file permits, and not every signal off."""
+        some = self.limits["some"]
+        if some and not any(values[i] for (path, values), i in zip(self.axes.items(), at) if path in some):
+            return False
         searched = {path: values[i] for (path, values), i in zip(self.axes.items(), at) if path.startswith("filters.")}
         fixed = sum(f"filters.{name}" not in searched and f"filters.{name}" not in self.doc.get("off", []) for name in self.doc.get("filters", {}))
         return fixed + sum(v is not False for v in searched.values()) <= max(self.limits["filters"], fixed)
@@ -186,7 +193,8 @@ def _fill(text: str, params: dict) -> str:
 
 
 def _plan(key: str, doc: dict) -> Plan:
-    params, signal, market, book, leave = (doc.get(t, {}) for t in ("params", "signal", "market", "portfolio", "exit"))
+    values, signal, market, book, leave = (doc.get(t, {}) for t in ("params", "signal", "market", "portfolio", "exit"))
+    params = {k: doc.get("words", {}).get(v, v) if isinstance(v, str) else v for k, v in values.items()}
     for table, names in KNOWN.items():
         extra = set(doc if table == "" else doc.get(table, {})) - names
         if extra:

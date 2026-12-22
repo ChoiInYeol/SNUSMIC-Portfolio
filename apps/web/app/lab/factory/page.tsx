@@ -55,7 +55,7 @@ export default function FactoryPage() {
       <PageHeader
         title="알파 팩토리"
         description={`전략을 정해진 형식으로 적고 조건을 켜고 끄며 설정 ${num(tried)}가지를 시험했습니다. 다섯 기준을 모두 통과한 전략은 ${passed ? `${passed}개입니다` : "아직 없습니다"}.`}
-        meta={`${date(factoryData.as_of)} 종가 기준 백테스트`}
+        meta={<>{date(factoryData.as_of)} 종가 기준 백테스트. <Link href="/strategy/growth" className="tap-area underline underline-offset-4">리포트 전략 가계도</Link></>}
       />
 
       <Section id="always" className="mt-0" title="어디서나 같았던 조건" description="시험한 모든 목록과 두 기간에서 같은 방향으로 작용한 조건입니다. 숫자는 연 초과수익 차이의 평균입니다.">

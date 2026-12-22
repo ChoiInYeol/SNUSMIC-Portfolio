@@ -39,7 +39,7 @@ export default function StrategyPage() {
       <PageHeader
         title="전략"
         description="지수 추세 전략과 학회 매수 리포트로 운용하는 전략의 백테스트입니다."
-        meta={<>{date(d.as_of)} 종가 기준. <Link href="/strategy/trend" className="tap-area underline underline-offset-4">지수 추세 전략</Link>, <Link href="/lab/factory" className="tap-area underline underline-offset-4">알파 팩토리</Link>, <Link href="/lab" className="tap-area underline underline-offset-4">실험과 과최적화 검사</Link></>}
+        meta={<>{date(d.as_of)} 종가 기준. <Link href="/strategy/growth" className="tap-area underline underline-offset-4">리포트 전략 가계도</Link>, <Link href="/strategy/trend" className="tap-area underline underline-offset-4">지수 추세 전략</Link>, <Link href="/lab/factory" className="tap-area underline underline-offset-4">알파 팩토리</Link>, <Link href="/lab" className="tap-area underline underline-offset-4">실험과 과최적화 검사</Link></>}
       />
 
       <Section id="scores" className="mt-0" title="전략 비교">

@@ -7,6 +7,10 @@ uv run scripts/va.py factory build                    # 새 시세가 온 뒤 �
 uv run scripts/va.py factory check momentum-12-1      # 파일이 읽히는지, 적힌 그대로 돌리면 어떤지
 uv run scripts/va.py factory study momentum-12-1      # 설정을 탐색하고 판정
 uv run scripts/va.py factory study                    # 모든 파일
+uv run scripts/va.py factory sweep report-signals     # 리포트 전략 파일 하나의 모든 설정 (100만 개 이상, 약 45분)
+uv run scripts/va.py factory grow report              # 가설을 하나씩 더해 전략을 키움 (멈춘 곳에서 이어감)
+uv run scripts/va.py factory try idea.json            # 가설 JSON 하나를 넣으면 판정 JSON 하나가 나옴
+uv run scripts/va.py factory graph                    # 전수 시험과 키운 전략을 그래프로
 uv run scripts/va.py factory list                     # 지난 판정과 지금까지 시험한 설정 수
 ```
 
@@ -25,14 +29,16 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 
 - 원문과 다르게 옮긴 점은 `note`에 적는다. 상위 종목을 사고 하위 종목을 파는 전략은 사는 쪽만 한다.
 - `[search]`에는 값의 목록을 적는다. `[true, false]`는 켜고 끄기다. 기본으로 꺼 둘 조건은 `off`에 적는다.
+- 매개변수가 식을 고를 때는 `[words]`에 낱말과 식을 적는다. 예: `target = "reached"`.
 - 모든 항목의 뜻은 `scripts/factory/spec.py` 맨 위에 있다. 이름을 잘못 적으면 계산하지 않고 어디가 틀렸는지 알려 준다.
 
 ### 쓸 수 있는 자료
 
 `open high low close volume value`(분할 반영, 배당 제외), `cap`(시가총액, 국내 지수만), `index`(지수), `rs`(시장 1,000종목 대비 0~99, 지수 목록은 2017년부터),
-`report_age`(최근 매수 리포트 뒤 거래일 수), `report_count`(1년 안의 매수 리포트 수), `report_upside`(그 리포트가 제시한 상승여력 %).
+`report_age`(최근 매수 리포트 뒤 거래일 수), `report_count`(1년 안의 매수 리포트 수), `report_upside`(그 리포트가 제시한 상승여력 %), `target`(그 리포트의 목표가), `reached`(그 뒤 종가가 목표가에
+닿았는지), `bio tech industry consumer`(업종 묶음, 리포트 목록만).
 
-**없는 것**: 재무제표(가치, 수익성, 투자 요인), 공매도, 분봉, 업종의 과거 분류. 이것이 필요한 논문은 자료부터 구해야 한다.
+**없는 것**: 재무제표(가치, 수익성, 투자 요인), 공매도, 분봉, 업종의 과거 분류(지금 업종을 과거에도 쓴다). 이것이 필요한 논문은 자료부터 구해야 한다.
 
 ### 쓸 수 있는 함수
 
@@ -68,6 +74,43 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 고른 효과다. 비용은 종목 선택에 들어간다.
 
 시험한 설정은 모두 `cache/factory/ledger.parquet`에 한 번씩 남는다. 시험이 늘수록 우연히 좋아 보이는 것도 늘기 때문이다.
+
+## 전수 시험
+
+`va factory sweep KEY`는 뽑지 않고 모든 설정을 돌린다. 식은 한 번만 계산하고 설정마다 번호로 불러 쓰기 때문에 100만 개를 한 시간 안에 끝낸다. 아래 방법은
+첫 결과가 나오기 전(2026-12-23)에 정했다.
+
+1. **조건은 넓게 잡는다.** 업종은 네 묶음(`scripts/report_sectors.py`), 숫자는 흔히 쓰는 값만 쓴다.
+2. **가장 좋은 설정을 고르지 않는다.** 조건마다 그 조건을 쓴 설정 전체의 평균을 비교하고, 앞 60% 기간에 평균이 높았던 쪽을 골라 규칙 하나를 만든다.
+3. **두 번 확인한다.** 뒤 40% 기간과, 어떤 탐색에도 쓰지 않은 2008~2019년 리포트(`REPORTS_OLD`)에 같은 규칙을 그대로 적용한다.
+4. **최고 설정의 뒷날도 적는다.** 앞 기간 상위 0.1%가 뒤 기간에 어떻게 됐는지 함께 보여, 최고점을 믿었을 때의 결과를 남긴다.
+
+### 첫 결과 (`report-signals`, 설정 1,306,368개를 두 시기에 모두, 2026-12-22까지)
+
+- 앞 기간 성적과 뒤 기간 성적의 상관은 0.05, 2008~2019년과는 -0.02다. 최고 설정을 고르는 것은 앞날에 아무 도움이 안 됐다.
+- 조건별 평균으로 고른 신호(RS, 최근 발표, 52주 최고가 근접, 거래대금 증가)를 많이 묶을수록 세 기간 모두 조금씩 나았다.
+- 세 기간의 방향이 같은 조건: RS, 최근 발표, 52주 최고가 근접, 리포트 1년만 유효, 제시 상승여력 제한 없음, 순위 밖 종목은 바로 교체, 바이오는 200일선 이탈 때 매도가 도움. 바이오를 목표가에 파는 것은 손해.
+
+## 전략 키우기
+
+형식과 채택 기준은 `scripts/factory/grow.py` 맨 위에 있다. 사람이 읽고 판단하는 단계는 없다.
+
+| 객체 | 들어 있는 것 | 저장 |
+|---|---|---|
+| 가설 `Idea` | 바꿀 항목 `path`, 시험할 `values`, 근거 `evidence`(계산된 파일의 위치와 부등호) | `strategies/growth/report.toml` |
+| 시험 `Trial` | 기간별 차이, t값, 낙폭, 기준별 통과 여부, 내용으로 만든 ID | `data/gold/market/report_trials.jsonl` (추가만) |
+| 전략의 역사 `line` | 더한 조건, 부모, 확정한 날, 기간별 성적 | `data/gold/market/report_growth.json` |
+| 목표 `goal` | 지표, 기간, 부등호, 값 | 위와 같음 |
+| 그래프 | 점은 설정, 선은 조건 하나 차이, 부모는 가장 나은 이웃 | `data/gold/market/report_graph.json` |
+
+```json
+{ "path": "exit.stop", "values": [0.15, 0.2, 0.25] }
+```
+
+근거가 성립하지 않는 가설은 시험하지 않는다. 같은 시험은 ID가 같아 다시 계산하지 않는다. 세 기간을 모두 채택에 쓰므로 그 성적은 증거가 아니고, 마지막 조건을
+더한 날 뒤의 기록만 증거다. 통과할 때까지 가설을 바꿔 가며 돌리지 않는다. 새 가설은 새 자료나 새 근거가 생겼을 때 더한다.
+
+첫 실행에서 가설 53개를 시험해 채택한 것은 없다. 가장 큰 t값은 2.0이었다.
 
 ## 엔진 확인
 

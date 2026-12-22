@@ -10,11 +10,11 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
 - **Data lake (`data/`)**: `bronze/` raw and append-only, `silver/` validated, `gold/` aggregates
   (`reports/`, `strategy/`, `signals/`, `portfolio/`, `market/`, `ops/`). Every path comes from `scripts/lake.py`;
   never spell `data/...` literals in scripts.
-- **Serving**: `scripts/export_web.py` is the only writer of `apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,ideas,factory}.json`:
+- **Serving**: `scripts/export_web.py` is the only writer of `apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,ideas,factory,growth}.json`:
   one page-shaped model per file, built from gold. Display names (clubs, strategies, families) live in
   `scripts/strategy_catalog.py`.
 - **Web (monorepo: npm workspaces + turbo)**:
-  - `apps/web`: Next.js 16 App Router, React 19. Pages: `/` (today), `/ideas`, `/portfolio`, `/strategy`, `/strategy/trend`, `/lab`, `/lab/factory`, `/market`,
+  - `apps/web`: Next.js 16 App Router, React 19. Pages: `/` (today), `/ideas`, `/portfolio`, `/strategy`, `/strategy/trend`, `/strategy/growth`, `/lab`, `/lab/factory`, `/market`,
     `/reports`, `/clubs` (+ `/clubs/[club]`), `/stats`, `/stocks/[ticker]` (rendered on first visit). Two request handlers: `/api/cron/[job]` (refresh, stops), `/api/telegram/webhook`.
   - `packages/ui`: shadcn components (style `ui-sdk-mira`, built on `@ui-sdk/react`), theme tokens in
     `src/styles/globals.css`, recharts.
@@ -28,7 +28,7 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
 2. The web reads data only through `apps/web/lib/data.ts` (server-only), which zod-parses every file.
    Invalid data must fail `next build`; never `as`-cast JSON.
 3. Never hand-edit generated files (`data/gold/**`, `apps/web/data/**`). Rerun the writer.
-4. `data/gold/signals/{date}.json`, `data/gold/portfolio/ideas/{date}.json` and `data/bronze/**` are append-only records; never rewrite or delete them.
+4. `data/gold/signals/{date}.json`, `data/gold/portfolio/ideas/{date}.json`, `data/gold/market/report_trials.jsonl` and `data/bronze/**` are append-only records; never rewrite or delete them.
 5. No look-ahead: a signal or score uses only data available at its `as_of` date.
 6. Add a page or a field only for something a reader uses. Delete what nothing reads.
 7. A new trading idea is a file in `strategies/`, not a new engine (docs/ALPHA-FACTORY.md). Every setting tried is recorded; a rule

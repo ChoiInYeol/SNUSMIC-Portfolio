@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from backtest import costs
-from factory import expr, panel, spec, study
+from factory import expr, graph, grow, panel, spec, study, sweep
 from factory.engine import engine
 
 RNG = np.random.default_rng(3)
@@ -163,3 +163,166 @@ def test_a_rule_made_from_the_results_is_not_judged_by_them(small, tmp_path, mon
     monkeypatch.setattr(study, "LEDGER", tmp_path / "ledger.parquet")
     s = spec.load(write(tmp_path, 'made = "2026-12-23"\n[signal]\nscore = "change(close, 120)"\n[portfolio]\nhold = 5'))
     assert all(g["value"] is None and not g["passed"] for g in study.study(s, workers=1)["gates"].values())
+
+
+def test_a_sweep_gives_what_one_run_gives(small, tmp_path):
+    s = spec.load(write(tmp_path, '''rebalance = "monthly"
+[params]
+fast = 1
+slow = 0
+out = "never"
+[words]
+never = "close < 0"
+fall = "close < mean(close, 50)"
+[signal]
+score = "$fast * change(close, 20) + $slow * change(close, 120)"
+[exit]
+when = "$out"
+stop = 0.05
+[portfolio]
+hold = 5
+weight = "equal"
+[search]
+fast = [0, 1]
+slow = [0, 1]
+out = ["never", "fall"]
+rebalance = ["monthly", "quarterly"]
+"portfolio.hold" = [3, 5]
+"market.on" = [false, "index > mean(index, 100)"]
+"portfolio.weight" = ["equal", "1 / std(change(close, 1), 60)"]
+"exit.trail" = [false, 4.0]
+[limits]
+some = ["fast", "slow"]
+'''))
+    grid = s.grid()
+    assert len(grid) == 3 * 2 ** 6  # both signals off is not a strategy
+    found = sweep.run(s, "T")
+    days = small.days[small.first:]
+    ends = np.append(np.flatnonzero(days.month[1:] != days.month[:-1]), len(days) - 1)
+    for k, at in enumerate(grid):
+        one = study.run(s.plan(at))
+        assert found["monthly"][k] == pytest.approx(one["values"][ends], rel=1e-6)
+        assert found["held"][k, 1:] == pytest.approx([one["count"], one["invested"], one["turnover"]], rel=1e-5)
+
+
+def test_a_target_is_reached_from_the_report_on_and_a_new_report_starts_again(monkeypatch):
+    days = pd.bdate_range("2020-01-01", periods=8)
+    rows = pd.DataFrame({"share": "KR_1", "day": [pd.Timestamp("2015-01-01"), days[1], days[5]], "stated_upside_pct": [900.0, 20.0, 50.0], "target_price": [1.0, 12.0, 18.0], "school": ["a", "a", "b"]})
+    monkeypatch.setattr(panel, "_reports", lambda: rows)
+    close = np.array([13.0, 10, 12, 11, 11, 12, 13, 18])[:, None]
+    f = panel._report_fields(days, ["KR_1"], close)
+    assert f["reached"][:, 0].tolist() == [False, False, True, True, True, False, False, True]
+    assert np.isnan(f["report_age"][0, 0]) and f["report_age"][1:, 0].tolist() == [0, 1, 2, 3, 0, 1, 2]  # the report of 2015 is not one of the first day
+    assert f["report_close"][[1, 4, 5], 0].tolist() == [10, 10, 12] and f["target_before"][5, 0] == 12 and np.isnan(f["target_before"][4, 0])
+    assert f["report_clubs"][:, 0].tolist() == [0, 1, 1, 1, 1, 2, 2, 2]
+
+
+def test_a_trial_passes_only_when_every_test_does():
+    rng = np.random.default_rng(0)
+
+    def version(mean, gap=1.0, fall=0.0, months=(40, 30, 130)):
+        return {"gap": gap, "fall": fall, "better": 90.0, "months": tuple(rng.normal(m, 0.004, n) for m, n in zip(mean, months))}
+    assert grow.verdict([version((0.002,) * 3)] * 2)["kept"]
+    for name, bad in (("every_window", version((0.004, 0.004, -0.004))), ("sure", version((0.0,) * 3)), ("every_value", version((0.002,) * 3, gap=-0.1)), ("no_deeper_fall", version((0.002,) * 3, fall=-9.0))):
+        assert not grow.verdict([bad])["tests"][name]
+
+
+GROWN = '''off = ["market.on"]
+[params]
+n = 120
+[signal]
+score = "change(close, $n)"
+[market]
+on = "index > mean(index, 200)"
+[portfolio]
+hold = 5
+[search]
+n = [60, 120]
+"market.on" = [false, "index > mean(index, 200)"]
+"portfolio.hold" = [3, 5]
+'''
+
+
+def test_a_change_joins_the_strategy(tmp_path):
+    s = spec.load(write(tmp_path, GROWN))
+    on = "index > mean(index, 200)"
+    assert s.plan().market is None and grow.present(s, "market.on") is False
+    more = grow.moved(grow.moved(s, "market.on", on), "filters.strong", "close > 1")
+    assert more.plan().market == on and more.plan().filters == ("close > 1",) and list(more.axes) == list(s.axes)
+    assert grow.moved(more, "market.on", False).plan() == grow.moved(s, "filters.strong", "close > 1").plan()
+    assert "market.on" not in grow.fixed(more, {"market.on": False}).axes
+    assert grow.moved(s, "portfolio.hold", 8).plan().hold == 8  # a value the axis did not have joins it
+    assert grow.identity(more) != grow.identity(s) and grow.identity(more) == grow.identity(grow.moved(grow.moved(s, "filters.strong", "close > 1"), "market.on", on))
+    assert {(i.path, i.values[0]) for i in grow.turns(s)} == {("n", 60), ("market.on", on), ("portfolio.hold", 3)}
+    assert grow.crowd(s, 50)[0] == s.base() and len(grow.crowd(s, 50)) == 8
+
+
+def test_growth_keeps_a_record_and_goes_on_from_it(small, tmp_path, monkeypatch):
+    monkeypatch.setattr(spec, "FOLDER", tmp_path)
+    monkeypatch.setattr(grow, "FOLDER", tmp_path)
+    monkeypatch.setattr(sweep, "OLD", {"KOSPI200": "KOSPI200"})
+    write(tmp_path, GROWN)
+    # A share whose number is low falls in this market: leaving the best alone hurts, so the filter that removes them must fail.
+    (tmp_path / "g.toml").write_text("""base = "x"
+rounds = 2
+[[goal]]
+metric = "gap"
+window = "live"
+op = ">"
+value = 0
+[[idea]]
+path = "filters.weak"
+values = ["rank(change(close, 120)) < 0.3", "rank(change(close, 120)) < 0.2"]
+[[idea]]
+path = "exit.stop"
+values = [0.2]
+evidence = [{ file = "f", path = "a.0", op = ">", value = 5 }]
+""", encoding="utf-8")
+    kept, known = [], {}
+    out = grow.grow("g", {}, None, known, lambda file: {"a": [1]}, kept.append, say=lambda text: None)
+    assert "exit.stop" not in {t.path for t in kept}  # its evidence does not hold
+    weak = next(t for t in kept if t.path == "filters.weak")
+    assert weak.gap < 0 and not weak.kept and out["rounds"][-1]["joined"] is None and out["goals"][0]["reached"] is False
+    again = grow.grow("g", {}, {"line": [{k: v for k, v in e.items() if k != "standing"} for e in out["line"]], "rounds": out["rounds"]}, known, lambda file: {"a": [1]}, kept.append, say=lambda text: None)
+    assert again["line"][-1]["id"] == out["line"][-1]["id"] and len(kept) == len(known)  # nothing is computed twice
+
+
+def test_every_setting_climbs_one_choice_at_a_time_to_the_top_of_its_family(tmp_path):
+    s = spec.load(write(tmp_path, '[params]\na = 1\nb = "x"\n[words]\nx = "1"\ny = "2"\nz = "3"\n[signal]\nscore = "$a * close + $b"\n[search]\na = [1, 2, 3, 4, 5]\nb = ["x", "y", "z"]'))
+    grid = s.grid()
+    values = np.array([-abs(a - 3) - 2.0 * (b != 1) for a, b in grid])  # one peak, at a = 4 and b = "y"
+    places = np.ravel_multi_index(np.array(grid).T, (5, 3))
+    tree = graph.climb(s, values, places)
+    top = grid.index((3, 1))
+    assert (tree["root"] == top).all() and tree["parent"][top] == top and tree["depth"][top] == 0
+    for k, up in enumerate(tree["parent"]):
+        if k != top:
+            assert sum(x != y for x, y in zip(grid[k], grid[up])) == 1 and tree["region"][up] > tree["region"][k] and tree["depth"][k] == tree["depth"][up] + 1
+    near = [k for k, (a, b) in enumerate(grid) if (abs(a - 3) <= 1 and b == 1) or a == 3]
+    assert tree["region"][top] == pytest.approx(values[near].mean())
+    assert graph.below(tree["parent"], tree["depth"])[top] == len(grid)
+
+
+def test_near_settings_are_joined_once():
+    assert graph.near([[0, 0, 0], [0, 0, 1], [0, 1, 1], [5, 5, 5]], {(1, 0)}) == [(0, 2, 2), (1, 2, 1)]
+
+
+def test_a_club_is_judged_only_by_reports_half_a_year_old(monkeypatch):
+    days = pd.bdate_range("2020-01-01", periods=300)
+    rows = pd.DataFrame({"school": "a", "share": "KR_1", "day": days[:12]})
+    monkeypatch.setattr(panel, "_reports", lambda: rows)
+    won = np.linspace(100, 200, 300)[:, None]
+    found = panel._club_records(days, ["KR_1"], won, won, np.ones(300))
+    known = np.flatnonzero(np.isfinite(found["club_record"][:, 0]))
+    assert known[0] == 9 + 1 + 126  # the tenth report, traded a day later, half a year on
+    changed = won.copy()
+    changed[200:] = 1.0
+    assert np.array_equal(panel._club_records(days, ["KR_1"], changed, changed, np.ones(300))["club_record"][:200], found["club_record"][:200], equal_nan=True)
+
+
+def test_group_levels_use_the_members_of_the_day_before():
+    won = np.array([[1.0, 1.0], [2.0, 1.0], [2.0, 3.0]])
+    member = np.array([[True, False], [True, True], [True, True]])
+    found = panel._levels(member, won, {"x": np.array([[True, False]] * 3), "y": np.array([[False, True]] * 3)})
+    assert found["list_index"][:, 0].tolist() == [1, 2, 4]
+    assert found["group_index"].tolist() == [[1, 1], [2, 1], [2, 3]]

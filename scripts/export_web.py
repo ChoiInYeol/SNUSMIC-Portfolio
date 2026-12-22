@@ -25,7 +25,7 @@ import sys
 
 import lake
 from lake_prices import replace_atomic
-from strategy_catalog import BENCHMARKS, CLUBS, FACTORY_PARTS, FAMILIES, INDEXES, PARKED, RETIRED, RS_RULES, STRATEGIES
+from strategy_catalog import BENCHMARKS, CLUBS, FACTORY_PARTS, FAMILIES, GOALS, INDEXES, PARKED, RETIRED, RS_RULES, SIGNAL_AXES, STRATEGIES
 
 SCHEMA_VERSION = "1"
 MODERN_START = "2019-07-01"
@@ -413,6 +413,45 @@ def build_factory(found: dict) -> dict:
             "effects": [{"group": group, "name": name, "lists": lists} for (group, name), lists in effects.items()], "strategies": strategies}
 
 
+def build_growth(graph: dict, growth: dict, signals: dict, patterns: dict, trials: list[dict]) -> dict:
+    """The report strategy's family tree: every way its signals combine, what was tried on it, and how each broad group behaved."""
+    import tomllib
+    windows = ("seen", "later", "old")
+    ideas = tomllib.loads((lake.ROOT / "strategies" / "growth" / f"{growth['key']}.toml").read_text(encoding="utf-8"))["idea"]
+    names = {(i["path"], json.dumps(i["values"])): i["label"] for i in ideas}
+
+    def called(path: str, values: list) -> str:
+        if (path, json.dumps(values)) in names:
+            return names[path, json.dumps(values)]
+        axis, words = SIGNAL_AXES[path]
+        return f"{axis}: {words.get(str(values[0]), values[0])}"
+    nodes = []
+    for n in graph["nodes"]:
+        own = {"x": n["x"], "y": n["y"], "parent": n["parent"], "kind": n.get("kind") or n["mark"] or "setting"}
+        if "trial" in n:
+            own |= {"name": called(n["trial"]["path"], n["trial"]["values"]), **{w: _r(n["trial"][w], 1) for w in windows}, "t": _r(n["trial"]["t"], 1)}
+        else:
+            own |= {"at": n["at"], "size": n["size"], "steps": n["steps"], "alike": _r(n["alike"], 2), **{w: _r(n[w], 1) for w in windows}}
+        nodes.append(own)
+
+    def row(name: str, stand: dict, key: str) -> dict:
+        return {"key": key, "name": name, **{w: {k: _r(stand[w][k], 1) for k in ("cagr", "index_cagr", "mdd", "index_mdd", "gap", "timing", "list", "pick")} for w in ("all", *windows)}}
+    grown = growth["line"][-1]
+    return {
+        "schema_version": SCHEMA_VERSION, "as_of": growth["data"], "since": grown["since"], "settings": graph["settings"], "links": graph["links"], "families": graph["families_total"],
+        "runs": signals["tests"] + sum(t["settings"] for t in trials), "periods": signals["periods"], "average": {w: _r(graph["average"][w], 1) for w in windows}, "agree": {k: _r(v, 2) for k, v in signals["agree"].items()},
+        "axes": [{"name": SIGNAL_AXES[a["part"]][0], "values": [SIGNAL_AXES[a["part"]][1][str(v)] for v in a["values"]]} for a in graph["axes"]], "nodes": nodes, "near": [[a, b] for a, b, _ in graph["near"]],
+        "deciles": [{w: _r(d[w], 1) for w in windows} for d in graph["deciles"]],
+        "goals": [{"name": GOALS[g["metric"], g["window"]], "need": g["value"], "now": None if g["now"] is None else _r(g["now"], 1), "reached": g["reached"]} for g in growth["goals"]],
+        "tried": len(trials), "kept": len(growth["line"]) - 1,
+        "effects": [{"axis": SIGNAL_AXES[p["part"]][0], "value": SIGNAL_AXES[p["part"]][1][str(p["value"])], "chosen": p["chosen"], **{w: _r(p[w], 1) for w in windows}} for p in signals["parts"]],
+        "bundles": [{"signals": b["signals"], **{w: _r(b[w], 1) for w in windows}} for b in signals["good"]],
+        "top": {w: _r(signals["top"][w], 1) for w in windows},
+        "strategies": [row("리포트 신호 묶음", grown["standing"], growth["key"]), *(row(p["name"], p["standing"], p["key"]) for p in growth["peers"])],
+        "groups": [{"key": g, "name": "전체" if g == "all" else patterns["names"][g], **{era: {k: _r(patterns["eras"][era]["groups"][g][k], 0) for k in ("reports", "hit", "peak", "after", "hold", "target", "trend")} for era in ("old", "new")}} for g in ("all", *patterns["names"])],
+    }
+
+
 def main() -> int:
     dataset = _load(lake.GOLD_REPORT_DATASET)
     reports, clubs = build_reports(dataset)
@@ -426,10 +465,12 @@ def main() -> int:
     overfit = build_overfit(_load(lake.GOLD_PARAMETERS))
     trend = build_trend(_load(lake.GOLD_INDEX_TREND), _load(lake.GOLD_MARKET_TESTS))
     factory = build_factory(_load(lake.GOLD_FACTORY))
+    growth = build_growth(_load(lake.GOLD_REPORT_GRAPH), _load(lake.GOLD_REPORT_GROWTH), _load(lake.GOLD_REPORT_SIGNALS), _load(lake.GOLD_REPORT_PATTERNS),
+                          [json.loads(line) for line in lake.GOLD_REPORT_TRIALS.read_text(encoding="utf-8").splitlines()])
     ideas = {**_load(lake.GOLD_IDEAS), "schema_version": SCHEMA_VERSION}
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy),
-                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas), ("trend.json", trend), ("factory.json", factory)):
+                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas), ("trend.json", trend), ("factory.json", factory), ("growth.json", growth)):
         _write(name, {**payload, "generated_at": generated_at})
     return 0
 
