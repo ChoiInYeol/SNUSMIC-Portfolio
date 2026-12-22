@@ -62,7 +62,7 @@ export function RuleLab({ rules, lowCost }: { rules: Lab["rules"]; lowCost: stri
                 <TableRow key={r.key} className={cn(r.key === chosen.key && "bg-accent/50")}>
                   <th scope="row" className="max-w-72 min-w-52 p-2 text-left align-top">
                     <button type="button" aria-pressed={r.key === chosen.key} onClick={() => setKey(r.key)}
-                      className="rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{r.name}</button>
+                      className="tap-area rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{r.name}</button>
                     <span className="block text-[0.7rem] font-normal text-muted-foreground">{r.rule}</span>
                   </th>
                   <TableCell className="text-right align-top"><Signed value={r.cagr_pct} /></TableCell>

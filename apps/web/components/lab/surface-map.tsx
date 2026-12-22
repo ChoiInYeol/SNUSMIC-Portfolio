@@ -65,7 +65,7 @@ export function SurfaceMap({ rules }: { rules: OverfitRule[] }) {
       </div>
       <div className="rounded-xl border bg-card p-3 sm:p-5">
         <p className="mb-3 text-center text-xs font-medium">{x.name}</p>
-        <div className="overflow-x-auto p-0.5">
+        <div className="relative overflow-x-auto p-0.5">
           <table className="w-full table-fixed border-separate border-spacing-0.5 text-xs tabular-nums" style={{ minWidth: `${5 + 3.25 * x.values.length}rem` }}>
             <caption className="sr-only">{rule.name}: {y.name}와 {x.name}에 따른 {LAYERS.find((l) => l.key === layer)!.text}</caption>
             <thead>

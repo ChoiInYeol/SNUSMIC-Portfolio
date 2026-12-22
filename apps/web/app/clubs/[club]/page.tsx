@@ -22,7 +22,8 @@ const findClub = (key: string) => clubsData.clubs.find((c) => c.key === key)
 
 export async function generateMetadata({ params }: PageProps<"/clubs/[club]">): Promise<Metadata> {
   const club = findClub((await params).club)
-  return { title: club?.label ?? "학회" }
+  if (!club) return { title: "학회" }
+  return { title: club.label, description: `${club.label} 매수 리포트 ${num(club.score.reports)}건의 목표가 도달률과 발간 후 수익률.` }
 }
 
 export default async function ClubPage({ params }: PageProps<"/clubs/[club]">) {

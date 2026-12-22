@@ -27,6 +27,7 @@ first US bar opens at the first trade, not the official opening price (median di
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import functools
 import json
 import lzma
@@ -45,6 +46,7 @@ import pandas as pd
 
 import lake
 from lake_prices import replace_atomic
+from market_calendars import SPECIAL_HOURS
 
 REPO = "ChoiInYeol/naver-stock"
 DB = lake.NAVER_CACHE / "tables.sqlite"
@@ -54,6 +56,7 @@ BREAKS = Path(__file__).parent / "backtest" / "naver_breaks.json"
 TIMEZONES = {"KR": "Asia/Seoul", "US": "America/New_York"}
 # First and last bar of the regular session, by start time. Korea's last bar is the closing auction.
 SESSIONS = {"KR": ("09:00", "15:30"), "US": ("09:30", "15:55")}
+BAR = pd.Timedelta(minutes=5)
 MAX_BASIS_GAP = 0.005  # a larger gap to the adjusted daily close means a split, not rounding
 
 
@@ -108,12 +111,23 @@ def _codes(market: str) -> dict[str, str]:
     return {ticker(code): code for code in _read("SELECT DISTINCT code FROM bars_1d WHERE market = ?", market)["code"]}
 
 
+def session(market: str, day: str) -> tuple[str, str]:
+    """First and last bar of that day's regular session: later on exam days, shorter before US holidays."""
+    hours = SPECIAL_HOURS.get((market, dt.date.fromisoformat(day)))
+    if hours is None:
+        return SESSIONS[market]
+    last = pd.Timestamp.combine(dt.date.fromisoformat(day), hours[1]) - (BAR if market == "US" else 0 * BAR)
+    return f"{hours[0]:%H:%M}", f"{last:%H:%M}"
+
+
 def minutes(market: str, symbol: str, interval: int = 5) -> pd.DataFrame:
     """Regular-session bars of `interval` minutes, counted from the open; empty when the share is not loaded."""
     code = _codes(market).get(symbol, "")
     bars = _read("SELECT time, open, high, low, close, volume FROM bars_5m WHERE market = ? AND code = ? ORDER BY time", market, code)
     bars.index = pd.DatetimeIndex(pd.to_datetime(bars.pop("time"), utc=True), name="time").tz_convert(TIMEZONES[market])
-    bars = bars.between_time(*SESSIONS[market]).astype(float)
+    days, clock = bars.index.strftime("%Y-%m-%d"), bars.index.strftime("%H:%M")
+    hours = {day: session(market, day) for day in days.unique()}
+    bars = bars[[hours[day][0] <= time <= hours[day][1] for day, time in zip(days, clock)]].astype(float)
     if bars.empty:
         return bars
     if market == "KR":  # bars stored before a split keep the old basis; naver-stock rescales only US ones
@@ -204,8 +218,8 @@ def fill_costs(trades: pd.DataFrame, window: int = 30) -> pd.DataFrame:
     for (market, symbol), group in trades.groupby(["market", "ticker"]):
         bars = minutes(market, symbol)
         days = pd.Index(bars.index.strftime("%Y-%m-%d"))
-        opened = pd.Timedelta(SESSIONS[market][0] + ":00")
         for trade in group.itertuples():
+            opened = pd.Timedelta(session(market, trade.date)[0] + ":00")
             day = bars[days == trade.date]
             first = day[day.index - day.index.normalize() < opened + pd.Timedelta(minutes=window)]
             if first.empty or not first["volume"].sum() > 0:

@@ -68,7 +68,7 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
     return (
       <TableHead key={key} scope="col" aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"} className="text-right">
         <button type="button" disabled={!ready} onClick={() => setSort({ key, desc: active ? !sort.desc : true })}
-          className="inline-flex items-center gap-1 rounded-sm font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          className="tap-area inline-flex items-center gap-1 rounded-sm font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           {label}<Icon aria-hidden className={cn("size-3.5", !active && "opacity-40")} />
         </button>
       </TableHead>

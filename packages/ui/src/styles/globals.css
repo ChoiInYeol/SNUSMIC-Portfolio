@@ -172,6 +172,16 @@
     --sidebar-ring: oklch(0.6 0.09 182);
 }
 
+/* Small text links and buttons: a taller area to press, without moving the layout. */
+@utility tap-area {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem -0.25rem;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

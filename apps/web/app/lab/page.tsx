@@ -16,7 +16,10 @@ import { labData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 import { beating, cagrOf, NO_SWAP, POOLS } from "@/lib/lab"
 
-export const metadata: Metadata = { title: "실험" }
+export const metadata: Metadata = {
+  title: "실험",
+  description: "자리를 10칸으로 정해 두고, 더 강한 종목이 나타나면 갈아타는 규칙을 지수와 견준 백테스트.",
+}
 
 export default function LabPage() {
   const d = labData

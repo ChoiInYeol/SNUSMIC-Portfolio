@@ -28,7 +28,10 @@ import { VerdictBadge } from "@/components/verdict-badge"
 import { bookStrategy, clubLabel, strategyData } from "@/lib/data"
 import { date, krw, num, pct, price, ratio } from "@/lib/format"
 
-export const metadata: Metadata = { title: "전략" }
+export const metadata: Metadata = {
+  title: "전략",
+  description: "학회 매수 리포트를 따라 사는 전략들의 백테스트 순위와 모델 포트폴리오.",
+}
 
 const TOP = 3
 const SCENARIO: Record<string, string> = {

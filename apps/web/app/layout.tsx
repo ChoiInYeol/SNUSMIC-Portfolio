@@ -5,10 +5,14 @@ import "@workspace/ui/globals.css"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
+import { SITE } from "@/lib/account-text"
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: { default: "Verdict Archive", template: "%s · Verdict Archive" },
   description: "대학 투자학회 리서치 리포트의 목표가 적중률과, 그 리포트로 만든 전략의 백테스트 기록.",
+  // Each page's own title and description fill the link preview.
+  openGraph: { type: "website", siteName: "Verdict Archive", locale: "ko_KR" },
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

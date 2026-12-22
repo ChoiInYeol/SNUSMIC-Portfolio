@@ -14,10 +14,10 @@ Verified 2026-10-20/21 (tests/test_funded_account_calendar.py pins these):
 - KRX: exchange_calendars 4.13.2 XKRX agrees except two 2026 closures it does not list yet, both from the KRX
   announcement of 2026-05-20 (https://news.bizwatch.co.kr/article/market/2026/05/20/0023): 2026-06-03 local
   election day and 2026-07-17 Constitution Day (restored as a statutory holiday in 2026). The exchange wins.
-- Not yet final, so NOT listed: Saturday 2027-05-01 Labor Day and 2027-07-17 Constitution Day would move to
-  Monday 2027-05-03 / 2027-07-19 under the government's 2026-04-17 substitute-holiday proposal (mpm.go.kr).
-  KRX publishes its 2027 calendar in December; update this table then. A wrong entry fails loudly either way
-  (a missing benchmark bar stalls the account; a bar on a listed holiday raises).
+- 2027-05-03 and 2027-07-19 (added 2026-12-22): Saturday Labor Day and Constitution Day move to Monday. Final since
+  the government's 2027 calendar of 2026-06-29 (https://m.korea.kr/briefing/pressReleaseView.do?newsId=156768474);
+  KRX closes on public holidays. A wrong entry fails loudly either way (a missing benchmark bar stalls the account;
+  a bar on a listed holiday raises).
 """
 from __future__ import annotations
 
@@ -45,10 +45,10 @@ _HOLIDAYS: dict[str, frozenset[dt.date]] = {
         "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-03-02", "2026-05-01",
         "2026-05-05", "2026-05-25", "2026-06-03", "2026-07-17", "2026-08-17", "2026-09-24", "2026-09-25",
         "2026-10-05", "2026-10-09", "2026-12-25", "2026-12-31",
-        # 2027: 신정, 설날 대체, 삼일절, 어린이날, 부처님오신날, 광복절 대체, 추석 연휴,
+        # 2027: 신정, 설날 대체, 삼일절, 노동절 대체, 어린이날, 부처님오신날, 제헌절 대체, 광복절 대체, 추석 연휴,
         # 개천절 대체, 한글날 대체, 성탄절 대체, 연말 휴장일
-        "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-05", "2027-05-13",
-        "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11",
+        "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-03", "2027-05-05", "2027-05-13",
+        "2027-07-19", "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11",
         "2027-12-27", "2027-12-31",
     )),
     "US": frozenset(dt.date.fromisoformat(d) for d in (
@@ -66,10 +66,8 @@ _HOLIDAYS: dict[str, frozenset[dt.date]] = {
 
 
 # Sessions with non-standard hours (local open, local close). Regular: KR 09:00-15:30, US 09:30-16:00.
-# KRX first sessions open at 10:00 (exchange_calendars XKRX). CSAT day 2026-11-19 (exam date per the
-# Ministry of Education): KRX shifted 2024 and 2025 CSAT sessions to 10:00-16:30; the 2026 notice is not out
-# yet, so the same shift is assumed. It only makes the bar cutoff later, never earlier. NYSE early closes
-# are 13:00 per nyse.com.
+# KRX first sessions open at 10:00 (exchange_calendars XKRX; 2027-01-04 per the KRX notice of 2026-12-17). CSAT day
+# 2026-11-19: 10:00-16:30 per the KRX notice of 2026-11-05. NYSE early closes are 13:00 per nyse.com.
 SPECIAL_HOURS: dict[tuple[str, dt.date], tuple[dt.time, dt.time]] = {
     # 2023-2025: first sessions and NYSE early closes from exchange_calendars; CSAT days 10:00-16:30 per KRX
     # notices (2024/2025 reported; 2023 followed the same practice).

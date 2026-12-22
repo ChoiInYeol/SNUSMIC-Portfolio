@@ -35,7 +35,7 @@ function SortHead({ label, column, sort, onSort, className }: {
       <button
         type="button"
         onClick={() => onSort(column)}
-        className="inline-flex items-center gap-1 rounded-sm font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="tap-area inline-flex items-center gap-1 rounded-sm font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         {label}
         <Icon aria-hidden className={cn("size-3.5", !active && "opacity-40")} />
@@ -64,8 +64,8 @@ function Hit({ r }: { r: Report }) {
 function Sources({ r }: { r: Report }) {
   return (
     <span className="inline-flex gap-2">
-      {r.pdf_url && <a href={r.pdf_url} className="underline-offset-4 hover:underline" target="_blank" rel="noreferrer">원문</a>}
-      <a href={textUrl(r.text_path)} className="inline-flex items-center gap-0.5 underline-offset-4 hover:underline" target="_blank" rel="noreferrer">
+      {r.pdf_url && <a href={r.pdf_url} className="tap-area underline-offset-4 hover:underline" target="_blank" rel="noreferrer">원문</a>}
+      <a href={textUrl(r.text_path)} className="tap-area inline-flex items-center gap-0.5 underline-offset-4 hover:underline" target="_blank" rel="noreferrer">
         <IconFileText aria-hidden className="size-3.5" />전사본
       </a>
     </span>

@@ -63,6 +63,20 @@ def test_longer_bars_are_counted_from_the_open():
     assert hour.iloc[0].tolist() == [50, 53, 49, 53, 4]
 
 
+def test_special_hours_replace_the_regular_session():
+    assert nd.session("US", "2026-12-23") == ("09:30", "15:55")
+    assert nd.session("US", "2026-12-24") == ("09:30", "12:55")  # closes at 13:00; what follows is after hours
+    assert nd.session("KR", "2026-11-19") == ("10:00", "16:30")  # the closing auction prints at the close
+
+
+def test_after_hours_bars_of_a_short_day_are_left_out(database):
+    with closing(sqlite3.connect(database)) as db, db:
+        db.executemany("INSERT INTO bars_5m VALUES ('US', 'BRKb', ?, 60, 60, 60, 60, 1)",
+                       [("2026-12-24T17:55:00Z",), ("2026-12-24T18:00:00Z",)])
+    bars = nd.minutes("US", "BRK-B")
+    assert [t.strftime("%d %H:%M") for t in bars.index][-1] == "24 12:55"
+
+
 def test_korean_bars_stored_before_a_split_take_the_adjusted_basis(database):
     with closing(sqlite3.connect(database)) as db, db:
         db.execute("UPDATE bars_1d SET adj_close = 20 WHERE market = 'KR'")  # 5:1 split since

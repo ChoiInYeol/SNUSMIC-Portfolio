@@ -34,10 +34,16 @@ def _locked(path: Path):
     # mkdir is atomic on every platform the pipeline runs on (Linux CI, Windows locally).
     lock = path.with_suffix(".lock")
     path.parent.mkdir(parents=True, exist_ok=True)
+    denied = 0
     while True:
         try:
             lock.mkdir()
             break
+        except PermissionError:  # Windows: the last holder's lock is still being deleted
+            denied += 1
+            if denied == 100:
+                raise
+            time.sleep(0.05)
         except FileExistsError:
             try:
                 if time.time() - lock.stat().st_mtime > STALE_LOCK_SECONDS:
@@ -45,6 +51,8 @@ def _locked(path: Path):
                     continue
             except FileNotFoundError:
                 continue
+            except PermissionError:  # the same: gone in a moment
+                pass
             time.sleep(0.05)
     try:
         yield

@@ -8,7 +8,10 @@ import { Signed } from "@/components/signed"
 import { clubsData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 
-export const metadata: Metadata = { title: "학회 비교" }
+export const metadata: Metadata = {
+  title: "학회 비교",
+  description: "대학 투자학회 여섯 곳의 매수 리포트를 같은 기준으로 채점해 목표가 도달률과 수익률을 비교합니다.",
+}
 
 export default function ClubsPage() {
   const clubs = [...clubsData.clubs].sort((a, b) => b.score.reports - a.score.reports)

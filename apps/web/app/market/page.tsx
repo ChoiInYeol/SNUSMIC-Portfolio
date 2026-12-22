@@ -12,7 +12,10 @@ import { date, num } from "@/lib/format"
 import type { Market } from "@/lib/schemas"
 import { STOCK_PAGE } from "@/lib/stock-rows"
 
-export const metadata: Metadata = { title: "시장" }
+export const metadata: Metadata = {
+  title: "시장",
+  description: "국내와 미국의 시가총액 상위 종목을 상대강도(RS)로 줄 세우고 업종 추세를 네 가지로 나눴습니다.",
+}
 
 const STALE_DAYS = 5 // a long weekend apart is normal; more means the data stopped arriving
 const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000
@@ -50,7 +53,7 @@ export default function MarketPage() {
         id="book"
         title="모델 포트폴리오는 어디에 있나"
         description={`${bookStrategy.name} 전략이 담은 ${positions.length}종목 중 ${strong}종목이 RS 80 이상이고, ${fading}종목은 식거나 약한 업종에 있습니다. 이 전략은 RS를 쓰지 않으므로 매매 신호가 아니라 참고입니다. 빈 점은 한 달 전, 찬 점은 지금의 RS입니다.`}
-        action={<Link href="/strategy#portfolio" className="text-xs underline-offset-4 hover:underline">보유와 매매 대기 보기</Link>}
+        action={<Link href="/strategy#portfolio" className="tap-area text-xs underline-offset-4 hover:underline">보유와 매매 대기 보기</Link>}
       >
         <BookStanding positions={positions} />
       </Section>

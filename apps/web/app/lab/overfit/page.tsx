@@ -10,7 +10,10 @@ import { overfitData } from "@/lib/data"
 import { date, num } from "@/lib/format"
 import { score } from "@/lib/overfit"
 
-export const metadata: Metadata = { title: "과최적화 검사" }
+export const metadata: Metadata = {
+  title: "과최적화 검사",
+  description: "전략의 설정값이 우연히 맞아떨어진 것인지, 주변 값을 모두 돌려 확인한 기록.",
+}
 
 export default function OverfitPage() {
   const { rules, pass, as_of } = overfitData

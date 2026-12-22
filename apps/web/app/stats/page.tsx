@@ -9,7 +9,10 @@ import { Signed } from "@/components/signed"
 import { clubLabel, statsData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 
-export const metadata: Metadata = { title: "통계" }
+export const metadata: Metadata = {
+  title: "통계",
+  description: "발간 뒤 두 배 이상 오른 리포트는 발간 시점에 주가 모양이 달랐는지 비교합니다.",
+}
 
 // Thresholds from scripts/build_report_performance.py performance_bucket (24-month peak return).
 const TIERS: Record<string, string> = {

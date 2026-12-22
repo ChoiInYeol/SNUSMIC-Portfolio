@@ -63,7 +63,7 @@ export function SlotLab({ slots, draws, lowCost }: { slots: Lab["slots"]; draws:
                   <TableRow key={r.key} className={cn(r.key === chosen.key && "bg-accent/50")}>
                     <th scope="row" className="p-2 text-left whitespace-nowrap">
                       <button type="button" aria-pressed={r.key === chosen.key} onClick={() => setKey(r.key)}
-                        className="rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{slotName(r)}</button>
+                        className="tap-area rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{slotName(r)}</button>
                     </th>
                     <TableCell className="text-right"><Signed value={r.cagr_pct} /></TableCell>
                     <TableCell className="text-right"><Signed value={r.low_cost_cagr_pct} /></TableCell>

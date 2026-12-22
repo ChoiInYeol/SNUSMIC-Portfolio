@@ -20,7 +20,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-12 max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+        <Link href="/" className="tap-area flex items-center gap-2 text-sm font-semibold tracking-tight">
           <span aria-hidden className="grid size-5 place-items-center rounded-sm bg-primary text-[0.6rem] font-bold text-primary-foreground">V</span>
           <span className="hidden sm:inline">Verdict Archive</span>
         </Link>

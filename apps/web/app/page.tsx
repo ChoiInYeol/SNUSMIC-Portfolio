@@ -52,7 +52,7 @@ export default function Home() {
         <Section
           title="학회별 목표가 도달률"
           description="목표가가 있는 매수 리포트 중 발간 후 한 번이라도 목표가에 닿은 비율."
-          action={<Link href="/clubs" className="text-xs underline-offset-4 hover:underline">학회 비교 보기</Link>}
+          action={<Link href="/clubs" className="tap-area text-xs underline-offset-4 hover:underline">학회 비교 보기</Link>}
           className="mt-0"
         >
           <ol className="flex flex-col divide-y rounded-xl border">
@@ -75,7 +75,7 @@ export default function Home() {
         <Section
           title="모델 포트폴리오"
           description={`리포트 신호를 따르는 ${bookStrategy.name}의 백테스트 장부${book.stale ? `. ${date(book.as_of)} 이후 갱신하지 못해 그날 장부를 보여 줍니다` : ""}.`}
-          action={<Link href="/strategy" className="text-xs underline-offset-4 hover:underline">전략 보기</Link>}
+          action={<Link href="/strategy" className="tap-area text-xs underline-offset-4 hover:underline">전략 보기</Link>}
           className="mt-0"
         >
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border text-sm">

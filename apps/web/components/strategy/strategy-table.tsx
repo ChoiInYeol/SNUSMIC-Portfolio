@@ -18,7 +18,7 @@ function Head({ label, column, sort, onSort }: { label: string; column: Key; sor
   const Icon = !active ? IconArrowsSort : sort.desc ? IconArrowDown : IconArrowUp
   return (
     <TableHead scope="col" className="text-right" aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"}>
-      <button type="button" onClick={() => onSort(column)} className="inline-flex items-center gap-1 rounded-sm font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+      <button type="button" onClick={() => onSort(column)} className="tap-area inline-flex items-center gap-1 rounded-sm font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
         {label}<Icon aria-hidden className={cn("size-3.5", !active && "opacity-40")} />
       </button>
     </TableHead>
