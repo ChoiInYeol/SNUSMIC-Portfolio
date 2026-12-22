@@ -32,9 +32,9 @@ export function CallLegend() {
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <li className="inline-flex items-center gap-1.5"><span aria-hidden className="h-3 w-px bg-muted-foreground/50" />발간일 주가</li>
       <li className="inline-flex items-center gap-1.5"><span aria-hidden className="h-3.5 w-0.5 bg-foreground" />목표가</li>
-      <li className="inline-flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-5 rounded-full bg-chart-muted/60" />24개월 안의 최고가까지</li>
+      <li className="inline-flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-5 rounded-full bg-chart-muted/60" />24개월 최고가</li>
       <li className="inline-flex items-center gap-1.5">
-        <span aria-hidden className="inline-flex gap-0.5"><span className="size-2.5 rounded-full bg-up" /><span className="size-2.5 rounded-full bg-down" /></span>지금 (오름, 내림)
+        <span aria-hidden className="inline-flex gap-0.5"><span className="size-2.5 rounded-full bg-up" /><span className="size-2.5 rounded-full bg-down" /></span>현재가 (상승, 하락)
       </li>
     </ul>
   )

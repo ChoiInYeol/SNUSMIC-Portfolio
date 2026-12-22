@@ -43,13 +43,13 @@ export function order<T extends Priced>(item: T, weight_pct: number, capital: nu
 
 export type IdeaList = Ideas["lists"][number]
 export const LIST_TEXT: Record<IdeaList["key"], { title: string; how: string }> = {
-  signal: { title: "신호 종목", how: "새 매수 리포트가 나와 다음 시가에 사는 종목. 한 종목에 5%씩." },
-  reports: { title: "추천: 학회가 꼽은 강한 종목", how: "18개월 안에 매수 리포트가 나왔고 지금 추세가 강한 순서. 10종목에 10%씩." },
-  us: { title: "추천: 미국 대형 강한 종목", how: "리포트와 상관없이 지금 추세가 강한 순서. 10종목에 10%씩." },
+  signal: { title: "매수 신호", how: "새 매수 리포트가 나온 종목을 다음 거래일 시가에 매수합니다. 종목당 5%." },
+  reports: { title: "학회 리포트 RS 상위", how: "최근 18개월 매수 리포트 종목 중 RS 상위입니다. 종목당 10%." },
+  us: { title: "미국 대형주 RS 상위", how: "미국 대형주 중 RS 상위입니다. 종목당 10%." },
 }
 
-const TREND_EXIT = "산 값에서 8% 내리거나 종가가 50일 평균 아래로 내려가면 팝니다."
-const STOP_EXIT = "종가가 손절가 아래로 내려가면 다음 시가에 팝니다. 손절가는 주가가 오르면 따라 올라갑니다."
+const TREND_EXIT = "종가가 매수가 -8% 또는 50일선 아래면 다음 거래일 시가에 매도합니다."
+const STOP_EXIT = "종가가 손절가 아래면 다음 거래일 시가에 매도합니다. 손절가는 주가를 따라 올라갑니다."
 export const EXIT_TEXT: Record<IdeaList["key"] | "follow", string> = { signal: STOP_EXIT, follow: STOP_EXIT, reports: TREND_EXIT, us: TREND_EXIT }
 
 export const orders = (list: IdeaList, capital: number, usdkrw: number) => list.items.map((i) => order(i, list.weight_pct, capital, usdkrw))

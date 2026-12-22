@@ -15,7 +15,7 @@ type Group = Study["groups"][number]
 
 const config: ChartConfig = {
   mean: { label: "평균", color: "var(--chart-1)" },
-  band: { label: "평균의 95% 구간", color: "var(--chart-1)" },
+  band: { label: "평균의 95% 신뢰구간", color: "var(--chart-1)" },
   median: { label: "중앙값", color: "var(--muted-foreground)" },
 }
 
@@ -26,7 +26,7 @@ function Legend() {
         <svg aria-hidden width="16" height="4"><line x1="0" y1="2" x2="16" y2="2" stroke="var(--chart-1)" strokeWidth="2" /></svg>평균
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="h-2.5 w-4 rounded-[2px] bg-chart-1/20" />평균의 95% 구간 (종목 단위 부트스트랩)
+        <span aria-hidden className="h-2.5 w-4 rounded-[2px] bg-chart-1/20" />95% 신뢰구간
       </li>
       <li className="flex items-center gap-1.5">
         <svg aria-hidden width="16" height="4"><line x1="0" y1="2" x2="16" y2="2" stroke="var(--muted-foreground)" strokeWidth="2" strokeDasharray="4 3" /></svg>중앙값
@@ -50,7 +50,7 @@ export function ExcessPath({ study }: { study: Study }) {
     <figure className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1.5">
-          <span id="excess-group" className="text-xs text-muted-foreground">리포트가 제시한 상승여력</span>
+          <span id="excess-group" className="text-xs text-muted-foreground">제시 상승여력</span>
           <SegmentedControl aria-labelledby="excess-group" value={key} onValueChange={(v) => v && setKey(v as Group["key"])} className="max-w-full overflow-x-auto">
             {study.groups.map((g) => (
               <SegmentedControlItem key={g.key} value={g.key} title={g.range ? `${pct(g.range[0], 0, false)} ~ ${pct(g.range[1], 0, false)}` : undefined}>
@@ -124,7 +124,6 @@ export function ExcessPath({ study }: { study: Study }) {
           </div>
         </TabsContent>
       </Tabs>
-      <figcaption className="text-xs/relaxed text-muted-foreground">{summary}</figcaption>
     </figure>
   )
 }

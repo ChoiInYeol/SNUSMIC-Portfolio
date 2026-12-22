@@ -10,7 +10,7 @@ import { date, num, pct } from "@/lib/format"
 
 export const metadata: Metadata = {
   title: "학회 비교",
-  description: "대학 투자학회 여섯 곳의 매수 리포트를 같은 기준으로 채점해 목표가 도달률과 수익률을 비교합니다.",
+  description: "대학 투자학회 6곳의 목표가 도달률과 수익률 비교.",
 }
 
 export default function ClubsPage() {
@@ -21,24 +21,22 @@ export default function ClubsPage() {
     <>
       <PageHeader
         title="학회 비교"
-        description="같은 기준으로 여섯 학회를 나란히 봅니다. 2019년 7월 이후 매수 의견만 채점하고, 리포트가 적은 학회와 최근 리포트가 많은 해는 숫자가 크게 흔들릴 수 있습니다."
-        meta={`주가 기준일 ${date(clubsData.as_of)}`}
+        description="2019년 7월 이후 매수 리포트만 채점합니다. 리포트가 적은 학회는 수치 변동이 큽니다."
+        meta={<>{date(clubsData.as_of)} 종가 기준. <Link href="/stats" className="tap-area underline underline-offset-4">2배 상승 종목 분석 보기</Link></>}
       />
 
-      <Section title="학회별 성적" description="도달률은 목표가가 있는 리포트 기준. 초과수익은 같은 기간 시장 지수 대비.">
+      <Section title="학회별 성적" className="mt-0">
         <div className="rounded-xl border">
           <Table>
             <TableCaption className="sr-only">학회별 매수 리포트 성적 비교</TableCaption>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">학회</TableHead>
-                <TableHead scope="col" className="text-right">채점 리포트</TableHead>
+                <TableHead scope="col" className="text-right">리포트</TableHead>
                 <TableHead scope="col" className="text-right">목표가 도달률</TableHead>
-                <TableHead scope="col" className="text-right">현재 플러스</TableHead>
+                <TableHead scope="col" className="text-right">승률</TableHead>
                 <TableHead scope="col" className="text-right">수익률 중앙값</TableHead>
-                <TableHead scope="col" className="text-right">초과수익 중앙값</TableHead>
                 <TableHead scope="col" className="text-right">1년 수익률 중앙값</TableHead>
-                <TableHead scope="col">첫 리포트</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -51,9 +49,7 @@ export default function ClubsPage() {
                   <TableCell className="text-right font-semibold tabular-nums">{pct(c.score.hit_rate_pct, 1, false)}</TableCell>
                   <TableCell className="text-right tabular-nums">{pct(c.score.win_rate_pct, 1, false)}</TableCell>
                   <TableCell className="text-right"><Signed value={c.score.median_return_pct} /></TableCell>
-                  <TableCell className="text-right"><Signed value={c.score.median_alpha_pct} /></TableCell>
                   <TableCell className="text-right"><Signed value={c.score.median_return_1y_pct} /></TableCell>
-                  <TableCell className="whitespace-nowrap tabular-nums">{date(c.first_date)}</TableCell>
                 </TableRow>
               ))}
               <TableRow className="bg-muted/40">
@@ -62,16 +58,14 @@ export default function ClubsPage() {
                 <TableCell className="text-right font-semibold tabular-nums">{pct(clubsData.all.hit_rate_pct, 1, false)}</TableCell>
                 <TableCell className="text-right tabular-nums">{pct(clubsData.all.win_rate_pct, 1, false)}</TableCell>
                 <TableCell className="text-right"><Signed value={clubsData.all.median_return_pct} /></TableCell>
-                <TableCell className="text-right"><Signed value={clubsData.all.median_alpha_pct} /></TableCell>
                 <TableCell className="text-right"><Signed value={clubsData.all.median_return_1y_pct} /></TableCell>
-                <TableCell />
               </TableRow>
             </TableBody>
           </Table>
         </div>
       </Section>
 
-      <Section title="연도별 목표가 도달률" description="발간 연도 기준. 괄호 안은 그해 채점한 리포트 수. 최근 연도는 아직 목표가에 닿을 시간이 짧습니다.">
+      <Section title="연도별 목표가 도달률" description="괄호는 리포트 수입니다. 최근 연도는 목표가에 도달할 시간이 짧아 낮게 나옵니다.">
         <div className="rounded-xl border">
           <Table>
             <TableCaption className="sr-only">학회와 발간 연도별 목표가 도달률</TableCaption>

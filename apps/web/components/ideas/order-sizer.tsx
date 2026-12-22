@@ -36,44 +36,44 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="capital" className="text-xs text-muted-foreground">투자할 금액</Label>
+          <Label htmlFor="capital" className="text-xs text-muted-foreground">투자금</Label>
           <Input id="capital" value={typed} inputMode="text" autoComplete="off" aria-invalid={invalid} aria-describedby="capital-help" className="w-44 text-right tabular-nums"
             onChange={(e) => { setTyped(e.target.value); const won = parseAmount(e.target.value); if (won != null) setCapital(won) }}
             onBlur={() => setTyped(amountText(capital))} />
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span id="list-label" className="text-xs text-muted-foreground">고르는 방법</span>
+          <span id="list-label" className="text-xs text-muted-foreground">선정 방식</span>
           <SegmentedControl aria-labelledby="list-label" value={list.key} onValueChange={(v) => v && setKey(v)} className="max-w-full overflow-x-auto">
             {lists.map((l) => <SegmentedControlItem key={l.key} value={l.key}>{l.label}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
       </div>
-      <p id="capital-help" className="-mt-2 text-xs text-muted-foreground" aria-live="polite">{invalid ? `3000만, 1억 5천처럼 써 주세요. 지금은 ${amountText(capital)}으로 계산했습니다.` : "3000만, 1억 5천처럼 쓰면 됩니다."}</p>
+      <p id="capital-help" className="-mt-2 text-xs text-muted-foreground" aria-live="polite">{invalid ? `10만원 이상으로 입력해 주세요. 표는 ${amountText(capital)} 기준입니다.` : "예: 3000만, 1억 5천"}</p>
 
       <div className="flex max-w-3xl flex-col gap-1 text-sm/relaxed break-keep text-pretty">
         <p>{list.how} {list.exit}</p>
         {list.evidence && (
           <p className="text-xs/relaxed text-muted-foreground">
-            같은 규칙의 {list.evidence.start.slice(0, 4)}년부터 백테스트는 연 {pct(list.evidence.cagr_pct)}로 지수 {pct(list.evidence.index_cagr_pct)}보다 높았지만, 최대 낙폭도 {pct(list.evidence.mdd_pct)}로 지수 {pct(list.evidence.index_mdd_pct)}보다 컸습니다.
-            {list.key === "us" && " 지금 큰 회사들만으로 시험해 실제보다 좋게 나온 값입니다."}
+            {list.evidence.start.slice(0, 4)}년 이후 백테스트: CAGR {pct(list.evidence.cagr_pct)} (지수 {pct(list.evidence.index_cagr_pct)}), MDD {pct(list.evidence.mdd_pct)} (지수 {pct(list.evidence.index_mdd_pct)}).
+            {list.key === "us" && " 현재 대형주만으로 계산해 실제보다 높은 수치입니다."}
           </p>
         )}
       </div>
 
-      {rows.length === 0 ? <p className="rounded-xl border p-6 text-sm text-muted-foreground">지금 이 방법으로 살 종목이 없습니다.</p> : (
+      {rows.length === 0 ? <p className="rounded-xl border p-6 text-sm text-muted-foreground">현재 매수 후보가 없습니다.</p> : (
         <>
           <div className="hidden rounded-xl border md:block">
             <Table>
-              <TableCaption className="sr-only">{amountText(capital)}으로 살 종목과 주수</TableCaption>
+              <TableCaption className="sr-only">{amountText(capital)} 기준 매수 종목과 수량</TableCaption>
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col">종목</TableHead>
-                  <TableHead scope="col">이유</TableHead>
-                  <TableHead scope="col" className="text-right">몇 주</TableHead>
-                  <TableHead scope="col" className="text-right">금액</TableHead>
+                  <TableHead scope="col">선정 사유</TableHead>
+                  <TableHead scope="col" className="text-right">수량</TableHead>
+                  <TableHead scope="col" className="text-right">매수 금액</TableHead>
                   <TableHead scope="col" className="text-right">현재가</TableHead>
                   <TableHead scope="col" className="text-right">손절가</TableHead>
-                  <TableHead scope="col" className="text-right">손절하면</TableHead>
+                  <TableHead scope="col" className="text-right">손절 시 손실</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -81,7 +81,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
                   <TableRow key={`${r.market}-${r.ticker}`}>
                     <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={r.name} ticker={r.ticker} linked={r.linked} /> {r.held && <Held />}</th>
                     <TableCell className="text-muted-foreground">{r.note}</TableCell>
-                    <TableCell className="text-right text-base font-semibold whitespace-nowrap">{r.shares ? `${num(r.shares)}주` : <span className="text-xs font-normal text-muted-foreground">1주보다 작음</span>}</TableCell>
+                    <TableCell className="text-right text-base font-semibold whitespace-nowrap">{r.shares ? `${num(r.shares)}주` : <span className="text-xs font-normal text-muted-foreground">1주 미만</span>}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">{r.shares ? `${num(r.cost_krw)}원` : "–"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">{price(r.price, r.market)}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">{price(r.stop, r.market)}</TableCell>
@@ -91,22 +91,22 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
               </TableBody>
             </Table>
           </div>
-          <ul className="flex flex-col divide-y rounded-xl border md:hidden" aria-label={`${amountText(capital)}으로 살 종목과 주수`}>
+          <ul className="flex flex-col divide-y rounded-xl border md:hidden" aria-label={`${amountText(capital)} 기준 매수 종목과 수량`}>
             {rows.map((r) => (
               <li key={`${r.market}-${r.ticker}`} className="flex items-start justify-between gap-3 p-3 text-sm">
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="font-medium"><StockName name={r.name} ticker={r.ticker} linked={r.linked} /> {r.held && <Held />}</span>
                   <span className="text-xs text-muted-foreground">{r.note}</span>
-                  <span className="text-xs text-muted-foreground tabular-nums">지금 {price(r.price, r.market)}, 손절 {price(r.stop, r.market)}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">현재가 {price(r.price, r.market)}, 손절가 {price(r.stop, r.market)}</span>
                 </div>
                 <div className="flex shrink-0 flex-col items-end tabular-nums">
-                  <span className="text-base font-semibold">{r.shares ? `${num(r.shares)}주` : <span className="text-xs font-normal text-muted-foreground">1주보다 작음</span>}</span>
+                  <span className="text-base font-semibold">{r.shares ? `${num(r.shares)}주` : <span className="text-xs font-normal text-muted-foreground">1주 미만</span>}</span>
                   {r.shares > 0 && <span className="text-xs text-muted-foreground">{num(r.cost_krw)}원</span>}
                 </div>
               </li>
             ))}
           </ul>
-          <p className="text-sm tabular-nums" aria-live="polite">합계 {num(spent)}원, 남는 돈 {num(capital - spent)}원. 모두 손절가에 팔면 {num(loss)}원을 잃습니다.</p>
+          <p className="text-sm tabular-nums" aria-live="polite">매수 {num(spent)}원, 잔액 {num(capital - spent)}원, 전 종목 손절 시 -{num(loss)}원</p>
         </>
       )}
     </div>

@@ -5,11 +5,11 @@ export default function NotFound() {
   return (
     <Empty className="border py-16">
       <EmptyHeader>
-        <EmptyTitle>없는 페이지입니다</EmptyTitle>
-        <EmptyDescription>주소가 바뀌었을 수 있습니다. 개요, 학회, 통계, 전략 네 페이지만 있습니다.</EmptyDescription>
+        <EmptyTitle>페이지를 찾을 수 없습니다</EmptyTitle>
+        <EmptyDescription>주소를 확인해 주세요.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Link href="/" className="text-sm underline underline-offset-4">개요로 가기</Link>
+        <Link href="/" className="text-sm underline underline-offset-4">홈으로</Link>
       </EmptyContent>
     </Empty>
   )

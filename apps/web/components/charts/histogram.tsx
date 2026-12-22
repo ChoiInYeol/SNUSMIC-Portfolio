@@ -27,8 +27,8 @@ export function Histogram({ edges, counts, mean, median, n }: { edges: number[];
   return (
     <figure className="flex min-w-0 flex-col gap-3">
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="범례">
-        <li className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-[2px] bg-down" />시장보다 덜 오름</li>
-        <li className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-[2px] bg-up" />시장보다 더 오름</li>
+        <li className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-[2px] bg-down" />시장 하회</li>
+        <li className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-[2px] bg-up" />시장 상회</li>
         <li className="flex items-center gap-1.5">
           <svg aria-hidden width="4" height="12"><line x1="2" y1="0" x2="2" y2="12" stroke="var(--foreground)" strokeWidth="2" /></svg>평균 {pct(mean)}p
         </li>
@@ -93,7 +93,6 @@ export function Histogram({ edges, counts, mean, median, n }: { edges: number[];
           </div>
         </TabsContent>
       </Tabs>
-      <figcaption className="text-xs/relaxed text-muted-foreground">{summary}</figcaption>
     </figure>
   )
 }

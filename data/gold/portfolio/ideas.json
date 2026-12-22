@@ -20,7 +20,7 @@
      "price": 470000.0,
      "quote_date": "2026-12-21",
      "stop": 272241.0714,
-     "reason": "STAR 매수 리포트 2026-12-21",
+     "reason": "STAR 매수 리포트 2026.12.21",
      "rs": null,
      "held": false
     },
@@ -31,7 +31,7 @@
      "price": 45.45,
      "quote_date": "2026-12-21",
      "stop": 33.8613,
-     "reason": "STAR 매수 리포트 2026-12-21",
+     "reason": "STAR 매수 리포트 2026.12.21",
      "rs": null,
      "held": false
     }
@@ -57,7 +57,7 @@
      "price": 61900.0,
      "quote_date": "2026-12-21",
      "stop": 56948.0,
-     "reason": "STAR 매수 리포트 2026-09-08",
+     "reason": "STAR 매수 리포트 2026.09.08",
      "rs": 99,
      "held": false
     },
@@ -68,7 +68,7 @@
      "price": 61900.0,
      "quote_date": "2026-12-21",
      "stop": 56948.0,
-     "reason": "STAR 매수 리포트 2025-12-12",
+     "reason": "STAR 매수 리포트 2025.12.12",
      "rs": 98,
      "held": false
     },
@@ -79,7 +79,7 @@
      "price": 29950.0,
      "quote_date": "2026-12-21",
      "stop": 27554.0,
-     "reason": "YIG 매수 리포트 2026-11-17",
+     "reason": "YIG 매수 리포트 2026.11.17",
      "rs": 97,
      "held": true
     },
@@ -90,7 +90,7 @@
      "price": 113100.0,
      "quote_date": "2026-12-21",
      "stop": 104052.0,
-     "reason": "STAR 매수 리포트 2026-09-08",
+     "reason": "STAR 매수 리포트 2026.09.08",
      "rs": 96,
      "held": false
     },
@@ -101,7 +101,7 @@
      "price": 72200.0,
      "quote_date": "2026-12-21",
      "stop": 66424.0,
-     "reason": "KUVIC 매수 리포트 2026-11-06",
+     "reason": "KUVIC 매수 리포트 2026.11.06",
      "rs": 96,
      "held": true
     },
@@ -112,7 +112,7 @@
      "price": 139.4,
      "quote_date": "2026-12-21",
      "stop": 128.248,
-     "reason": "SMIC 매수 리포트 2026-12-02",
+     "reason": "SMIC 매수 리포트 2026.12.02",
      "rs": 97,
      "held": false
     },
@@ -123,7 +123,7 @@
      "price": 164900.0,
      "quote_date": "2026-12-21",
      "stop": 151708.0,
-     "reason": "KUVIC 매수 리포트 2026-10-01",
+     "reason": "KUVIC 매수 리포트 2026.10.01",
      "rs": 95,
      "held": false
     },
@@ -134,7 +134,7 @@
      "price": 38.32,
      "quote_date": "2026-12-21",
      "stop": 35.2544,
-     "reason": "SMIC 매수 리포트 2026-12-02",
+     "reason": "SMIC 매수 리포트 2026.12.02",
      "rs": 96,
      "held": true
     },
@@ -145,7 +145,7 @@
      "price": 68300.0,
      "quote_date": "2026-12-21",
      "stop": 62836.0,
-     "reason": "STAR 매수 리포트 2026-03-14",
+     "reason": "STAR 매수 리포트 2026.03.14",
      "rs": 93,
      "held": false
     },
@@ -156,7 +156,7 @@
      "price": 125.11,
      "quote_date": "2026-12-21",
      "stop": 115.1012,
-     "reason": "SMIC 매수 리포트 2025-12-01",
+     "reason": "SMIC 매수 리포트 2025.12.01",
      "rs": 74,
      "held": false
     }

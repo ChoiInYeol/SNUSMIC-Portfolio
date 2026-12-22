@@ -4,10 +4,10 @@ import type { Stage } from "@/lib/schemas"
 
 // An industry is strong or weak (median RS against 50) and rising or falling (against a month ago).
 export const STAGE_TEXT: Record<Stage, string> = {
-  주도: "강하고 더 강해짐",
-  둔화: "강하지만 식는 중",
-  개선: "약하지만 살아나는 중",
-  부진: "약하고 더 약해짐",
+  주도: "RS 높음, 상승 중",
+  둔화: "RS 높음, 정체·하락",
+  개선: "RS 낮음, 상승 중",
+  부진: "RS 낮음, 정체·하락",
 }
 export const STAGE_FILL: Record<Stage, string> = {
   주도: "bg-primary",
@@ -28,5 +28,5 @@ export function StageMark({ stage, className }: { stage: Stage | null; className
 
 /** Marks a share the model book owns. */
 export function Held() {
-  return <span className="shrink-0 rounded-sm bg-highlight px-1 py-0.5 text-[0.65rem] leading-none font-medium text-highlight-foreground">보유</span>
+  return <span className="shrink-0 rounded-sm bg-highlight px-1 py-0.5 text-[0.65rem] leading-none font-medium text-highlight-foreground">모델 보유</span>
 }

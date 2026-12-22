@@ -80,7 +80,7 @@ def signals(book: dict, today: dt.date) -> list[dict]:
         clubs = ", ".join(SCHOOLS.get(s, s) for s in buy["trigger_schools"])
         out.append(item(buy["market"], buy["ticker"], buy["display_name"], bars,
                         max(bars["close"].iloc[-1] - params["atr_mult"] * bars[atr].iloc[-1], 0),
-                        f"{clubs} 매수 리포트 {buy['trigger_reports'][0]['report_date']}", rs=None))
+                        f"{clubs} 매수 리포트 {buy['trigger_reports'][0]['report_date'].replace('-', '.')}", rs=None))
     return out
 
 
@@ -103,7 +103,7 @@ def reported(today: dt.date) -> list[dict]:
     table = table[(table["rating_class"] == "buy") & (table["report_date"] >= since) & table["market"].isin(["KR", "US"])]
     latest = table.sort_values("report_date").drop_duplicates(["market", "ticker"], keep="last")
     return [{"market": r.market, "ticker": r.ticker, "name": r.display_name,
-             "reason": f"{SCHOOLS.get(r.school, r.school)} 매수 리포트 {r.report_date}"} for r in latest.itertuples()]
+             "reason": f"{SCHOOLS.get(r.school, r.school)} 매수 리포트 {r.report_date.replace('-', '.')}"} for r in latest.itertuples()]
 
 
 def evidence(tests: dict, pool: str) -> dict:

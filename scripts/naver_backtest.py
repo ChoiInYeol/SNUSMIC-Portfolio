@@ -39,6 +39,7 @@ from backtest import costs, slots
 from backtest.config import CASH_YIELD_DAILY, SIM_START
 from backtest.metrics import excess_sharpe
 from backtest.trend import MONTH, REPORT_MONTHS, RS_FLOOR, WEIGHTS, YEAR, strength, template
+from strategy_catalog import RS_RULES
 
 INDEX_ETF = {"KR": "069500", "US": "SPY"}
 FUNDS = {"069500", "229200", "SPY", "QQQ"}  # loaded to compare with, not to hold
@@ -151,18 +152,16 @@ def _leaders(s: Signals) -> list[str]:
 
 
 # key: (name, what it holds, rule). Each holds equal weights of at most HELD shares; empty places stay cash.
-RULES: dict[str, tuple[str, str, Callable[[Signals], list[str]]]] = {
-    "rs": ("RS 상위", "RS가 가장 높은 20종목", lambda s: _top(s.rs)),
-    "trend": ("RS + 추세", "RS 80 이상, 50일·200일선 위. 지수가 200일선 아래면 현금",
-              lambda s: _top(s.rs[(s.rs >= 80) & s.rising]) if s.market_up else []),
-    "industry": ("주도 업종", "주도 업종 4곳에서 RS 상위 5종목씩", _leaders),
-    "high": ("신고가 근처", "1년 고점에서 5% 이내인 종목 중 RS 상위 20", lambda s: _top(s.rs[s.from_high >= -0.05])),
-    "pullback": ("강한 종목의 눌림", "RS 80 이상 중 한 달 수익률이 가장 낮은 20", lambda s: _top(-s.month[s.rs >= 80])),
-    "improving": ("RS 급상승", "RS 50 이상 중 한 달 새 RS가 가장 많이 오른 20",
-                  lambda s: _top((s.rs - s.rs_before)[s.rs >= 50])),
-    "weak": ("RS 하위", "비교용. RS가 가장 낮은 20종목", lambda s: _top(-s.rs)),
-    "equal": ("전체 균등", "비교 기준. 살 수 있는 300종목을 모두 같은 비중으로", lambda s: list(s.rs.dropna().index)),
-}
+RULES: dict[str, tuple[str, str, Callable[[Signals], list[str]]]] = {key: (*RS_RULES[key], pick) for key, pick in {
+    "rs": lambda s: _top(s.rs),
+    "trend": lambda s: _top(s.rs[(s.rs >= 80) & s.rising]) if s.market_up else [],
+    "industry": _leaders,
+    "high": lambda s: _top(s.rs[s.from_high >= -0.05]),
+    "pullback": lambda s: _top(-s.month[s.rs >= 80]),
+    "improving": lambda s: _top((s.rs - s.rs_before)[s.rs >= 50]),
+    "weak": lambda s: _top(-s.rs),
+    "equal": lambda s: list(s.rs.dropna().index),
+}.items()}
 
 
 def targets(m: Market, every: int | None = None) -> dict[pd.Timestamp, Signals]:
@@ -265,7 +264,7 @@ def rules(m: Market) -> dict:
              for key, (_, _, rule) in RULES.items()}
     rows = [{"key": key, "name": name, "rule": text, "turnover": turns[key], **summarize(navs[key], base),
              "cheap_cagr": summarize(cheap[key])["cagr"]} for key, (name, text, _) in RULES.items()]
-    rows.append({"key": "index", "name": {"KR": "KODEX 200", "US": "SPY"}[market], "rule": "지수 ETF를 사서 보유(배당 제외)",
+    rows.append({"key": "index", "name": {"KR": "KODEX 200", "US": "SPY"}[market], "rule": "지수 ETF 매수 후 보유, 배당 제외",
                  "turnover": 0.0, **summarize(index, base)})
     rows[-1]["cheap_cagr"] = rows[-1]["cagr"]
     grid = []

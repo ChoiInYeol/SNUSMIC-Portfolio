@@ -18,20 +18,13 @@ import requests
 
 WEBHOOK_URL = "https://verdict-archive.vercel.app/api/telegram/webhook"
 PUBLIC_COMMANDS = [
-    {"command": "buy", "description": "살 종목과 몇 주 (예: /buy 3000만)"},
-    {"command": "picks", "description": "신호와 상관없이 추천하는 강한 종목"},
-    {"command": "follow", "description": "모델 포트폴리오를 따라 살 때 몇 주"},
-    {"command": "stock", "description": "종목 하나 보기 (예: /stock 삼성전자)"},
-    {"command": "status", "description": "SOTA 현황과 KOSPI 200MA 레짐"},
-    {"command": "holdings", "description": "보유 수량, 현재 비중, 평가손익"},
-    {"command": "signals", "description": "매수 대기와 스탑 근접 종목"},
-    {"command": "trades", "description": "최근 수익 실현과 손실 청산"},
-    {"command": "help", "description": "명령어 도움말"},
+    {"command": "buy", "description": "매수 후보와 수량 (예: /buy 3000만)"},
+    {"command": "follow", "description": "모델 비중대로 매수할 때 수량"},
+    {"command": "holdings", "description": "모델 보유와 손절가"},
+    {"command": "trades", "description": "체결 내역"},
+    {"command": "help", "description": "도움말"},
 ]
-ADMIN_COMMANDS = PUBLIC_COMMANDS + [
-    {"command": "refresh", "description": "보고서, 시세, 백테스트 갱신 (관리자)"},
-    {"command": "chatid", "description": "현재 방 ID 확인 (관리자)"},
-]
+ADMIN_COMMANDS = PUBLIC_COMMANDS + [{"command": "refresh", "description": "데이터 갱신"}]
 
 
 WEB_ROOT = "apps/web"

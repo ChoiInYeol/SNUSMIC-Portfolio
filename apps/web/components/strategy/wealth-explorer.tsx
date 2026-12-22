@@ -33,7 +33,7 @@ export function WealthExplorer({ dates, contributed, benchmarks, strategies, fam
 }) {
   // A picked strategy keeps the color slot it got when picked, so picking another never repaints it.
   const [slots, setSlots] = useState<(string | null)[]>(() => SLOTS.map((_, i) => initial[i] ?? null))
-  const [benchOn, setBenchOn] = useState<Set<string>>(() => new Set(benchmarks.map((b) => b.key)))
+  const [benchOn, setBenchOn] = useState<Set<string>>(() => new Set(benchmarks.slice(0, 3).map((b) => b.key)))
   const full = slots.every(Boolean)
 
   const pick = (key: string) =>
@@ -58,7 +58,7 @@ export function WealthExplorer({ dates, contributed, benchmarks, strategies, fam
   const series: LineSeries[] = [
     ...picked.map((s) => ({ key: s.key, label: s.label, color: s.color, values: s.values, emphasis: true })),
     ...benchLines.map((b) => ({ key: b.key, label: `${b.label} 적립`, color: BENCH_INK, values: b.values, dash: b.dash })),
-    { key: "contributed", label: "넣은 돈", color: "var(--chart-muted)", values: contributed, dash: "1 3" },
+    { key: "contributed", label: "납입 원금", color: "var(--chart-muted)", values: contributed, dash: "1 3" },
   ]
   const invested = contributed.at(-1) ?? 0
   const finals = [...picked.map((s) => ({ ...s, kind: "전략" })), ...benchLines.map((b) => ({ ...b, label: `${b.label} 적립`, kind: "지수" }))]
@@ -81,7 +81,7 @@ export function WealthExplorer({ dates, contributed, benchmarks, strategies, fam
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-xs text-muted-foreground">
           전략 <span className="tabular-nums">{picked.length}/{SLOTS.length}</span>
-          {full && <span role="status"> · 다섯 개까지 겹쳐 볼 수 있습니다. 하나를 끄면 다른 전략을 켤 수 있습니다.</span>}
+          {full && <span role="status"> · 최대 {SLOTS.length}개까지 선택할 수 있습니다.</span>}
         </legend>
         <div className="flex flex-col gap-2">
           {families.map((family) => {
@@ -105,20 +105,20 @@ export function WealthExplorer({ dates, contributed, benchmarks, strategies, fam
         </div>
       </fieldset>
       <div className="rounded-xl border p-4">
-        <LineChart dates={dates} series={series} unit="krw" label="전략과 지수 적립식의 평가액" />
+        <LineChart dates={dates} series={series} label="전략과 지수 적립식의 평가액" />
       </div>
       {finals.length === 0 ? (
-        <p className="rounded-xl border p-4 text-sm text-muted-foreground">켜진 전략이나 지수가 없습니다. 위에서 하나 이상 켜 주세요.</p>
+        <p className="rounded-xl border p-4 text-sm text-muted-foreground">전략이나 지수를 하나 이상 선택해 주세요.</p>
       ) : (
         <div className="rounded-xl border">
           <Table>
-            <TableCaption className="sr-only">켜진 전략과 지수 적립식의 최종 평가액, 높은 순</TableCaption>
+            <TableCaption className="sr-only">전략과 지수 적립식의 최종 평가액, 높은 순</TableCaption>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">{date(dates.at(-1))} 기준</TableHead>
                 <TableHead scope="col">구분</TableHead>
                 <TableHead scope="col" className="text-right">평가액</TableHead>
-                <TableHead scope="col" className="text-right">넣은 돈 대비</TableHead>
+                <TableHead scope="col" className="text-right">원금 대비</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -131,7 +131,7 @@ export function WealthExplorer({ dates, contributed, benchmarks, strategies, fam
                 </TableRow>
               ))}
               <TableRow>
-                <th scope="row" className="p-2 text-left font-normal text-muted-foreground">넣은 돈</th>
+                <th scope="row" className="p-2 text-left font-normal text-muted-foreground">납입 원금</th>
                 <TableCell />
                 <TableCell className="text-right text-muted-foreground tabular-nums">{krw(invested)}</TableCell>
                 <TableCell />

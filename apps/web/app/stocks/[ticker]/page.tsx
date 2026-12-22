@@ -48,7 +48,7 @@ function load(ticker: string) {
 export async function generateMetadata({ params }: PageProps<"/stocks/[ticker]">): Promise<Metadata> {
   const s = load((await params).ticker)
   if (!s) return { title: "종목" }
-  return { title: s.name, description: `${s.name} 학회 리포트 ${s.reports.length}건의 목표가와 실제 주가, 지금의 상대강도.` }
+  return { title: s.name, description: `${s.name} 학회 리포트 ${s.reports.length}건의 목표가와 실제 주가, RS.` }
 }
 
 export default async function StockPage({ params }: PageProps<"/stocks/[ticker]">) {
@@ -66,20 +66,20 @@ export default async function StockPage({ params }: PageProps<"/stocks/[ticker]"
       </nav>
       <PageHeader
         title={s.name}
-        description={`학회 ${s.clubs.length}곳이 리포트 ${num(reports.length)}건을 냈습니다: ${s.clubs.map(clubLabel).join(", ")}.`}
-        meta={`${s.market === "US" ? "미국" : "국내"} ${ticker}${stock?.industry ? `, ${stock.industry}` : ""}. 주가 기준일 ${date(reportsData.as_of)}`}
+        description={`${s.clubs.map(clubLabel).join(", ")} 리포트`}
+        meta={`${s.market === "US" ? "미국" : "국내"} ${ticker}${stock?.industry ? `, ${stock.industry}` : ""}, ${date(reportsData.as_of)} 종가 기준`}
       />
 
       <KpiList
         items={[
           { label: "학회 리포트", value: `${num(reports.length)}건`, detail: `학회 ${s.clubs.length}곳, 최근 ${date(latest.date)}` },
-          { label: "목표가 도달", value: s.targeted ? `${s.hits} / ${s.targeted}` : "–", detail: s.targeted ? "목표가를 채점한 리포트 중" : "채점할 목표가 없음" },
-          { label: "상대강도 (RS)", value: stock ? stock.rs : "–", detail: stock ? `한 달 전 ${stock.rs_month_ago ?? "–"}. 99가 가장 강함` : "시가총액 상위 종목이 아니라 매기지 않음" },
-          { label: "모델 포트폴리오", value: held ? pct(held.weight_pct, 1, false) : "없음", detail: held ? <>보유 중, 수익률 <Signed value={held.return_pct} /></> : `${bookStrategy.name} 기준` },
+          { label: "목표가 도달", value: s.targeted ? `${s.hits} / ${s.targeted}` : "–", detail: s.targeted ? "목표가가 있는 리포트 기준" : "목표가 없음" },
+          { label: "RS (상대강도)", value: stock ? stock.rs : "–", detail: stock ? `한 달 전 ${stock.rs_month_ago ?? "–"}, 최고 99` : "시가총액 상위 종목만 제공" },
+          { label: "모델 포트폴리오", value: held ? pct(held.weight_pct, 1, false) : "미보유", detail: held && <>수익률 <Signed value={held.return_pct} /></> },
         ]}
       />
 
-      <Section id="calls" title="부른 값과 간 값" description="리포트마다 발간일 주가를 0으로 놓고, 목표가와 그 뒤 24개월 안의 최고가, 지금 주가를 같은 눈금에 그렸습니다. 매수 의견은 막대가 세로줄을 넘으면 목표가에 닿은 것이고, 매도 의견은 주가가 그만큼 내려가야 도달입니다. 24개월이 지나 닿은 경우는 막대가 못 미쳐도 도달로 적습니다.">
+      <Section id="calls" title="목표가와 실제 주가" description="발간일 주가 대비 등락률입니다. 24개월 이후 도달한 경우도 도달로 표시합니다.">
         <div className="flex flex-col gap-3">
           <CallLegend />
           <div className="hidden rounded-xl border md:block">
@@ -90,11 +90,11 @@ export default async function StockPage({ params }: PageProps<"/stocks/[ticker]"
                   <TableHead scope="col">발간일</TableHead>
                   <TableHead scope="col">학회</TableHead>
                   <TableHead scope="col">의견</TableHead>
-                  <TableHead scope="col" className="w-1/3">발간 뒤 움직임</TableHead>
+                  <TableHead scope="col" className="w-1/3">발간 후 주가</TableHead>
                   <TableHead scope="col" className="text-right">목표가</TableHead>
                   <TableHead scope="col" className="text-right">24개월 최고</TableHead>
-                  <TableHead scope="col" className="text-right">지금</TableHead>
-                  <TableHead scope="col">결과</TableHead>
+                  <TableHead scope="col" className="text-right">현재 수익률</TableHead>
+                  <TableHead scope="col">도달 여부</TableHead>
                   <TableHead scope="col">자료</TableHead>
                 </TableRow>
               </TableHeader>
@@ -138,13 +138,13 @@ export default async function StockPage({ params }: PageProps<"/stocks/[ticker]"
       {stock && (
         <Section
           id="strength"
-          title="지금 시장에서의 자리"
-          description={`같은 시장의 시가총액 상위 종목과 수익률을 견준 순위입니다. 50이 가운데이고 99가 가장 강합니다. ${date(marketData.as_of_by_market[stock.market])} 종가로 계산했습니다.`}
-          action={<Link href="/market" className="tap-area text-xs underline-offset-4 hover:underline">시장 전체 보기</Link>}
+          title="RS (상대강도)"
+          description="시가총액 상위 종목과 비교한 수익률 순위입니다. 99가 가장 강합니다."
+          action={<Link href="/market" className="tap-area text-xs underline-offset-4 hover:underline">시장 보기</Link>}
         >
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-xl border p-4">
-              <h3 className="mb-3 text-sm font-medium">기간별 상대강도</h3>
+              <h3 className="mb-3 text-sm font-medium">기간별 RS와 수익률</h3>
               <dl className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-3 gap-y-2.5 text-sm">
                 {PERIODS.map((p) => (
                   <div key={p.label} className="col-span-4 grid grid-cols-subgrid items-center">
@@ -155,17 +155,17 @@ export default async function StockPage({ params }: PageProps<"/stocks/[ticker]"
                   </div>
                 ))}
               </dl>
-              <p className="mt-3 text-xs text-muted-foreground">1년 고점보다 <Signed value={stock.from_high} />. 오른쪽 끝은 그 기간의 수익률입니다.</p>
+              <p className="mt-3 text-xs text-muted-foreground">52주 최고가 대비 <Signed value={stock.from_high} /></p>
             </div>
             <div className="rounded-xl border p-4">
-              <h3 className="mb-3 text-sm font-medium">업종 {stock.industry ?? "분류 없음"}</h3>
+              <h3 className="mb-3 text-sm font-medium">{stock.industry ? `${stock.industry} 업종` : "업종 분류 없음"}</h3>
               {industry ? (
                 <>
                   <p className="text-sm"><StageMark stage={industry.stage} className="font-medium" /> <span className="text-muted-foreground">{STAGE_TEXT[industry.stage]}</span></p>
-                  <p className="mt-1 text-xs text-muted-foreground tabular-nums">{num(industry.stocks)}종목의 RS 중앙값 {num(industry.rs, 1)}, 한 달 전 {num(industry.rs_month_ago, 1)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground tabular-nums">{num(industry.stocks)}종목 RS 중앙값 {num(industry.rs)} (한 달 전 {num(industry.rs_month_ago)})</p>
                   {peers.length > 0 && (
                     <>
-                      <h4 className="mt-4 mb-1.5 text-xs text-muted-foreground">같은 업종에서 강한 종목</h4>
+                      <h4 className="mt-4 mb-1.5 text-xs text-muted-foreground">업종 내 RS 상위</h4>
                       <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
                         {peers.slice(0, 6).map((p) => (
                           <li key={p.ticker}><StockName name={p.name} ticker={p.ticker} linked={reportedTickers.has(p.ticker)} /> <span className="text-xs font-semibold tabular-nums">{p.rs}</span></li>
@@ -174,7 +174,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[ticker]"
                     </>
                   )}
                 </>
-              ) : <p className="text-sm text-muted-foreground">종목이 5개보다 적은 업종은 흐름을 매기지 않습니다.</p>}
+              ) : <p className="text-sm text-muted-foreground">5종목 미만 업종은 제공하지 않습니다.</p>}
             </div>
           </div>
         </Section>

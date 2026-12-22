@@ -147,14 +147,14 @@ def test_one_stalled_market_blocks_even_when_the_other_is_current():
                "report_performance_json_valid": True, "manifest_pdfs": 1, "transcripts_md": 1,
                "parsed_rows": 1, "performance_rows": 1, "priced_rows": 900}
     issues = health.diagnose(metrics, {"priced_rows": 1000}, now=now)
-    assert any(issue.startswith("KR 종목 시세") for issue in issues)
-    assert not any(issue.startswith("US 종목 시세") for issue in issues)
+    assert any(issue.startswith("한국 시세") for issue in issues)
+    assert not any(issue.startswith("미국 시세") for issue in issues)
     assert any("시세가 붙은 리포트 감소" in issue for issue in issues)
     metrics["latest_bar"]["KR"] = "2026-12-11"
     metrics["priced_rows"] = 985
     assert health.diagnose(metrics, {"priced_rows": 990}, now=now) == []
     # 12:00 UTC is after Monday's Korean close: one session behind is worth a warning, not a block.
-    assert [note[:8] for note in health.warnings_for(metrics, None, now=now)] == ["KR 종목 시세"]
+    assert [note[:5] for note in health.warnings_for(metrics, None, now=now)] == ["한국 시세"]
 
 
 def test_a_stopped_account_is_named_in_the_message():

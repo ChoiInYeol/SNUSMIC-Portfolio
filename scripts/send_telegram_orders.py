@@ -1,12 +1,13 @@
-"""Next-open order plan digest for the funded account (funded-w50-v2). Mock account, not broker orders.
+"""The evening message: next-open orders of the funded mock account, then the shares worth buying.
 
-Sends a market's plan only when it is today's: frozen from that market's latest completed session
-(own cutoff and holidays) and its targeted open has not started. A plan already delivered before its
-open needs nothing more. A missing, older or undelivered late plan means the
-pipeline or prices are not ready: nothing is sent for that market and the exit code is nonzero, so a
-stale plan is never re-sent as today's. Delivery, chunking, receipts and failure handling are the
-shared `send_telegram_portfolio` code; each plan revision is delivered at most once per recipient.
-Each plan goes out as one picture (telegram_card) with a two-line caption; the text is the fallback.
+One message a day, sent when the evening refresh has published. Orders and holdings with their stops share one
+picture, the buy candidates are the next; each has a short caption, and text replaces a picture that cannot be drawn.
+
+A market's plan goes out only when it is today's: frozen from that market's latest completed session (own cutoff
+and holidays) and its targeted open has not started. A plan already delivered before its open needs nothing more.
+A missing, older or undelivered late plan means the pipeline or prices are not ready: the picture says so, the
+exit code is nonzero, and a stale plan is never re-sent as today's. Each plan revision is delivered at most once
+per recipient, and the candidates once per close.
 """
 from __future__ import annotations
 
@@ -20,14 +21,20 @@ from zoneinfo import ZoneInfo
 
 import lake
 from backtest.parking_engine import market_open
-from funded_account import ACCOUNT_ID, MARKETS, expected_session
-from send_telegram_portfolio import chunk, deliver, delivered, pictures, preview
+from funded_account import ACCOUNT_ID, MARKETS, _quote, expected_session
+from telegram_delivery import chunk, deliver, delivered, pictures, preview
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 KST = ZoneInfo("Asia/Seoul")
 SIDE = {"buy": "매수", "sell": "매도"}
+COUNTRY = {"KR": "한국", "US": "미국"}
+SITE = "https://verdict-archive.vercel.app"
+EVENING = 16  # from this hour in Seoul the Korean close is in and both opens are ahead
+UNIT = 10_000_000  # the candidates count shares per 1,000만원; the bot does any other amount
+IDEA_TITLES = {"signal": "매수 신호", "reports": "학회 리포트 RS 상위", "us": "미국 대형주 RS 상위"}
+IDEA_ROWS = 5
 
 
 def validate(doc: dict) -> None:
@@ -50,71 +57,14 @@ def todays_plans(doc: dict, now: dt.datetime, receipt: Path | None = None) -> tu
         if plan is None and seeded and seeded >= expected:
             continue  # opened after this close: the first plan follows the market's next one
         if plan is None or plan["basis_session"] < expected:
-            problems.append(f"{market}: {expected} 종가 기준 계획 없음(파이프라인·시세 미준비) — 전송하지 않음")
+            problems.append(f"{market}: {expected} 종가 기준 계획 없음, 전송하지 않음")
         elif market_open(dt.date.fromisoformat(plan["trading_day"]), market) <= now:
             if receipt is not None and delivered(f"orders:{plan['plan_id']}", receipt):
                 continue  # the morning refresh runs in the Korean session, after the evening one sent this plan
-            problems.append(f"{market}: {plan['trading_day']} 시가가 이미 지남 — 지난 계획을 재전송하지 않음")
+            problems.append(f"{market}: {plan['trading_day']} 시가가 이미 지남, 재전송하지 않음")
         else:
             plans.append(plan)
     return plans, problems
-
-
-def _kst(value: str) -> str:
-    return dt.datetime.fromisoformat(value).astimezone(KST).strftime("%Y-%m-%d %H:%M KST")
-
-
-def messages(doc: dict, plan: dict) -> list[str]:
-    snap = plan["account_snapshot"]; perf = doc["performance"]; label = doc["config"]["contribution_day"]["label"]
-    revised = f" · 개정 r{plan['revision']}" if plan["revision"] > 1 else ""
-    title = "취소된 주문 계획" if plan["status"] == "cancelled" else "익일 시가 주문 계획"
-    lines = [f"🧾 {title} · {plan['market']} · {doc['account_id']}{revised}",
-             f"기준일(종가) {plan['basis_session']} → 주문일 {plan['trading_day']} 시가 (다음 실제 거래일)",
-             f"계획 동결 {_kst(plan['frozen_at'])} · 정책 {plan['policy_version']}"]
-    if plan["skipped_closures"]:
-        lines.append(f"휴장 건너뜀: {', '.join(plan['skipped_closures'])}")
-    if plan.get("revision_reason"):
-        lines.append(f"개정 사유: {plan['revision_reason']}")
-    lines += [f"평가액(추정) {snap['nav_est_krw']:,.0f}원 · 원금 {snap['principal_krw']:,.0f}원 · "
-              f"투자손익 {snap['nav_est_krw'] - snap['principal_krw']:+,.0f}원",
-              f"현금 {snap['cash_krw']:,.0f}원 + 납입 {snap['incoming_contributions_krw']:,.0f}원"
-              f" − 선행 계획 예약 {snap['reserved_for_earlier_plans_krw']:,.0f}원"
-              f" → 계획 후 추정 {snap['cash_after_plan_est_krw']:,.0f}원",
-              f"보유 {snap['position_count']}종목 · 계획 후 빈 슬롯 {snap['slots_free']}"]
-    seg = doc["segments"]; live = seg["live"]
-    lines.append(f"{live['label']}({_kst(live['start_at'])[:10]}~) TWR {live['twr_pct']:+.2f}% · 손익 {live['investment_pnl_krw']:+,.0f}원 (납입 제외)")
-    if seg["backtest"]:
-        bt = seg["backtest"]
-        lines += [f"{bt['label']} {bt['start_at'][:10]}~{bt['end_at'][:10]} TWR {bt['twr_pct']:+.2f}% (공표일 기준, 파이프라인 최초 관측 아님)"
-                  if bt["availability"] == "publication_date" else
-                  f"{bt['label']} {bt['start_at'][:10]}~{bt['end_at'][:10]} TWR {bt['twr_pct']:+.2f}% (모의, 실거래 아님)",
-                  f"합산(백테스트 포함) TWR {seg['combined']['twr_pct']:+.2f}% · 손익 {seg['combined']['investment_pnl_krw']:+,.0f}원"]
-    for c in plan["contributions"]:
-        lines.append(f"납입 {c['installment']}회차 {c['amount_krw']:,.0f}원 · {c['scheduled_date']} 시가 전 → 현금(신규 진입 재원) · {label}")
-    lines.append("")
-    for o in plan["orders"]:
-        qty = f"{o['est_shares']:,}주" + ("(확정)" if o["side"] == "sell" else "(추정)")
-        amount = f"예산 {o['budget_krw']:,.0f}원" if o["side"] == "buy" else f"추정 {o['est_cash_flow_krw']:,.0f}원"
-        lines += [f"[{SIDE[o['side']]}] {o['name']} {o['instrument']['symbol']} · {qty} · {amount}",
-                  f"  비중 {o['current_weight_pct']:.2f}% → {o['planned_weight_pct']:.2f}% · 종가 {o['est_price']:,.2f}"
-                  + (f" × 환율 {o['est_fx']:,.2f}" if o["market"] == "US" else "") + f" · 추정비용 {o['est_cost_krw']:,.0f}원",
-                  f"  사유: {o['reason']}"]
-    conditions = list(dict.fromkeys(c for o in plan["orders"] for c in o["conditions"]))
-    if conditions:
-        lines += ["", "체결 조건"]
-        lines.extend(f"· {c}" for c in conditions)
-    if not plan["orders"]:
-        lines.append(f"주문 없음 — {plan['no_trade_reason']}. 현금 유지.")
-    if plan["excluded"]:
-        lines += ["", "제외"]
-        lines.extend(f"· {e['name']} ({e['ticker']}): {e['reason']}" for e in plan["excluded"])
-    lines += ["", *(f"· {e['ticker']}: {e['reason']}" for e in doc["excluded_instruments"])]
-    nxt = doc["next_contribution"]
-    lines += [f"납입 규칙: {doc['config']['contribution_day']['description']} — {label}",
-              f"다음 납입: {nxt['installment']}회차 {nxt['amount_krw']:,.0f}원 · {nxt['scheduled_date'] or '휴장표 갱신 필요'} ({label})",
-              plan["nav_timing_note"] + ". 수량·금액은 종가 기준 추정이며 실제 체결가가 아님.",
-              "모의 계정의 계획이며 실계좌 주문이 아닙니다."]
-    return chunk(lines, f"🧾 주문 계획 {plan['market']} {plan['trading_day']} (계속)\n")
 
 
 def _day(value: str) -> str:
@@ -122,49 +72,103 @@ def _day(value: str) -> str:
     return f"{day.month}월 {day.day}일({'월화수목금토일'[day.weekday()]})"
 
 
-def card(doc: dict, plan: dict) -> list:
-    """One plan as a picture: what to trade at the open and the account around it. Notes that never
-    change (contribution rule, excluded index) stay on the site."""
+def _summary(plan: dict) -> str:
+    """매수 1건, 매도 2건"""
+    if plan["status"] == "cancelled":
+        return "계획 취소"
+    counts = [(SIDE[side], sum(o["side"] == side for o in plan["orders"])) for side in ("sell", "buy")]
+    return ", ".join(f"{name} {n}건" for name, n in counts if n) or "주문 없음"
+
+
+def _skipped(plan: dict) -> str:
+    """Signals the account passed over, except what it already owns."""
+    names = dict.fromkeys(f"{x['name']} {x['reason']}" for x in plan["excluded"] if x["reason_code"] != "already_held")
+    return "매수 제외: " + ", ".join(names) if names else ""
+
+
+def _snapshot(plans: list[dict]) -> dict:
+    """The account after every plan: the later plan has set aside the earlier one's money."""
+    return min((p["account_snapshot"] for p in plans), key=lambda s: s["cash_after_plan_est_krw"])
+
+
+def _holdings(doc: dict) -> list[dict]:
+    return sorted(doc["positions"], key=lambda p: (not p["pending_exit"], -p["value_krw"]))
+
+
+def _stop(p: dict) -> str:
+    return "매도 대기" if p["pending_exit"] else "-" if p["stop"] is None else _quote(p["stop"], p["market"])
+
+
+def messages(doc: dict, plans: list[dict], missing: list[str] = ()) -> list[str]:
+    """The orders as text, for when the picture cannot be drawn."""
+    snap = _snapshot(plans)
+    lines = ["오늘의 주문 (모의 계좌)", f"평가액 {snap['nav_est_krw']:,.0f}원, 주문 후 현금 {snap['cash_after_plan_est_krw']:,.0f}원"]
+    for plan in plans:
+        revised = " (정정)" if plan["revision"] > 1 else ""
+        lines += ["", f"{COUNTRY[plan['market']]} {_day(plan['trading_day'])} 시가{revised}: {_summary(plan)}"]
+        if plan["status"] != "cancelled":
+            lines += [f"{SIDE[o['side']]} {o['name']} {o['est_shares']:,}주, 약 {abs(o['est_cash_flow_krw']):,.0f}원. {o['reason']}" for o in plan["orders"]]
+        lines += [text for text in (_skipped(plan),) if text]
+        lines += [f"입금 {c['amount_krw']:,.0f}원 반영" for c in plan["contributions"]]
+    lines += [f"\n{COUNTRY[m]}: 계획 없음, 주문 보류" for m in missing]
+    lines += ["", f"보유 {len(doc['positions'])}종목", *(f"{p['name']} {p['shares']:,}주, 손절가 {_stop(p)}" for p in _holdings(doc))]
+    lines += ["", "수량은 종가 기준이며 시가에 따라 바뀝니다.", f"{SITE}/strategy#account"]
+    return chunk(lines, "오늘의 주문 (계속)\n")
+
+
+def card(doc: dict, plans: list[dict], missing: list[str] = ()) -> list:
+    """Every plan of the evening and the holdings with their stops, as one picture."""
     from telegram_card import Photo, e, pct, render, stats, table, tone, won
-    snap = plan["account_snapshot"]; live = doc["segments"]["live"]
-    buys = sum(o["side"] == "buy" for o in plan["orders"]); sells = len(plan["orders"]) - buys
-    cancelled = plan["status"] == "cancelled"
-    lead = ("계획 취소" if cancelled else f"매수 {buys}건, 매도 {sells}건" if plan["orders"] else "주문 없음, 현금 유지")
-    revised = f" (개정 {plan['revision']}차)" if plan["revision"] > 1 else ""
-    body = (f"<h1>{e(plan['market'])} 주문 계획{e(revised)}</h1>"
-            f'<p class="sub">{_day(plan["trading_day"])} 시가 주문  {_day(plan["basis_session"])} 종가 기준</p>'
-            f'<p class="lead">{e(lead)}</p>')
-    if plan.get("revision_reason"):
-        body += f'<p class="muted">개정 사유: {e(plan["revision_reason"])}</p>'
-    if not plan["orders"] and not cancelled:
-        body += f'<p class="muted">{e(plan["no_trade_reason"])}</p>'
-    nav_pnl = snap["nav_est_krw"] - snap["principal_krw"]
-    body += stats([("평가액(추정)", won(snap["nav_est_krw"]), ""), ("투자손익", won(nav_pnl, sign=True), tone(nav_pnl)),
-                   (f"실전 {live['start_at'][:10]}부터", pct(live["twr_pct"]), tone(live["twr_pct"])),
-                   ("계획 후 현금", won(snap["cash_after_plan_est_krw"]), ""), ("빈 슬롯", f"{snap['slots_free']}칸", "")])
-    if plan["orders"]:
+    snap = _snapshot(plans)
+    gain = snap["nav_est_krw"] - snap["principal_krw"]
+    body = '<h1>오늘의 주문</h1><p class="sub">모의 계좌, 실제 주문 아님</p>' + stats([
+        ("평가액", won(snap["nav_est_krw"]), ""), ("누적 손익", won(gain, sign=True), tone(gain)), ("주문 후 현금", won(snap["cash_after_plan_est_krw"]), "")])
+    for plan in plans:
+        revised = " (정정)" if plan["revision"] > 1 else ""
+        body += f'<h2>{COUNTRY[plan["market"]]} {_day(plan["trading_day"])} 시가{revised}</h2>'
+        if plan["orders"] and plan["status"] != "cancelled":
+            body += table([("", False), ("종목", False), ("수량", True), ("금액", True)], [
+                [f'<b class="{"up" if o["side"] == "buy" else "down"}">{SIDE[o["side"]]}</b>', f"{e(o['name'])}<small>{e(o['reason'])}</small>",
+                 f"<b>{o['est_shares']:,}주</b>", won(abs(o["est_cash_flow_krw"]))] for o in plan["orders"]])
+        else:
+            body += f'<p class="muted">{_summary(plan)}</p>'
+        if skipped := _skipped(plan):
+            body += f'<p class="muted">{e(skipped)}</p>'
+        for c in plan["contributions"]:
+            body += f'<p class="muted">입금 {won(c["amount_krw"])} 반영</p>'
+    for market in missing:
+        body += f'<h2>{COUNTRY[market]}</h2><p class="muted">계획 없음, 주문 보류</p>'
+    rows = [[f"{e(p['name'])}", f"{p['shares']:,}주", f'<span class="{tone(p["value_krw"] - p["cost_krw"])}">{pct((p["value_krw"] / p["cost_krw"] - 1) * 100, 1)}</span>',
+             _quote(p["last_close"], p["market"]), _stop(p)] for p in _holdings(doc)]
+    if rows:
+        body += f"<h2>보유 {len(rows)}종목</h2>" + table([("종목", False), ("수량", True), ("수익률", True), ("현재가", True), ("손절가", True)], rows)
+    body += "<footer>수량은 종가 기준이며 시가에 따라 바뀝니다.</footer>"
+    caption = ", ".join([*(f"{COUNTRY[p['market']]} {_summary(p)}" for p in plans), *(f"{COUNTRY[m]} 계획 없음" for m in missing)])
+    return [Photo(png, f"{caption}\n{SITE}/strategy#account") for png in render([body])]
+
+
+def ideas_card(ideas: dict) -> list:
+    """What could be bought at the next open: the signals, then the strongest of each list."""
+    from telegram_card import Photo, e, render, table
+    body = f'<h1>매수 후보</h1><p class="sub">{_day(ideas["as_of"])} 종가, 목록별 1,000만원 기준</p>'
+    for group in ideas["lists"]:
         rows = []
-        for o in plan["orders"]:
-            side = f'<b class="{"up" if o["side"] == "buy" else "down"}">{SIDE[o["side"]]}</b>'
-            money = o["budget_krw"] if o["side"] == "buy" else o["est_cash_flow_krw"]
-            rows.append([side, f"{e(o['name'])}<small>{e(o['reason'])}</small>", f"{o['est_shares']:,}주",
-                         won(abs(money)), f"{o['current_weight_pct']:.1f}% → {o['planned_weight_pct']:.1f}%"])
-        body += table([("", False), ("종목", False), ("수량", True), ("금액", True), ("비중", True)], rows)
-        conditions = list(dict.fromkeys(c for o in plan["orders"] for c in o["conditions"]))
-        if conditions:
-            body += "<h2>체결 조건</h2><ul>" + "".join(f"<li>{e(c)}</li>" for c in conditions) + "</ul>"
-    if plan["excluded"]:
-        reasons: dict[str, list[str]] = {}
-        for x in plan["excluded"]:
-            names = reasons.setdefault(x["reason"], [])
-            if x["name"] not in names:
-                names.append(x["name"])
-        body += "<h2>제외</h2><ul>" + "".join(f"<li>{e(reason)}: {e(', '.join(names))}</li>" for reason, names in reasons.items()) + "</ul>"
-    for c in plan["contributions"]:
-        body += f'<p class="muted" style="margin-top:14px">{e(c["installment"])}회차 납입 {won(c["amount_krw"])}이 시가 전에 들어옵니다.</p>'
-    body += "<footer>모의 계정의 계획이며 실계좌 주문이 아닙니다. 수량과 금액은 종가로 추정했습니다.</footer>"
-    caption = f"{plan['market']} {plan['trading_day']} 시가 주문 계획: {lead}{revised}\nhttps://verdict-archive.vercel.app/strategy#portfolio"
-    return [Photo(png, caption) for png in render([body])]
+        for i in group["items"][:IDEA_ROWS if group["key"] != "signal" else None]:
+            shares = int(UNIT * group["weight_pct"] / 100 / (i["price"] * (ideas["usdkrw"] if i["market"] == "US" else 1) * 1.003))
+            rows.append([f"{e(i['name'])}{' <span class=muted>모델 보유</span>' if i['held'] else ''}<small>{f'RS {i['rs']}, ' if i['rs'] else ''}{e(i['reason'])}</small>",
+                         f"<b>{shares:,}주</b>" if shares else "<span class=muted>1주 미만</span>",
+                         f"{_quote(i['price'], i['market'])}<small class=down>손절가 {_quote(i['stop'], i['market'])}</small>"])
+        body += f"<h2>{e(IDEA_TITLES[group['key']])}</h2>" + (table([("종목", False), ("수량", True), ("현재가", True)], rows) if rows else '<p class="muted">해당 없음</p>')
+    body += "<footer>종가가 손절가 아래면 다음 거래일 시가에 매도. RS 상위 종목은 50일선 이탈 시에도 매도</footer>"
+    return [Photo(png, f"금액을 보내면 수량을 계산합니다. 예: 3000만\n{SITE}/ideas") for png in render([body])]
+
+
+def todays_ideas(now: dt.datetime) -> dict | None:
+    """The candidate lists on the evening of their own close, never after the opens they are meant for."""
+    if now.astimezone(KST).hour < EVENING or not lake.GOLD_IDEAS.exists():
+        return None
+    ideas = json.loads(lake.GOLD_IDEAS.read_text(encoding="utf-8"))
+    return ideas if ideas["as_of"] == now.astimezone(KST).date().isoformat() else None
 
 
 def _now() -> dt.datetime:
@@ -188,16 +192,28 @@ def main(argv=None) -> int:
     plans, problems = todays_plans(doc, now, args.receipt)
     for problem in problems:
         print(problem)
-    status = 0
-    if plans and not args.dry_run and not (os.environ.get("TELEGRAM_BOT_TOKEN", "").strip() and os.environ.get("TELEGRAM_CHAT_ID", "").strip()):
+    unsent = [plan for plan in plans if args.force or args.dry_run or not delivered(f"orders:{plan['plan_id']}", args.receipt)]
+    ideas = todays_ideas(now)
+    if not unsent and not ideas:
+        return 1 if problems else 0
+    if not args.dry_run and not (os.environ.get("TELEGRAM_BOT_TOKEN", "").strip() and os.environ.get("TELEGRAM_CHAT_ID", "").strip()):
         # Not configured is not a failure of today's pipeline: warn (visible in Actions) and skip.
         print("::warning::TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set — skipping delivery (nothing sent).")
         return 1 if problems else 0
-    for plan in plans:
-        chunks = pictures(lambda plan=plan: card(doc, plan), lambda plan=plan: messages(doc, plan))
+    status = 0
+    if unsent:
+        missing = [problem[:2] for problem in problems]
+        chunks = pictures(lambda: card(doc, unsent, missing), lambda: messages(doc, unsent, missing))
         if args.dry_run:
-            preview(chunks); continue
-        status = max(status, deliver(chunks, scope=f"orders:{plan['plan_id']}", receipt=args.receipt, force=args.force))
+            preview(chunks)
+        else:
+            status = deliver(chunks, scope=[f"orders:{plan['plan_id']}" for plan in unsent], receipt=args.receipt, force=args.force)
+    if ideas:
+        chunks = pictures(lambda: ideas_card(ideas), list)
+        if args.dry_run:
+            preview(chunks)
+        elif chunks:
+            status = max(status, deliver(chunks, scope=f"ideas:{ideas['as_of']}", receipt=args.receipt, force=args.force))
     return 1 if problems else status
 
 

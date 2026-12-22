@@ -20,11 +20,23 @@ BENCHMARKS: dict[str, str] = {"NASDAQ100": "나스닥 100", "SP500": "S&P 500", 
 
 # key: (name, family, rule summary)
 STRATEGIES: dict[str, tuple[str, str, str]] = {
-    "W_allweather_chandelier": ("W. 올웨더 파킹 샹들리에", "추세형", "리포트 종목을 다음 시가에 사서 샹들리에 트레일링 스탑으로 판다. ATR 기간, 배수, 최대 종목 수는 2020~23년 데이터로 한 번 골라 고정했다. 빈 슬롯 현금은 올웨더 바스켓(GLD, NASDAQ, S&P 500, KOSPI 각 25%, 분기 리밸런스)에 상시 파킹."),
-    "S_msharpe": ("S-b. 최대 샤프", "배분형", "Ledoit-Wolf 공분산, 종목당 15% 상한. 월간 리밸런스."),
+    "W_allweather_chandelier": ("추세추종 + 올웨더", "추세추종", "매수 리포트가 나오면 다음 거래일 시가에 매수하고, 트레일링 스탑으로 매도합니다. 대기자금은 금, 나스닥, S&P 500, 코스피에 25%씩 투자합니다."),
+    "S_msharpe": ("최대 샤프", "비중 최적화", "리포트 종목을 샤프 비율이 가장 높은 비중으로 매달 리밸런싱합니다. 종목당 최대 15%입니다."),
 }
 
-FAMILIES = ("추세형", "배분형")
+FAMILIES = ("추세추종", "비중 최적화")
+
+# Monthly relative-strength portfolios (scripts/naver_backtest.py RULES): name, what it holds
+RS_RULES: dict[str, tuple[str, str]] = {
+    "rs": ("RS 상위", "RS 상위 20종목"),
+    "trend": ("RS + 추세", "RS 80 이상, 50일선과 200일선 위. 지수가 200일선 아래면 현금"),
+    "industry": ("주도 업종", "주도 업종 4개에서 RS 상위 5종목씩"),
+    "high": ("52주 신고가 근접", "52주 최고가의 95% 이상 중 RS 상위 20종목"),
+    "pullback": ("눌림목", "RS 80 이상 중 1개월 수익률 하위 20종목"),
+    "improving": ("RS 급상승", "RS 50 이상 중 1개월 RS 상승 폭 상위 20종목"),
+    "weak": ("RS 하위", "비교용. RS 하위 20종목"),
+    "equal": ("전 종목 동일 비중", "비교 기준. 300종목 동일 비중"),
+}
 
 # Retired strategies that the parameter tests still show, as the evidence for retiring them.
-RETIRED: dict[str, str] = {"B_36mo": "B. 36개월 보유 (폐기)"}
+RETIRED: dict[str, str] = {"B_36mo": "36개월 보유 (제외)"}

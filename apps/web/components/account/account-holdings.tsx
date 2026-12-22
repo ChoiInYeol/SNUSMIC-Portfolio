@@ -21,7 +21,7 @@ export function AccountHoldings({ positions, asOf, linked }: { positions: Accoun
   return (
     <div className="flex flex-col gap-2">
       <Table className="hidden md:table">
-        <TableCaption className="sr-only">내 계좌 보유 종목, {asOf} 종가 기준, 평가액 순</TableCaption>
+        <TableCaption className="sr-only">모의 계좌 보유 종목, {asOf} 종가 기준, 평가액 순</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead scope="col">종목</TableHead>
@@ -30,7 +30,7 @@ export function AccountHoldings({ positions, asOf, linked }: { positions: Accoun
             <TableHead scope="col" className="text-right">비중</TableHead>
             <TableHead scope="col" className="text-right">평가손익</TableHead>
             <TableHead scope="col" className="text-right">수익률</TableHead>
-            <TableHead scope="col" className="text-right">스탑</TableHead>
+            <TableHead scope="col" className="text-right">손절가</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -38,7 +38,7 @@ export function AccountHoldings({ positions, asOf, linked }: { positions: Accoun
             <TableRow key={`${p.market}:${p.ticker}`}>
               <TableHead scope="row" className="font-medium">
                 <StockName name={p.name} ticker={p.ticker} linked={linked.includes(p.ticker)} />
-                {p.exit_pending && <Badge variant="outline" className="ms-1.5">청산 대기</Badge>}
+                {p.exit_pending && <Badge variant="outline" className="ms-1.5">매도 대기</Badge>}
               </TableHead>
               <TableCell className="text-right">{num(p.shares)}주</TableCell>
               <TableCell className="text-right">{price(p.price, p.market)}</TableCell>
@@ -53,15 +53,15 @@ export function AccountHoldings({ positions, asOf, linked }: { positions: Accoun
         </TableBody>
       </Table>
 
-      <ul className="flex flex-col divide-y rounded-xl border md:hidden" aria-label="내 계좌 보유 종목">
+      <ul className="flex flex-col divide-y rounded-xl border md:hidden" aria-label="모의 계좌 보유 종목">
         {shown.map((p) => (
           <li key={`${p.market}:${p.ticker}`} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate font-medium"><StockName name={p.name} ticker={p.ticker} linked={linked.includes(p.ticker)} /></span>
               <span className="text-xs text-muted-foreground tabular-nums">
-                {num(p.shares)}주 · 비중 {pct(p.weight_pct, 1, false)}{p.stop != null && ` · 스탑 ${price(p.stop, p.market)}`}
+                {num(p.shares)}주 · 비중 {pct(p.weight_pct, 1, false)}{p.stop != null && ` · 손절가 ${price(p.stop, p.market)}`}
               </span>
-              {p.exit_pending && <Badge variant="outline" className="self-start">청산 대기</Badge>}
+              {p.exit_pending && <Badge variant="outline" className="self-start">매도 대기</Badge>}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-0.5">
               <Signed value={p.return_pct} className="font-semibold" />

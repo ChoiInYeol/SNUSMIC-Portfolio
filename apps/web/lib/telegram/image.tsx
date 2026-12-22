@@ -25,7 +25,7 @@ function loadFonts() {
 
 export function ledgerCaption(command: LedgerCommand, doc: Book, date = today()): string {
   const stale = (Date.parse(date) - Date.parse(doc.as_of)) / 86_400_000 > 3;
-  return `${commandTable(command, doc).title} / ${doc.as_of} 종가${stale ? "\n저장된 평가일을 확인하세요." : ""}\n${ledgerUrl()}\n텍스트: ${command} text`;
+  return `${commandTable(command, doc).title}${stale ? `\n⚠️ ${doc.as_of} 자료` : ""}\n${ledgerUrl()}`;
 }
 
 // Only rasterization lives here. Column definitions and values are shared with the web ledger.
@@ -43,13 +43,13 @@ export function renderLedgerImages(command: LedgerCommand, doc: Book, date = tod
       const rows = table.rows.slice(page * limit, (page + 1) * limit);
       const height = 184 + Math.max(1, rows.length) * 42;
       const image = new ImageResponse(<div style={flex({ width, height, padding: 20, flexDirection: "column", background: c.background, color: c.foreground, fontFamily: "Pretendard", fontSize: 22, fontVariantNumeric: "tabular-nums" })}>
-        <div style={flex({ justifyContent: "space-between", marginBottom: 10 })}><div style={flex({ fontSize: 28, fontWeight: 700 })}>{table.title}</div><div style={flex()}>{doc.strategy} / {page + 1} of {pages}</div></div>
+        <div style={flex({ justifyContent: "space-between", marginBottom: 10 })}><div style={flex({ fontSize: 28, fontWeight: 700 })}>{table.title}</div><div style={flex()}>{pages > 1 ? `${page + 1}/${pages}` : ""}</div></div>
         <div style={flex({ color: c.muted, fontSize: 18, marginBottom: 16 })}>{ledgerSummary(doc)}</div>
         <div style={flex({ flexDirection: "column", borderTop: `2px solid ${c.foreground}` })}>
           <div style={flex({ height: 38, borderBottom: `1px solid ${c.foreground}` })}>{table.columns.map((column) => <div key={column.label} style={flex({ width: column.width, flexShrink: 0, padding: "6px 8px", justifyContent: column.numeric ? "flex-end" : "flex-start", fontSize: 21, fontWeight: 700 })}>{column.label}</div>)}</div>
           {rows.length ? rows.map((row) => <div key={row.id} style={flex({ height: 42, borderBottom: `1px solid ${c.border}` })}>{row.cells.map((cell, index) => <div key={index} style={flex({ width: table.columns[index]?.width, flexShrink: 0, padding: "8px", justifyContent: table.columns[index]?.numeric ? "flex-end" : "flex-start", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: cell.pnl === undefined || cell.pnl === 0 ? c.foreground : cell.pnl > 0 ? c.up : c.down })}>{cell.text}</div>)}</div>) : <div style={flex({ height: 42, padding: 8 })}>{table.empty}</div>}
         </div>
-        <div style={flex({ marginTop: 14, fontSize: 18, color: c.muted })}>가격 KRW/USD / 손익 KRW / 소수 주식 백테스트 모델</div>
+        <div style={flex({ marginTop: 14, fontSize: 18, color: c.muted })}>백테스트 모델, 실계좌 아님</div>
       </div>, { width, height, fonts });
       const png = new Uint8Array(await image.arrayBuffer());
       if (png.length > 10 * 1024 * 1024) throw new Error("Ledger image exceeds Telegram size limit");
@@ -80,10 +80,10 @@ export async function renderSheets(sheets: Sheet[], heading: string): Promise<Le
             <div style={flex({ marginTop: 2, fontSize: 18, color: c.muted, whiteSpace: "nowrap", overflow: "hidden" })}>{r.note}</div>
           </div>
           <div style={cell({ width: 220 })}>
-            <div style={flex({ fontSize: r.shares ? 34 : 20, fontWeight: 700, color: r.shares ? c.foreground : c.muted })}>{r.shares ? `${r.shares.toLocaleString("en-US")}주` : "1주보다 작음"}</div>
+            <div style={flex({ fontSize: r.shares ? 34 : 20, fontWeight: 700, color: r.shares ? c.foreground : c.muted })}>{r.shares ? `${r.shares.toLocaleString("en-US")}주` : "1주 미만"}</div>
             <div style={flex({ fontSize: 18, color: c.muted })}>{r.shares ? won(r.cost_krw) : ""}</div>
           </div>
-          <div style={cell({ width: 216 })}><div style={flex()}>{r.price}</div><div style={flex({ fontSize: 18, color: c.down })}>{r.stop && `손절 ${r.stop}`}</div></div>
+          <div style={cell({ width: 216 })}><div style={flex()}>{r.price}</div><div style={flex({ fontSize: 18, color: c.down })}>{r.stop && `손절가 ${r.stop}`}</div></div>
         </div>) : <div style={flex({ height: 92, alignItems: "center", color: c.muted })}>{sheet.empty}</div>}
       </div>
       {sheet.rows.length > 0 && <div style={flex({ marginTop: 16, fontSize: 20 })}>{sheet.total}</div>}

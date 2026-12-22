@@ -31,6 +31,7 @@ td b{white-space:nowrap}
 .num{text-align:right;white-space:nowrap}
 td small{display:block;color:#5f6673;font-size:14px;margin-top:2px}
 .up{color:#c8312f}.down{color:#2457b8}.muted{color:#5f6673}
+table+.muted{margin-top:10px}
 h2{font-size:15px;font-weight:700;margin-top:20px}
 ul{padding-left:18px;margin-top:4px;color:#5f6673;font-size:15px}
 footer{margin-top:20px;color:#5f6673;font-size:14px}

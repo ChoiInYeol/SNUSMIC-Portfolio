@@ -92,9 +92,7 @@ def test_seed_must_end_before_the_epoch_and_telegram_labels_segments(lake_tmp, m
     seeded(lake_tmp, at("2026-10-20", dt.time(11, 0)))
     run(at("2026-10-20"))
     doc = gold()
-    plan = orders.todays_plans(doc, at("2026-10-20", dt.time(12, 0)))[0][0]
-    text = "\n".join(orders.messages(doc, plan))
-    assert "실전 구간(2026-10-20~)" in text and "백테스트 구간 (simulated)" in text and "합산(백테스트 포함)" in text
+    assert doc["segments"]["live"]["label"] == "실전 구간" and doc["segments"]["backtest"]["label"] == "백테스트 구간 (simulated)"
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False); monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
     monkeypatch.setattr(orders, "_now", lambda: at("2026-10-20", dt.time(12, 0)))
     monkeypatch.setattr(orders.requests if hasattr(orders, "requests") else __import__("requests"), "post",

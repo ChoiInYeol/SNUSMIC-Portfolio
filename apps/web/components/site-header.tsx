@@ -7,13 +7,11 @@ import { cn } from "@workspace/ui/lib/utils"
 import { ThemeToggle } from "@/components/theme-toggle"
 
 const NAV = [
-  { href: "/", label: "개요" },
-  { href: "/ideas", label: "살 종목" },
-  { href: "/clubs", label: "학회" },
-  { href: "/stats", label: "통계" },
-  { href: "/strategy", label: "전략" },
-  { href: "/market", label: "시장" },
-  { href: "/lab", label: "실험" },
+  { href: "/", label: "홈", also: [] },
+  { href: "/ideas", label: "매수 후보", also: [] },
+  { href: "/clubs", label: "학회", also: ["/stats"] },
+  { href: "/strategy", label: "전략", also: ["/lab"] },
+  { href: "/market", label: "시장", also: [] },
 ] as const
 
 export function SiteHeader() {
@@ -27,7 +25,7 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="주 메뉴" className="flex flex-1 items-center overflow-x-auto">
           {NAV.map((item) => {
-            const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
+            const active = item.href === "/" ? pathname === "/" : [item.href, ...item.also].some((path) => pathname.startsWith(path))
             return (
               <Link
                 key={item.href}

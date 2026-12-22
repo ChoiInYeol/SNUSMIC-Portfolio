@@ -14,8 +14,8 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
   one page-shaped model per file, built from gold. Display names (clubs, strategies, families) live in
   `scripts/strategy_catalog.py`.
 - **Web (monorepo: npm workspaces + turbo)**:
-  - `apps/web`: Next.js 16 App Router, React 19. Nine pages: `/`, `/ideas`, `/clubs` (+ `/clubs/[club]`), `/stocks/[ticker]` (rendered on first visit), `/stats`,
-    `/strategy`, `/market`, `/lab`, `/lab/overfit`. Two request handlers: `/api/cron/refresh`, `/api/telegram/webhook`.
+  - `apps/web`: Next.js 16 App Router, React 19. Eight pages: `/`, `/ideas`, `/clubs` (+ `/clubs/[club]`), `/stocks/[ticker]` (rendered on first visit), `/stats`,
+    `/strategy`, `/market`, `/lab`. Two request handlers: `/api/cron/refresh`, `/api/telegram/webhook`.
   - `packages/ui`: shadcn components (style `ui-sdk-mira`, built on `@ui-sdk/react`), theme tokens in
     `src/styles/globals.css`, recharts.
   - Next 16 differs from older versions: read `node_modules/next/dist/docs/` before using an API you are unsure
@@ -50,6 +50,9 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
 - Patterns (ui-pattern-atlas): KPIs as a `dl`; tables with `caption`, `th scope`, row headers and `aria-sort`
   sort buttons; card list instead of a table below `md`; segmented control for 2–5 options; an `Empty` state for
   every filtered list; charts as `figure` with a text summary and a legend.
+- Copy: a section description is one or two plain sentences ("-합니다"), or nothing when the title and table say it.
+  Titles are nouns, not questions or metaphors. Use the words investors use: 매수 후보, 매수 대기, 손절가, 매수가, CAGR,
+  MDD, RS, 동일 비중. Method notes go to docs; the page keeps only what changes how a number is read (백테스트, 생존 편향).
 - Icons: `@tabler/icons-react`, `size-4` / `size-5`.
 - Accessibility: semantic HTML, visible labels, keyboard reachable, `focus-visible` rings, works at 375px.
 

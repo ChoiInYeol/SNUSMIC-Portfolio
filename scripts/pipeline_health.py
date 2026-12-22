@@ -327,7 +327,7 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
     # The backtest as_of is the newest day of either market, so one stalled feed hid behind the other.
     for market, last in (metrics.get("latest_bar") or {}).items():
         if last and missed_sessions(last, (market,), instant) > MAX_MISSED_SESSIONS:
-            issues.append(f"{market} 종목 시세가 {last} 이후 갱신되지 않음 — 해당 시장 시세 수집 실패")
+            issues.append(f"{'한국' if market == 'KR' else '미국'} 시세가 {last} 이후 갱신되지 않음")
 
     if prev:
         cur, old = metrics.get("priced_rows"), prev.get("priced_rows")
@@ -350,16 +350,16 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
     instant = now or dt.datetime.now(dt.timezone.utc)
     for market, last in (metrics.get("latest_bar") or {}).items():
         if last and (behind := missed_sessions(last, (market,), instant)) and behind <= MAX_MISSED_SESSIONS:
-            notes.append(f"{market} 종목 시세가 {behind}거래일 밀림(마지막 {last}) — {MAX_MISSED_SESSIONS + 1}거래일부터 게시 차단")
+            notes.append(f"{'한국' if market == 'KR' else '미국'} 시세 {behind}거래일 지연 (마지막 {last})")
     if metrics.get("book_stale"):
-        notes.append("모델 포트폴리오 장부가 오늘 갱신되지 않음(어제 장부를 게시) — backtest 로그의 model book 오류 확인")
+        notes.append("모델 포트폴리오 미갱신, 이전 자료 게시 (backtest 로그 확인)")
     if metrics.get("accounts_stale"):
-        notes.append("모의 계좌가 오늘 갱신되지 않음(주문 안내도 나가지 않음) — backtest 로그의 funded account 오류 확인")
+        notes.append("모의 계좌 미갱신, 오늘 주문 안내 없음 (backtest 로그 확인)")
     if metrics.get("doubtful_reports"):
-        notes.append("적힌 현재가가 시세와 다른 새 리포트(종목·날짜·목표가 오독 의심, corrections.json으로 교정): "
+        notes.append("현재가가 시세와 다른 새 리포트, 확인 필요: "
                      + ", ".join(metrics["doubtful_reports"]))
     if metrics.get("source_status_failures"):
-        notes.append("수집기 실패(오늘 해당 학회 신규 리포트 없음): " + ",".join(metrics["source_status_failures"]))
+        notes.append("리포트 수집 실패: " + ",".join(metrics["source_status_failures"]))
     if prev:
         cur_iss, old_iss = metrics.get("parse_issue_rows"), prev.get("parse_issue_rows")
         if cur_iss is not None and old_iss is not None and cur_iss - old_iss >= PARSE_ISSUE_SPIKE:
@@ -389,16 +389,9 @@ def send_message(token: str, chat_id: str, text: str) -> bool:
 
 
 def compose_message(metrics: dict, issues: list[str], blocking: bool = True) -> str:
-    lines = [f"*{esc('⚠️ 판결 아카이브 파이프라인 ' + ('이상 감지 — 게시 중단' if blocking else '경고 (게시는 진행)'))}*", ""]
+    lines = [f"*{esc('⚠️ 데이터 점검' + (', 게시 중단' if blocking else ''))}*", ""]
     for issue in issues:
         lines.append(esc(f"• {issue}"))
-    lines.append("")
-    summary = " / ".join(
-        f"{_LABELS[k]} {metrics.get(k)}" for k in (*_MONOTONIC, "parse_issue_rows")
-        if metrics.get(k) is not None
-    )
-    lines.append(esc(f"현재 상태: {summary}"))
-    lines.append(esc(f"점검일: {metrics['checked_at']}"))
     return "\n".join(lines)
 
 

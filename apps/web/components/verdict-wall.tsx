@@ -22,12 +22,8 @@ function wallRows(rows: Report[], club?: string): WallReport[] {
 
 const ORDER: Bucket[] = ["Wrecked", "Drawdown", "Positive", "Winner", "Double", "Multibagger", "Tenbagger", "No quote"]
 const LABEL: Record<Bucket, string> = {
-  Wrecked: "급락", Drawdown: "조정", Positive: "상승", Winner: "순항", Double: "더블",
-  Multibagger: "멀티배거", Tenbagger: "텐배거", "No quote": "시세 없음",
-}
-const RANGE: Record<Bucket, string> = {
-  Wrecked: "−30% 이하", Drawdown: "−30% ~ 0", Positive: "0 ~ +30%", Winner: "+30% 이상", Double: "+100% 이상",
-  Multibagger: "+300% 이상", Tenbagger: "+900% 이상", "No quote": "시세 확인 불가",
+  Wrecked: "-30% 이하", Drawdown: "-30~0%", Positive: "0~30%", Winner: "30~100%", Double: "100~300%",
+  Multibagger: "300~900%", Tenbagger: "900% 이상", "No quote": "시세 없음",
 }
 const FILL: Record<Bucket, string> = {
   Wrecked: "bg-verdict-wrecked", Drawdown: "bg-verdict-drawdown", Positive: "bg-verdict-positive",
@@ -121,14 +117,13 @@ export function VerdictWall({ club, clubs }: { club?: string; clubs: { key: stri
             <SegmentedControlItem value="peak">24개월 최고</SegmentedControlItem>
           </SegmentedControl>
         </div>
-        <ul className="flex flex-wrap gap-1" aria-label="등급 범례. 누르면 그 등급만 남깁니다">
+        <ul className="flex flex-wrap gap-1" aria-label="수익률 구간 필터">
           {ORDER.map((b) => (
             <li key={b}>
               <Toggle
                 size="sm"
                 pressed={buckets.has(b)}
                 onPressedChange={() => setBuckets((s) => toggle(s, b))}
-                title={RANGE[b]}
                 className={cn(buckets.size > 0 && !buckets.has(b) && "opacity-50")}
               >
                 <span aria-hidden className={cn("size-2.5 rounded-[2px]", FILL[b])} />
@@ -147,13 +142,13 @@ export function VerdictWall({ club, clubs }: { club?: string; clubs: { key: stri
           </Toggle>
         ))}
         <span className="ms-auto text-xs text-muted-foreground tabular-nums" role="status">
-          {failed ? "격자를 불러오지 못했습니다" : !reports ? "격자 불러오는 중"
+          {failed ? "리포트를 불러오지 못했습니다" : !reports ? "불러오는 중"
             : filtering ? `${matched.toLocaleString()} / ${ordered.length.toLocaleString()}건` : `${ordered.length.toLocaleString()}건`}
         </span>
         {filtering && (
           <Button variant="ghost" size="sm" onClick={() => { setBuckets(new Set()); setPicked(new Set()) }}>
             <IconRotate className="size-4" aria-hidden />
-            전체
+            필터 해제
           </Button>
         )}
       </div>
@@ -221,12 +216,12 @@ export function VerdictWall({ club, clubs }: { club?: string; clubs: { key: stri
                 </a>
               )}
               <a href={textUrl(selected.text_path)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
-                전사본 <IconExternalLink className="size-4" aria-hidden />
+                텍스트 <IconExternalLink className="size-4" aria-hidden />
               </a>
             </div>
           </div>
         ) : (
-          <p className="text-muted-foreground">칸을 누르면 그 리포트의 성적이 여기에 나옵니다.</p>
+          <p className="text-muted-foreground">칸을 누르면 리포트 성적이 표시됩니다.</p>
         )}
       </div>
     </div>

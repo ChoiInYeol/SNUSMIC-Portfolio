@@ -12,7 +12,7 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
-      aria-label="밝은 화면과 어두운 화면 전환"
+      aria-label="다크 모드 전환"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
       <IconMoon className="size-4 dark:hidden" aria-hidden />

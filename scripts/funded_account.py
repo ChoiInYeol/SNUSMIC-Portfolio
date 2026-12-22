@@ -196,6 +196,10 @@ def _read(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _quote(value: float, market: str) -> str:
+    return f"${value:,.2f}" if market == "US" else f"{value:,.0f}원"
+
+
 def _instant(value: str) -> dt.datetime:
     instant = dt.datetime.fromisoformat(value)
     if instant.tzinfo is None:
@@ -642,7 +646,7 @@ def build_plan(bronze: dict, market: str, now: dt.datetime) -> dict | None:
         gross = pos["shares"] * pos["last_close"] * pos["fx"]
         orders.append({"side": "sell", "ticker": pos["ticker"], "market": market, "name": pos["name"],
                        "instrument": pos["instrument"], "signal_id": None, "reason_code": "chandelier_stop",
-                       "reason": f"샹들리에 스탑: {pos['quote_date']} 종가 {pos['last_close']:,.2f} < 스탑 {pos['stop']:,.2f}",
+                       "reason": f"손절가 이탈 (종가 {_quote(pos['last_close'], market)} / 손절가 {_quote(pos['stop'], market)})",
                        "budget_krw": None, "est_price": pos["last_close"], "est_fx": pos["fx"], "est_shares": pos["shares"],
                        "est_gross_krw": round(gross, 2), "est_cost_krw": round(gross * cost, 2),
                        "est_cash_flow_krw": round(gross * (1 - cost), 2),
@@ -664,17 +668,17 @@ def build_plan(bronze: dict, market: str, now: dt.datetime) -> dict | None:
         if s["ticker"] in st["positions"]:
             skip("already_held", "이미 보유 중", True); continue
         if slots <= 0:
-            skip("slots_full", f"최대 {cfg['max_positions']}종목 슬롯 부족", True); continue
+            skip("slots_full", f"최대 {cfg['max_positions']}종목 보유 중", True); continue
         if bar is None:
-            skip("no_close", f"{basis} 종가 없음(거래정지·미수집) — 다음 계획에서 재평가", False); continue
+            skip("no_close", f"{basis} 종가 없음, 다음 거래일 재확인", False); continue
         if fx_est is None:
-            skip("missing_fx", "관측 환율 없음 — 다음 계획에서 재평가", False); continue
+            skip("missing_fx", "환율 없음, 다음 거래일 재확인", False); continue
         budget = min(budget_target, available)
         if budget < budget_target * cfg["min_fill_fraction"]:
-            skip("insufficient_cash", f"가용 현금 {max(available, 0):,.0f}원 < 진입 예산의 50%", True); continue
+            skip("insufficient_cash", f"현금 부족 (가용 {max(available, 0):,.0f}원)", True); continue
         est_shares = math.floor(budget / (bar["close"] * fx_est * (1 + cost)) * (1 - 1e-12))
         if est_shares < 1:
-            skip("below_one_share", f"1주 가격이 예산 {budget:,.0f}원 초과 (정수 주식만 주문)", True); continue
+            skip("below_one_share", f"1주 가격이 예산 {budget:,.0f}원 초과", True); continue
         gross = est_shares * bar["close"] * fx_est
         bootstrap = s["source"] == "bootstrap-published-holding"
         conditions = [f"수량은 {basis} 종가 기준 추정치. 실제 수량은 시가로 재계산(주문 예산 한도, 정수 내림)",
@@ -685,9 +689,8 @@ def build_plan(bronze: dict, market: str, now: dt.datetime) -> dict | None:
             conditions.append(f"환율 {fx_est:,.2f}원(직전 관측) 기준 추정, 실제 환전율로 정산")
         orders.append({"side": "buy", "ticker": s["ticker"], "market": market, "name": s["name"], "instrument": inst,
                        "signal_id": s["id"], "reason_code": "bootstrap_published_holding" if bootstrap else "new_report",
-                       "reason": (f"계정 개시 시점 W 공표 보유 종목 ({s['report_date']})" if bootstrap else
-                                  f"학회 매수 리포트 {s['report_date']} ({s.get('clubs', 1)}개 학회) · "
-                                  f"최초 관측 {_instant(s['observed_at']).astimezone(KST):%Y-%m-%d %H:%M} KST"),
+                       "reason": (f"모델 포트폴리오 보유 종목 ({s['report_date']})" if bootstrap else
+                                  f"매수 리포트 {s['report_date']}, 학회 {s.get('clubs', 1)}곳"),
                        "budget_krw": round(budget, 2), "est_price": bar["close"], "est_fx": fx_est, "est_shares": est_shares,
                        "est_gross_krw": round(gross, 2), "est_cost_krw": round(gross * cost, 2),
                        "est_cash_flow_krw": round(-gross * (1 + cost), 2),

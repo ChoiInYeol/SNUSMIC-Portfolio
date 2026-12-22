@@ -24,7 +24,7 @@ import sys
 
 import lake
 from lake_prices import replace_atomic
-from strategy_catalog import BENCHMARKS, CLUBS, FAMILIES, RETIRED, STRATEGIES
+from strategy_catalog import BENCHMARKS, CLUBS, FAMILIES, RETIRED, RS_RULES, STRATEGIES
 
 SCHEMA_VERSION = "1"
 MODERN_START = "2019-07-01"
@@ -135,12 +135,7 @@ def build_reports(dataset: dict) -> tuple[dict, dict]:
 # ── stats ────────────────────────────────────────────────────────────────────
 
 def build_stats(stats: dict) -> dict:
-    out = {k: v for k, v in stats.items() if k not in {"generated_at"}}
-    for c in out["candidates"]:
-        c.pop("slug", None)
-    for e in out["consensus"]["episodes"]:
-        e.pop("slug", None)
-    return {"schema_version": SCHEMA_VERSION, **out}
+    return {"schema_version": SCHEMA_VERSION, **{k: v for k, v in stats.items() if k != "generated_at"}}
 
 
 # ── strategy ─────────────────────────────────────────────────────────────────
@@ -150,11 +145,14 @@ def _period(m: dict) -> dict:
             "sharpe": m["sharpe"], "mdd_pct": m["mdd_pct"]}
 
 
-def _walk(w: dict | None) -> dict | None:
-    if not w:
-        return None
-    return {"windows": w["n_windows"], "positive_pct": w["positive_pct"], "beat_kospi_pct": w["beat_kospi_pct"],
-            "median_sharpe": w["median_sharpe"], "worst_return_pct": w["worst_window_return_pct"]}
+# What the engines write for a sale (scripts/backtest/parking_engine.py), in the words of the site.
+FILL_REASON = {"prior_close_stop": "손절가 이탈", "quotes_stopped": "시세 중단"}
+
+
+def _report_reason(buy: dict) -> str:
+    """The newest report behind a signal: 성균관대 STAR 매수 리포트 2026.12.21."""
+    latest = max(buy["trigger_reports"], key=lambda r: r["report_date"])
+    return f"{CLUBS.get(latest['school'], latest['school'])} 매수 리포트 {latest['report_date'].replace('-', '.')}"
 
 
 def build_account(funded: dict | None, as_of: str) -> dict | None:
@@ -185,6 +183,8 @@ def build_account(funded: dict | None, as_of: str) -> dict | None:
             "items": [{"side": o["side"], "ticker": o["ticker"], "name": o["name"], "shares": o["est_shares"],
                        "price": o["est_price"], "reason_code": o["reason_code"], "reason": o["reason"]} for o in plan["orders"]],
         } for plan in plans],
+        # Signals the next evening's plan will decide on; empty orders alone would read as "nothing to buy".
+        "waiting": [s["name"] for s in funded["signals"] if s["status"] == "queued"],
         "next_contribution": {"date": nxt["scheduled_date"], "amount_krw": nxt["amount_krw"], "installment": nxt["installment"]}
         if nxt else None,
     }
@@ -207,15 +207,10 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
         m = s["metrics"]
         strategies.append({
             "key": s["key"], "name": name, "family": family, "rule": rule,
-            "verdict": s["verdict"], "verdict_reason": s["verdict_reason"],
             "full": {**_period(m), "trades": m["trades"], "win_rate_pct": m["win_rate_pct"], "avg_hold_days": m["avg_hold_days"]},
             "in_sample": _period(s["in_sample"]), "out_of_sample": _period(s["out_of_sample"]),
-            "low_cost_cagr_pct": cheap["strategies"][s["key"]]["cagr_pct"],
             "vs_dca": {b: round(last["strategy_value"] / last[f"{b}_value"], 3) for b in BENCHMARKS},
-            "top_decile_pnl_share_pct": s["top_decile_pnl_share_pct"],
-            "best_trade": {"name": s["best_trade_name"], "return_pct": s["max_single_return_pct"]},
-            "dsr": s["dsr"]["dsr"], "deflated_significant": s["dsr"]["significant_after_deflation"],
-            "walkforward": _walk(s.get("walkforward")),
+            "deflated_significant": s["dsr"]["significant_after_deflation"],
         })
 
     months = [p["date"] for p in wealth_sims[headline]["series"]]
@@ -229,7 +224,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
         "nav_krw": book["nav_krw"], "return_pct": book["return_pct"],
         "stocks_weight_pct": round(100 - book["parked_weight_pct"] - book["cash_weight_pct"], 2),
         "parked_weight_pct": book["parked_weight_pct"], "parking_name": book["parking_name"], "cash_weight_pct": book["cash_weight_pct"],
-        "slots": book["slots"], "regime": book["regime"],
+        "slots": book["slots"],
         "positions": [{
             "ticker": p["ticker"], "market": p["market"], "name": p["name"], "entry_date": p["entry_date"],
             "entry_price": p["entry_price"], "price": p["current_price"], "quote_date": p["quote_date"],
@@ -237,16 +232,16 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
             "stop": _r(p["stop_level"]), "to_stop_pct": _r(p["dist_to_stop_pct"]), "exit_pending": p["exit_pending"],
         } for p in positions],
         "buy_candidates": [{"ticker": b["ticker"], "market": b["market"], "name": b["display_name"],
-                            "basis_date": b["entry_basis_date"], "reason": b["entry_reason"]} for b in book["buy_candidates"]],
+                            "basis_date": b["entry_basis_date"], "reason": _report_reason(b)} for b in book["buy_candidates"]],
         "fills": [{
             "date": f["date"], "side": f["side"], "ticker": f["ticker"], "market": f["market"], "name": f["name"],
             "price": f["price"], "entry_date": f["entry_date"], "entry_price": f["entry_price"],
-            "return_pct": _r(f["return_pct"]), "pnl_krw": None if f["pnl_krw"] is None else round(f["pnl_krw"]), "reason": f["reason"],
+            "return_pct": _r(f["return_pct"]), "pnl_krw": None if f["pnl_krw"] is None else round(f["pnl_krw"]),
+            "reason": "매수 리포트" if f["side"] == "buy" else FILL_REASON.get(f["reason"], "매도"),
         } for f in book["fills"][-RECENT_FILLS:][::-1]],
         "fills_available": book["fills_available"],
     }
 
-    head = next(s for s in model["multi_strategy"]["strategies"] if s["key"] == headline)
     cost = model["cost_model"]
     return {
         "schema_version": SCHEMA_VERSION,
@@ -262,43 +257,29 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
             "benchmarks": {b: {"label": label, "values": [p[f"{b}_value"] for p in wealth_sims[headline]["series"]]}
                            for b, label in BENCHMARKS.items()},
             "strategies": {key: [p["strategy_value"] for p in wealth_sims[key]["series"]] for key in keys},
-            "schedule": model["wealth_sim"]["schedule_desc"].split(".")[0] + ".",
         },
         "yearly": {"years": years, "returns": {key: {str(y["year"]): y["return_pct"] for y in ms["yearly_by_strategy"][key]} for key in keys}},
-        "walkforward": [{"start": w["start"], "end": w["end"], "return_pct": w["return_pct"], "kospi_return_pct": w["kospi_return_pct"],
-                         "sharpe": w["sharpe"], "oos": w["oos"]} for w in ms["walkforward_by_strategy"][headline]],
         "portfolio": portfolio,
         "account": build_account(funded, model["signals"]["as_of"]),
-        "forward": {"summary": forward["summary"], "method": forward["method"],
+        "forward": {"summary": forward["summary"],
                     "entries": [{k: e[k] for k in ("signal_date", "ticker", "market", "name", "entry_date", "entry_price",
                                                    "current_price", "return_pct", "peak_pct", "days", "status", "trigger_schools",
                                                    "headline_strategy")} for e in forward["entries"]]},
         "robustness": {
-            "as_of": robustness["as_of"], "strategy": robustness["strategy"], "method": robustness["method"],
+            "as_of": robustness["as_of"], "strategy": robustness["strategy"],
             "top5_positive_pnl_share_pct": robustness["top5_positive_pnl_share_pct"],
             "scenarios": [{"id": s["id"], "kind": s["kind"], "excluded": s["excluded_tickers"], "delay_sessions": s["extra_entry_sessions"],
                            "cagr_pct": s["metrics"]["cagr_pct"], "sharpe": s["metrics"]["sharpe"],
                            "mdd_pct": s["metrics"]["mdd_pct"], "oos_sharpe": s["out_of_sample"]["sharpe"]}
                           for s in robustness["scenarios"]],
         },
-        "notes": {
-            "sharpe": head["metrics"]["sharpe_definition"],
-            "verdict_rules": ms["verdict_rules"],
-            "deflated_sharpe": ms["dsr_note"],
-            "overfitting": model["params"]["anti_overfit_note"],
-            "costs": (f"팔 때 증권거래세 {cost['sell_tax']:.2%}, 사고팔 때마다 슬리피지와 수수료 {base['friction']:.2%}. "
-                      f"슬리피지와 수수료를 {cheap['friction']:.2%}로 낮춘 연복리도 함께 싣는다. "
-                      f"유휴 현금 연 {cost['cash_yield_annual_pct']}% 일복리."),
-            "low_cost_label": f"비용 {cheap['friction'] * 10_000:.0f}bp 연복리",
-            "fx": model["wealth_sim"]["fx_assumption"],
-        },
+        "costs": {"sell_tax_pct": _r(100 * cost["sell_tax"]), "friction_pct": _r(100 * base["friction"]), "cash_yield_pct": cost["cash_yield_annual_pct"]},
     }
 
 
 # ── market and lab ───────────────────────────────────────────────────────────
 
 LEADERS = 8
-CURVE_POINTS = 180  # per line; enough for a 1,100px chart
 
 
 def build_market(rs: dict, book: dict) -> tuple[dict, dict]:
@@ -337,69 +318,43 @@ def build_market(rs: dict, book: dict) -> tuple[dict, dict]:
     return market, {"schema_version": SCHEMA_VERSION, "as_of": as_of, "stocks": stocks}
 
 
-def _curves(test: dict, labels: dict[str, str]) -> dict:
-    """Evenly spaced points that keep the first and the last; weekly labels stop at the last priced session."""
-    n = len(test["dates"])
-    step = max(1, -(-n // CURVE_POINTS))
-    keep = sorted({*range(0, n, step), n - 1})
-    return {"dates": [min(test["dates"][i], test["end"]) for i in keep],
-            "lines": {key: [_r(test["curves"][key][i], 3) for i in keep] for key in labels}}
-
-
 def build_lab(tests: dict) -> dict:
-    """What beat the index of its own market, and the names of what did not. `equal` stays: the other rules are read against it."""
-    low, base = tests["costs"]
+    """The swap, breakout and monthly rules, each beside the index of its own market."""
+    base = tests["costs"][-1]
     rules = {}
     for market, t in tests["rules"].items():
-        index = next(r["cagr"] for r in t["rows"] if r["key"] == "index")
-        kept = [r for r in t["rows"] if r["key"] in ("equal", "index") or r["cagr"] > index]
-        rows = [{"key": r["key"], "name": r["name"], "rule": r["rule"], "cagr_pct": _r(r["cagr"]), "low_cost_cagr_pct": _r(r["cheap_cagr"]),
-                 "mdd_pct": _r(r["mdd"]), "sharpe": _r(r["sharpe"]), "gap_month_pct": _r(r["gap_month"]), "t": _r(r["t"]),
-                 "beat_years": r["beat"], "turnover_pct": _r(100 * r["turnover"], 0)} for r in kept]
-        rules[market] = {"start": t["start"], "end": t["end"], "shares": t["shares"], "rows": rows,
-                         "dropped": [{"name": r["name"], "cagr_pct": _r(r["cagr"])} for r in t["rows"] if r not in kept], **_curves(t, {r["key"]: r["name"] for r in rows})}
+        rules[market] = {"start": t["start"], "end": t["end"], "rows": [
+            {"key": r["key"], "name": RS_RULES.get(r["key"], (r["name"],))[0], "rule": RS_RULES.get(r["key"], ("", ""))[1], "cagr_pct": _r(r["cagr"]), "mdd_pct": _r(r["mdd"]), "t": _r(r["t"])}
+            for r in t["rows"]]}
     slots = {}
     for pool, t in tests["slots"].items():
         index = t["index"]["cagr"]
-        rows = [{"key": r["key"], "pile": r["pile"], "margin": r["margin"], "cagr_pct": _r(r["cagr"]), "low_cost_cagr_pct": _r(r["cheap_cagr"]),
-                 "mdd_pct": _r(r["mdd"]), "sharpe": _r(r["sharpe"]), "halves_pct": [_r(v) for v in r["halves"]], "names": _r(r["names"], 1),
-                 "largest_pct": _r(r["largest"], 0), "turnover_pct": _r(100 * r["turnover"], 0),
-                 "shaken_pct": [_r(r["shaken"][0], 1), _r(r["shaken"][2], 1)], "wins": r["wins"]} for r in t["rows"] if r["cagr"] > index]
-        slots[pool] = {"start": t["start"], "end": t["end"], "rows": rows,
-                       "dropped": [{"pile": r["pile"], "margin": r["margin"], "cagr_pct": _r(r["cagr"])} for r in t["rows"] if r["cagr"] <= index],
-                       "index": {"cagr_pct": _r(t["index"]["cagr"]), "mdd_pct": _r(t["index"]["mdd"]), "sharpe": _r(t["index"]["sharpe"])},
-                       # Shown whether or not it beat the index: it was added after the other results were seen.
-                       "breakout": {"cagr_pct": _r((b := t["breakout"])["cagr"]), "low_cost_cagr_pct": _r(b["cheap_cagr"]), "mdd_pct": _r(b["mdd"]),
-                                    "sharpe": _r(b["sharpe"]), "halves_pct": [_r(v) for v in b["halves"]], "names": _r(b["names"], 1),
-                                    "turnover_pct": _r(100 * b["turnover"], 0), "shaken_pct": [_r(b["shaken"][0], 1), _r(b["shaken"][2], 1)],
-                                    "wins": b["wins"]},
-                       "grid": [{"slots": g["slots"], "pile": g["pile"], "margin": g["margin"], "cagr_pct": _r(g["cagr"], 1) if g["cagr"] > index else None} for g in t["grid"]],
-                       **_curves(t, {r["key"]: r["key"] for r in rows} | {"index": "index"})}
+        slots[pool] = {
+            "start": t["start"], "end": t["end"],
+            "rows": [{"pile": r["pile"], "margin": r["margin"], "cagr_pct": _r(r["cagr"]), "mdd_pct": _r(r["mdd"])} for r in t["rows"]],
+            "index": {"cagr_pct": _r(index), "mdd_pct": _r(t["index"]["mdd"])},
+            "breakout": {"cagr_pct": _r(t["breakout"]["cagr"]), "mdd_pct": _r(t["breakout"]["mdd"])},
+            "tried": len(t["grid"]), "beat_index": sum(g["cagr"] > index for g in t["grid"]),
+        }
     rep = tests["reports"]
     return {
         "schema_version": SCHEMA_VERSION, "as_of": max(t["end"] for t in tests["rules"].values()),
-        "costs": {"sell_tax_pct": _r(100 * (base["sell"] - base["buy"])), "friction_pct": _r(100 * base["friction"]), "low_friction_pct": _r(100 * low["friction"])},
-        "rules": rules, "slots": slots, "draws": {"n": tests["draws"]["n"], "left_out_pct": _r(100 * tests["draws"]["left_out"], 0)},
-        "reports": {"days": rep["days"], "n": rep["n"], "rho": _r(rep["rho"], 3), "p": _r(rep["p"], 3),
-                    "groups": [{"label": g["label"], "tickers": g["tickers"], "beat_pct": _r(g["beat"], 1),
-                                **{k: g[k] for k in ("n", "mean", "median", "lo", "hi")}} for g in rep["groups"]]},
+        "costs": {"sell_tax_pct": _r(100 * (base["sell"] - base["buy"])), "friction_pct": _r(100 * base["friction"])},
+        "rules": rules, "slots": slots, "reports": {"n": rep["n"], "rho": _r(rep["rho"], 3), "p": _r(rep["p"], 3)},
     }
 
 
-POOL_NAMES = {"REPORTS": "슬롯 교체, 학회 리포트", "KR": "슬롯 교체, 국내 대형", "US": "슬롯 교체, 미국 대형"}
+POOL_NAMES = {"REPORTS": "종목 교체, 학회 리포트", "KR": "종목 교체, 국내 대형주", "US": "종목 교체, 미국 대형주"}
 
 
 def build_overfit(tests: dict) -> dict:
-    """One entry per rule: its settings, how each pair of them changes the result, and the four checks."""
+    """One entry per rule: how many settings were run, the ones in use against the index, and the four checks."""
     named = [(key, STRATEGIES[key][0] if key in STRATEGIES else RETIRED[key], t) for key, t in tests["strategies"].items()]
     named += [(key, POOL_NAMES[key], t) for key, t in tests["slots"].items()]
-    rules = []
-    for key, name, t in named:
-        walk = {k: v for k, v in t["walk_forward"].items() if k not in ("picked", "years")}
-        rules.append({"key": key, "name": name, "index": BENCHMARKS.get(t["index"], t["index"]), "krw": key in tests["strategies"],
-                      **{k: t[k] for k in ("start", "end", "settings", "axes", "cagr", "mdd", "index_cagr", "best", "best_at", "median", "rank",
-                                           "beat", "neighbours", "pbo", "bootstrap", "maps", "passed")},
-                      "walk_forward": {**walk, "since": t["walk_forward"]["years"][0]}})
+    rules = [{"key": key, "name": name, "index": BENCHMARKS.get(t["index"], t["index"]), "end": t["end"],
+              **{k: t[k] for k in ("settings", "cagr", "index_cagr", "neighbours", "pbo", "bootstrap", "passed")},
+              "walk_forward": {"plateau": t["walk_forward"]["plateau"], "index": t["walk_forward"]["index"], "since": t["walk_forward"]["years"][0]}}
+             for key, name, t in named]
     return {"schema_version": SCHEMA_VERSION, "as_of": max(r["end"] for r in rules), "pass": tests["pass"], "rules": rules}
 
 

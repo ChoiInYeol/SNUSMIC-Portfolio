@@ -135,7 +135,7 @@ def build(model: dict, result: dict, *, prices: dict, calendar: list) -> dict:
            "return_pct": result["metrics"]["total_return_pct"], "simulation_start": result["metrics"]["start"],
            "quantity_basis": "fractional_model_shares", "positions": sorted(rows, key=lambda p: -p["weight_pct"]),
            "parked_krw": parked, "parked_weight_pct": parked / nav * 100,
-           "parking_name": "올웨더 합성지수" if strategy == "W_allweather_chandelier" else "KOSPI" if "parked_krw" in execution else "현금",
+           "parking_name": "올웨더 지수" if strategy == "W_allweather_chandelier" else "KOSPI" if "parked_krw" in execution else "현금",
            "cash_krw": cash, "cash_weight_pct": cash / nav * 100,
            "regime": signals["regime"], "slots": signals["slots"],
            "buy_candidates": [b for b in signals["imminent_buys"] if b["entry_pending"]],

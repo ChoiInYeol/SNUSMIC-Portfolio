@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   if (!intent) return NextResponse.json({ ok: true }, { headers });
   const { command, textOnly } = intent;
   // The buttons remember the last amount, so a reply that names none leaves them as they are.
-  const plain = ["/holdings", "/signals", "/status", "/trades", "/stock", "/refresh", "/chatid"].includes(command);
+  const plain = ["/holdings", "/trades", "/stock", "/refresh", "/chatid"].includes(command);
   const buttons = personal && (intent.capital != null || !plain) ? keyboard(intent.capital) : null;
   const role = roleFor(update, config);
   // An administrator can discover a new group's id before explicitly adding it to the allowlist.
@@ -48,12 +48,12 @@ export async function POST(request: Request) {
     if (discoveringRoom) {
       text = `🔐 공유 방 연결 정보\n\n현재 방 ID\n${update.message.chat.id}\n\n관리자 사용자 ID\n${update.message.from?.id}\n\n이 방 ID를 TELEGRAM_ALLOWED_CHAT_IDS에 등록한 뒤 webhook setup을 다시 실행하세요.\n참여자는 조회만 할 수 있습니다.`;
     } else if (command === "/refresh" && role !== "admin") {
-      text = "🔐 관리자 전용\n\n데이터 갱신은 관리자만 실행할 수 있습니다.\n\n📊 /status\n💼 /holdings\n🎯 /signals\n🧾 /trades\n\n위 명령으로 최신 저장 결과를 조회하세요.";
+      text = "관리자만 갱신할 수 있습니다.";
     } else if (command === "/refresh") {
       const age = Date.now() / 1000 - update.message.date;
       text = age > 600 || age < -60 ? "오래된 갱신 요청입니다. /refresh를 다시 보내 주세요." : await requestRefresh(update, config);
     } else {
-      const query = ["/status", "/holdings", "/signals", "/trades"].includes(command);
+      const query = ["/holdings", "/trades"].includes(command);
       const sizing = ORDER_COMMANDS.some((name) => name === command);
       if (sizing) {
         const key = command as OrderCommand, capital = intent.capital ?? DEFAULT_CAPITAL;
@@ -74,19 +74,19 @@ export async function POST(request: Request) {
           const key = command as LedgerCommand;
           picture = { caption: images.ledgerCaption(key, book), images: await images.renderLedgerImages(key, book) };
         } catch {
-          text = `이미지를 불러오지 못해 텍스트로 표시합니다.\n\n${renderCommand(command, book)}`;
+          text = renderCommand(command, book);
         }
       } else {
         text = query ? renderCommand(command, book) : help(role ?? "admin");
       }
       if ((query || sizing) && !picture) {
         const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
-        if ((Date.parse(today) - Date.parse(book.as_of)) / 86_400_000 > 3) text = `⚠️ 평가일 확인\n저장된 기준일 ${book.as_of}\n휴장 또는 갱신 지연 여부를 확인하세요.\n\n${text}`;
+        if ((Date.parse(today) - Date.parse(book.as_of)) / 86_400_000 > 3) text = `⚠️ ${book.as_of} 자료, 갱신 지연 가능\n\n${text}`;
       }
     }
   } catch {
     // A dispatch timeout is ambiguous: it may have reached GitHub. Do not automatically dispatch again.
-    text = "⚠️ 처리 상태 확인 필요\n\n요청의 처리 상태를 확인하지 못했습니다.\n아래 실행 목록을 확인해 주세요.\n\nhttps://github.com/ChoiInYeol/SNUSMIC-Portfolio/actions/workflows/refresh-daily.yml";
+    text = "⚠️ 처리 여부를 확인하지 못했습니다. 실행 목록을 확인해 주세요.\nhttps://github.com/ChoiInYeol/SNUSMIC-Portfolio/actions/workflows/refresh-daily.yml";
   }
   try {
     const send = async (method: string, body: FormData | string) => {

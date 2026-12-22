@@ -19,8 +19,7 @@ import type { Market, Stock } from "@/lib/schemas"
 import { compareStocks, loadStocks, STOCK_PAGE as PAGE, type StockKey } from "@/lib/stock-rows"
 
 const COLUMNS: { key: StockKey; label: string }[] = [
-  { key: "change", label: "한 달 변화" }, { key: "return_1m", label: "1개월" }, { key: "return_3m", label: "3개월" },
-  { key: "return_12m", label: "12개월" }, { key: "from_high", label: "1년 고점 대비" },
+  { key: "change", label: "RS 1개월 변화" }, { key: "return_12m", label: "12개월 수익률" }, { key: "from_high", label: "52주 최고가 대비" },
 ]
 
 function Change({ s }: { s: Stock }) {
@@ -101,21 +100,21 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
       </div>
 
       <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-        {num(count)}종목{!ready && (failed ? ". 전체 목록을 불러오지 못해 상위 종목만 보여 줍니다. 새로고침해 주세요." : ". 전체 목록을 불러오는 중")}
+        {num(count)}종목{!ready && (failed ? ". 일부만 표시 중입니다. 새로고침해 주세요." : ". 전체 목록을 불러오는 중")}
       </p>
 
       {visible.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>
             <EmptyTitle>조건에 맞는 종목이 없습니다</EmptyTitle>
-            <EmptyDescription>검색어를 지우거나 업종을 모든 업종으로 바꿔 보세요.</EmptyDescription>
+            <EmptyDescription>검색어나 업종을 바꿔 보세요.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
         <>
           <div className="hidden rounded-xl border md:block">
             <Table>
-              <TableCaption className="sr-only">{market === "KR" ? "국내" : "미국"} 종목의 상대강도 순위</TableCaption>
+              <TableCaption className="sr-only">{market === "KR" ? "국내" : "미국"} 종목의 RS 순위</TableCaption>
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col">종목</TableHead>
@@ -137,8 +136,6 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
                     <TableCell className="text-right text-sm">{s.rs_weighted ?? "–"}</TableCell>
                     <TableCell><RsPath s={s} /></TableCell>
                     <TableCell className="text-right"><Change s={s} /></TableCell>
-                    <TableCell className="text-right"><Signed value={s.return_1m} /></TableCell>
-                    <TableCell className="text-right"><Signed value={s.return_3m} /></TableCell>
                     <TableCell className="text-right"><Signed value={s.return_12m} /></TableCell>
                     <TableCell className="text-right"><Signed value={s.from_high} /></TableCell>
                   </TableRow>
@@ -146,7 +143,7 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
               </TableBody>
             </Table>
           </div>
-          <ul className="flex flex-col divide-y rounded-xl border md:hidden" aria-label="종목 상대강도 순위">
+          <ul className="flex flex-col divide-y rounded-xl border md:hidden" aria-label="종목 RS 순위">
             {visible.map((s) => (
               <li key={s.ticker} className="flex flex-col gap-1.5 p-3 text-sm">
                 <div className="flex items-baseline justify-between gap-2">
@@ -158,7 +155,7 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
                   <span className="inline-flex items-center gap-2">기간별 RS <RsPath s={s} /></span>
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span>{s.industry ?? "분류 없음"}</span><span>한 달 변화 <Change s={s} /></span><span>1개월 <Signed value={s.return_1m} /></span><span>3개월 <Signed value={s.return_3m} /></span>
+                  <span>{s.industry ?? "분류 없음"}</span><span>RS 1개월 변화 <Change s={s} /></span><span>12개월 <Signed value={s.return_12m} /></span>
                 </div>
               </li>
             ))}

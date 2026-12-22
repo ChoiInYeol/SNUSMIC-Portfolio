@@ -8,15 +8,13 @@ import { IndustryMap } from "@/components/market/industry-map"
 import { IndustryPanel } from "@/components/market/industry-panel"
 import { StockRanking } from "@/components/market/stock-ranking"
 import { Section } from "@/components/section"
-import { date } from "@/lib/format"
 import type { BookPosition, Industry, Market, Stock } from "@/lib/schemas"
 
 const NAME: Record<Market, string> = { KR: "국내", US: "미국" }
 
 /** Map, selected industry and share ranking share one market and one selection. */
-export function MarketBoard({ industries, asOf, positions, initial, totals, reported }: {
+export function MarketBoard({ industries, positions, initial, totals, reported }: {
   industries: Industry[]
-  asOf: Record<Market, string>
   positions: BookPosition[]
   initial: Record<Market, Stock[]>
   totals: Record<Market, number>
@@ -43,7 +41,7 @@ export function MarketBoard({ industries, asOf, positions, initial, totals, repo
       <Section
         id="industries"
         title={`${NAME[market]} 업종 지도`}
-        description={`업종 ${own.length}개 중 ${leading.length}개가 강하면서 더 강해지고 있습니다${leading.length ? `. 그중 가장 강한 곳은 ${leading.slice(0, 3).map((i) => i.name).join(", ")}입니다` : ""}. ${date(asOf[market])} 종가 기준.`}
+        description={`업종 ${own.length}개 중 주도 업종 ${leading.length}개${leading.length ? `. RS 상위는 ${leading.slice(0, 3).map((i) => i.name).join(", ")}` : ""}입니다.`}
         action={
           <div className="flex flex-wrap gap-2">
             <SegmentedControl aria-label="시장" value={market} onValueChange={(v) => {
@@ -77,7 +75,7 @@ export function MarketBoard({ industries, asOf, positions, initial, totals, repo
         <Section
           id="ranking"
           title={`${NAME[market]} 종목 순위`}
-          description="RS(상대강도)는 같은 시장의 다른 종목보다 얼마나 올랐는지를 1~99로 매긴 순위입니다. 기간별 RS는 12개월, 6개월, 3개월, 1개월 수익률을 저마다 견준 순위로, 왼쪽이 오래된 흐름이고 점선은 70입니다. 가중 RS는 3개월, 6개월, 12개월 RS를 5:3:2로 더해 최근을 더 반영합니다. RS는 3, 6, 9, 12개월 수익률을 4:2:2:2로 더한 값이라 실제로는 12개월에 가깝고, 실험의 규칙은 이 값을 씁니다."
+          description="기간별 RS는 왼쪽부터 12, 6, 3, 1개월이며 점선은 70입니다. 가중 RS는 최근 3개월의 비중을 높인 값입니다."
         >
           <StockRanking market={market} industries={names} industry={filter} onIndustry={setFilter} initial={initial[market]} total={totals[market]} held={held} linked={linked} />
         </Section>

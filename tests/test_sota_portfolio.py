@@ -6,7 +6,6 @@ import pandas as pd
 import pytest
 
 import lake
-import send_telegram_portfolio as sender
 import sota_portfolio as sota
 
 
@@ -74,36 +73,10 @@ def test_engine_quantities_fx_pnl_and_current_weights_reconcile(inputs):
     assert us["exit_pending"] and not kr["exit_pending"]
 
 
-def test_digest_links_to_the_same_ledger_without_repeating_the_book(inputs):
-    text = "\n".join(sender.sota_messages(build(inputs), "2026-10-27"))
-    for expected in ("2026-10-27", "120,000원", "W_allweather_chandelier", "https://verdict-archive.vercel.app/portfolio"):
-        assert expected in text
-    assert "—" not in text and "·" not in text
-    assert "ALREADY_PASSED" not in text and "FUTURE" not in text and "OPEN (" not in text
-    assert "현금 100.00%" not in text
-
-
-def test_stale_source_is_visible_and_future_evaluation_is_rejected(inputs):
-    doc = build(inputs)
-    assert "7일 이전" in "\n".join(sender.sota_messages(doc, "2026-11-03"))
-    with pytest.raises(ValueError, match="future"):
-        sender.sota_messages(doc, "2026-10-26")
-
-
 def test_future_prices_cannot_change_the_model_book(inputs):
     expected = build(inputs)
     inputs[2]["MSFT"].loc[pd.Timestamp("2026-10-28"), "close"] = 999
     assert build(inputs) == expected
-
-
-def test_empty_book_and_no_signals_are_explicit(inputs):
-    model, result, _, _ = inputs
-    result["open_positions"] = {}
-    result["trades"] = []
-    result["execution"].update(parked_krw=120_000, cash_krw=0, pending_exits=[], fills=[])
-    model["signals"].update(open_positions=[], imminent_buys=[], slots={"max_positions": 20, "open": 0, "available": 20})
-    text = "\n".join(sender.sota_messages(build(inputs), "2026-10-27"))
-    assert "보유 0종목" in text
 
 
 def test_rebalancing_headline_publishes_holdings_without_a_fill_ledger(inputs):
@@ -121,9 +94,7 @@ def test_a_new_headline_is_selected_from_source_and_not_hardcoded_to_w(inputs):
     model, result, _, _ = inputs
     model["multi_strategy"]["headline_key"] = result["label"] = model["signals"]["headline_strategy"] = "D+_chandelier_optuna"
     doc = build(inputs)
-    text = "\n".join(sender.sota_messages(doc, "2026-10-27"))
-    assert doc["strategy"] == "D+_chandelier_optuna" and "D+_chandelier_optuna" in text
-    assert "W는 레짐 필터 없음" not in text
+    assert doc["strategy"] == "D+_chandelier_optuna"
 
 
 @pytest.mark.parametrize("field,value", [("shares", 0), ("fx", float("nan")), ("current_price", -1),
@@ -157,34 +128,14 @@ def test_sold_quantities_and_cash_flows_cannot_be_fabricated(inputs):
         sota.validate(doc)
 
 
-def test_default_sender_uses_sota_validates_source_and_deduplicates(inputs, tmp_path, monkeypatch):
-    book = tmp_path / "sota.json"
-    web = tmp_path / "web"; web.mkdir()
-    monkeypatch.setattr(lake, "GOLD_SOTA_PORTFOLIO", book)
-    monkeypatch.setattr(lake, "GOLD_BACKTEST", web / "backtest.json")
+def test_the_check_rejects_a_book_from_another_backtest(inputs, tmp_path, monkeypatch):
+    monkeypatch.setattr(lake, "GOLD_SOTA_PORTFOLIO", tmp_path / "sota.json")
+    monkeypatch.setattr(lake, "GOLD_BACKTEST", tmp_path / "backtest.json")
     model, result, prices, calendar = inputs
-    (web / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
+    (tmp_path / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
     sota.write(model, result, prices=prices, calendar=calendar)
     assert sota.main(["--check"]) == 0
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
-    monkeypatch.setenv("TELEGRAM_CHAT_ID", "test-recipient")
-    class Response:
-        status_code = 200
-        def json(self): return {"ok": True}
-    calls = []
-    monkeypatch.setattr(sender.requests, "post", lambda *a, **kw: calls.append(kw["json"]["text"] if "json" in kw else kw["data"]["caption"] + "\n" + kw["files"]["photo"][1].decode()) or Response())
-    receipt = tmp_path / "receipt.json"
-    assert sender.main(["--dry-run", "--receipt", str(receipt)]) == 0
-    assert not calls and not receipt.exists()
-    day = sender.dt.datetime.now(sender.ZoneInfo("Asia/Seoul")).date().isoformat()
-    old_paper_receipt = sender.hashlib.sha256(f"{day}:test-recipient".encode()).hexdigest()
-    receipt.write_text(json.dumps({"schema_version": "1.0", "delivered": [old_paper_receipt]}), encoding="utf-8")
-    assert sender.main(["--receipt", str(receipt)]) == 0 and calls
-    assert calls[0].startswith("SOTA")
-    count = len(calls)
-    assert sender.main(["--receipt", str(receipt)]) == 0 and len(calls) == count
     model["generated_at"] = "2026-10-28T10:00:00+00:00"
-    (web / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
+    (tmp_path / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
     with pytest.raises(ValueError, match="differs from current backtest"):
-        sender.main(["--force", "--receipt", str(receipt)])
-    assert len(calls) == count
+        sota.main(["--check"])

@@ -72,7 +72,9 @@ test("a message is a command, a button, an amount or a share", () => {
   const read = (text: string, plain = true) => { const i = readMessage(text, plain); return i && [i.command, i.capital, i.query, i.textOnly] }
   assert.deepEqual(read("/buy@bot 3천만원"), ["/buy", 3e7, "", false])
   assert.deepEqual(read("3000만"), ["/buy", 3e7, "", false])
-  assert.deepEqual(read("살 종목 3,000만원"), ["/buy", 3e7, "", false])
+  assert.deepEqual(read("매수 후보 3,000만원"), ["/buy", 3e7, "", false])
+  // Buttons and commands from before the menu was cut still answer.
+  for (const [old, now] of [["살 종목 3,000만원", "/buy"], ["추천 종목", "/buy"], ["매매 대기", "/holdings"], ["현황", "/holdings"], ["/picks", "/buy"], ["/signals", "/holdings"], ["/status", "/holdings"]] as const) assert.equal(read(old)?.[0], now, old)
   assert.deepEqual(read("/holdings text"), ["/holdings", null, "", true])
   assert.deepEqual(read("SK 하이닉스 1억 5천"), ["/stock", 1.5e8, "SK 하이닉스", false])
   assert.deepEqual(read("/stock 005930"), ["/stock", null, "005930", false])
@@ -93,7 +95,7 @@ test("share counts fit the money, and the stop loss is what the shares would los
 test("a share is found by code or name, and an unclear name asks back", () => {
   const first = reports[0]!
   assert.ok(stockCard(first.ticker, null, shelf).includes(`/stocks/${first.ticker}`))
-  assert.match(stockCard("삼성", null, shelf), /^어느 종목[^]*삼성전자 005930/)
+  assert.match(stockCard("삼성", null, shelf), /^종목을 골라[^]*삼성전자 005930/)
   assert.ok(stockCard("없는회사", null, shelf).includes("없습니다"))
   const idea = ideas.lists.flatMap((l) => l.items)[0]!
   assert.match(stockCard(idea.ticker, 3e7, shelf), /3,000만원이면 [\d,]+주/)

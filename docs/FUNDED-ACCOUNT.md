@@ -69,7 +69,7 @@ uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
 | Bronze | `BRONZE_FUNDED/sessions/{KR\|US}/{date}.json` (+`~NN` 추가분) | 완료된 세션의 시가·종가·ATR·관측 환율 |
 | Bronze | `BRONZE_FUNDED/plans/{KR\|US}/{date}/{정책버전}/rNN.json` | 동결된 주문 계획. account+시장+거래일+정책버전 디렉터리, 개정은 rNN |
 | Silver | `SILVER_FUNDED_LEDGER` | Bronze 재생 원장 |
-| Gold | `GOLD_FUNDED_ACCOUNT` = `data/gold/portfolio/funded.json` | 주문 계획 Telegram(`send_telegram_orders.py`). 웹에는 싣지 않는다 |
+| Gold | `GOLD_FUNDED_ACCOUNT` = `data/gold/portfolio/funded.json` | 저녁 알림(`send_telegram_orders.py`), `/strategy`의 모의 계좌 |
 
 - **계획(plan)**: 시장별 마지막 완료 종가로 만든 다음 실제 거래일 시가 주문. KRW 예산과 종가 기준 **추정** 수량,
   현재→계획 비중, 사유, 조건, 납입·선행 계획 예약을 담는다. 대상 시가를 보지 않는다.
@@ -128,12 +128,11 @@ uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
 
 ## 텔레그램
 
-`scripts/send_telegram_orders.py`가 기존 `send_telegram_portfolio.py`의 분할(`chunk`)·발송·영수증·실패 처리(`deliver`)를
-재사용한다. 메시지: 시장·기준일·다음 실제 거래일·자산·방향·수량(추정/확정)·예산 또는 금액·현재→계획 비중·사유·추정 비용·
-현금·납입·체결 조건·제외 사유·납입 규칙 `제안값(미확정)`.
+`scripts/send_telegram_orders.py`가 `telegram_delivery.py`의 분할(`chunk`)·발송·영수증·실패 처리(`deliver`)를 쓴다. 그림 한 장에 두 시장의
+주문(수량, 금액, 사유), 매수에서 뺀 신호와 이유, 납입, 보유 종목의 손절가를 담는다. 체결 조건과 납입 규칙은 이 문서에만 둔다.
 
 - 시장별로 **오늘의 계획**만 보낸다: 그 시장의 최신 완료 세션 기준이고 대상 시가가 시작 전이어야 한다.
-  아니면 그 시장은 보내지 않고 종료 코드 1로 실패해 지연을 드러낸다. 오래된 계획을 오늘 계획으로 재전송하지 않는다.
+  아니면 그 시장은 "계획 없음, 주문 보류"로 적고 종료 코드 1로 실패해 지연을 드러낸다. 오래된 계획을 오늘 계획으로 재전송하지 않는다.
 - 영수증 키는 `sha256("orders:{plan_id}:{chat}")`: 같은 개정은 한 번만, 개정(r02)은 새로 보낸다.
 - `.github/workflows/funded-orders.yml`은 고정 시각이 아니라 main의 `refresh-daily` 성공 뒤 `workflow_run`으로 실행한다
   (백테스트 훅이 계획을 동결하고, 전송 직전에 이 워크플로가 `funded_account.py --check`로 재생 검증한다).

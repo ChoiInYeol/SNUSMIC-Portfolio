@@ -4,8 +4,8 @@ export function SiteFooter() {
   return (
     <footer className="border-t">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:justify-between sm:px-6">
-        <p>백테스트와 리포트 성적은 연구 기록이며 투자 권유가 아닙니다. 과거 성과는 미래 수익을 보장하지 않습니다.</p>
-        <a href={REPO_URL} className="tap-area self-start underline-offset-4 hover:text-foreground hover:underline">소스와 데이터 (GitHub)</a>
+        <p>투자 권유가 아닙니다. 과거 성과와 백테스트는 미래 수익을 보장하지 않습니다.</p>
+        <a href={REPO_URL} className="tap-area self-start underline-offset-4 hover:text-foreground hover:underline">GitHub</a>
       </div>
     </footer>
   )

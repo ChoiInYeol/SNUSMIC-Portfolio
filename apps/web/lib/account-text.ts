@@ -4,7 +4,7 @@ import { date, krw, num, pct, price } from "./format.ts"
 
 export const SITE = "https://verdict-archive.vercel.app"
 
-const REASON: Record<string, string> = { chandelier_stop: "스탑", new_report: "새 리포트" }
+const REASON: Record<string, string> = { chandelier_stop: "손절가 이탈", new_report: "새 매수 리포트" }
 const SIDE = { buy: "매수", sell: "매도" } as const
 
 /**
@@ -13,13 +13,13 @@ const SIDE = { buy: "매수", sell: "매도" } as const
  */
 export function accountText(account: Account, strategyName: string): string {
   const lines = [
-    `[내 계좌] ${date(account.as_of)} 종가 기준`,
+    `[모의 계좌] ${date(account.as_of)} 종가 기준`,
     `평가액 ${krw(account.nav_krw)}, 원금 ${krw(account.principal_krw)}, 손익 ${account.pnl_krw >= 0 ? "+" : ""}${krw(account.pnl_krw)}`,
-    `실전 ${date(account.live_since)}부터 ${pct(account.live.twr_pct)} (${strategyName})`,
+    `모의투자 ${date(account.live_since)}부터 ${pct(account.live.twr_pct)} (${strategyName})`,
     `보유 ${account.positions.length}종목, 현금 ${pct(account.cash_weight_pct, 1, false)}`,
     "",
     ...account.positions.map((p, i) =>
-      `${i + 1}. ${p.name} ${num(p.shares)}주, 비중 ${pct(p.weight_pct, 1, false)}, ${pct(p.return_pct)}${p.exit_pending ? ", 청산 대기" : ""}`),
+      `${i + 1}. ${p.name} ${num(p.shares)}주, 비중 ${pct(p.weight_pct, 1, false)}, ${pct(p.return_pct)}${p.exit_pending ? ", 매도 대기" : ""}`),
   ]
   for (const plan of account.orders) {
     if (plan.items.length === 0) continue

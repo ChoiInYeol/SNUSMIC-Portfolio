@@ -7,8 +7,7 @@
 | 워크플로 | 트리거 | 하는 일 |
 |---|---|---|
 | `refresh-daily` | Vercel Cron(평일 09:30 UTC = 18:30 KST), GitHub cron(같은 시각, 예비), 수동, Telegram `/refresh` | 수집 → 전사 → 파싱·시세·채점 → 백테스트 → 신호 스냅샷 → 통계 → `export_web` → 헬스 체크 → 빌드 → 봇 커밋 |
-| `portfolio-daily` | cron `0 11 * * *` | main의 SOTA 포트폴리오를 검증해 Telegram으로 전송. 평가일이 3일 넘게 묵으면 메시지에 표시 |
-| `funded-orders` | `refresh-daily` 성공 후(`workflow_run`), 수동 | 펀디드 계좌의 다음 시가 주문 계획을 Telegram으로 전송 |
+| `funded-orders` | `refresh-daily` 성공 후(`workflow_run`), 수동 | 저녁 알림: 모의 계좌의 다음 시가 주문과 보유, 매수 후보를 Telegram으로 전송 |
 | `tests` | main push, PR | pytest, `npm test`, lint, typecheck, build |
 | `telegram-webhook-setup` | 수동 | Vercel 환경변수와 Telegram webhook 등록 |
 
@@ -66,7 +65,7 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 |---|---|---|
 | 페이지의 기준일이 며칠째 그대로 | `gh run list --workflow refresh-daily.yml` | 실패 스텝 로그 확인 후 원인 수정, 수동 실행 |
 | Telegram "갱신 실패" 알림 | 알림의 `실패 단계` | 그 스텝 로그를 보고 원인 수정, 수동 실행 |
-| 헬스 "KR 종목 시세가 N거래일 밀림" | 시세 배치 로그의 `KR prices:`와 `::warning::` | Yahoo 요청 제한이면 나중에 재실행. `KRX listing … unavailable`이 이어지면 `fdr_krx_data_cache` 저장소가 살아 있는지 확인 |
+| 데이터 점검 "한국 시세 N거래일 지연" | 시세 배치 로그의 `KR prices:`와 `::warning::` | Yahoo 요청 제한이면 나중에 재실행. `KRX listing … unavailable`이 이어지면 `fdr_krx_data_cache` 저장소가 살아 있는지 확인 |
 | 시세 배치가 `marcap-…parquet is missing`으로 실패 | Actions 캐시 삭제 | 개발 PC에 백업을 복원하고 캐시를 다시 채운다(위 참고) |
 | `Rebuild strategy research and accounts` 실패 | 로그 마지막 Traceback | `sota_portfolio`·`funded_account` 불변식 위반이면 계좌 장부 문제(AUDIT OPS-4) |
 | 헬스 "… 감소" | `data/gold/ops/health.json`과 비교 | 의도된 감소(중복 제거 등)면 `health.json`을 새 값으로 커밋 |
@@ -82,7 +81,7 @@ uv run python scripts/pipeline_health.py --dry-run   # 전송·기준선 변경 
 | 트리거 | `main` push마다. 단 마지막 배포 이후 `apps/web`·`packages`·루트 패키지 파일이 그대로면 `vercel.json`의 `ignoreCommand`가 빌드를 건너뛴다(문서·파이프라인만 바뀐 커밋). 비교 기준을 못 찾으면 빌드한다 |
 | 일일 갱신 배포 | `refresh-daily`가 CI에서 `vercel build`로 만든 결과를 `vercel deploy --prebuilt --prod`로 올리고 `prune_deployments.py`로 이전 배포를 지운다. 그 커밋은 메시지 끝에 `[prebuilt]`가 붙어 Vercel이 다시 빌드하지 않는다. CLI 빌드나 배포가 실패했거나 실행 중에 `main`이 움직였으면 표시를 붙이지 않아 Vercel이 평소대로 빌드한다 |
 
-일곱 페이지(`/`, `/clubs`, `/stats`, `/strategy`, `/market`, `/lab`, `/lab/overfit`)와 학회 상세 6개는 빌드 때 정적으로 만든다. 리포트 목록(`/data/reports.json`)과 종목 순위(`/data/stocks.json`)는 `public/`의 정적 파일로 나가고 리포트 벽은 브라우저가 그린다.
+일곱 페이지(`/`, `/ideas`, `/clubs`, `/stats`, `/strategy`, `/market`, `/lab`)와 학회 상세 6개는 빌드 때 정적으로 만든다. 리포트 목록(`/data/reports.json`)과 종목 순위(`/data/stocks.json`)는 `public/`의 정적 파일로 나가고 리포트 벽은 브라우저가 그린다.
 
 배포 저장 용량(Deployment Storage)은 프로젝트에 남아 있는 배포의 빌드 산출물을 날마다 재서 누적한다. 지운 배포도 이미 잰 날의 기록은 그대로다. `prune-deployments`가 라이브 배포 하나만 남기므로 배포 한 개(정적 산출물 약 9MB)만 쌓인다. 요청 핸들러는 `/api/cron/refresh`와 `/api/telegram/webhook` 두 개뿐이다. 공개 REST API(`/api/v1`, `/api/v2`)는 2026-12 재구축 때 없앴다.
 

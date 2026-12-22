@@ -5,10 +5,10 @@ import { ReportsSchema, type Report } from "@/lib/schemas"
  * view on the server; the browser then fetches every row once from /data/reports.json, a static copy of
  * data/reports.json (scripts/publish-reports.mjs). The client parses it again: JSON is never cast.
  */
-export const REPORT_PAGE = 25
+export const REPORT_PAGE = 10
 export const REPORTS_URL = "/data/reports.json"
 
-export type SortKey = "date" | "upside_pct" | "return_pct" | "peak_pct" | "alpha_pct"
+export type SortKey = "date" | "upside_pct" | "return_pct" | "peak_pct"
 export type Sort = { key: SortKey; desc: boolean }
 export const DEFAULT_SORT: Sort = { key: "date", desc: true }
 

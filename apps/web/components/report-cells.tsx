@@ -24,7 +24,7 @@ export function Target({ r }: { r: Report }) {
 export function Hit({ r }: { r: Report }) {
   if (r.target_hit == null) return <span className="text-muted-foreground">–</span>
   return r.target_hit
-    ? <span className="font-medium">도달{r.days_to_target != null && <span className="font-normal text-muted-foreground"> · {r.days_to_target}일</span>}</span>
+    ? <span className="font-medium">도달{r.days_to_target != null && <span className="font-normal text-muted-foreground"> {r.days_to_target}일</span>}</span>
     : <span className="text-muted-foreground">미도달</span>
 }
 
@@ -33,7 +33,7 @@ export function Sources({ r }: { r: Report }) {
     <span className="inline-flex gap-2">
       {r.pdf_url && <a href={r.pdf_url} className="tap-area underline-offset-4 hover:underline" target="_blank" rel="noreferrer">원문</a>}
       <a href={textUrl(r.text_path)} className="tap-area inline-flex items-center gap-0.5 underline-offset-4 hover:underline" target="_blank" rel="noreferrer">
-        <IconFileText aria-hidden className="size-3.5" />전사본
+        <IconFileText aria-hidden className="size-3.5" />텍스트
       </a>
     </span>
   )

@@ -10,7 +10,7 @@ import { SITE } from "@/lib/account-text"
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: "Verdict Archive", template: "%s · Verdict Archive" },
-  description: "대학 투자학회 리서치 리포트의 목표가 적중률과, 그 리포트로 만든 전략의 백테스트 기록.",
+  description: "대학 투자학회 리포트의 목표가 도달률과 전략 백테스트.",
   // Each page's own title and description fill the link preview.
   openGraph: { type: "website", siteName: "Verdict Archive", locale: "ko_KR" },
 }

@@ -21,12 +21,12 @@ export function IndustryList({ industries, selected, onSelect }: { industries: I
     <div className="flex min-w-0 flex-col gap-2">
       <div className="hidden max-h-[29.5rem] overflow-y-auto rounded-xl border bg-card md:block">
         <Table>
-          <TableCaption className="sr-only">업종별 상대강도, 강한 순</TableCaption>
+          <TableCaption className="sr-only">업종별 RS, 높은 순</TableCaption>
           <TableHeader>
             <TableRow>
               <TableHead scope="col">업종</TableHead>
               <TableHead scope="col">상태</TableHead>
-              <TableHead scope="col" className="w-2/5">종목들의 RS (0~100)</TableHead>
+              <TableHead scope="col" className="w-2/5">종목별 RS 분포</TableHead>
               <TableHead scope="col" className="text-right">RS</TableHead>
               <TableHead scope="col" className="text-right">한 달 전</TableHead>
               <TableHead scope="col" className="text-right">1개월</TableHead>
@@ -48,7 +48,7 @@ export function IndustryList({ industries, selected, onSelect }: { industries: I
           </TableBody>
         </Table>
       </div>
-      <ul className="flex max-h-[32rem] flex-col divide-y overflow-y-auto rounded-xl border bg-card md:hidden" aria-label="업종별 상대강도, 강한 순">
+      <ul className="flex max-h-[32rem] flex-col divide-y overflow-y-auto rounded-xl border bg-card md:hidden" aria-label="업종별 RS, 높은 순">
         {industries.map((i) => (
           <li key={i.name} className={cn("flex flex-col gap-2 p-3 text-sm", i.name === selected && "bg-accent/50")}>
             <div className="flex items-baseline justify-between gap-2">{name(i)}<span className="font-semibold tabular-nums">{num(i.rs)}</span></div>
@@ -59,7 +59,7 @@ export function IndustryList({ industries, selected, onSelect }: { industries: I
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted-foreground">가는 선 하나가 종목 하나, 굵은 선은 업종의 중앙값입니다. 오른쪽에 몰려 있을수록 업종 전체가 강합니다.</p>
+      <p className="text-xs text-muted-foreground">가는 선은 종목, 굵은 선은 업종 중앙값입니다.</p>
     </div>
   )
 }

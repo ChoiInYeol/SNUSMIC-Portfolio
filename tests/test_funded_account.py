@@ -375,16 +375,16 @@ def test_tampered_bronze_and_drift_are_rejected(lake_tmp):
 
 def test_order_message_and_stale_plan_gate(lake_tmp, monkeypatch, capsys):
     import send_telegram_orders as orders
-    import send_telegram_portfolio as shared
+    import telegram_delivery as shared
     run(at("2026-10-20"))
     doc = gold()
     plans, problems = orders.todays_plans(doc, at("2026-10-20", dt.time(12, 0)))
     assert [p["market"] for p in plans] == ["KR", "US"] and problems == []
-    text = "\n".join(orders.messages(doc, plans[0]))
-    for needle in ("KR", "기준일(종가) 2026-10-20", "주문일 2026-10-21", "[매수] 삼성전자 KRX:005930", "249주(추정)",
-                   "0.00% → 4.98%", "계정 개시 시점 W 공표 보유 종목", "추정비용", "제안값(미확정)", "체결 조건", "실계좌 주문이 아닙니다"):
+    text = "\n".join(orders.messages(doc, plans))
+    for needle in ("모의 계좌", "한국 10월 21일(수) 시가: 매수", "매수 삼성전자 249주", "모델 포트폴리오 보유 종목", "미국 10월 20일(화) 시가"):
         assert needle in text
-    assert "[매수] 올웨더" not in text and "INDEX:AllWeather:" in text
+    assert "올웨더" not in text
+    assert "계획 없음" not in text and "미국: 계획 없음, 주문 보류" in "\n".join(orders.messages(doc, plans[:1], ["US"]))
     stale, problems = orders.todays_plans(doc, at("2026-10-21"))
     assert stale == [] and len(problems) == 2  # yesterday's plans are never re-sent as today's
 
@@ -399,7 +399,7 @@ def test_order_message_and_stale_plan_gate(lake_tmp, monkeypatch, capsys):
     receipt = lake_tmp / "orders.json"
     assert orders.main(["--receipt", str(receipt)]) == 0
     sent = len(calls)
-    assert sent >= 2 and orders.main(["--receipt", str(receipt)]) == 0 and len(calls) == sent
+    assert sent == 1 and orders.main(["--receipt", str(receipt)]) == 0 and len(calls) == sent
     # The next morning's refresh finds the Korean plan sent the evening before: nothing is wrong with it.
     # The US plan is a real problem there: no refresh froze one from the session that closed overnight.
     morning = at("2026-10-21", dt.time(4, 30))
@@ -412,7 +412,7 @@ def test_order_message_and_stale_plan_gate(lake_tmp, monkeypatch, capsys):
 
 def test_cancel_is_final_until_explicit_uncancel(lake_tmp, monkeypatch):
     import send_telegram_orders as orders
-    import send_telegram_portfolio as shared
+    import telegram_delivery as shared
     run(at("2026-10-20"))
     fa.cancel_plan("KR", "2026-10-21", "operator", at("2026-10-20", dt.time(12, 0)))
     folder = lake_tmp / "bronze" / "plans" / "KR" / "2026-10-21" / fa.POLICY_VERSION
@@ -428,8 +428,7 @@ def test_cancel_is_final_until_explicit_uncancel(lake_tmp, monkeypatch):
     monkeypatch.setattr(orders, "_now", lambda: at("2026-10-20", dt.time(12, 45)))  # before the 13:30 UTC US open
     receipt = lake_tmp / "orders.json"
     assert orders.main(["--receipt", str(receipt)]) == 0
-    kr = [t for t in calls if t.startswith("KR ")]
-    assert kr and all("계획 취소" in t.splitlines()[0] for t in kr) and not any("<table>" in t for t in kr)
+    assert len(calls) == 1 and "한국 계획 취소" in calls[0].splitlines()[0]
     sent = len(calls)
     run(at("2026-10-20", dt.time(13, 0)))
     assert orders.main(["--receipt", str(receipt)]) == 0 and len(calls) == sent  # nothing new to send

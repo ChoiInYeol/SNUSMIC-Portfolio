@@ -47,7 +47,7 @@ export function CopyShare({ text, title }: { text: string; title: string }) {
       <div className="flex gap-2">
         <Button variant="outline" size="sm" onClick={copy}>
           {state === "copied" ? <IconCheck className="size-4" aria-hidden /> : <IconCopy className="size-4" aria-hidden />}
-          {state === "copied" ? "복사됨" : "글로 복사"}
+          {state === "copied" ? "복사됨" : "요약 복사"}
         </Button>
         {canShare && (
           <Button variant="outline" size="sm" onClick={share}>
@@ -57,7 +57,7 @@ export function CopyShare({ text, title }: { text: string; title: string }) {
         )}
       </div>
       <p role="status" className="text-xs text-muted-foreground empty:hidden">
-        {state === "copied" ? "메신저에 붙여 넣으면 됩니다." : state === "failed" ? "복사하지 못했습니다. 아래 글을 직접 복사하세요." : ""}
+        {state === "copied" ? "복사했습니다." : state === "failed" ? "복사하지 못했습니다. 아래 내용을 직접 복사해 주세요." : ""}
       </p>
       {state === "failed" && (
         <textarea

@@ -123,14 +123,14 @@ export function ReportTable({ initial, total, clubs, caption, onlyClub }: {
 
       <p className="text-xs text-muted-foreground" aria-live="polite">
         {count.toLocaleString("ko-KR")}건
-        {!ready && (failed ? " · 전체 목록을 불러오지 못해 최근 리포트만 보여 줍니다. 새로고침해 주세요." : " · 전체 목록을 불러오는 중")}
+        {!ready && (failed ? ". 최근 리포트만 표시 중입니다. 새로고침해 주세요." : ". 전체 목록을 불러오는 중")}
       </p>
 
       {count === 0 ? (
         <Empty className="border">
           <EmptyHeader>
             <EmptyTitle>조건에 맞는 리포트가 없습니다</EmptyTitle>
-            <EmptyDescription>검색어를 지우거나 기간을 전체로 바꿔 보세요.</EmptyDescription>
+            <EmptyDescription>검색어나 기간을 바꿔 보세요.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
@@ -144,11 +144,10 @@ export function ReportTable({ initial, total, clubs, caption, onlyClub }: {
                   <TableHead scope="col">종목</TableHead>
                   {showClubFilter && <TableHead scope="col">학회</TableHead>}
                   <TableHead scope="col">의견</TableHead>
-                  <SortHead label="목표가 · 상승여력" column="upside_pct" sort={sort} onSort={onSort} className="text-right" />
+                  <SortHead label="목표가 (상승여력)" column="upside_pct" sort={sort} onSort={onSort} className="text-right" />
                   <SortHead label="현재 수익률" column="return_pct" sort={sort} onSort={onSort} className="text-right" />
-                  <SortHead label="초과수익" column="alpha_pct" sort={sort} onSort={onSort} className="text-right" />
                   <SortHead label="24개월 최고" column="peak_pct" sort={sort} onSort={onSort} className="text-right" />
-                  <TableHead scope="col">목표가</TableHead>
+                  <TableHead scope="col">도달 여부</TableHead>
                   <TableHead scope="col">자료</TableHead>
                 </TableRow>
               </TableHeader>
@@ -163,7 +162,6 @@ export function ReportTable({ initial, total, clubs, caption, onlyClub }: {
                     <TableCell>{STANCE[r.stance]}</TableCell>
                     <TableCell className="text-right tabular-nums"><Target r={r} /></TableCell>
                     <TableCell className="text-right">{r.issue ? <span className="text-muted-foreground">{ISSUE[r.issue] ?? r.issue}</span> : <Signed value={r.return_pct} />}</TableCell>
-                    <TableCell className="text-right"><Signed value={r.alpha_pct} /></TableCell>
                     <TableCell className="text-right"><Signed value={r.peak_pct} /></TableCell>
                     <TableCell className="whitespace-nowrap"><Hit r={r} /></TableCell>
                     <TableCell className="whitespace-nowrap"><Sources r={r} /></TableCell>

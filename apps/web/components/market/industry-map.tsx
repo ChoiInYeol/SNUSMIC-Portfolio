@@ -58,7 +58,7 @@ export function IndustryMap({ industries, held, selected, onSelect }: {
   return (
     <figure className="flex min-w-0 flex-col gap-2">
       <div className="relative h-[25rem] overflow-hidden rounded-xl border bg-card sm:h-[29.5rem]" role="group"
-        aria-label={`업종 ${industries.length}개의 지도. 오른쪽일수록 지금 강하고 위쪽일수록 한 달 전보다 강해진 업종입니다. 화살표로 강한 순서대로 이동합니다`}>
+        aria-label={`업종 ${industries.length}개의 RS 지도. 오른쪽일수록 RS가 높고 위쪽일수록 한 달간 상승 폭이 큽니다. 화살표로 이동합니다`}>
         <div aria-hidden className="absolute top-0 right-0 h-1/2 bg-accent/50" style={{ left: `${xOf(50)}%` }} />
         <div aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-border" />
         <div aria-hidden className="absolute inset-y-0 w-px bg-border" style={{ left: `${xOf(50)}%` }} />
@@ -77,7 +77,7 @@ export function IndustryMap({ industries, held, selected, onSelect }: {
               type="button"
               tabIndex={on ? 0 : -1}
               aria-pressed={on}
-              aria-label={`${s.item.name}, ${s.item.stage}, RS ${num(s.item.rs)}, 한 달 새 ${signed(s.change)}, ${s.item.stocks}종목${held.has(s.item.name) ? ", 모델 포트폴리오 보유" : ""}`}
+              aria-label={`${s.item.name}, ${s.item.stage}, RS ${num(s.item.rs)}, 1개월 변화 ${signed(s.change)}, ${s.item.stocks}종목${held.has(s.item.name) ? ", 모델 포트폴리오 보유" : ""}`}
               onClick={() => onSelect(s.item.name)}
               onPointerEnter={(e) => { if (e.pointerType === "mouse") setHover(s.item.name) }}
               onPointerLeave={() => setHover(null)}
@@ -106,15 +106,15 @@ export function IndustryMap({ industries, held, selected, onSelect }: {
           <div aria-hidden className={cn("pointer-events-none absolute z-20 flex flex-col gap-0.5 rounded-lg border bg-popover px-2.5 py-1.5 text-xs whitespace-nowrap shadow-md", tip.x > 60 && "-translate-x-full", tip.y > 75 && "-translate-y-full")}
             style={{ left: `calc(${tip.x}% + ${(tip.x > 60 ? -1 : 1) * (tip.d / 2 + 8)}px)`, top: `${tip.y}%` }}>
             <span className="font-semibold">{tip.item.name}</span>
-            <span className="text-muted-foreground tabular-nums">RS {num(tip.item.rs)}, 한 달 새 {signed(tip.change)}, {tip.item.stocks}종목</span>
+            <span className="text-muted-foreground tabular-nums">RS {num(tip.item.rs)}, 1개월 변화 {signed(tip.change)}, {tip.item.stocks}종목</span>
           </div>
         )}
       </div>
       <figcaption className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span>가로는 업종 RS(종목들의 중앙값, 0~100), 세로는 한 달 전과의 차이(±{limit}), 크기는 종목 수.</span>
+        <span>가로 업종 RS(중앙값), 세로 1개월 변화(±{limit}), 크기 종목 수</span>
         {held.size > 0 && (
           <span className="inline-flex items-center gap-2 ps-0.5">
-            <span aria-hidden className="size-2 rounded-full bg-primary outline-[1.5px] outline-offset-2 outline-foreground/70" />모델 포트폴리오가 담은 업종
+            <span aria-hidden className="size-2 rounded-full bg-primary outline-[1.5px] outline-offset-2 outline-foreground/70" />모델 보유 업종
           </span>
         )}
       </figcaption>

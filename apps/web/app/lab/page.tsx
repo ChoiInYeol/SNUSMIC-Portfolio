@@ -1,130 +1,101 @@
-import { IconAlertTriangle } from "@tabler/icons-react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert"
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 
-import { BreakoutTest } from "@/components/lab/breakout-test"
-import { ReportStrength } from "@/components/lab/report-strength"
-import { RuleLab } from "@/components/lab/rule-lab"
-import { SlotCompare } from "@/components/lab/slot-compare"
-import { SlotLab } from "@/components/lab/slot-lab"
+import { OverfitChecks } from "@/components/lab/overfit-checks"
+import { ResultTable } from "@/components/lab/result-table"
 import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
-import { Signed } from "@/components/signed"
-import { labData } from "@/lib/data"
+import { labData, overfitData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
-import { beating, cagrOf, NO_SWAP, POOLS } from "@/lib/lab"
 
 export const metadata: Metadata = {
   title: "실험",
-  description: "자리를 10칸으로 정해 두고, 더 강한 종목이 나타나면 갈아타는 규칙을 지수와 견준 백테스트.",
+  description: "종목 교체, 신고가 돌파, RS 상위 규칙의 백테스트와 과최적화 검사.",
 }
 
+const POOLS = [
+  { key: "REPORTS", label: "학회 리포트", index: "코스피" },
+  { key: "KR", label: "국내 대형주", index: "KODEX 200" },
+  { key: "US", label: "미국 대형주", index: "SPY" },
+] as const
+// The backtest's own labels (scripts/naver_backtest.py PILES, MARGINS): one slot per share, swapped for one 25% stronger.
+const EVEN = "한 종목 한 칸"
+const KEEP = "교체 안 함"
+const SWAP = "25% 강하면"
+
 export default function LabPage() {
-  const d = labData
-  const lowCost = `편도 ${num(d.costs.low_friction_pct * 100)}bp면`
-  const single = (key: (typeof POOLS)[number]["key"], margin: string) => cagrOf(d.slots[key], "한 종목 한 칸", margin) ?? 0
-  const change = (key: (typeof POOLS)[number]["key"]) => single(key, "25% 강하면") - single(key, NO_SWAP)
-  const better = POOLS.filter((p) => change(p.key) > 0).map((p) => p.label)
-  const worse = POOLS.filter((p) => change(p.key) <= 0).map((p) => p.label)
-  const verdict = [
-    better.length && `${better.join(", ")}에서는 갈아타는 쪽이 높았고`,
-    worse.length && `${worse.join(", ")}에서는 낮았습니다`,
-  ].filter(Boolean).join(", ").replace(/높았고$/, "높았습니다")
-  const last = d.reports.days.length - 1
-  const broke = POOLS.filter((p) => d.slots[p.key].breakout.cagr_pct > d.slots[p.key].index.cagr_pct).map((p) => p.label)
-  const brokeTitle = broke.length === POOLS.length ? "돌파할 때만 사면 세 곳 모두 지수보다 높았습니다"
-    : broke.length ? `돌파할 때만 사면 ${broke.join(", ")}에서만 지수보다 높았습니다` : "돌파할 때만 사도 지수를 넘지 못했습니다"
+  const { slots, rules, costs, reports, as_of } = labData
+  const way = (margin: string) => POOLS.map((p) => slots[p.key].rows.find((r) => r.pile === EVEN && r.margin === margin))
+  const monthly = [rules.KR, rules.US].map((t) => ({ rows: t.rows, index: t.rows.find((r) => r.key === "index")! }))
+  // Below the index everywhere is retired; holding every share equally stays as the yardstick.
+  const kept = rules.KR.rows.filter((r) => r.key !== "index" && (r.key === "equal"
+    || monthly.some((t) => (t.rows.find((x) => x.key === r.key)?.cagr_pct ?? -100) > t.index.cagr_pct)))
+  const { pass } = overfitData
+  const clean = overfitData.rules.filter((r) => Object.values(r.passed).every(Boolean)).length
+  const swapped = way(SWAP), stayed = way(KEEP)
+  const better = POOLS.filter((_, i) => (swapped[i]?.cagr_pct ?? 0) > (stayed[i]?.cagr_pct ?? 0)).map((p) => p.label)
 
   return (
     <>
+      <nav aria-label="경로" className="mb-3 text-xs text-muted-foreground">
+        <Link href="/strategy" className="tap-area underline-offset-4 hover:underline">전략</Link> / 실험
+      </nav>
       <PageHeader
-        title="더 강한 종목으로 갈아타면"
-        description="살 수 있는 돈은 정해져 있습니다. 손절선에 닿지 않았어도 더 강한 종목이 나타나면 자리를 내주는 게 나을까요? 자리를 10칸으로 정해 두고 시험했습니다."
-        meta={<>{date(d.as_of)}까지의 일봉. 전략 페이지의 순위와 모델 포트폴리오에는 쓰지 않는 연구입니다. <Link href="/lab/overfit" className="underline underline-offset-4">이 값들이 우연인지 검사한 결과</Link></>}
+        title="실험"
+        description={`규칙 ${overfitData.rules.length}개 중 과최적화 검사를 모두 통과한 것은 ${clean ? `${clean}개입니다` : "없습니다"}. 결과는 참고용이며, 매수 후보의 RS 상위 목록에만 씁니다.`}
+        meta={`${date(as_of)} 종가 기준 백테스트`}
       />
 
       <Section
-        id="answer"
-        title={better.length && worse.length ? "시장마다 답이 달랐습니다" : better.length ? "갈아타는 쪽이 나았습니다" : "갈아타도 낫지 않았습니다"}
-        description={`한 종목에 한 칸씩 줄 때 ${verdict}. 아래에는 같은 시장의 지수를 사서 보유한 것보다 높았던 방식만 남겼습니다. 시험한 조합 ${d.slots.REPORTS.grid.length}개 중 ${POOLS.map((p) => `${p.label} ${beating(d.slots[p.key])}개`).join(", ")}입니다.`}
-      >
-        <SlotCompare slots={d.slots} />
-      </Section>
-
-      <Alert className="mt-6">
-        <IconAlertTriangle aria-hidden />
-        <AlertTitle>국내 대형과 미국 대형은 실제보다 좋게 나옵니다</AlertTitle>
-        <AlertDescription>
-          지금 큰 회사들의 과거를 시험한 것이라 그 사이 망하거나 작아진 회사가 빠져 있습니다. 지수를 이겼다는 결과도 그만큼 깎아서 보세요. 학회 리포트는 그때 이미 고른 종목이라 이 문제가 거의 없습니다.
-        </AlertDescription>
-      </Alert>
-
-      <Section
         id="slots"
-        title="슬롯 교체 자세히"
-        description={`미너비니 추세 템플릿을 통과하고 RS가 70 이상인 종목만 삽니다. 50일선이 깨지거나 산 값에서 8% 내리면 팔고, 후보가 정한 만큼 더 강하면 가장 약한 자리를 비워 옮깁니다. 종가로 정하고 다음 거래일 시가에 거래합니다. 팔 때 거래세 ${pct(d.costs.sell_tax_pct, 2, false)}, 사고팔 때마다 슬리피지와 수수료 ${pct(d.costs.friction_pct, 2, false)}를 뺐습니다.`}
+        className="mt-0"
+        title="종목 교체"
+        description={`추세 조건과 RS 70 이상을 충족한 종목을 최대 10개, 동일 비중으로 보유합니다. ${better.length ? `더 강한 종목으로 교체했을 때 수익률이 높아진 곳은 ${better.join(", ")}입니다.` : "교체해도 수익률은 높아지지 않았습니다."}`}
       >
-        <SlotLab slots={d.slots} draws={d.draws} lowCost={lowCost} />
-      </Section>
-
-      <Section
-        id="breakout"
-        title={brokeTitle}
-        description="윌리엄 오닐의 방식입니다. 추세 템플릿을 통과하고 가중 RS가 70 이상인 종목이 50거래일 중 가장 높은 종가를 평소 거래량의 1.5배 이상으로 만든 날에만 삽니다. 산 값에서 7% 내리면 바로 팔고, 50일선이 깨질 때까지는 들고 갑니다. 10칸에 한 종목 한 칸, 교체는 하지 않습니다. 기존 규칙은 템플릿만 통과하면 아무 날에나 사고 8%에서 손절하는 같은 10칸 규칙입니다."
-      >
-        <BreakoutTest slots={d.slots} draws={d.draws} />
-        <p className="mt-3 max-w-3xl text-xs/relaxed break-keep text-pretty text-muted-foreground">
-          위의 결과를 본 뒤에 하나 더 시험한 규칙입니다. 값은 처음 돌리기 전에 정했고, 이 결과를 보고 고치지 않았습니다. 가중 RS는 3개월, 6개월, 12개월 RS를 5:3:2로 더한 값으로, 시장 페이지에 나옵니다.
+        <ResultTable
+          caption="종목 교체 규칙별 CAGR과 MDD"
+          markets={POOLS.map((p) => ({ label: p.label, index: p.index, result: slots[p.key].index }))}
+          rows={[
+            { name: "25% 더 강한 종목으로 교체", note: "매수가 -8% 또는 50일선 이탈 시 매도", results: swapped },
+            { name: "교체 없이 보유", note: "매도 조건은 같음", results: stayed },
+            { name: "신고가 돌파 매수", note: "거래량 1.5배로 50일 신고가 돌파 시 매수, -7% 손절", results: POOLS.map((p) => slots[p.key].breakout) },
+          ]}
+        />
+        <p className="mt-2 text-xs text-muted-foreground">
+          큰 숫자는 CAGR, 작은 숫자는 MDD, 붉은 칸은 지수 상회. 슬롯 수와 비중 방식까지 바꾼 조합 중 지수를 넘은 것은 {POOLS.map((p) => `${p.label} ${slots[p.key].tried}개 중 ${slots[p.key].beat_index}개`).join(", ")}입니다.
         </p>
       </Section>
 
-      <Section
-        id="rules"
-        title="강한 종목만 골라 담으면"
-        description="월말 종가로 고르고 다음 거래일 시가에 사는 월간 포트폴리오 중 지수보다 높았던 규칙입니다. 같은 목록을 똑같이 나눠 산 전체 균등과의 차이만 규칙의 효과로 볼 수 있습니다. 배당과 환율은 넣지 않았습니다."
-      >
-        <RuleLab rules={d.rules} lowCost={lowCost} />
+      <Section id="rules" title="월간 RS 전략" description="매월 말 조건에 맞는 종목을 동일 비중으로 교체합니다. 배당과 환율은 제외했습니다.">
+        <ResultTable
+          caption="월간 RS 규칙별 CAGR과 MDD"
+          markets={[{ label: "국내 대형주", index: "KODEX 200", result: monthly[0]!.index }, { label: "미국 대형주", index: "SPY", result: monthly[1]!.index }]}
+          rows={kept.map((r) => ({ name: r.name, note: r.rule, results: monthly.map((t) => t.rows.find((x) => x.key === r.key)) }))}
+        />
       </Section>
 
       <Section
-        id="reports"
-        title="리포트가 나올 때 이미 강했던 종목"
-        description={`매수 리포트 ${num(d.reports.n)}건을 발간 직전의 RS로 나눠 1년 동안 시장을 얼마나 이겼는지 봤습니다. RS와 1년 초과수익의 순위상관은 ${num(d.reports.rho, 2)}(p = ${num(d.reports.p, 2)})${d.reports.p > 0.05 ? "로, 발간 때의 강함은 그 뒤 성적을 거의 설명하지 못했습니다" : "입니다"}.`}
+        id="overfit"
+        title="과최적화 검사"
+        description={`설정값 ${num(overfitData.rules.reduce((n, r) => n + r.settings, 0))}가지를 돌려, 성적이 특정 설정에만 의존하는지 봤습니다.`}
       >
-        <div className="grid items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-          <ReportStrength reports={d.reports} />
-          <div className="rounded-xl border">
-            <Table>
-              <TableCaption className="sr-only">발간 직전 RS별 1년 뒤 시장 대비 초과수익</TableCaption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">발간 직전</TableHead>
-                  <TableHead scope="col" className="text-right">리포트</TableHead>
-                  <TableHead scope="col" className="text-right">1년 평균</TableHead>
-                  <TableHead scope="col" className="text-right">95% 구간</TableHead>
-                  <TableHead scope="col" className="text-right">중앙값</TableHead>
-                  <TableHead scope="col" className="text-right">시장을 이김</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {d.reports.groups.map((g) => (
-                  <TableRow key={g.label}>
-                    <th scope="row" className="p-2 text-left font-medium whitespace-nowrap">{g.label}</th>
-                    <TableCell className="text-right">{num(g.n[last])}</TableCell>
-                    <TableCell className="text-right"><Signed value={g.mean[last]} />p</TableCell>
-                    <TableCell className="text-right">{pct(g.lo[last], 0)} ~ {pct(g.hi[last], 0)}</TableCell>
-                    <TableCell className="text-right"><Signed value={g.median[last]} />p</TableCell>
-                    <TableCell className="text-right">{pct(g.beat_pct, 0, false)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </div>
+        <OverfitChecks rules={overfitData.rules} />
+        <dl className="mt-3 grid gap-x-8 gap-y-1.5 text-xs/relaxed break-keep sm:grid-cols-2 [&_dd]:inline [&_dd]:text-muted-foreground [&_dt]:me-1.5 [&_dt]:inline [&_dt]:font-medium">
+          <div><dt>인접 설정</dt><dd>설정을 한 단계씩 바꿔도 {num(pass.neighbours)}% 이상 지수를 넘으면 통과</dd></div>
+          <div><dt>기간 분할</dt><dd>절반에서 1위인 설정이 나머지 절반에서 중간 이하인 비율. {num(pass.pbo)}% 미만이면 통과</dd></div>
+          <div><dt>연도별 검증</dt><dd>직전 해까지의 성적으로 고른 설정의 다음 해 CAGR. 지수보다 높으면 통과</dd></div>
+          <div><dt>통계적 유의성</dt><dd>지수 대비 연 수익률 차이의 95% 신뢰구간. 전부 0보다 크면 통과</dd></div>
+        </dl>
       </Section>
-      <p className="mt-8 text-xs/relaxed text-muted-foreground">국내와 미국 대형주 시험에 쓴 일봉의 출처는 네이버 증권입니다.</p>
+
+      <Section id="notes" title="유의 사항">
+        <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed break-keep text-muted-foreground">
+          <li>대형주 결과는 현재 상장된 종목만으로 계산해 실제보다 높습니다(생존 편향).</li>
+          <li>매도 시 거래세 {pct(costs.sell_tax_pct, 2, false)}, 매매 시 수수료와 슬리피지 {pct(costs.friction_pct, 2, false)}를 반영했습니다.</li>
+          <li>매수 리포트 {num(reports.n)}건에서 발간 시점의 RS와 1년 초과수익은 {reports.p > 0.05 ? "유의한 관계가 없었습니다" : "유의한 관계가 있었습니다"}(순위상관 {num(reports.rho, 2)}).</li>
+          <li>일봉 출처: 네이버 증권</li>
+        </ul>
+      </Section>
     </>
   )
 }
