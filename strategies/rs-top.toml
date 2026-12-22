@@ -1,0 +1,11 @@
+name = "RS 상위 20"
+source = "이 사이트의 월간 RS 규칙 (scripts/naver_backtest.py)"
+idea = "최근 1년 상대강도가 높은 종목이 계속 강하다"
+universe = "KOSPI200"
+rebalance = "monthly"
+
+[signal]
+score = "0.4 * change(close, 63) + 0.2 * change(close, 126) + 0.2 * change(close, 189) + 0.2 * change(close, 252)"
+
+[portfolio]
+hold = 20

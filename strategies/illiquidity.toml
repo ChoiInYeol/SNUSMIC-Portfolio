@@ -1,0 +1,20 @@
+name = "비유동성"
+source = "Amihud (2002), Illiquidity and Stock Returns"
+idea = "거래가 적어 주가가 쉽게 움직이는 종목은 그 불편의 대가로 수익률이 높다"
+note = "지수 구성종목 안에서만 본다. 원문의 소형주 효과는 거의 빠진다"
+universe = "KOSPI200"
+rebalance = "monthly"
+
+[params]
+window = 252
+
+[signal]
+score = "mean(abs(change(close, 1)) / value, $window)"
+
+[portfolio]
+hold = 20
+
+[search]
+window = [63, 126, 252]
+"portfolio.hold" = [10, 20, 40, 60]
+rebalance = ["monthly", "quarterly"]

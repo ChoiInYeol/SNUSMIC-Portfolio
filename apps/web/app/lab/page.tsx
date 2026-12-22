@@ -49,7 +49,7 @@ export default function LabPage() {
       <PageHeader
         title="실험"
         description={`규칙 ${overfitData.rules.length}개 중 과최적화 검사를 모두 통과한 것은 ${clean ? `${clean}개입니다` : "없습니다"}. 참고용 결과입니다.`}
-        meta={`${date(as_of)} 종가 기준 백테스트`}
+        meta={<>{date(as_of)} 종가 기준 백테스트. <Link href="/lab/factory" className="tap-area underline underline-offset-4">알파 팩토리</Link></>}
       />
 
       <Section

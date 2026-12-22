@@ -1,0 +1,19 @@
+name = "1개월 되돌림"
+source = "Jegadeesh (1990), Evidence of Predictable Behavior of Security Returns"
+idea = "지난달 많이 내린 종목이 다음 달 되돌린다"
+universe = "KOSPI200"
+rebalance = "monthly"
+
+[params]
+past = 21
+
+[signal]
+score = "-change(close, $past)"
+
+[portfolio]
+hold = 20
+
+[search]
+past = [5, 10, 21]
+"portfolio.hold" = [10, 20, 40]
+rebalance = ["weekly", "monthly"]

@@ -43,5 +43,31 @@ RS_RULES: dict[str, tuple[str, str]] = {
     "equal": ("전 종목 동일 비중", "비교 기준. 거래대금 상위 300종목까지 동일 비중"),
 }
 
+# The alpha factory's parts (strategies/combo-*.toml) as a reader knows them: (group, {value as written: name}).
+RS_SCORE = "0.4 * change(close, 63) + 0.2 * change(close, 126) + 0.2 * change(close, 189) + 0.2 * change(close, 252)"
+FACTORY_PARTS: dict[str, tuple[str, dict[str, str]]] = {
+    "signal.score": ("고르는 기준", {RS_SCORE: "RS", "change(delay(close, 21), 231)": "12개월 모멘텀 (최근 1개월 제외)", "close / max(high, 252)": "52주 신고가 근접",
+                                "change(close, 120) / std(change(close, 1), 120)": "변동성 대비 6개월 수익률", "-report_age": "최신 리포트", "report_upside": "제시 상승여력",
+                                "-std(change(close, 1), 120)": "저변동성", "-change(close, 21)": "1개월 하락", "-max(change(close, 1), 21)": "급등 이력 없음"}),
+    "rebalance": ("교체 주기", {"daily": "매일", "weekly": "매주", "monthly": "매월", "quarterly": "분기"}),
+    "filters.reported": ("종목 조건", {"True": "18개월 안에 매수 리포트"}),
+    "filters.above_50": ("종목 조건", {"True": "50일선 위"}),
+    "filters.above_200": ("종목 조건", {"True": "200일선 위"}),
+    "filters.aligned": ("종목 조건", {"True": "이평선 정배열 (50 > 150 > 200일)"}),
+    "filters.near_high": ("종목 조건", {"True": "52주 최고가의 85% 이상"}),
+    "filters.rsi": ("종목 조건", {"True": "RSI(14) 50 초과"}),
+    "filters.macd": ("종목 조건", {"True": "MACD 상승"}),
+    "filters.volume": ("종목 조건", {"True": "거래대금 증가"}),
+    "filters.calm": ("종목 조건", {"True": "변동성 상위 20% 제외"}),
+    "market.on": ("시장 조건", {"False": "조건 없음", "index > mean(index, 100)": "지수 100일선 위", "index > mean(index, 200)": "지수 200일선 위",
+                              "mean(index, 50) > mean(index, 200)": "지수 50일선 > 200일선", "index > delay(index, 252)": "지수 12개월 상승"}),
+    "portfolio.hold": ("종목 수", {"5": "5종목", "10": "10종목", "20": "20종목", "30": "30종목"}),
+    "portfolio.weight": ("비중", {"equal": "동일 비중", "1 / std(change(close, 1), 60)": "변동성 반비례"}),
+    "exit.stop": ("손절", {"0.08": "-8%", "0.15": "-15%", "0.25": "-25%", "False": "없음"}),
+    "exit.trail": ("트레일링 스탑", {"4.0": "ATR 4배", "5.75": "ATR 5.75배", "7.5": "ATR 7.5배", "False": "없음"}),
+    "exit.when": ("추세 이탈 매도", {"close < mean(close, 50)": "50일선 이탈", "close < mean(close, 100)": "100일선 이탈", "close < mean(close, 200)": "200일선 이탈", "False": "없음"}),
+    "exit.refill": ("빈자리", {"True": "바로 채움", "False": "다음 교체일까지 둠"}),
+}
+
 # Retired strategies that the parameter tests still show, as the evidence for retiring them.
 RETIRED: dict[str, str] = {"B_36mo": "36개월 보유 (제외)"}

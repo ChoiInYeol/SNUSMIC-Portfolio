@@ -322,3 +322,16 @@ export type TrendIndex = z.infer<typeof TrendIndex>
 export const TrendSchema = z.object({
   ...envelope, indexes: z.array(TrendIndex).length(2), parked: z.array(z.object({ ticker: z.string(), name: z.string(), weight_pct: num.positive() })).min(1),
 })
+
+const Effect = z.object({ seen: num, later: num })
+export const FactorySchema = z.object({
+  ...envelope, tried: z.number().int(), space: num,
+  effects: z.array(z.object({ group: z.string(), name: z.string(), lists: z.object({ REPORTS: Effect.optional(), KOSPI200: Effect.optional(), KOSDAQ150: Effect.optional() }) })).min(1),
+  strategies: z.array(z.object({
+    key: z.string(), name: z.string(), source: z.string(), idea: z.string(), universe: z.enum(["REPORTS", "KOSPI200", "KOSDAQ150"]), start: day, cut: day, tried: z.number().int(), made: day.nullable(),
+    all_cagr: num, all_index_cagr: num, all_mdd: num, all_gap: num, all_timing: num, all_list: num, all_pick: num,
+    later_cagr: num, later_index_cagr: num, later_mdd: num, later_gap: num, later_timing: num, later_list: num, later_pick: num,
+    gates: z.object({ signal: z.boolean().nullable(), later: z.boolean().nullable(), neighbours: z.boolean().nullable(), walk: z.boolean().nullable(), sure: z.boolean().nullable() }),
+  })).min(1),
+})
+export type Factory = z.infer<typeof FactorySchema>

@@ -1,0 +1,19 @@
+name = "지수 추세 전략"
+source = "이 사이트의 지수 추세 전략 (scripts/index_trend.py). 시장 조건은 Faber (2007)"
+idea = "지수가 200일선 위일 때만 강한 종목을 사고, 아니면 올웨더를 든다"
+universe = "KOSPI200"
+rebalance = "monthly"
+
+[signal]
+score = "0.4 * change(close, 63) + 0.2 * change(close, 126) + 0.2 * change(close, 189) + 0.2 * change(close, 252)"
+
+[filters]
+strong = "rank(0.4 * change(close, 63) + 0.2 * change(close, 126) + 0.2 * change(close, 189) + 0.2 * change(close, 252)) >= 0.796"
+rising = "(close > mean(close, 50)) & (close > mean(close, 200))"
+
+[market]
+on = "index > mean(index, 200)"
+
+[portfolio]
+hold = 20
+parked = "allweather"

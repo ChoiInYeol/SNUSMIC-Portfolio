@@ -7,6 +7,7 @@
     uv run scripts/va.py transcribe             # new PDFs → markdown (needs tools/kordoc)
     uv run scripts/va.py web                    # export, then the local dev server
     uv run scripts/va.py naver [--backtest]     # private screen: RS, industries, minute bars (needs gh login)
+    uv run scripts/va.py factory study [KEY]    # strategy files in strategies/: search and judge
     uv run scripts/va.py check                  # everything CI checks
 
 Every step is an existing script. `refresh` runs them one after another in this process (each step's
@@ -214,6 +215,12 @@ def naver(offline: bool = typer.Option(False, help="use the copies already in ca
 def params() -> None:
     """Rerun every setting around the ones in use, for the overfitting page (by hand; needs cache/naver)."""
     raise typer.Exit(run("parameter_tests.py"))
+
+
+@app.command()
+def factory(do: str = typer.Argument(help="build, check, study or list"), keys: list[str] = typer.Argument(None, help="strategy files in strategies/, without .toml")) -> None:
+    """Strategies as files: read one, search its settings, judge it (docs/ALPHA-FACTORY.md; needs cache/naver for build)."""
+    raise typer.Exit(run("alpha_factory.py", do, *(keys or [])))
 
 
 @app.command()

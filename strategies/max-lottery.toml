@@ -1,0 +1,19 @@
+name = "복권형 종목 피하기"
+source = "Bali, Cakici & Whitelaw (2011), Maxing Out: Stocks as Lotteries"
+idea = "지난달 하루 최고 수익률이 컸던 종목은 비싸게 팔리고 있어 이후 부진하다"
+universe = "KOSPI200"
+rebalance = "monthly"
+
+[params]
+window = 21
+
+[signal]
+score = "-max(change(close, 1), $window)"
+
+[portfolio]
+hold = 20
+
+[search]
+window = [21, 42, 63]
+"portfolio.hold" = [10, 20, 40, 60]
+rebalance = ["monthly", "quarterly"]

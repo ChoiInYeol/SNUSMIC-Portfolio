@@ -1,0 +1,32 @@
+name = "느린 RS, 코스닥 150"
+source = "알파 팩토리의 조건별 효과에서 어디서나 도움이 된 조건만 모음 (2026-12-23)"
+idea = "강한 종목을 고르되 자주 바꾸지 않고, 짧은 추세 이탈에 팔지 않는다"
+note = "결과를 본 뒤에 만든 규칙이다. 여기 적힌 과거 성과는 증거가 아니고 2026-12-23 이후의 기록만 증거다"
+made = "2026-12-23"
+universe = "KOSDAQ150"
+rebalance = "monthly"
+
+[signal]
+score = "0.4 * change(close, 63) + 0.2 * change(close, 126) + 0.2 * change(close, 189) + 0.2 * change(close, 252)"
+
+[filters]
+above_50 = "close > mean(close, 50)"
+near_high = "close >= 0.85 * max(high, 252)"
+
+[market]
+on = "index > mean(index, 100)"
+
+[portfolio]
+hold = 20
+keep = 1.5
+parked = "allweather"
+
+[search]
+rebalance = ["monthly", "quarterly"]
+"portfolio.hold" = [10, 20, 30]
+"portfolio.keep" = [1.0, 1.5, 2.0, 3.0]
+"filters.near_high" = [true, false]
+"market.on" = ["index > mean(index, 100)", "index > mean(index, 200)"]
+
+[limits]
+names = 3

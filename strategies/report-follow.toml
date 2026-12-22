@@ -1,0 +1,21 @@
+name = "리포트 추종 (대표 전략)"
+source = "이 사이트의 추세추종 + 4자산 균등 (scripts/backtest/parking_engine.py)"
+idea = "새 매수 리포트가 나오면 다음 거래일에 사고, 고점에서 충분히 내리면 판다"
+universe = "REPORTS"
+rebalance = "daily"
+
+[signal]
+score = "-report_age"
+
+[filters]
+new = "report_age <= 1"
+
+[portfolio]
+hold = 30
+size = 0.05
+keep = 999
+parked = "four"
+
+[exit]
+trail = 5.75
+atr = 42

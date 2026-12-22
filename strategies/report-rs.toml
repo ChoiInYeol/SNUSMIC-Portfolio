@@ -1,0 +1,22 @@
+name = "학회 리포트 RS 상위"
+source = "이 사이트의 종목 교체 규칙 (scripts/backtest/slots.py). 추세 조건은 Minervini의 추세 템플릿"
+idea = "리포트가 나온 종목 중 가장 강한 것만 들고, 더 강한 종목이 나오면 바꾼다"
+universe = "REPORTS"
+rebalance = "daily"
+
+[signal]
+score = "0.4 * change(close, 63) + 0.2 * change(close, 126) + 0.2 * change(close, 189) + 0.2 * change(close, 252)"
+
+[filters]
+recent = "report_age <= 378"
+strong = "rs >= 70"
+template = "(close > mean(close, 50)) & (mean(close, 50) > mean(close, 150)) & (mean(close, 150) > mean(close, 200)) & (mean(close, 200) > delay(mean(close, 200), 21)) & (close >= 1.3 * min(low, 252)) & (close >= 0.75 * max(high, 252))"
+
+[portfolio]
+hold = 10
+keep = 1.5
+
+[exit]
+stop = 0.08
+when = "close < mean(close, 50)"
+cooldown = 21

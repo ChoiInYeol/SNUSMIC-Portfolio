@@ -19,12 +19,13 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import re
 import statistics
 import sys
 
 import lake
 from lake_prices import replace_atomic
-from strategy_catalog import BENCHMARKS, CLUBS, FAMILIES, INDEXES, PARKED, RETIRED, RS_RULES, STRATEGIES
+from strategy_catalog import BENCHMARKS, CLUBS, FACTORY_PARTS, FAMILIES, INDEXES, PARKED, RETIRED, RS_RULES, STRATEGIES
 
 SCHEMA_VERSION = "1"
 MODERN_START = "2019-07-01"
@@ -382,6 +383,36 @@ def build_overfit(tests: dict) -> dict:
     return {"schema_version": SCHEMA_VERSION, "as_of": max(r["end"] for r in rules), "pass": tests["pass"], "rules": rules}
 
 
+FACTORY_LISTS = {"combo-reports": "REPORTS", "combo-kospi200": "KOSPI200", "combo-kosdaq150": "KOSDAQ150"}
+
+
+def build_factory(found: dict) -> dict:
+    """What each part was worth in the three combination spaces, and every strategy file's verdict."""
+    rows = {r["key"]: r for r in found["strategies"]}
+    effects: dict[tuple[str, str], dict] = {}
+    for key, pool in FACTORY_LISTS.items():
+        for path, (group, names) in FACTORY_PARTS.items():
+            own = [p for p in rows[key]["parts"] if p["part"] == path]
+            if not own:
+                continue
+            # A switch is measured against being off, a choice against the average of its choices.
+            off = next((p for p in own if p["value"] is False), None) if path.startswith("filters.") else None
+            for p in own:
+                name = names.get(str(p["value"]))
+                if name is None or p is off:
+                    continue
+                gap = {w: p[w] - (off[w] if off else sum(q[w] for q in own) / len(own)) for w in ("seen", "later")}
+                effects.setdefault((group, name), {})[pool] = {w: _r(v, 1) for w, v in gap.items()}
+    strategies = [{
+        "key": r["key"], "name": r["name"], "source": re.sub(r" ?\(scripts/[^)]*\)", "", r["source"]), "idea": r["idea"], "universe": r["universe"], "start": r["start"], "cut": r["cut"], "tried": r["tried"], "made": r["made"],
+        **{f"{w}_{k}": _r(r["choice"][w][k], 1) for w in ("all", "later") for k in ("cagr", "index_cagr", "mdd", "gap", "timing", "list", "pick")},
+        "gates": {k: None if g["value"] is None else g["passed"] for k, g in r["gates"].items()},
+    } for r in found["strategies"]]
+    strategies.sort(key=lambda s: (s["made"] is not None, -sum(v is True for v in s["gates"].values()), -s["later_gap"]))
+    return {"schema_version": SCHEMA_VERSION, "as_of": max(r["end"] for r in found["strategies"]), "tried": found["tried"], "space": sum(rows[k]["space"] for k in FACTORY_LISTS),
+            "effects": [{"group": group, "name": name, "lists": lists} for (group, name), lists in effects.items()], "strategies": strategies}
+
+
 def main() -> int:
     dataset = _load(lake.GOLD_REPORT_DATASET)
     reports, clubs = build_reports(dataset)
@@ -394,10 +425,11 @@ def main() -> int:
     lab = build_lab(_load(lake.GOLD_MARKET_TESTS))
     overfit = build_overfit(_load(lake.GOLD_PARAMETERS))
     trend = build_trend(_load(lake.GOLD_INDEX_TREND), _load(lake.GOLD_MARKET_TESTS))
+    factory = build_factory(_load(lake.GOLD_FACTORY))
     ideas = {**_load(lake.GOLD_IDEAS), "schema_version": SCHEMA_VERSION}
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy),
-                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas), ("trend.json", trend)):
+                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas), ("trend.json", trend), ("factory.json", factory)):
         _write(name, {**payload, "generated_at": generated_at})
     return 0
 
