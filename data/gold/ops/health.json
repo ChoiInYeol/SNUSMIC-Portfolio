@@ -8,7 +8,7 @@
  "priced_rows": 1497,
  "doubtful_reports": [],
  "latest_bar": {
-  "KR": "2026-12-21",
+  "KR": "2026-12-22",
   "US": "2026-12-21"
  },
  "report_performance_json_valid": true,
@@ -16,10 +16,12 @@
  "signals_json_valid": true,
  "aux_json_invalid": [],
  "shape_issues": [],
- "source_status_failures": [],
- "backtest_as_of": "2026-12-21",
+ "source_status_failures": [
+  "smic"
+ ],
+ "backtest_as_of": "2026-12-22",
  "strategy_count": 2,
  "signals_latest_exists": true,
- "accounts_stale": true,
+ "accounts_stale": false,
  "book_stale": false
 }

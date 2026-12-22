@@ -1,0 +1,130 @@
+{
+ "as_of": "2026-12-22",
+ "recorded_at": "2026-12-22T10:07:17+00:00",
+ "lists": {
+  "reports": [
+   {
+    "market": "KR",
+    "ticker": "263860",
+    "name": "지니언스",
+    "price": 62600.0
+   },
+   {
+    "market": "KR",
+    "ticker": "092870",
+    "name": "엑시콘",
+    "price": 59800.0
+   },
+   {
+    "market": "KR",
+    "ticker": "281820",
+    "name": "케이씨텍",
+    "price": 110800.0
+   },
+   {
+    "market": "KR",
+    "ticker": "028050",
+    "name": "삼성E&A",
+    "price": 72000.0
+   },
+   {
+    "market": "US",
+    "ticker": "RBRK",
+    "name": "루브릭",
+    "price": 139.4
+   },
+   {
+    "market": "US",
+    "ticker": "PGNY",
+    "name": "PGNY",
+    "price": 38.32
+   },
+   {
+    "market": "KR",
+    "ticker": "251970",
+    "name": "펌텍코리아",
+    "price": 74600.0
+   },
+   {
+    "market": "KR",
+    "ticker": "236200",
+    "name": "슈프리마",
+    "price": 68800.0
+   },
+   {
+    "market": "US",
+    "ticker": "SXT",
+    "name": "SXT",
+    "price": 125.11
+   },
+   {
+    "market": "KR",
+    "ticker": "282330",
+    "name": "BGF리테일",
+    "price": 136500.0
+   }
+  ],
+  "us": [
+   {
+    "market": "US",
+    "ticker": "MRNA",
+    "name": "모더나",
+    "price": 245.66
+   },
+   {
+    "market": "US",
+    "ticker": "PANW",
+    "name": "팔로 알토 네트웍스",
+    "price": 493.26
+   },
+   {
+    "market": "US",
+    "ticker": "OKTA",
+    "name": "옥타",
+    "price": 224.23
+   },
+   {
+    "market": "US",
+    "ticker": "U",
+    "name": "유니티소프트웨어",
+    "price": 54.13
+   },
+   {
+    "market": "US",
+    "ticker": "P",
+    "name": "에버퓨어",
+    "price": 137.17
+   },
+   {
+    "market": "US",
+    "ticker": "CRWD",
+    "name": "크라우드 스트라이크 홀딩스",
+    "price": 256.12
+   },
+   {
+    "market": "US",
+    "ticker": "ZS",
+    "name": "지스케일러",
+    "price": 286.19
+   },
+   {
+    "market": "US",
+    "ticker": "HUM",
+    "name": "휴마나",
+    "price": 439.91
+   },
+   {
+    "market": "US",
+    "ticker": "NET",
+    "name": "클라우드플레어",
+    "price": 398.0
+   },
+   {
+    "market": "US",
+    "ticker": "ANET",
+    "name": "아리스타 네트웍스",
+    "price": 230.67
+   }
+  ]
+ }
+}
