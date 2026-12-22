@@ -14,14 +14,14 @@ function rows(): Row[] {
     return { name: LIST_TEXT[i.key].title, href: `/strategy/trend#${i.key}`, since: i.test.start, cagr: rule.cagr_pct, mdd: rule.mdd_pct, index: i.name, indexCagr: index.cagr_pct, low: rule.low, high: rule.high }
   })
   const reports = ideasData.lists.find((l) => l.key === "reports")!.evidence, swap = check("REPORTS")
-  const strategies = strategyData.strategies.flatMap((s): Row[] => {
+  const strategies = [...strategyData.strategies].sort((a, b) => Number(b.key === strategyData.headline) - Number(a.key === strategyData.headline)).flatMap((s): Row[] => {
     const tested = check(s.key)
     return tested ? [{ name: s.name, href: "/strategy#top", since: s.in_sample.start, cagr: s.full.cagr_pct, mdd: s.full.mdd_pct, index: tested.index, indexCagr: tested.index_cagr, low: tested.bootstrap.low, high: tested.bootstrap.high }] : []
   })
   return [
-    ...trends,
-    ...(reports && swap ? [{ name: LIST_TEXT.reports.title, href: "/lab#slots", since: reports.start, cagr: reports.cagr_pct, mdd: reports.mdd_pct, index: "코스피", indexCagr: reports.index_cagr_pct, low: swap.bootstrap.low, high: swap.bootstrap.high }] : []),
     ...strategies,
+    ...(reports && swap ? [{ name: LIST_TEXT.reports.title, href: "/lab#slots", since: reports.start, cagr: reports.cagr_pct, mdd: reports.mdd_pct, index: "코스피", indexCagr: reports.index_cagr_pct, low: swap.bootstrap.low, high: swap.bootstrap.high }] : []),
+    ...trends,
   ]
 }
 
