@@ -459,3 +459,30 @@ def test_float_budget_drift_does_not_revise_or_resend(lake_tmp):
     assert fa.freeze_plan(drifted, at("2026-10-20", dt.time(12, 0)))["plan_id"] == plan["plan_id"]
     drifted["orders"] = [{**o, "est_shares": o["est_shares"] - 1} for o in plan["orders"]]
     assert fa.freeze_plan(drifted, at("2026-10-20", dt.time(12, 0)))["revision"] == 2
+
+
+def test_a_holding_bought_on_an_error_is_sold_at_the_next_open_and_may_be_bought_again(lake_tmp):
+    run(at("2026-10-20"), positions={})
+    wrong = (dt.date(2026, 10, 20), "005930", "wrong.md", 1)
+    for day in ("2026-10-21", "2026-10-22"):
+        run(at(day), positions={}, reports=[wrong])
+    assert [p["ticker"] for p in gold()["positions"]] == ["005930"]
+    before = gold()["fills"] if "fills" in gold() else None
+    fa.correct_signal("005930", "다른 회사의 리포트", at("2026-10-22", dt.time(12, 0)))
+    run(at("2026-10-22", dt.time(12, 1)), positions={}, reports=[wrong])
+    orders = gold()["latest_plans"]["KR"]["orders"]
+    assert [(o["side"], o["ticker"], o["reason_code"]) for o in orders] == [("sell", "005930", "error_correction")]
+    run(at("2026-10-23"), positions={}, reports=[wrong])
+    assert gold()["positions"] == []
+    assert before is None or gold()["fills"][: len(before)] == before  # what happened stays recorded
+    sound = (dt.date(2026, 10, 23), "005930", "sound.md", 1)
+    for day in ("2026-10-26", "2026-10-27"):
+        run(at(day), positions={}, reports=[wrong, sound])
+    assert [p["ticker"] for p in gold()["positions"]] == ["005930"]
+    assert gold()["latest_plans"]["KR"]["orders"] == []
+
+
+def test_only_a_share_held_through_a_signal_can_be_corrected(lake_tmp):
+    run(at("2026-10-20"), positions={})
+    with pytest.raises(ValueError, match="not held"):
+        fa.correct_signal("AAPL", "x", at("2026-10-21"))

@@ -1,0 +1,9 @@
+{
+ "schema_version": "1.0",
+ "account_id": "funded-w50-v1",
+ "signal_id": "aa2ce7900caca84ad37dd11dd1658152b8cc2211245984f6c16074fa73fddf2e",
+ "market": "KR",
+ "ticker": "204620",
+ "reason": "계좌를 열기 전(2026-06)부터 있던 2025년 3월 리포트가 새 신호로 잘못 들어옴",
+ "recorded_at": "2026-12-22T03:21:45.820344+00:00"
+}

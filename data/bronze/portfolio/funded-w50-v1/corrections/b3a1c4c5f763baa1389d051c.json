@@ -1,0 +1,9 @@
+{
+ "schema_version": "1.0",
+ "account_id": "funded-w50-v1",
+ "signal_id": "b3a1c4c5f763baa1389d051cac72896909dc2a3bdcdce0889c4a72c3bb5add41",
+ "market": "KR",
+ "ticker": "014580",
+ "reason": "2022년 백광산업 리포트를 태경비케이로 잘못 읽음",
+ "recorded_at": "2026-12-22T03:21:16.740949+00:00"
+}
