@@ -36,7 +36,7 @@
  },
  "marks": {
   "KR": "2026-12-21",
-  "US": "2026-12-18"
+  "US": "2026-12-21"
  },
  "performance": {
   "scope": "combined_backtest_and_live",
@@ -83,7 +83,7 @@
    "nav_krw": 265746047.56,
    "investment_pnl_krw": -25075620.86,
    "twr_pct": -8.890312,
-   "xirr_pct": -42.13677099427199
+   "xirr_pct": -41.61660150406766
   },
   "combined": {
    "label": "백테스트+실전 합산",
@@ -233,7 +233,7 @@
    "entry_date": "2026-12-14",
    "entry_price": 25.600000381469727,
    "stop": 15.980689207712812,
-   "halted": false,
+   "halted": true,
    "pending_exit": false
   },
   {
@@ -558,7 +558,7 @@
    "entry_date": "2026-12-14",
    "entry_price": 43.59999847412109,
    "stop": 35.8127186411903,
-   "halted": false,
+   "halted": true,
    "pending_exit": false
   },
   {
@@ -587,7 +587,7 @@
    "pending_exit": false
   }
  ],
- "as_of": "2026-12-21T10:10:12.567032+00:00",
+ "as_of": "2026-12-22T02:20:00.718261+00:00",
  "contributions": [
   {
    "installment": 41,
@@ -670,10 +670,10 @@
    "account_id": "funded-w50-v1",
    "policy_version": "w-open-plan-v1",
    "market": "US",
-   "trading_day": "2026-12-21",
-   "open_at": "2026-12-21T14:30:00+00:00",
-   "basis_session": "2026-12-18",
-   "basis_observed_at": "2026-12-21T10:10:12.567032+00:00",
+   "trading_day": "2026-12-22",
+   "open_at": "2026-12-22T14:30:00+00:00",
+   "basis_session": "2026-12-21",
+   "basis_observed_at": "2026-12-22T02:20:00.718261+00:00",
    "skipped_closures": [],
    "quantity_basis": "estimate_from_close",
    "account_snapshot": {
@@ -688,19 +688,28 @@
     "slots_free": 11,
     "marks": {
      "KR": "2026-12-21",
-     "US": "2026-12-18"
+     "US": "2026-12-21"
     },
     "principal_krw": 152000000.0
    },
    "contributions": [],
    "orders": [],
-   "excluded": [],
-   "no_trade_reason": "스탑 매도 신호 없음 · 신규 매수 신호 없음",
+   "excluded": [
+    {
+     "ticker": "SDRL",
+     "name": "SDRL",
+     "signal_id": "af91a89c18e4d6a4026e811c0568e7f49f619fa66d9dd1a1152d363f158db0b6",
+     "reason_code": "no_close",
+     "reason": "2026-12-21 종가 없음(거래정지·미수집) — 다음 계획에서 재평가",
+     "final": false
+    }
+   ],
+   "no_trade_reason": "스탑 매도 신호 없음 · 매수 후보 1건 모두 제외(사유 참조)",
    "nav_timing_note": "계정 평가액은 시장별 최근 종가(KR·US 기준일이 다를 수 있음)로 계산한 추정치",
    "status": "active",
-   "plan_id": "0cb054c98facd28c",
+   "plan_id": "62c20245fce3cc2c",
    "revision": 1,
-   "frozen_at": "2026-12-21T10:10:12.567032+00:00",
+   "frozen_at": "2026-12-22T02:20:00.718261+00:00",
    "supersedes": null,
    "revision_reason": null,
    "outcome": "awaiting_open",
@@ -969,6 +978,18 @@
    "supersedes": null,
    "frozen_at": "2026-12-21T10:10:12.567032+00:00",
    "basis_session": "2026-12-18",
+   "orders": 0,
+   "outcome": "executed"
+  },
+  {
+   "plan_id": "62c20245fce3cc2c",
+   "market": "US",
+   "trading_day": "2026-12-22",
+   "revision": 1,
+   "status": "active",
+   "supersedes": null,
+   "frozen_at": "2026-12-22T02:20:00.718261+00:00",
+   "basis_session": "2026-12-21",
    "orders": 0,
    "outcome": "awaiting_open"
   }
@@ -23463,6 +23484,17 @@
   {
    "at": "2026-12-21T06:30:00+00:00",
    "market": "KR",
+   "session": "2026-12-21",
+   "nav_krw": 265746047.56,
+   "cash_krw": 88791.13,
+   "principal_krw": 152000000.0,
+   "investment_pnl_krw": 113746047.56,
+   "twr_pct": -8.890312,
+   "segment": "live"
+  },
+  {
+   "at": "2026-12-21T21:00:00+00:00",
+   "market": "US",
    "session": "2026-12-21",
    "nav_krw": 265746047.56,
    "cash_krw": 88791.13,
