@@ -8,7 +8,7 @@
   "atr_mult": 5.75,
   "max_positions": 30
  },
- "input_fingerprint": "7729c84481b8f8c2d5f65ef1837b7e28610bdc073f6ccb536b70d2f67f4dace2",
+ "input_fingerprint": "f27d936232ca550f1a51e78c662bd0967f0e0f4e649c3ce297daac2a1dbaed81",
  "reoptimized": false,
  "method": "동일 입력·고정 파라미터로 전 구간 재실행. 최고 수익 종목 제외는 사후 진단이며 실전 종목선택 규칙이 아님. 진입 지연은 기본 익일 시가에 해당 종목 거래일 1/3/5일을 추가. 기존 OOS는 이미 검토된 역사 구간임.",
  "ranking": [
@@ -153,6 +153,11 @@
    "pnl_krw": 5506733.02
   },
   {
+   "ticker": "RBLX",
+   "name": "RBLX",
+   "pnl_krw": 5505923.65
+  },
+  {
    "ticker": "290650",
    "name": "엘앤씨바이오",
    "pnl_krw": 5414244.87
@@ -191,11 +196,6 @@
    "ticker": "001040",
    "name": "CJ",
    "pnl_krw": 3982763.92
-  },
-  {
-   "ticker": "RBLX",
-   "name": "RBLX",
-   "pnl_krw": 3857460.28
   },
   {
    "ticker": "171090",
@@ -383,6 +383,11 @@
    "pnl_krw": 1130028.25
   },
   {
+   "ticker": "PGNY",
+   "name": "PGNY",
+   "pnl_krw": 1098565.07
+  },
+  {
    "ticker": "052690",
    "name": "한전기술",
    "pnl_krw": 1096009.38
@@ -483,11 +488,6 @@
    "pnl_krw": 498603.83
   },
   {
-   "ticker": "PGNY",
-   "name": "PGNY",
-   "pnl_krw": 493125.89
-  },
-  {
    "ticker": "025900",
    "name": "동화기업",
    "pnl_krw": 490285.19
@@ -496,11 +496,6 @@
    "ticker": "PYPL",
    "name": "PYPL",
    "pnl_krw": 485704.83
-  },
-  {
-   "ticker": "FIGR",
-   "name": "FIGR",
-   "pnl_krw": 473552.68
   },
   {
    "ticker": "012450",
@@ -551,6 +546,11 @@
    "ticker": "035760",
    "name": "CJ ENM",
    "pnl_krw": 247924.49
+  },
+  {
+   "ticker": "FIGR",
+   "name": "FIGR",
+   "pnl_krw": 196670.93
   },
   {
    "ticker": "307950",
@@ -893,6 +893,11 @@
    "pnl_krw": -998158.93
   },
   {
+   "ticker": "RIG",
+   "name": "RIG",
+   "pnl_krw": -998942.8
+  },
+  {
    "ticker": "139480",
    "name": "이마트",
    "pnl_krw": -1000843.54
@@ -981,11 +986,6 @@
    "ticker": "310210",
    "name": "보로노이",
    "pnl_krw": -1213494.81
-  },
-  {
-   "ticker": "RIG",
-   "name": "RIG",
-   "pnl_krw": -1217113.0
   },
   {
    "ticker": "215000",
@@ -1388,7 +1388,7 @@
    "pnl_krw": -16283125.1
   }
  ],
- "top5_positive_pnl_share_pct": 31.78888474802544,
+ "top5_positive_pnl_share_pct": 31.672314395763067,
  "scenarios": [
   {
    "id": "baseline",
@@ -1399,10 +1399,10 @@
     "start": "2020-01-02",
     "end": "2026-12-21",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 342963468.25,
-    "pnl_krw": 242963468.25,
-    "total_return_pct": 242.96,
-    "cagr_pct": 19.35,
+    "final_nav_krw": 345158659.26,
+    "pnl_krw": 245158659.26,
+    "total_return_pct": 245.16,
+    "cagr_pct": 19.46,
     "sharpe": 0.65,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -46.55,
@@ -1423,9 +1423,9 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-21",
-    "total_return_pct": 60.99,
-    "cagr_pct": 17.4,
-    "sharpe": 0.54,
+    "total_return_pct": 62.02,
+    "cagr_pct": 17.65,
+    "sharpe": 0.55,
     "mdd_pct": -46.55
    },
    "fees_krw": 21270910.994324908
@@ -1441,10 +1441,10 @@
     "start": "2020-01-02",
     "end": "2026-12-21",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 309631610.27,
-    "pnl_krw": 209631610.27,
-    "total_return_pct": 209.63,
-    "cagr_pct": 17.61,
+    "final_nav_krw": 310136898.82,
+    "pnl_krw": 210136898.82,
+    "total_return_pct": 210.14,
+    "cagr_pct": 17.64,
     "sharpe": 0.6,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -42.9,
@@ -1465,8 +1465,8 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-21",
-    "total_return_pct": 45.34,
-    "cagr_pct": 13.43,
+    "total_return_pct": 45.58,
+    "cagr_pct": 13.49,
     "sharpe": 0.45,
     "mdd_pct": -42.9
    },
@@ -1485,10 +1485,10 @@
     "start": "2020-01-02",
     "end": "2026-12-21",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 254418106.46,
-    "pnl_krw": 154418106.46,
-    "total_return_pct": 154.42,
-    "cagr_pct": 14.34,
+    "final_nav_krw": 254833356.35,
+    "pnl_krw": 154833356.35,
+    "total_return_pct": 154.83,
+    "cagr_pct": 14.37,
     "sharpe": 0.51,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -40.36,
@@ -1509,9 +1509,9 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-21",
-    "total_return_pct": 25.74,
-    "cagr_pct": 8.02,
-    "sharpe": 0.3,
+    "total_return_pct": 25.94,
+    "cagr_pct": 8.08,
+    "sharpe": 0.31,
     "mdd_pct": -40.36
    },
    "fees_krw": 17565557.038602743
@@ -1531,10 +1531,10 @@
     "start": "2020-01-02",
     "end": "2026-12-21",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 220195829.92,
-    "pnl_krw": 120195829.92,
-    "total_return_pct": 120.2,
-    "cagr_pct": 12.0,
+    "final_nav_krw": 220523534.7,
+    "pnl_krw": 120523534.7,
+    "total_return_pct": 120.52,
+    "cagr_pct": 12.02,
     "sharpe": 0.44,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -43.05,
@@ -1555,8 +1555,8 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-21",
-    "total_return_pct": 7.92,
-    "cagr_pct": 2.6,
+    "total_return_pct": 8.09,
+    "cagr_pct": 2.65,
     "sharpe": 0.15,
     "mdd_pct": -43.05
    },
@@ -1571,11 +1571,11 @@
     "start": "2020-01-02",
     "end": "2026-12-21",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 375356415.67,
-    "pnl_krw": 275356415.67,
-    "total_return_pct": 275.36,
-    "cagr_pct": 20.9,
-    "sharpe": 0.7,
+    "final_nav_krw": 377996403.1,
+    "pnl_krw": 277996403.1,
+    "total_return_pct": 278.0,
+    "cagr_pct": 21.03,
+    "sharpe": 0.71,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -44.81,
     "trades": 321,
@@ -1595,9 +1595,9 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-21",
-    "total_return_pct": 79.37,
-    "cagr_pct": 21.76,
-    "sharpe": 0.66,
+    "total_return_pct": 80.63,
+    "cagr_pct": 22.05,
+    "sharpe": 0.67,
     "mdd_pct": -44.81
    },
    "fees_krw": 20861146.0196185
@@ -1611,9 +1611,9 @@
     "start": "2020-01-02",
     "end": "2026-12-21",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 305929846.02,
-    "pnl_krw": 205929846.02,
-    "total_return_pct": 205.93,
+    "final_nav_krw": 305909841.79,
+    "pnl_krw": 205909841.79,
+    "total_return_pct": 205.91,
     "cagr_pct": 17.41,
     "sharpe": 0.6,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
@@ -1635,7 +1635,7 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-21",
-    "total_return_pct": 74.66,
+    "total_return_pct": 74.65,
     "cagr_pct": 20.67,
     "sharpe": 0.63,
     "mdd_pct": -46.8
@@ -1651,10 +1651,10 @@
     "start": "2020-01-02",
     "end": "2026-12-21",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 232038529.15,
-    "pnl_krw": 132038529.15,
-    "total_return_pct": 132.04,
-    "cagr_pct": 12.84,
+    "final_nav_krw": 231884500.06,
+    "pnl_krw": 131884500.06,
+    "total_return_pct": 131.88,
+    "cagr_pct": 12.83,
     "sharpe": 0.46,
     "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -51.31,
@@ -1675,8 +1675,8 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-21",
-    "total_return_pct": 33.98,
-    "cagr_pct": 10.36,
+    "total_return_pct": 33.89,
+    "cagr_pct": 10.33,
     "sharpe": 0.37,
     "mdd_pct": -51.31
    },

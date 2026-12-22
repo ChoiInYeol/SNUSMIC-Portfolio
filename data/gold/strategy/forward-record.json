@@ -1,6 +1,6 @@
 {
  "schema_version": "1.0",
- "generated_at": "2026-12-22T02:20:03+00:00",
+ "generated_at": "2026-12-22T02:40:34+00:00",
  "method": "신호 스냅샷(append-only, 커밋 시점 박제)의 매수 신호를 이후 실현 시세로 채점. 진입 = 신호일 익일 시가, 수익률 = 로컬 통화 종가 기준, 시장+티커 7일 내 중복 신호 제외. 전략 규칙(스탑·슬롯) 재현이 아니라 공표된 신호 자체의 전진 성적; 가격 미가용은 unavailable로 보존.",
  "provenance": {
   "first_public_commit": "unknown",
@@ -15,7 +15,7 @@
   "n_unavailable": 0,
   "n_pending": 2,
   "coverage_pct": 95.2,
-  "avg_return_pct": 2.42,
+  "avg_return_pct": 2.38,
   "win_rate_pct": 25.0,
   "best_pct": 302.47,
   "worst_pct": -68.84,
@@ -158,10 +158,10 @@
    "basis_price": 83.68,
    "entry_date": "2026-12-15",
    "entry_price": 86.905,
-   "current_price": 106.17,
-   "return_pct": 22.17,
+   "current_price": 99.37,
+   "return_pct": 14.34,
    "peak_pct": 22.17,
-   "days": 3,
+   "days": 6,
    "status": "tracking",
    "trigger_schools": [
     "yig"
@@ -770,10 +770,10 @@
    "basis_price": null,
    "entry_date": "2026-06-15",
    "entry_price": 152.3468,
-   "current_price": 139.86,
-   "return_pct": -8.2,
+   "current_price": 148.9,
+   "return_pct": -2.26,
    "peak_pct": 10.74,
-   "days": 186,
+   "days": 189,
    "status": "tracking",
    "trigger_schools": [
     "star"

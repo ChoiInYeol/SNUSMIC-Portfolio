@@ -5,11 +5,11 @@
  "parsed_rows": 1716,
  "parse_issue_rows": 189,
  "performance_rows": 1697,
- "priced_rows": 1496,
+ "priced_rows": 1497,
  "doubtful_reports": [],
  "latest_bar": {
   "KR": "2026-12-21",
-  "US": "2026-12-18"
+  "US": "2026-12-21"
  },
  "report_performance_json_valid": true,
  "backtest_json_valid": true,
