@@ -48,7 +48,7 @@ data/
     strategy/robustness.json                대표 전략 견고성 점검 (build_strategy_robustness.py)
     strategy/forward-record.json            공개 신호의 전진 채점 (build_forward_record.py)
     signals/{YYYY-MM-DD}.json, latest.json  그날의 신호, append-only (snapshot_signals.py)
-    portfolio/sota.json, paper.json, funded.json   모델 장부·전진 모의 계좌·납입식 계좌
+    portfolio/sota.json, funded.json   모델 장부·납입식 계좌
     market/rs.json, tests.json              업종·종목 RS, RS 백테스트 결과 (refresh-daily의 naver_data.py --auto, 새 릴리스가 있을 때만)
     market/parameters.json                  전략과 슬롯 교체의 파라미터 격자, 과최적화 검사 (va.py params, 손으로)
     ops/health.json                         파이프라인 헬스 기준값
@@ -70,7 +70,7 @@ apps/web/data/{reports,clubs,stats,strategy,market,stocks,lab}.json   서빙: �
 | gold performance | `build_report_performance.py` | `backtest_momentum.py`, `build_stats.py`, `build_report_first_seen.py`, `export_web.py` |
 | gold backtest · trades | `backtest_momentum.py` | `snapshot_signals.py`, `build_strategy_robustness.py`, `sota_portfolio.py`, `funded_account.py`, Telegram 스크립트, `export_web.py` |
 | gold signals | `snapshot_signals.py` | `build_forward_record.py`, `pipeline_health.py` |
-| gold portfolio | `sota_portfolio.py`, `paper_portfolio.py`, `funded_account.py` | `export_web.py`(sota, funded), Telegram 스크립트 |
+| gold portfolio | `sota_portfolio.py`, `funded_account.py` | `export_web.py`(sota, funded), Telegram 스크립트 |
 | gold market | `naver_data.py --publish` (사람이 돌린다) | `export_web.py` |
 | gold health | `pipeline_health.py` | `pipeline_health.py`(직전 실행 비교) |
 | 서빙 `apps/web/data` | `export_web.py` | Next.js 빌드(zod), Telegram 웹훅 |

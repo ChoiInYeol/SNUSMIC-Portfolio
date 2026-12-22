@@ -1,7 +1,6 @@
 # 납입식 모의 계정과 익일 시가 주문 계획 (`funded-w50-v2`)
 
-기존 1억원 전진 모의 계정(`execution-v2`, [PORTFOLIO.md](PORTFOLIO.md))과 **별개의 계정 ID·개시 시점**이다.
-기존 계정의 Bronze는 읽지도 다시 해석하지도 않는다. 실계좌·브로커 주문이 아니다.
+실계좌·브로커 주문이 아니다.
 
 ## v1에서 v2로 (2026-12-22)
 
@@ -44,7 +43,7 @@
 ## 개시
 
 계정은 자동으로 시작하지 않는다(2026-10-20 현재 **미개시**, genesis 없음). 파이프라인 훅
-(`backtest_momentum.py` → `paper_portfolio.capture` → `funded_account.capture`)은 genesis가 없으면 아무것도 쓰지 않는다.
+(`backtest_momentum.py` → `funded_account.capture`)은 genesis가 없으면 아무것도 쓰지 않는다.
 사용자가 개시 시점과 납입일을 결정한 뒤 운영자가 기본값 없는 명령으로 append-only genesis를 쓴다.
 
 ```powershell
@@ -185,7 +184,7 @@ Secrets `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` 설정 방법은 [PORTFOLIO.md]
 ## 사용자 결정 (2026-10-21)
 
 - **신호 유효기간: 제한 없음(사용자 결정, W와 동일).** 개시 후 처음 관측한 매수 리포트는 발간일이 오래되었어도
-  다음 시가 매수 신호가 된다. 1억원 `execution-v2` 계정도 같다.
+  다음 시가 매수 신호가 된다.
   처음 관측했는지는 파일로 판정한다(2026-12-22): 개시 전에 받았거나 받은 지 7일이 지난 파일(`first_seen.json`)과
   이미 신호가 된 파일은 날짜·종목·투자의견을 바로잡아도 새 신호가 되지 않는다. 그 전에는 신호 ID에 날짜와 종목이 들어 있어, 교정된 옛
   리포트가 새 신호로 들어와 체결된 적이 있다(2026-10-21 이엠텍·NHN KCP·세진중공업, 2026-12-17 SK바이오팜·

@@ -19,8 +19,6 @@ DATA = ROOT / "data"
 # ── Bronze: raw, append-only ────────────────────────────────────────────────
 BRONZE = DATA / "bronze"
 BRONZE_REPORTS = BRONZE / "reports"
-BRONZE_PAPER_TARGETS = BRONZE / "portfolio" / "published-targets"
-BRONZE_PAPER_EXECUTION = BRONZE / "portfolio" / "execution-v2"
 BRONZE_FUNDED = BRONZE / "portfolio" / "funded-w50-v2"   # genesis, contributions, sessions, signals, order plans
 BRONZE_PDFS = BRONZE_REPORTS / "pdfs"                    # {school}/{stem}.pdf (git-ignored, re-downloadable)
 BRONZE_REPORT_MANIFEST = BRONZE_REPORTS / "manifest.json"  # one row per download: url, sha256, downloaded_at
@@ -35,7 +33,6 @@ BRONZE_BENCHMARK_TOP10 = BRONZE / "benchmarks" / "top10"  # {region}/{YYYY-MM}.j
 # ── Silver: cleaned, standardised ───────────────────────────────────────────
 SILVER = DATA / "silver"
 SILVER_REPORTS = SILVER / "reports"
-SILVER_PAPER_LEDGER = SILVER / "portfolio" / "ledger.json"
 SILVER_FUNDED_LEDGER = SILVER / "portfolio" / "funded-w50-v2-ledger.json"
 SILVER_FUNDED_BACKTEST = SILVER / "portfolio" / "funded-w50-v2-backtest.json"  # funded_backtest.py (seed of the live genesis)
 SILVER_MARKDOWN = SILVER_REPORTS / "markdown"            # kordoc transcripts, {school}/{stem}.md
@@ -60,7 +57,6 @@ GOLD_FORWARD_RECORD = GOLD_STRATEGY / "forward-record.json"    # build_forward_r
 GOLD_BENCHMARKS = GOLD_STRATEGY / "benchmarks.csv"             # build_benchmarks.py: DCA comparison indices
 GOLD_SIGNALS = GOLD / "signals"                                # {YYYY-MM-DD}.json append-only, latest.json
 GOLD_SOTA_PORTFOLIO = GOLD / "portfolio" / "sota.json"         # headline holdings/fills (web and Telegram)
-GOLD_PAPER_PORTFOLIO = GOLD / "portfolio" / "paper.json"       # forward paper account
 GOLD_IDEAS = GOLD / "portfolio" / "ideas.json"                 # what to buy at the next open (build_ideas.py)
 GOLD_IDEAS_LOG = GOLD / "portfolio" / "ideas"                  # {as_of}.json append-only: each day's recommended lists
 GOLD_FUNDED_ACCOUNT = GOLD / "portfolio" / "funded.json"       # funded account and order plans

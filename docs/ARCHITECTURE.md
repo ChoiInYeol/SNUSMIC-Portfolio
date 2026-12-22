@@ -43,7 +43,7 @@ flowchart TD
     perf -->|backtest_momentum.py| bt[gold/strategy/backtest.json · trades/*.csv]
     px --> bt
     bt -->|sota_portfolio.py| sota[gold/portfolio/sota.json]
-    bt -->|paper_portfolio.py · funded_account.py| acct[bronze/portfolio 관측 → gold/portfolio/paper.json · funded.json]
+    bt -->|funded_account.py| acct[bronze/portfolio 관측 → gold/portfolio/funded.json]
     bt -->|snapshot_signals.py| sig[gold/signals/날짜.json · latest.json]
     sig -->|build_forward_record.py| fwd[gold/strategy/forward-record.json]
     bt -->|build_strategy_robustness.py| rob[gold/strategy/robustness.json]
@@ -70,7 +70,7 @@ flowchart TD
 3. **시세 배치**(`va.py refresh --from benchmarks --to price-frames`): 시세를 받는 단계는 여기뿐이다. `build_benchmarks.py`(적립식 비교 지수, 월말 상위 10 구성)
    → `build_report_performance.py --fetch-prices-only`(지수·리포트 종목) → `warm_prices.py`(백테스트 지수 최신화, 파생 가격 프레임 준비)
 4. 분석(`va.py refresh --from reports --to health --send`, 한 프로세스): 저장된 시세만 읽는다. `build_report_performance.py --cached-prices-only`(채점) → `build_report_first_seen.py`
-   → `backtest_momentum.py`: `backtest.json`을 먼저 쓰고 `sota_portfolio.write`(모델 장부) → `paper_portfolio.capture`(페이퍼·펀디드 관측)를 부른다.
+   → `backtest_momentum.py`: `backtest.json`을 먼저 쓰고 `sota_portfolio.write`(모델 장부) → `funded_account.capture`(납입식 계좌 관측)를 부른다.
    장부나 계좌가 실패하면 어제 파일이 남고 `export_web`이 장부를 stale로 표시하며 헬스가 경고한다. 게시는 멈추지 않는다.
 5. `build_strategy_robustness.py` → `snapshot_signals.py` → `build_forward_record.py` → `build_stats.py` → `export_web.py`
 6. `pipeline_health.py`(차단) → 빌드(차단) → 커밋·배포·푸시 → 캐시 저장(`if: always()`)

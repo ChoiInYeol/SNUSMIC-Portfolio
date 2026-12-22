@@ -157,12 +157,11 @@ def test_sold_quantities_and_cash_flows_cannot_be_fabricated(inputs):
         sota.validate(doc)
 
 
-def test_default_sender_uses_sota_validates_source_and_deduplicates_without_touching_paper(inputs, tmp_path, monkeypatch):
+def test_default_sender_uses_sota_validates_source_and_deduplicates(inputs, tmp_path, monkeypatch):
     book = tmp_path / "sota.json"
     web = tmp_path / "web"; web.mkdir()
     monkeypatch.setattr(lake, "GOLD_SOTA_PORTFOLIO", book)
     monkeypatch.setattr(lake, "GOLD_BACKTEST", web / "backtest.json")
-    monkeypatch.setattr(lake, "GOLD_PAPER_PORTFOLIO", tmp_path / "must-not-read-paper.json")
     model, result, prices, calendar = inputs
     (web / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
     sota.write(model, result, prices=prices, calendar=calendar)

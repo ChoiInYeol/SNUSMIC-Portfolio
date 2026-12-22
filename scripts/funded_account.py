@@ -1,7 +1,6 @@
 """Funded forward-paper account: 50M KRW start, stepped monthly contributions, W policy, next-open plans.
 
-A separate account id and epoch (`funded-w50-v2`). The 100M execution-v2 account and its Bronze are
-never read or reinterpreted here. Bronze (append-only, `lake.BRONZE_FUNDED`):
+Account id `funded-w50-v2`. Bronze (append-only, `lake.BRONZE_FUNDED`):
 
   account.json                              genesis: epoch, frozen config, bootstrap candidates, known report ids
   contributions/{installment:04d}.json      one cash-flow event per installment (the file name is the dedupe key)
@@ -38,7 +37,6 @@ from lake_prices import publish_new, replace_atomic
 from market_calendars import (first_trading_day_of_month, is_trading_day, next_trading_day,
                               previous_trading_day, session_close, skipped_closures)
 from market_clock import closed_bar_end
-from paper_execution import already_held, report_id
 
 KST = ZoneInfo("Asia/Seoul")
 SCHEMA_VERSION = "1.0"
@@ -78,6 +76,26 @@ METHOD = ("W 정책(신규 학회 매수 리포트 → 다음 시가 진입, ATR
 
 
 # ── contributions ───────────────────────────────────────────────────────────
+
+def report_id(day, ticker, source):
+    return hashlib.sha256(f"{day}|{ticker}|{source}".encode()).hexdigest()
+
+
+NEW_REPORT_DAYS = 7  # a file held longer has been through earlier runs; the slack covers failed ones
+
+
+def already_held(epoch: dt.datetime, now: dt.datetime) -> set[str]:
+    """Report files that cannot be new: held when the account opened, or for over a week.
+
+    report_id hashes the date and the ticker, so correcting either gives an old report a new id, and a rating
+    read at last turns it into a buy. The account buys reports it sees for the first time; those are not.
+    """
+    if not lake.SILVER_REPORT_FIRST_SEEN.exists():
+        return set()
+    first_seen = json.loads(lake.SILVER_REPORT_FIRST_SEEN.read_text(encoding="utf-8"))["first_seen"]
+    since = max(epoch, now - dt.timedelta(days=NEW_REPORT_DAYS)).astimezone(dt.timezone.utc).date().isoformat()
+    return {Path(path).name for path, day in first_seen.items() if day < since}
+
 
 def contribution_amount(installment: int, config: dict = CONFIG) -> int:
     if installment < 1:
@@ -790,8 +808,7 @@ def start_account(*, epoch: dt.datetime, contribution_day: dict, as_of: str, pos
         bootstrap, known, anchor = seed.pop("queued_signals"), seed.pop("known_report_ids"), seed["schedule_anchor"]
     genesis = {"schema_version": SCHEMA_VERSION, "account_id": ACCOUNT_ID, "epoch_at": now.isoformat(),
                "as_of": as_of, "config": {**CONFIG, "contribution_day": contribution_day}, "bootstrap": bootstrap,
-               "known_report_ids": known, "schedule_anchor": anchor, "seed": seed,
-               "note": "새 계정. execution-v2(1억원) 계정과 그 Bronze는 읽지도 재해석하지도 않음"}
+               "known_report_ids": known, "schedule_anchor": anchor, "seed": seed}
     _publish(_base() / "account.json", genesis)
     return genesis
 

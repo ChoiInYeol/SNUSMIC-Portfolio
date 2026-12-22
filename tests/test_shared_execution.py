@@ -1,13 +1,10 @@
 import datetime as dt
-import json
 
 import pandas as pd
 import pytest
 
 from backtest import costs, fx
-from backtest.parking_engine import ENGINE_VERSION
 from backtest.strategies import run_parking_core_chandelier
-from paper_execution import replay
 from build_strategy_robustness import delayed_schedule, ticker_contributions
 
 
@@ -52,91 +49,6 @@ def test_us_open_fx_is_independent_of_same_day_close(monkeypatch):
     monkeypatch.setattr(fx, "_USDKRW", pd.Series([1000., 9000., 1000.], index=idx))
     second = run({"A": frame()})["execution"]["fills"][0]
     assert first["shares"] == second["shares"] and first["fx"] == second["fx"] == 1000
-
-
-def observation(day="2026-10-19", observed_at="2026-10-19T23:00:00+00:00", complete="2026-10-16", rows=None):
-    return {"schema_version": "2.0", "as_of": day, "complete_through": complete, "observed_at": observed_at,
-            "policy": {"strategy": "W_allweather_chandelier", "engine_version": ENGINE_VERSION, "atr_period": 42,
-                       "atr_mult": 5., "max_positions": 20, "position_weight": .05, "cost_per_side": .003, "parking_cost": .0005},
-            "known_report_ids": [], "report_events": [],
-            "bootstrap": [{"ticker": "A", "market": "KR", "name": "A", "source": "bootstrap", "clubs": 1,
-                           "report_date": "2026-10-19", "observed_at": observed_at}],
-            "bars": {"A": rows or [{"date": "2026-10-19", "open": 100., "close": 100., "atr": 2.}]},
-            "parking": [{"date": "2026-10-16", "value": 100.}],
-            "fx": [{"date": "2026-10-16", "value": 1000.}]}
-
-
-def test_paper_protocol_matches_backtest_engine_open_fills_and_nav():
-    first = observation()
-    second = observation("2026-10-21", "2026-10-21T10:00:00+00:00", "2026-10-20", [
-        {"date": "2026-10-19", "open": 100., "close": 100., "atr": 2.},
-        {"date": "2026-10-20", "open": 110., "close": 121., "atr": 2.}])
-    second["bootstrap"] = first["bootstrap"]
-    second["parking"] += [{"date": "2026-10-20", "value": 110.}]
-    second["fx"] += [{"date": "2026-10-20", "value": 1000.}]
-    actual = replay([first, second])
-    prices = {"A": pd.DataFrame(second["bars"]["A"]).set_index("date")}; prices["A"].index = pd.to_datetime(prices["A"].index)
-    with costs.using(costs.Costs(.003, .003, .0005)):  # what the account froze, not today's backtest costs
-        expected = run_parking_core_chandelier(prices, [], [dt.date(2026, 10, 20)], "test", pd.Series([100., 110.], index=pd.to_datetime(["2026-10-19", "2026-10-20"])),
-            42, 5, 20, entry_schedule={dt.date(2026, 10, 20): [("A", "bootstrap", 1)]},
-            ticker_reports={"A": [{"report_date": dt.date(2026, 10, 19), "market": "KR", "display_name": "A", "target_price": None, "school": "published"}]})
-    assert costs.current() == costs.BASE
-    assert actual["nav_krw"] == expected["nav_df"].iloc[-1]
-    assert actual["fills"][0]["price"] == 110.  # Never the 121 close.
-    assert actual["fills"][0]["shares"] == expected["execution"]["fills"][0]["shares"]
-
-
-def test_paper_cannot_trade_an_open_before_actual_publication():
-    first = observation(observed_at="2026-10-20T02:00:00+00:00")  # KR 20th open already passed.
-    second = observation("2026-10-20", "2026-10-21T00:00:00+00:00", "2026-10-20")
-    second["bootstrap"] = first["bootstrap"]
-    second["bars"]["A"] += [{"date": "2026-10-20", "open": 110., "close": 121., "atr": 2.}]
-    result = replay([first, second])
-    assert not result["fills"]
-
-
-def test_future_completed_session_and_quotes_are_rejected():
-    first = observation(observed_at="2026-10-19T22:00:00+00:00")
-    first["complete_through"] = "2026-10-19"
-    with pytest.raises(ValueError, match="seal"):
-        replay([first])  # FX's UTC day has not finished.
-    first = observation()
-    first["bars"]["A"][0]["close"] = 0
-    with pytest.raises(ValueError, match="stock quote"):
-        replay([first])
-
-
-def test_fixed_mandate_and_bootstrap_cannot_change():
-    first = observation(); second = json.loads(json.dumps(first))
-    second["policy"]["atr_mult"] = 9
-    with pytest.raises(ValueError, match="policy changed"):
-        replay([first, second])
-    second = json.loads(json.dumps(first)); second["bootstrap"][0]["name"] = "changed"
-    with pytest.raises(ValueError, match="bootstrap changed"):
-        replay([first, second])
-
-
-def test_late_bar_cannot_backfill_a_sealed_open():
-    first = observation(observed_at="2026-10-20T02:00:00+00:00")
-    first["complete_through"] = "2026-10-19"
-    second = observation("2026-10-21", "2026-10-22T00:00:00+00:00", "2026-10-21")
-    second["bootstrap"] = first["bootstrap"]
-    second["bars"]["A"] += [{"date": "2026-10-21", "open": 110., "close": 110., "atr": 2.}]
-    third = json.loads(json.dumps(second)); third["observed_at"] = "2026-10-23T00:00:00+00:00"
-    third["bars"]["A"] += [{"date": "2026-10-20", "open": 1., "close": 1., "atr": 2.}]
-    before = replay([first, second]); after = replay([first, second, third])
-    assert before["fills"] == after["fills"] and before["nav_krw"] == after["nav_krw"]
-    assert any("late bar" in issue for issue in after["data_issues"])
-
-
-def test_prior_observed_prices_are_not_rewritten():
-    first = observation()
-    second = observation("2026-10-20", "2026-10-21T00:00:00+00:00", "2026-10-20")
-    second["bootstrap"] = first["bootstrap"]
-    second["bars"]["A"] += [{"date": "2026-10-20", "open": 110., "close": 110., "atr": 2.}]
-    third = json.loads(json.dumps(second)); third["observed_at"] = "2026-10-22T00:00:00+00:00"
-    third["bars"]["A"][-1]["open"] = 1
-    assert replay([first, second])["fills"] == replay([first, second, third])["fills"]
 
 
 def test_stop_sells_only_at_the_following_available_open():

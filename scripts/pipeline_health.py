@@ -354,7 +354,7 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
     if metrics.get("book_stale"):
         notes.append("모델 포트폴리오 장부가 오늘 갱신되지 않음(어제 장부를 게시) — backtest 로그의 model book 오류 확인")
     if metrics.get("accounts_stale"):
-        notes.append("모의 계좌가 오늘 갱신되지 않음(주문 안내도 나가지 않음) — backtest 로그의 paper accounts 오류 확인")
+        notes.append("모의 계좌가 오늘 갱신되지 않음(주문 안내도 나가지 않음) — backtest 로그의 funded account 오류 확인")
     if metrics.get("doubtful_reports"):
         notes.append("적힌 현재가가 시세와 다른 새 리포트(종목·날짜·목표가 오독 의심, corrections.json으로 교정): "
                      + ", ".join(metrics["doubtful_reports"]))

@@ -1,4 +1,4 @@
-"""The shared T/T-/W daily execution engine (backtests and forward paper accounts).
+"""The shared T/T-/W daily execution engine (backtests).
 
 Opening decisions use prior marks/FX/ATR. KR openings precede US openings. Only overnight
 parking capital left after opening purchases earns the day's composite-index return; new sale

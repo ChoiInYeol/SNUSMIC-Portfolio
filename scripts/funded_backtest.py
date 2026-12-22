@@ -37,7 +37,6 @@ from backtest.parking_engine import market_open
 from lake_prices import replace_atomic
 from market_calendars import is_trading_day, next_trading_day
 from market_clock import closed_bar_end
-from paper_execution import report_id
 
 START = dt.date(2023, 7, 3)
 EVENING = dt.time(20, 30)
@@ -222,7 +221,7 @@ def load_inputs(availability: str) -> tuple[list[dict], dict, dict, pd.Series, d
                 continue
             prices[ticker] = frame
         source = Path(str(row.source_file)).name
-        reports.append({"id": report_id(day, ticker, source), "ticker": ticker, "market": market,
+        reports.append({"id": fa.report_id(day, ticker, source), "ticker": ticker, "market": market,
                         "name": str(row.display_name) if pd.notna(row.display_name) else ticker, "source": source,
                         "clubs": clubs.get((ticker, day), 1), "report_date": day,
                         "first_seen": first_seen.get(str(row.source_file))})

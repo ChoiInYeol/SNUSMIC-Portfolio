@@ -887,28 +887,24 @@ def main() -> int:
     OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\nWrote {OUT_PATH.relative_to(ROOT).as_posix()}", flush=True)
 
-    # The model book and the forward accounts follow the headline. If one fails, yesterday's file stays,
+    # The model book follows the headline, the funded account its own mandate. If one fails, yesterday's file stays,
     # export_web marks the book stale and pipeline_health warns; the research result above still publishes.
     from sota_portfolio import write as write_sota_portfolio
-    from paper_portfolio import capture as capture_paper_portfolio
+    from funded_account import capture as capture_funded_account
     try:
         write_sota_portfolio(payload, headline, prices=prices, calendar=calendar)
     except Exception as exc:
         print(f"::error::model book not updated: {type(exc).__name__}: {exc}", flush=True)
     try:
-        # Forward accounting starts at cash on first actual observation, never at historical NAV.
         account_prices = dict(prices)
         for market, ticker in sorted(recorded_shares()):
             if ticker not in prices and (df := load_prices(ticker, market)) is not None:
                 account_prices[ticker] = df
-        capture_paper_portfolio(strategy=headline_key, as_of=calendar[-1].isoformat(),
-                               nav=float(headline_nav.iloc[-1]), positions=headline.get("open_positions", {}),
-                               prices=account_prices, fx_rate=_fx,
-                               core={"INDEX:AllWeather": all_weather, "INDEX:KOSPI": kospi, "INDEX:SP500": sp500},
-                               reports=reports, ticker_reports=ticker_reports,
+        capture_funded_account(as_of=calendar[-1].isoformat(), positions=headline.get("open_positions", {}), prices=account_prices,
+                               core={"INDEX:KOSPI": kospi, "INDEX:SP500": sp500}, reports=reports, ticker_reports=ticker_reports,
                                policy={"atr_period": t_atr_period, "atr_mult": t_atr_mult, "max_positions": t_max_pos})
     except Exception as exc:
-        print(f"::error::paper accounts not updated: {type(exc).__name__}: {exc}", flush=True)
+        print(f"::error::funded account not updated: {type(exc).__name__}: {exc}", flush=True)
     return 0
 
 

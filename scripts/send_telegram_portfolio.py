@@ -2,7 +2,6 @@
 
 Default source is the current research winner, explicitly labelled as a backtest model, sent as one
 picture with a two-line caption (telegram_card); the text below it is the fallback when no picture can be drawn.
---source paper retains the separate forward-paper account digest.
 
 Dry-run sends nothing. Successful delivery is checkpointed per recipient/KST date. Missing secrets,
 invalid data or API failures return nonzero. Network exceptions never print token-bearing URLs.
@@ -24,30 +23,6 @@ from lake_prices import replace_atomic
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
-
-
-def messages(doc: dict, report_day: str) -> list[str]:
-    if doc.get("schema_version") not in ("1.0", "2.0") or doc.get("mode") != "forward_paper":
-        raise ValueError("expected forward paper portfolio")
-    if abs(sum(p["weight_pct"] for p in doc["positions"]) + doc["cash_weight_pct"] - 100) > 0.01:
-        raise ValueError("portfolio weights do not reconcile")
-    start = dt.datetime.fromisoformat(doc["started_at"]).astimezone(ZoneInfo("Asia/Seoul")).date().isoformat()
-    lines = [f"📊 전략 모의 포트폴리오 · {report_day}", f"전략: {doc['strategy']}",
-             f"평가 기준일: {doc['as_of']} · 기록 시작(KST): {start}",
-             f"평가액 {doc['nav_krw']:,.0f}원 / 원금 {doc['initial_capital_krw']:,.0f}원",
-             f"기록 이후 {doc['return_pct']:+.2f}% / 전 평가 대비 {doc['daily_return_pct']:+.2f}%",
-             f"누적 모의 거래비용 {doc['fees_krw']:,.0f}원", "", "보유 비중 · 평가손익 · 시세일"]
-    for p in sorted(doc["positions"], key=lambda p: -p["weight_pct"]):
-        ret = f"{p['return_pct']:+.2f}%" if p["return_pct"] is not None else "미집계"
-        lines.append(f"· {p['name']} ({p['id']}) {p['weight_pct']:.2f}% / {ret} / {p['quote_date']}")
-    lines += [f"· 현금 {doc['cash_weight_pct']:.2f}% ({doc['cash_krw']:,.0f}원)", "",
-              "첫 기록 후 다음 시가 체결 대기 중입니다 (KR·US·FX 완료 일봉 평가)." if doc["status"].startswith("awaiting_") else "완료 일봉·환율 기준 모의 평가입니다.",
-              "휴장일에는 최근 평가를 반복 표시합니다. 시세 기준일을 확인하세요.",
-              doc["method"], "https://verdict-archive.vercel.app/portfolio/paper"]
-    if doc["status"].startswith("awaiting_"):
-        lines += ["", "다음 진입 후보 · 종목당 기본 비중 (슬롯·잔고 제한)"]
-        lines.extend(f"· {p['name']} ({p['id']}) {p['weight_pct']:.2f}%" for p in doc["target_positions"])
-    return chunk(lines, "📊 포트폴리오 (계속)\n")
 
 
 def sota_messages(doc: dict, report_day: str) -> list[str]:
@@ -192,26 +167,20 @@ def preview(chunks: list) -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dry-run", action="store_true"); p.add_argument("--force", action="store_true")
-    p.add_argument("--source", choices=("sota", "paper"), default="sota")
     p.add_argument("--receipt", type=Path, default=lake.ROOT / "artifacts" / "telegram" / "delivery.json")
     args = p.parse_args(argv)
     day = dt.datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
-    if args.source == "sota":
-        from sota_portfolio import validate
-        doc = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
-        model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
-        validate(doc, model)
-        chunks = pictures(lambda: sota_card(doc, day), lambda: sota_messages(doc, day))
-        ideas = json.loads(lake.GOLD_IDEAS.read_text(encoding="utf-8")) if lake.GOLD_IDEAS.exists() else None
-        if ideas and ideas["as_of"] == doc["as_of"]:  # yesterday's list beside today's book would mislead
-            chunks += pictures(lambda: ideas_card(ideas), list)
-    else:
-        doc = json.loads(lake.GOLD_PAPER_PORTFOLIO.read_text(encoding="utf-8"))
-        chunks = messages(doc, day)
+    from sota_portfolio import validate
+    doc = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
+    model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
+    validate(doc, model)
+    chunks = pictures(lambda: sota_card(doc, day), lambda: sota_messages(doc, day))
+    ideas = json.loads(lake.GOLD_IDEAS.read_text(encoding="utf-8")) if lake.GOLD_IDEAS.exists() else None
+    if ideas and ideas["as_of"] == doc["as_of"]:  # yesterday's list beside today's book would mislead
+        chunks += pictures(lambda: ideas_card(ideas), list)
     if args.dry_run:
         preview(chunks); return 0
-    scope = f"sota:{day}" if args.source == "sota" else day
-    return deliver(chunks, scope=scope, receipt=args.receipt, force=args.force)
+    return deliver(chunks, scope=f"sota:{day}", receipt=args.receipt, force=args.force)
 
 
 if __name__ == "__main__":
