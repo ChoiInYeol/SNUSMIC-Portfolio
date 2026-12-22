@@ -19,7 +19,8 @@ RATING_COVER_SEGMENTS = 120
 HEADER_RE = re.compile(r"^<!--.*?-->\s*$")
 TABLE_SEPARATOR_RE = re.compile(r"^\s*\|?\s*:?-{3,}")
 
-TARGET_LABEL = r"목표\s*주가|적정\s*주가|목표주7[Hh]|Target\s*Price|TP\b"
+# "Base Case: 50,100원" is the target of a cover that lists cases; "TP·EP" there means tensor parallelism.
+TARGET_LABEL = r"목표\s*주가|적정\s*주가|목표주7[Hh]|Target\s*Price|TP\b(?!\s*[·/])|Base\s*Case(?=\s*:)"
 CURRENT_LABEL = r"현재\s*주가|현재가(?!치)|Current\s*Price|주가\s*\(\s*\d{1,2}\s*[./월]"
 UPSIDE_LABEL = r"상승\s*여력|하락\s*여력|Upside(?:\s*Potential)?|Downside"
 RATING_LABEL = r"투자\s*의견|Rating|Investment\s*Opinion|Recommendation|Opinion"

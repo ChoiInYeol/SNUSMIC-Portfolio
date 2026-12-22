@@ -48,6 +48,7 @@ REPORT_STATS_PATHS = (lake.GOLD_FORWARD_RECORD, lake.GOLD_REPORT_STATS)
 REPORT_PERFORMANCE_PATH = lake.GOLD_REPORT_DATASET
 
 PARSE_ISSUE_SPIKE = 15   # 직전 대비 이 행수 이상 증가하면 경고
+RECENT_REPORT_DAYS = 14   # how long a new report with a doubtful price stays in the message
 MAX_MISSED_SESSIONS = 2  # distinct completed KR/US trading dates, excluding holidays
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -187,6 +188,24 @@ def _priced_rows() -> int | None:
         return None
 
 
+def _classified_rows() -> int | None:
+    """Scored reports plus those set aside as sector reports: correcting a misread ticker moves a report
+    between the two and loses nothing."""
+    scored, dataset = _csv_rows(lake.GOLD_REPORT_PERFORMANCE), _load_strict(REPORT_PERFORMANCE_PATH)
+    return None if scored is None or dataset is None else scored + dataset["excluded_sector_count"]
+
+
+def _doubtful_reports(today: dt.date) -> list[str]:
+    """New reports whose printed price is not the share's price: a misread ticker, date or number."""
+    since = (today - dt.timedelta(days=RECENT_REPORT_DAYS)).isoformat()
+    try:
+        with lake.GOLD_REPORT_PERFORMANCE.open(encoding="utf-8-sig", newline="") as handle:
+            return [f"{row['school']} {row['report_date']} {row['display_name']}" for row in csv.DictReader(handle)
+                    if "printed_price_mismatch" in row["qa_flags"] and row["report_date"] >= since]
+    except (OSError, csv.Error, KeyError):
+        return []
+
+
 def collect_metrics() -> dict:
     metrics: dict = {"checked_at": dt.date.today().isoformat()}
 
@@ -201,8 +220,9 @@ def collect_metrics() -> dict:
     )
     metrics["parsed_rows"] = _csv_rows(lake.SILVER_REPORT_PARSED)
     metrics["parse_issue_rows"] = _csv_rows(lake.SILVER_REPORT_ISSUES)
-    metrics["performance_rows"] = _csv_rows(lake.GOLD_REPORT_PERFORMANCE)
+    metrics["performance_rows"] = _classified_rows()
     metrics["priced_rows"] = _priced_rows()
+    metrics["doubtful_reports"] = _doubtful_reports(dt.date.today())
     metrics["latest_bar"] = latest_bars()
     metrics["report_performance_json_valid"] = _strict_json(REPORT_PERFORMANCE_PATH)
     metrics["backtest_json_valid"] = _strict_json(BACKTEST_PATH)
@@ -244,7 +264,7 @@ _LABELS = {
     "transcripts_md": "전사 markdown",
     "parsed_rows": "파싱 행",
     "parse_issue_rows": "파싱 이슈 행",
-    "performance_rows": "성과 결합 행",
+    "performance_rows": "분류된 리포트 행",
     "strategy_count": "백테스트 전략 수",
 }
 
@@ -325,6 +345,9 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
             notes.append(f"{market} 종목 시세가 {behind}거래일 밀림(마지막 {last}) — {MAX_MISSED_SESSIONS + 1}거래일부터 게시 차단")
     if metrics.get("book_stale"):
         notes.append("모델 포트폴리오 장부가 오늘 갱신되지 않음(어제 장부를 게시) — backtest 로그의 model book 오류 확인")
+    if metrics.get("doubtful_reports"):
+        notes.append("적힌 현재가가 시세와 다른 새 리포트(종목·날짜·목표가 오독 의심, corrections.json으로 교정): "
+                     + ", ".join(metrics["doubtful_reports"]))
     if metrics.get("source_status_failures"):
         notes.append("수집기 실패(오늘 해당 학회 신규 리포트 없음): " + ",".join(metrics["source_status_failures"]))
     if prev:

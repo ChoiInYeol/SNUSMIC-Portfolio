@@ -100,6 +100,27 @@ def test_replayed_contributions_raise_principal_but_never_returns(lake_tmp):
     assert len(list((lake_tmp / "bronze" / "contributions").glob("*.json"))) == 2  # account+installment dedupe
 
 
+def test_correcting_an_old_report_does_not_make_it_a_new_signal(lake_tmp, monkeypatch):
+    held = lake_tmp / "first_seen.json"
+    held.write_text(json.dumps({"first_seen": {"reports/old.md": "2026-06-10", "reports/fresh.md": "2026-10-21"}}), encoding="utf-8")
+    monkeypatch.setattr(fa.lake, "SILVER_REPORT_FIRST_SEEN", held)
+    day = dt.date
+    run(at("2026-10-20"), positions={}, reports=[(day(2019, 8, 11), "075580", "old.md", 1)])
+    recorded = lambda: sorted((s["source"], s["ticker"]) for s in fa.load_bronze()["signals"])
+    # The old file turns out to be about another share, and a file first held after the opening arrives.
+    corrected = (day(2019, 8, 11), "ADBE", "old.md", 1)
+    run(at("2026-10-21"), positions={}, reports=[corrected, (day(2026, 10, 3), "005930", "fresh.md", 1)])
+    assert recorded() == [("fresh.md", "005930")]
+    # A rating read only weeks after the file arrived is not news either.
+    late = json.loads(held.read_text(encoding="utf-8")); late["first_seen"]["reports/late.md"] = "2026-10-21"
+    held.write_text(json.dumps(late), encoding="utf-8")
+    run(at("2026-11-10"), positions={}, reports=[(day(2023, 9, 20), "137400", "late.md", 1)])
+    assert recorded() == [("fresh.md", "005930")]
+    # Its own date is corrected later: still the same report.
+    run(at("2026-11-11"), positions={}, reports=[corrected, (day(2026, 10, 13), "005930", "fresh.md", 1)])
+    assert recorded() == [("fresh.md", "005930")]
+
+
 # ── plans and fills ─────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("research_policy", [

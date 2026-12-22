@@ -55,3 +55,13 @@ def test_cover_rating_wins_over_a_later_labelled_competitor_opinion():
     financial_table = "\n".join("| " + " | ".join(str(i) for i in range(10)) + " |" for _ in range(25))
     text = "| BUY | |\n목표주가 $760 현재주가 $391 상승여력 94.5%\n" + financial_table + "\n경쟁사 투자 의견 Sell"
     assert extract(text, "US").rating == "Buy"
+
+
+def test_the_base_case_of_a_cover_that_lists_cases_is_the_target():
+    text = "현재주가: 28,500 원\n\nBull Case: 54,500 원\n\n상승여력: 91%\n\nBase Case: 50,100 원\n\n상승여력: 76%"
+    found = extract(text, "KR")
+    assert (found.target, found.current, found.upside) == (50100, 28500, 76)
+
+
+def test_tensor_parallelism_is_not_a_target_price():
+    assert extract("TP·EP는 고대역폭 필수\n\n도표 3. 데이터 병렬화", "US").target is None

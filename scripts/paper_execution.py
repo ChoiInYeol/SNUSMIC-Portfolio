@@ -29,6 +29,22 @@ def report_id(day, ticker, source):
     return hashlib.sha256(f"{day}|{ticker}|{source}".encode()).hexdigest()
 
 
+NEW_REPORT_DAYS = 7  # a file held longer has been through earlier runs; the slack covers failed ones
+
+
+def already_held(epoch: dt.datetime, now: dt.datetime) -> set[str]:
+    """Report files that cannot be new: held when the account opened, or for over a week.
+
+    report_id hashes the date and the ticker, so correcting either gives an old report a new id, and a rating
+    read at last turns it into a buy. The account buys reports it sees for the first time; those are not.
+    """
+    if not lake.SILVER_REPORT_FIRST_SEEN.exists():
+        return set()
+    first_seen = json.loads(lake.SILVER_REPORT_FIRST_SEEN.read_text(encoding="utf-8"))["first_seen"]
+    since = max(epoch, now - dt.timedelta(days=NEW_REPORT_DAYS)).astimezone(dt.timezone.utc).date().isoformat()
+    return {Path(path).name for path, day in first_seen.items() if day < since}
+
+
 def capture(*, strategy, as_of, positions, prices, core, reports, ticker_reports, policy, now=None, **_):
     instant = now or dt.datetime.now(dt.timezone.utc)
     paths = sorted(lake.BRONZE_PAPER_EXECUTION.glob("*.json"))
@@ -36,6 +52,8 @@ def capture(*, strategy, as_of, positions, prices, core, reports, ticker_reports
     if old and as_of < old[-1]["as_of"]:
         return
     known = {i for doc in old for i in doc["known_report_ids"]}
+    seen = already_held(dt.datetime.fromisoformat(old[0]["observed_at"]), instant) if old else set()
+    seen |= {event["source"] for doc in old for event in doc["report_events"]}
     policy = old[0]["policy"] if old else {**policy, "strategy": strategy, "engine_version": ENGINE_VERSION,
         "position_weight": POSITION_WEIGHT, "cost_per_side": ACCOUNT_COST_PER_SIDE, "parking_cost": ACCOUNT_PARK_COST}
     if policy["strategy"] != "W_allweather_chandelier":
@@ -47,7 +65,7 @@ def capture(*, strategy, as_of, positions, prices, core, reports, ticker_reports
         if day.isoformat() > as_of:
             continue
         key = report_id(day, ticker, source); ids.append(key)
-        if not old or key in known:
+        if not old or key in known or source in seen:
             continue  # Existing reports are not retrospectively turned into new signals.
         items = (ticker_reports or {}).get(ticker, [])
         info = next((r for r in items if Path(r["source_file"]).name == source), {})

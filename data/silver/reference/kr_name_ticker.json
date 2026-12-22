@@ -273,7 +273,7 @@
  },
  "전세계IPTV가입자전망": null,
  "백광산업": {
-  "code": "014580",
+  "code": "001340",
   "market": "KOSPI"
  },
  "자율주행자동차산업,살아남는자가강하다": null,
@@ -338,5 +338,20 @@
  "BYD": null,
  "FCX": null,
  "FTAI": null,
- "SNPS": null
+ "SNPS": null,
+ "교촌에프앤비": {
+  "code": "339770",
+  "market": "KOSPI"
+ },
+ "시그넷이브이": null,
+ "통신서비스": null,
+ "카카오뱅크": {
+  "code": "323410",
+  "market": "KOSPI"
+ },
+ "IBJ,Inc.": null,
+ "배터리재활용산업": null,
+ "암호화폐투자전략": null,
+ "환율전망": null,
+ "광통신산업": null
 }

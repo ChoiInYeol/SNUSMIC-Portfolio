@@ -1,7 +1,11 @@
 {
   "undated_[BUY] 하이브, High View!.md": {
     "report_date": "2022-05-28",
-    "_comment": "OCR 오인식: 본문 '2005년 2월 1일에 설립되었으며'(설립일)를 발간일로 잘못 파싱. 실제 발간일은 본문 '202205.28' 및 '주가(5/28)' 표기 기준 2022-05-28. guard_implausible_dates도 이 케이스를 처리하지만 corrections로 올바른 날짜를 명시."
+    "_comment": "OCR 오인식: 본문 '2005년 2월 1일에 설립되었으며'(설립일)를 발간일로 잘못 파싱. 실제 발간일은 본문 '202205.28' 및 '주가(5/28)' 표기 기준 2022-05-28. guard_implausible_dates도 이 케이스를 처리하지만 corrections로 올바른 날짜를 명시.",
+    "target_price": 381500.0,
+    "target_price_raw": "381500",
+    "report_current_price_raw": "218500",
+    "rating": "Buy"
   },
   "2026-05-25_Becoming Multiplanetary YIG Research.md": {
     "report_type": "sector",
@@ -43,7 +47,11 @@
     "company": "Centrus Energy Corp",
     "market": "US",
     "exchange": "NYSE",
-    "_comment": "파서가 Valuation 섹션 'DCF'를 티커로 오인식. 실제 종목: Centrus Energy Corp (NYSE American: LEU)."
+    "target_price": 832.82,
+    "target_price_raw": "$832.82",
+    "report_current_price_raw": "$43.64",
+    "stated_upside_pct": 1808.0,
+    "_comment": "표지와 본문에서 확인(2026-12-22). 상승여력 1,808%."
   },
   "2023-11-22_equity-research-byd.md": {
     "ticker": null,
@@ -96,20 +104,35 @@
     "_comment": "이차전지 섹터 리포트. 파서가 TAM(Total Addressable Market 약어)을 US 티커로 오인식. 종목 없음 → sector 분류."
   },
   "2013-09-18_smic-4657.md": {
-    "data_issue": "delisted",
-    "_comment": "코텍: 012345는 KRX에 존재하지 않는 더미 티커 — 상장폐지 또는 파서 오인식."
+    "ticker": "052330",
+    "company": "코텍",
+    "market": "KR",
+    "exchange": "KOSDAQ",
+    "_comment": "표지의 012345는 임시 코드. 코텍은 상장 종목."
   },
   "2013-09-18_smic-4654.md": {
-    "data_issue": "delisted",
-    "_comment": "강원랜드: 012345는 KRX에 존재하지 않는 더미 티커."
+    "ticker": "035250",
+    "company": "강원랜드",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "표지의 012345는 임시 코드. 강원랜드는 상장 종목."
   },
   "2013-09-18_smic-4647.md": {
-    "data_issue": "delisted",
-    "_comment": "새론오토모티브 075189: KRX 조회 불가 — 상장폐지."
+    "ticker": "075180",
+    "company": "새론오토모티브",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "표지에 075189로 적힘. 상장 종목."
   },
   "2013-09-18_Equity Research, 유니드.md": {
-    "data_issue": "delisted",
-    "_comment": "유니드 012345: KRX에 존재하지 않는 더미 티커."
+    "ticker": "014830",
+    "company": "유니드",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "target_price": 36800.0,
+    "target_price_raw": "34,000~39,600",
+    "report_current_price_raw": "24,750",
+    "_comment": "표지의 012345는 임시 코드. 목표가는 범위의 가운데."
   },
   "2013-09-18_Industry Report, IPTV.md": {
     "ticker": null,
@@ -118,16 +141,25 @@
     "_comment": "IPTV 산업 리포트 — 120000은 실제 티커가 아님. sector 분류."
   },
   "2013-09-18_Equity Research, 와토스코리아.md": {
-    "data_issue": "delisted",
-    "_comment": "와토스코리아 012345: KRX에 존재하지 않는 더미 티커."
+    "ticker": "079000",
+    "company": "와토스코리아",
+    "market": "KR",
+    "exchange": "KOSDAQ",
+    "_comment": "표지의 012345는 임시 코드. 상장 종목."
   },
   "2013-09-18_Equity Research, 나우콤.md": {
-    "data_issue": "delisted",
-    "_comment": "나우콤(구 나우콤): 012300은 신한인터내쇼날 티커 → 오인식. 나우콤 실제 티커 확인 불가 — 상장폐지."
+    "ticker": "067160",
+    "company": "SOOP",
+    "market": "KR",
+    "exchange": "KOSDAQ",
+    "_comment": "본문에 나우콤(067160). 지금의 SOOP."
   },
   "2013-09-18_Equity Research, 청담러닝.md": {
-    "data_issue": "delisted",
-    "_comment": "청담러닝 096235: KRX 조회 불가 — 상장폐지."
+    "ticker": "096240",
+    "company": "크레버스",
+    "market": "KR",
+    "exchange": "KOSDAQ",
+    "_comment": "표지에 096235로 적힘. 청담러닝은 096240, 지금의 크레버스."
   },
   "2013-09-18_Equity Research, CJ오쇼핑.md": {
     "ticker": "035760",
@@ -137,16 +169,25 @@
     "_comment": "CJ오쇼핑(039944)은 2019년 CJ ENM(035760)으로 합병·재상장. 실제 거래 가능 티커로 교정."
   },
   "2013-09-18_Equity Research, 하이트맥주.md": {
-    "data_issue": "delisted",
-    "_comment": "하이트맥주(103150): KRX 조회는 이름 반환하나 실제 시세 없음 — 하이트진로홀딩스 등으로 합병 후 상장폐지 처리."
+    "ticker": "103150",
+    "company": "하이트맥주",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "2011-09 하이트진로에 합병되기까지의 시세로 채점한다."
   },
   "2017-06-08_Equity Research, 코엔텍.md": {
-    "data_issue": "delisted",
-    "_comment": "코엔텍 009960: KRX 조회 불가 — 상장폐지."
+    "ticker": "029960",
+    "company": "코엔텍",
+    "market": "KR",
+    "exchange": "KOSDAQ",
+    "_comment": "표지에 009960으로 적힘. 2025-06 상장폐지까지의 시세로 채점한다."
   },
   "2018-12-31_Equity Research, SK디앤디.md": {
-    "data_issue": "delisted",
-    "_comment": "SK디앤디 210960: KRX 조회 불가 — 상장폐지."
+    "ticker": "210980",
+    "company": "SK디앤디",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "표지에 210960으로 적힘. 상장 종목."
   },
   "2015-11-19_Equity Research, CTRP(중국).md": {
     "data_issue": "delisted",
@@ -167,5 +208,550 @@
     "target_price_raw": "193,000원",
     "report_current_price_raw": "110,000원",
     "_comment": "OCR inconsistent: KUVIC 헤더에서 파싱된 가격이 정합성 검사 실패. 본문 다수 '목표주가 193,000원' 확인. 상승여력 75.5% → 현재가 ≈ 110,000원 역산."
+  },
+  "2013-09-18_Equity Research, 오뚜기.md": {
+    "ticker": "007310",
+    "company": "오뚜기",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "표지에 005010(휴스틸)으로 적힘. 표지의 종목코드가 앞 보고서 양식에서 남은 것이거나 오타. 본문과 거래소 기록으로 확인(2026-12-22)."
+  },
+  "2013-09-18_Equity Research, LS산전.md": {
+    "ticker": "010120",
+    "company": "LS ELECTRIC",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "표지에 010950(S-Oil)으로 적힘. 표지의 종목코드가 앞 보고서 양식에서 남은 것이거나 오타. 본문과 거래소 기록으로 확인(2026-12-22)."
+  },
+  "2015-11-19_Equity Research, 만도.md": {
+    "ticker": "204320",
+    "company": "HL만도",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "표지에 078140(대봉엘에스)으로 적힘. 표지의 종목코드가 앞 보고서 양식에서 남은 것이거나 오타. 본문과 거래소 기록으로 확인(2026-12-22)."
+  },
+  "2017-12-26_Equity Research, GS홈쇼핑.md": {
+    "ticker": "028150",
+    "company": "GS홈쇼핑",
+    "market": "KR",
+    "exchange": "KOSDAQ",
+    "_comment": "표지에 214330(금호에이치티)으로 적힘. 2021년 GS리테일에 합병. 표지의 종목코드가 앞 보고서 양식에서 남은 것이거나 오타. 본문과 거래소 기록으로 확인(2026-12-22)."
+  },
+  "2018-11-21_Equity Research, JB금융지주.md": {
+    "ticker": "175330",
+    "company": "JB금융지주",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "표지에 011330(유니켐)으로 적힘. 표지의 종목코드가 앞 보고서 양식에서 남은 것이거나 오타. 본문과 거래소 기록으로 확인(2026-12-22)."
+  },
+  "2013-09-18_Equity Research, 레인콤.md": {
+    "ticker": "060570",
+    "company": "드림어스컴퍼니",
+    "market": "KR",
+    "exchange": "KOSDAQ",
+    "_comment": "표지에 063280(사이버패스)으로 적힘. 표지의 종목코드가 앞 보고서 양식에서 남은 것이거나 오타. 본문과 거래소 기록으로 확인(2026-12-22)."
+  },
+  "2021-01-16_equity-research-한화솔루션.md": {
+    "ticker": "009830",
+    "company": "한화솔루션",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "표지에 009380으로 적힘. 표지의 종목코드가 앞 보고서 양식에서 남은 것이거나 오타. 본문과 거래소 기록으로 확인(2026-12-22)."
+  },
+  "2021-05-06_equity-research-쿠쿠홈시스.md": {
+    "ticker": "284740",
+    "company": "쿠쿠홈시스",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "표지에 003410(쌍용C&E)으로 적힘. 표지의 종목코드가 앞 보고서 양식에서 남은 것이거나 오타. 본문과 거래소 기록으로 확인(2026-12-22)."
+  },
+  "2025-11-11_유진테크 (084730, KQ), 원영 말고 유진테크~ (발간일 250314) YIG Research.md": {
+    "ticker": "084370",
+    "company": "유진테크",
+    "market": "KR",
+    "exchange": "KOSDAQ",
+    "_comment": "제목에 084730(팅크웨어)으로 적힘. 본문 현재가 42,850원은 084370의 2025-03-14 종가와 같다."
+  },
+  "2025-11-10_솔브레인 (357789, KQ), 솔브레인 안 사면 노브레인 (발간일 240315) YIG Research.md": {
+    "ticker": "357780",
+    "company": "솔브레인",
+    "market": "KR",
+    "exchange": "KOSDAQ",
+    "_comment": "제목에 357789로 적힘. 파서는 원자단위증착(ALD)을 티커로 읽음."
+  },
+  "2023-02-14_STAR_다올투자증권.md": {
+    "ticker": "030210",
+    "company": "다올투자증권",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "표지 글꼴이 깨져 456173으로 읽힘."
+  },
+  "undated_[Buy]이마트, 이맡에 산다.md": {
+    "ticker": "139480",
+    "company": "이마트",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "target_price": 211000.0,
+    "target_price_raw": "₩211,000",
+    "report_current_price_raw": "₩175,500",
+    "_comment": "표지에 207940(삼성바이오로직스)으로 적힘. 목표 211,000원, 주가 175,500원은 이마트. 확인 2026-12-22."
+  },
+  "2019-08-11_Equity Research, Adobe systems.md": {
+    "ticker": "ADBE",
+    "company": "Adobe Inc.",
+    "market": "US",
+    "exchange": "NASDAQ",
+    "target_price": 367.0,
+    "target_price_raw": "$367",
+    "report_current_price_raw": "$270",
+    "stated_upside_pct": 36.0,
+    "_comment": "본문 (ADBE, Nasdaq). (075580)은 양식에 남은 코드."
+  },
+  "2019-12-24_Equity Research, Visa.md": {
+    "ticker": "V",
+    "company": "Visa Inc.",
+    "market": "US",
+    "exchange": "NYSE",
+    "target_price": 203.0,
+    "target_price_raw": "$203",
+    "report_current_price_raw": "$179.86",
+    "stated_upside_pct": 12.87,
+    "_comment": "본문 VISA Inc(V). (075580)은 양식에 남은 코드."
+  },
+  "2020-06-09_Equity Research, 한국카카오은행.md": {
+    "ticker": "323410",
+    "company": "카카오뱅크",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "target_price": null,
+    "target_price_raw": null,
+    "_comment": "상장 전(2021-08 상장) Not Rated 보고서, 목표주가 \"-\". (075580)은 양식에 남은 코드."
+  },
+  "2020-06-22_equity-research-교촌에프앤비.md": {
+    "ticker": "339770",
+    "company": "교촌에프앤비",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "상장 전(2020-11 상장) 보고서라 채점할 시세가 없음. (075580)은 양식에 남은 코드."
+  },
+  "2021-06-06_equity-research-시그넷이브이.md": {
+    "ticker": null,
+    "company": "시그넷이브이",
+    "market": null,
+    "exchange": null,
+    "report_type": "sector",
+    "target_price": null,
+    "target_price_raw": null,
+    "_comment": "KONEX 260870, Not Rated, 목표주가 \"-\". 파서가 현재가 61,300원을 목표가로 읽음. KONEX 시세는 다루지 않음."
+  },
+  "2026-06-12_STAR_FIGR.md": {
+    "ticker": "FIGR",
+    "company": "Figure Technology Solutions",
+    "market": "US",
+    "exchange": "NASDAQ",
+    "_comment": "표지 (NQ.FIGR). 파서가 위험가중자산(RWA)을 티커로 읽음."
+  },
+  "2026-06-13_STAR_FIGR.md": {
+    "ticker": "FIGR",
+    "company": "Figure Technology Solutions",
+    "market": "US",
+    "exchange": "NASDAQ",
+    "_comment": "표지 (NQ.FIGR). 파서가 위험가중자산(RWA)을 티커로 읽음."
+  },
+  "2024-06-28_First Solar - 해가 지지 않는 기업, FSLR.md": {
+    "ticker": "FSLR",
+    "company": "First Solar",
+    "market": "US",
+    "exchange": "NASDAQ",
+    "_comment": "파서가 티커를 FSL로 잘라 읽음."
+  },
+  "2026-12-02_Equity Research, IBJ inc.md": {
+    "ticker": null,
+    "company": "IBJ, Inc.",
+    "market": null,
+    "exchange": null,
+    "report_type": "sector",
+    "target_price": null,
+    "target_price_raw": null,
+    "_comment": "도쿄 상장(6071). 파서가 비교 회사 Match Group(MTCH)을 티커로 읽음."
+  },
+  "undated_[HOLD] S-Oil, 오르막이 있으면 내리막도 있는 법.md": {
+    "ticker": "010950",
+    "company": "S-Oil",
+    "market": "KR",
+    "exchange": "KOSPI",
+    "_comment": "파서가 NYMEX를 티커로 읽음."
+  },
+  "undated_[BUY] 리쥬란 맞으면 내 미모도 팜하니. 파마리서치.md": {
+    "ticker": "214450",
+    "company": "파마리서치",
+    "market": "KR",
+    "exchange": "KOSDAQ",
+    "target_price": 292060.0,
+    "target_price_raw": "292,060원",
+    "_comment": "파서가 히알루론산(HA)을 티커로 읽음. 목표가는 정답셋(parse_gold)."
+  },
+  "2013-09-18_Industry Report, 통신 서비스.md": {
+    "ticker": null,
+    "company": "통신 서비스",
+    "market": null,
+    "exchange": null,
+    "report_type": "sector",
+    "target_price": null,
+    "target_price_raw": null,
+    "_comment": "여러 종목을 다루는 산업·전략 보고서. 파서가 한 종목의 보고서로 읽음."
+  },
+  "2022-04-07_STAR_배터리 재활용 산업.md": {
+    "ticker": null,
+    "company": "배터리 재활용 산업",
+    "market": null,
+    "exchange": null,
+    "report_type": "sector",
+    "target_price": null,
+    "target_price_raw": null,
+    "_comment": "여러 종목을 다루는 산업·전략 보고서. 파서가 한 종목의 보고서로 읽음."
+  },
+  "2022-05-28_STAR_암호화폐투자전략.md": {
+    "ticker": null,
+    "company": "암호화폐 투자전략",
+    "market": null,
+    "exchange": null,
+    "report_type": "sector",
+    "target_price": null,
+    "target_price_raw": null,
+    "_comment": "여러 종목을 다루는 산업·전략 보고서. 파서가 한 종목의 보고서로 읽음."
+  },
+  "2026-12-21_STAR_광통신산업.md": {
+    "ticker": null,
+    "company": "광통신 산업",
+    "market": null,
+    "exchange": null,
+    "report_type": "sector",
+    "target_price": null,
+    "target_price_raw": null,
+    "_comment": "여러 종목을 다루는 산업·전략 보고서. 파서가 한 종목의 보고서로 읽음."
+  },
+  "2023-03-01_STAR_환율 전망_보고싶지 않은 현실, 봐야만 하는 우리.md": {
+    "ticker": null,
+    "company": "환율 전망",
+    "market": null,
+    "exchange": null,
+    "report_type": "sector",
+    "target_price": null,
+    "target_price_raw": null,
+    "_comment": "여러 종목을 다루는 산업·전략 보고서. 파서가 한 종목의 보고서로 읽음."
+  },
+  "2025-06-19_STAR_CentrusEnergy.md": {
+    "company": "Centrus Energy Corp",
+    "_comment": "표지의 \"Team 2's Opinion\"이 회사명에 붙음."
+  },
+  "2026-10-01_마이크로소프트 - 마소를 팔지 마소.md": {
+    "company": "Microsoft",
+    "_comment": "표지의 \"ANALYSIS\"가 회사명에 붙음."
+  },
+  "2026-12-11_Make Neocloud Louder.md": {
+    "company": "Nebius Group",
+    "_comment": "표지의 \"TOP PICK:\"이 회사명에 붙음."
+  },
+  "2025-11-10_E-Commerce, '이'커머스 '커'지면 '머'지않아 '스'펙타클해짐 (발간일 241109) YIG Research.md": {
+    "company": "Sea Limited",
+    "_comment": "회사명을 읽지 못함."
+  },
+  "2025-11-10_신재생 에너지, 신재생 에너지 붐은 온다 (발간일 240601) YIG Research.md": {
+    "ticker": "FLNC",
+    "company": "Fluence Energy Inc",
+    "market": "US",
+    "exchange": "NASDAQ",
+    "target_price": 38.05,
+    "target_price_raw": "$38.05",
+    "report_current_price_raw": "$25.65",
+    "stated_upside_pct": 48.0,
+    "_comment": "표지 상자: 목표 $38.05, 현재 $25.65."
+  },
+  "2020-10-31_equity-research-진성티이씨.md": {
+    "target_price": 17925.0,
+    "target_price_raw": "20,350~15,500원",
+    "report_current_price_raw": "9,910원",
+    "_comment": "표지와 본문에서 확인(2026-12-22). Bull 20,350원과 Bear 15,500원만 제시해 가운데 값(정답셋의 CHWY와 같은 규칙)."
+  },
+  "undated_[BUY] 한섬, HANDSOME!.md": {
+    "target_price": 51500.0,
+    "target_price_raw": "51,500원",
+    "report_current_price_raw": "40,300원",
+    "stated_upside_pct": 27.6,
+    "_comment": "표지와 본문에서 확인(2026-12-22). 본문에만 적힘."
+  },
+  "2022-05-12_equity-research-인바디.md": {
+    "target_price": 43000.0,
+    "target_price_raw": "38,300~47,700 원",
+    "_comment": "표지와 본문에서 확인(2026-12-22). 목표 범위의 가운데."
+  },
+  "2023-05-25_equity-research-루닛.md": {
+    "target_price": 122700.0,
+    "target_price_raw": "122,700 원",
+    "report_current_price_raw": "68,800 원",
+    "stated_upside_pct": 78.0,
+    "_comment": "표지와 본문에서 확인(2026-12-22). Case2를 목표주가로 제시. 파서가 현재가를 목표가로 읽음."
+  },
+  "2023-11-12_equity-research-lx인터내셔널.md": {
+    "target_price": 52800.0,
+    "target_price_raw": "52,800 원",
+    "report_current_price_raw": "26,300 원",
+    "stated_upside_pct": 101.0,
+    "_comment": "표지와 본문에서 확인(2026-12-22). 표지 상자의 목표가와 현재가가 뒤바뀌어 인쇄됨."
+  },
+  "2023-11-12_equity-research-dl이앤씨.md": {
+    "target_price": 82600.0,
+    "target_price_raw": "82,600 원",
+    "report_current_price_raw": "34,800 원",
+    "stated_upside_pct": 131.0,
+    "_comment": "표지와 본문에서 확인(2026-12-22). "
+  },
+  "2023-11-22_equity-research-vertiv-holdings-co.md": {
+    "target_price": 61.97,
+    "target_price_raw": "$61.97",
+    "report_current_price_raw": "$42.84",
+    "stated_upside_pct": 44.7,
+    "_comment": "표지와 본문에서 확인(2026-12-22). Base Case."
+  },
+  "2025-11-10_SK가스 (018670, KS), 당신의 포트폴리오를 지켜줄 든든한 수비수 (발간일 240503) YIG Research.md": {
+    "target_price": 222900.0,
+    "target_price_raw": "222,900원",
+    "stated_upside_pct": 38.6,
+    "_comment": "표지와 본문에서 확인(2026-12-22). 본문에만 적힘."
+  },
+  "2024-05-24_equity-research-fluence-energy-inc.md": {
+    "target_price": 32.89,
+    "target_price_raw": "$32.89",
+    "report_current_price_raw": "$18.24",
+    "stated_upside_pct": 80.0,
+    "_comment": "표지와 본문에서 확인(2026-12-22). "
+  },
+  "2024-11-07_equity-research-티엘비.md": {
+    "target_price": 106000.0,
+    "target_price_raw": "106,000 원",
+    "report_current_price_raw": "13,550 원",
+    "stated_upside_pct": 682.29,
+    "_comment": "표지와 본문에서 확인(2026-12-22). 본문이 목표주가로 든 Second Case. 파서가 현재가를 목표가로 읽음."
+  },
+  "2025-06-10_equity-research-월덱스.md": {
+    "target_price": 26250.0,
+    "target_price_raw": "26,250원",
+    "report_current_price_raw": "19,010 원",
+    "stated_upside_pct": 38.1,
+    "_comment": "표지와 본문에서 확인(2026-12-22). "
+  },
+  "2025-12-15_equity-research-알지노믹스.md": {
+    "target_price": 105000.0,
+    "target_price_raw": "105,000원",
+    "report_current_price_raw": "22,500원",
+    "stated_upside_pct": 367.0,
+    "_comment": "표지와 본문에서 확인(2026-12-22). 파서가 손익표의 7,090을 목표가로 읽음. 현재가는 공모가 22,500원(상승여력 367%)."
+  },
+  "2023-09-20_피엔티 - 대장님의 전성기는 바로 지금!.md": {
+    "rating": "Buy",
+    "target_price": 95500.0,
+    "target_price_raw": "95,500원",
+    "report_current_price_raw": "68,100원",
+    "stated_upside_pct": 40.2,
+    "_comment": "표지와 본문에서 확인(2026-12-22). "
+  },
+  "2023-09-20_인텔리안테크 - 정말 간절히 원하면, 온 우주가 나서서 도와준다.md": {
+    "rating": "Buy",
+    "target_price": 293200.0,
+    "target_price_raw": "293,200",
+    "report_current_price_raw": "86,700",
+    "stated_upside_pct": 238.3,
+    "_comment": "표지와 본문에서 확인(2026-12-22). "
+  },
+  "2023-10-13_원텍 - 우리 원텍 절대 월드클래스 맞습니다.md": {
+    "rating": "Buy",
+    "target_price": 22000.0,
+    "target_price_raw": "22,000원",
+    "report_current_price_raw": "9,400원",
+    "stated_upside_pct": 134.0,
+    "_comment": "표지와 본문에서 확인(2026-12-22). "
+  },
+  "2023-11-21_에치에프알 - Honorable Future Returned.md": {
+    "rating": "Buy",
+    "target_price": 77000.0,
+    "target_price_raw": "77,000원",
+    "report_current_price_raw": "20,450원",
+    "stated_upside_pct": 277.0,
+    "_comment": "표지와 본문에서 확인(2026-12-22). "
+  },
+  "2025-11-10_주성엔지니어링 (036930, KQ), 주성엔지니어링, 어서 빨리 주성~ (발간일 240913) YIG Research.md": {
+    "rating": "Buy",
+    "target_price": 31350.0,
+    "target_price_raw": "31,350원",
+    "report_current_price_raw": "24,850원",
+    "stated_upside_pct": 26.0,
+    "_comment": "표지와 본문에서 확인(2026-12-22). "
+  },
+  "2025-11-10_에스티팜 (237690, KQ), 에스티팜 한 번 '올리고' 볼까 (발간일 241107) YIG Research.md": {
+    "rating": "Buy",
+    "target_price": 129000.0,
+    "target_price_raw": "129,000원",
+    "stated_upside_pct": 37.0,
+    "_comment": "표지와 본문에서 확인(2026-12-22). "
+  },
+  "2026-10-01_티씨머티리얼즈 - 너 T야 아니 TC야.md": {
+    "rating": "Buy",
+    "target_price": 11100.0,
+    "target_price_raw": "11,100원",
+    "report_current_price_raw": "6,030",
+    "stated_upside_pct": 84.1,
+    "_comment": "표지와 본문에서 확인(2026-12-22). "
+  },
+  "2025-11-10_해상풍력, 결국 다가올 미래 (발간일 241105) YIG Research.md": {
+    "target_price": 96000.0,
+    "target_price_raw": "96,000",
+    "report_current_price_raw": "59,000",
+    "stated_upside_pct": 62.7,
+    "_comment": "표지와 본문에서 확인(2026-12-22). 씨에스윈드의 값. 파서가 다른 종목의 상자를 읽음."
+  },
+  "2015-11-06_Equity Research, NHN엔터테인먼트.md": {
+    "target_price": 85591.0,
+    "target_price_raw": "85,591 원",
+    "report_current_price_raw": "55,600 원",
+    "stated_upside_pct": 53.94,
+    "_comment": "표지와 본문에서 확인(2026-12-22). 표지 상자의 목표가와 현재가가 뒤바뀌어 인쇄됨."
+  },
+  "2017-05-16_Equity Research, 에스티팜.md": {
+    "target_price": 62588.0,
+    "target_price_raw": "62,588원",
+    "report_current_price_raw": "46,550원",
+    "stated_upside_pct": 34.45,
+    "_comment": "표지와 본문에서 확인(2026-12-22). 표지 상자의 목표가와 현재가가 뒤바뀌어 인쇄됨."
+  },
+  "2024-01-20_[240120] 제우스(079370).md": {
+    "target_price": 23600.0,
+    "target_price_raw": "70,800원",
+    "report_current_price_raw": "17,600원",
+    "stated_upside_pct": 34.16,
+    "_comment": "표지와 본문에서 확인(2026-12-22). 현재가 52,800원(01/15)은 1주를 3주로 나누기 전 가격이라 목표가 70,800원도 3으로 나눔."
+  },
+  "2021-02-20_[210220] 팬오션(028670).md": {
+    "report_date": "2021-02-20",
+    "authored_date": "2021-02-20",
+    "_comment": "표지의 2021/03/10은 양식 날짜. 적힌 현재가 5,310원은 2021-02-19 종가."
+  },
+  "2021-02-20_[210220] 해성디에스(195870).md": {
+    "report_date": "2021-02-20",
+    "authored_date": "2021-02-20",
+    "_comment": "표지의 2021/3/10은 양식 날짜. 적힌 현재가 37,650원은 2021-02-19 종가."
+  },
+  "2021-08-21_[210821] 포스코케미칼(003670).md": {
+    "report_date": "2021-08-21",
+    "authored_date": "2021-08-21",
+    "_comment": "표지의 2021/09/28은 양식 날짜. 적힌 현재가 143,000원은 2021-08-20 종가."
+  },
+  "2026-10-13_네오셈 (253590,KQ), 테스터는 네오셈, 주가는 곱셈.md": {
+    "report_date": "2026-10-13",
+    "authored_date": "2026-10-13",
+    "_comment": "본문의 2026년 9월 8일은 인용한 날짜. 표지 2026.10.13."
+  },
+  "undated_[BUY] High Demand 전력의 현대화 마진의 고도화, HD현대일렉트릭.md": {
+    "report_date": "2026-07-21",
+    "authored_date": "2026-07-21",
+    "_comment": "본문 현재주가(26/7/21) 778,000원은 그날 종가와 같다."
+  },
+  "2022-09-07_[220907] TKG휴켐스(069260).md": {
+    "target_price": 30000.0,
+    "target_price_raw": "30000",
+    "report_current_price_raw": "22700",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. "
+  },
+  "2022-10-07_[221007] 현대일렉트릭(267260).md": {
+    "target_price": 44250.0,
+    "target_price_raw": "44250",
+    "report_current_price_raw": "33000",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. "
+  },
+  "2024-10-04_[241004] SK오션플랜트(100090).md": {
+    "target_price": 20090.0,
+    "target_price_raw": "20090",
+    "report_current_price_raw": "14990",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. cover prints 2024/10/05 (filename says 2024-10-04)"
+  },
+  "2013-09-18_Equity Research, 웅진코웨이.md": {
+    "target_price": 28867.0,
+    "target_price_raw": "28867",
+    "report_current_price_raw": "31150",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Target printed as range 25,438~32,296; 'Safty Margin: -18%~4%' is a range so upside_pct null; no currency unit on cover box."
+  },
+  "2023-04-22_STAR_더존비즈온.md": {
+    "target_price": null,
+    "target_price_raw": null,
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Opinion printed 'N/R [Not Rated]'; 목표주가 N/R, 상승여력 N/R"
+  },
+  "2024-01-06_STAR_코미코.md": {
+    "rating": "Buy",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. "
+  },
+  "2024-06-30_STAR_미원상사.md": {
+    "target_price": 348500.0,
+    "target_price_raw": "348500",
+    "report_current_price_raw": "199200",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Rating printed 'Conviction Buy' (body: 강력 매수) normalized to Strong Buy; K.E.Y.S.S Competition cover has no publication date (stock chart labeled 23.05.29 basis "
+  },
+  "undated_[Buy] Paradise, Lucky Dice.md": {
+    "target_price": 25300.0,
+    "target_price_raw": "25300",
+    "report_current_price_raw": "14890",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Ticker printed as KQ.034230; current price from Stock Data 주가(05/17); rating printed BUY(매수)"
+  },
+  "undated_[Buy] 국가권력급 플랫폼 네이버.md": {
+    "target_price": 260300.0,
+    "target_price_raw": "260300",
+    "report_current_price_raw": "186800",
+    "rating": "Buy",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Current price from Stock Data 주가(3/14); target printed without unit on cover but body says 260,300원"
+  },
+  "undated_[Buy] 아난티, AN ANTI-fragile.md": {
+    "target_price": 10630.0,
+    "target_price_raw": "10630",
+    "report_current_price_raw": "6650",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Ticker printed as KQ.025980; current price from Stock Data 주가(11/17)"
+  },
+  "undated_[BUY] 에이스토리, 올해는 닉값할 시기.md": {
+    "target_price": 38600.0,
+    "target_price_raw": "38600",
+    "report_current_price_raw": "28950",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Current price from Stock Data 주가(3/29); upside 33% stated in summary heading"
+  },
+  "undated_[Buy] 엘앤에프, 양극재요 엘앤에프의 하이니켈이요!.md": {
+    "target_price": 315500.0,
+    "target_price_raw": "315500",
+    "report_current_price_raw": "237000",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Ticker recorded as printed (139480); this appears to be a misprint in the report (엘앤에프 is 066970). Current price from Stock Data 주가(5/19)"
+  },
+  "undated_[Buy] 인텔리안테크 위성과 안테나만 있으면 어디든 갈 수 있어!.md": {
+    "target_price": 96600.0,
+    "target_price_raw": "96600",
+    "report_current_price_raw": "77400",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Current price from Stock Data 주가(11/17)"
+  },
+  "undated_[Buy] 하이비젼시스템,애플아 나 지금 되게 신나.md": {
+    "target_price": 28350.0,
+    "target_price_raw": "28350",
+    "report_current_price_raw": "18950",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Ticker printed as 010950 on cover (recorded as printed). Current price from Stock Data 주가(3/3)"
+  },
+  "undated_[BUY]국내 최초 이족보행로봇 &quot;휴보&quot;를 탄생시킨 그 기업, 맞습니다.md": {
+    "target_price": 320547.0,
+    "target_price_raw": "320547",
+    "report_current_price_raw": "281000",
+    "_comment": "PDF를 사람이 읽은 정답셋(tests/fixtures/parse_gold)의 값. Cover date printed as 25.07.30"
+  },
+  "undated_[BUY] 휴~휴~ 불면은 수출길 뚫리는 휴젤.md": {
+    "report_date": "2025-03-05",
+    "authored_date": "2025-03-05",
+    "_comment": "표지 25.03.05. 파서가 주가 그래프의 시작일 2023/01/02를 발간일로 읽음(2026-12-22 확인)."
+  },
+  "undated_[BUY].md": {
+    "report_date": "2025-05-09",
+    "authored_date": "2025-05-09",
+    "_comment": "티앤엘. 표지 25.05.09, 본문 \"25년 5월 9일 종가 기준\". 파서가 주가 그래프의 시작일 2023/05/03을 발간일로 읽음(2026-12-22 확인)."
   }
 }

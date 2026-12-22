@@ -35,6 +35,7 @@ import pandas as pd
 import lake
 from lake_prices import replace_atomic
 
+ARCHIVE_START = 2006
 ARCHIVE_END = dt.date(2026, 12, 11)  # last session in the held archive
 LISTING_URL = "https://raw.githubusercontent.com/FinanceData/fdr_krx_data_cache/master/data/listing/krx/{day}.csv"
 COLUMNS = ["Code", "Name", "Market", "Date", "Open", "High", "Low", "Close", "Changes", "Volume", "Marcap"]
@@ -255,6 +256,19 @@ def quotes(code: str, start: dt.date, end: dt.date) -> pd.DataFrame:
     out = pd.concat(parts)
     out.index.name = "date"
     return out
+
+
+@functools.cache
+def _stored_closes() -> dict[str, pd.Series]:
+    return {code: rows.set_index("Date")["Close"] for code, rows in _stored_recent().groupby("Code")}
+
+
+def closes(code: str) -> pd.Series:
+    """Every held unadjusted close of one share, without a request."""
+    held = quotes(code, dt.date(ARCHIVE_START, 1, 1), ARCHIVE_END)["Close"]
+    recent = _stored_closes().get(code)
+    out = held if recent is None else pd.concat([held, recent])
+    return out[out > 0].astype(float)
 
 
 def adjust(raw: pd.DataFrame) -> pd.DataFrame:

@@ -38,7 +38,7 @@ from lake_prices import publish_new, replace_atomic
 from market_calendars import (first_trading_day_of_month, is_trading_day, next_trading_day,
                               previous_trading_day, session_close, skipped_closures)
 from market_clock import closed_bar_end
-from paper_execution import report_id
+from paper_execution import already_held, report_id
 
 KST = ZoneInfo("Asia/Seoul")
 SCHEMA_VERSION = "1.0"
@@ -798,10 +798,12 @@ def start_account(*, epoch: dt.datetime, contribution_day: dict, as_of: str, pos
 
 def record_signals(genesis: dict, *, as_of: str, reports: list, ticker_reports: dict, now: dt.datetime) -> int:
     known = set(genesis["known_report_ids"]); added = 0
+    seen = already_held(_instant(genesis["epoch_at"]), now)
+    seen |= {_read(path)["source"] for path in (_base() / "signals").glob("*.json")}
     for day, ticker, source, clubs in reports:
         key = report_id(day, ticker, source)
         path = _base() / "signals" / f"{key[:24]}.json"
-        if day.isoformat() > as_of or key in known or path.exists():
+        if day.isoformat() > as_of or key in known or source in seen:
             continue
         info = next((r for r in (ticker_reports or {}).get(ticker, []) if Path(r["source_file"]).name == source), {})
         _publish(path, {"id": key, "ticker": ticker, "source": source, "clubs": clubs, "report_date": day.isoformat(),

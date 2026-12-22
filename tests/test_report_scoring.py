@@ -37,13 +37,68 @@ def test_horizons_that_have_not_elapsed_stay_unknown():
     assert row.return_latest_pct is not None
 
 
-def test_a_bonus_issue_after_publication_rescales_the_target_into_adjusted_prices():
+def targeted(day: str, target: float, printed: str, market_price: float, market: str = "KR") -> perf.ParsedReport:
+    r = report(day)
+    r.market, r.target_price, r.target_price_raw = market, target, f"{target:,.0f}"
+    r.report_current_price, r.report_current_price_raw = market_price, printed
+    return r
+
+
+def flat(price: float, start: str = "2022-01-03", end: str = "2024-12-31") -> pd.DataFrame:
+    return pd.DataFrame({"close": price}, index=pd.bdate_range(start, end))
+
+
+def rescaled(r: perf.ParsedReport, prices: pd.DataFrame, raw: pd.Series | None, monkeypatch) -> perf.ParsedReport:
+    monkeypatch.setattr(perf.marcap, "closes", lambda code: pd.Series(dtype=float, index=pd.DatetimeIndex([])) if raw is None else raw)
+    basis = perf.rescale_targets([r], {(r.market, r.ticker): prices})
+    perf.apply_target_sanity([r], basis)
+    return r
+
+
+def test_a_bonus_issue_after_publication_rescales_the_target_into_adjusted_prices(monkeypatch):
     # Printed: price 190,000, target 250,000 (+32%). A later 1:1 bonus issue halves the adjusted history,
-    # so the adjusted publication price is ~95,000; the target must be halved with it, not kept at 250,000.
-    r = report("2023-02-13")
-    r.target_price, r.target_price_raw = 250_000.0, "250,000원"
-    r.report_current_price, r.report_current_price_raw = 95_000.0, "190,000원"
-    perf.apply_target_sanity([r])
-    assert r.target_price == 125_000.0
+    # so the adjusted publication price is 95,000; the target must be halved with it, not kept at 250,000.
+    r = rescaled(targeted("2023-02-13", 250_000.0, "190,000원", 95_000.0), flat(95_000.0), flat(190_000.0)["close"], monkeypatch)
+    assert r.target_price == 125_000.0 and round(r.stated_upside_pct) == 32
     assert "target_split_adjusted" in r.qa_flags
-    assert round(r.stated_upside_pct) == 32
+
+
+def test_a_reverse_split_does_not_make_the_target_look_already_reached(monkeypatch):
+    r = rescaled(targeted("2022-05-25", 13.1, "$8.25", 82.5, market="US"), flat(82.5), None, monkeypatch)
+    assert r.target_price == 131.0
+
+
+def test_a_price_that_moved_before_a_late_upload_is_not_a_split(monkeypatch):
+    # Written at 124,000 in September, uploaded in December at 80,000.
+    prices = flat(124_000.0)
+    prices.loc["2024-12-01":] = 80_000.0
+    for market, raw in (("KR", prices["close"]), ("US", None)):
+        r = targeted("2024-12-09", 195_000.0, "124,000", 80_000.0, market=market)
+        r.authored_date = "2024-09-17"
+        assert rescaled(r, prices, raw, monkeypatch).target_price == 195_000.0
+
+
+def test_a_report_printed_on_todays_basis_is_left_alone(monkeypatch):
+    r = rescaled(targeted("2023-02-13", 125_000.0, "95,000원", 95_000.0), flat(95_000.0), flat(190_000.0)["close"], monkeypatch)
+    assert r.target_price == 125_000.0
+
+
+def test_a_yig_title_date_beats_the_first_date_in_the_body():
+    path = perf.Path("2025-11-10_브이티 (018290, KQ), 리들샷 (발간일 231104) YIG Research.md")
+    assert perf.resolve_report_date(path, ["2023년 7월 3일 기준"], "yig", None)[0] == "2023-11-04"
+
+
+def test_corrections_name_existing_reports_and_real_fields():
+    import dataclasses
+
+    names = {p.name for p in perf.lake.SILVER_MARKDOWN.rglob("*.md")}
+    fields = {f.name for f in dataclasses.fields(perf.ParsedReport)}
+    for name, fix in perf.load_corrections().items():
+        assert name in names, name
+        assert fix["_comment"] and {k for k in fix if not k.startswith("_")} <= fields, name
+
+
+def test_a_printed_price_far_from_the_shares_own_is_flagged(monkeypatch):
+    # An E-mart report carrying Samsung Biologics' code.
+    r = rescaled(targeted("2023-02-13", 211_000.0, "₩175,500", 819_000.0), flat(819_000.0), flat(819_000.0)["close"], monkeypatch)
+    assert "printed_price_mismatch" in r.qa_flags

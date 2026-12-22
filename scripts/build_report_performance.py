@@ -128,6 +128,7 @@ KR_EXCHANGE_CODE_RE = re.compile(r"^(KS|KQ|KOSPI|KOSDAQ|코스피|코스닥|KRX)
 # 괄호 안 단독 미국 티커: (GLW) (TSLA)
 BARE_US_TICKER_RE = re.compile(r"^([A-Z]{1,5})$")
 YIG_PUBLISHED_RE = re.compile(r"발간일\s*(\d{6})")
+YIG_REVISION_DAYS = 31
 # transcribe_pdfs.py 헤더: kordoc이 OCR을 적용한 페이지가 있으면 ocr_pages가 비어 있지 않다
 KORDOC_OCR_HEADER_RE = re.compile(r"^<!-- kordoc \S+ ocr_pages=\d")
 # Voera 파일명 브라켓 날짜: "[2025.10]" → 2025-10 / "[2026]" → 2026-01
@@ -422,11 +423,11 @@ def resolve_report_date(path: Path, lines: list[str], school: str, hint: dict | 
     # authored_date = 문서 표지에서 직접 파싱한 날짜
     authored_date: str | None = content_date
 
-    # YIG 파일명 내 '발간일 YYMMDD' 표기는 작성일 소스로도 사용
-    if not authored_date:
-        published = yig_published_from_stem(path.stem)
-        if published:
-            authored_date = published
+    # YIG titles state the publication date; the first date in the body is often a statistic's or a quote's.
+    # A body date a little later than the title is a revision: readers had that version no earlier.
+    titled, body = date_from_string(yig_published_from_stem(path.stem)), date_from_string(authored_date)
+    if titled and not (body and 0 < (body - titled).days <= YIG_REVISION_DAYS):
+        authored_date = titled.isoformat()
 
     # SMIC bulk-import 아티팩트: filename_date == "2013-09-18"이면 pdf_url 접두사로 복구
     if school == "smic" and filename_date in SMIC_BULK_IMPORT_DATES:
@@ -1092,7 +1093,6 @@ def compute_issues(r: ParsedReport) -> None:
 # Companies the autocomplete no longer finds under the name the report used: renamed, or delisted after a
 # merger (the archive keeps the delisted code's history, and scoring stops at its last close).
 KR_RENAMED = {
-    "백광산업": ("014580", "KOSPI"),             # now 태경비케이
     "브랜드엑스코퍼레이션": ("337930", "KOSDAQ"),  # now 젝시믹스
     "동화약품공업": ("000020", "KOSPI"),          # now 동화약품
     "HD현대건설기계": ("267270", "KOSPI"),        # now HD건설기계
@@ -1863,7 +1863,81 @@ def apply_market_prices_to_parsed(parsed: list[ParsedReport], price_cache: dict[
             r.stated_upside_pct = round((r.target_price / market_price - 1) * 100, 4)
 
 
-def apply_target_sanity(parsed: list[ParsedReport]) -> None:
+MAX_QUOTE_GAP_DAYS = 14
+PRINTED_PRICE_TOLERANCE = 0.12  # a cover quotes a close from a few days before its date
+PRINTED_PRICE_MISMATCH = 0.30   # beyond this the ticker, the date or a printed number was misread
+
+
+def document_price(r: ParsedReport) -> float | None:
+    """The current price printed in the report, in the prices of its day."""
+    token = PRICE_TOKEN_RE.search(r.report_current_price_raw or "")
+    if not token:
+        return None
+    value, _ = value_from_price_token(token, r.market)
+    return value if value and value > 0 else None
+
+
+def _close_by(closes: pd.Series, day: dt.date | None) -> float | None:
+    """The last close on or before `day`, unless trading had stopped long before."""
+    if day is None:
+        return None
+    held = closes[:pd.Timestamp(day)]
+    return None if held.empty or (pd.Timestamp(day) - held.index[-1]).days > MAX_QUOTE_GAP_DAYS else float(held.iloc[-1])
+
+
+def price_basis(r: ParsedReport, prices: pd.DataFrame) -> float:
+    """What to multiply a printed price by to compare it with today's split-adjusted prices.
+
+    The printed prices belong to the cover date, which can be months before the upload. For Korean shares the
+    ratio is exact: adjusted close over unadjusted close of that day. US prices are stored adjusted only, so the
+    printed current price stands in, and only when it fits neither the cover date nor the upload date: a price
+    that simply moved between the two is not a split.
+    """
+    closes = prices["close"].sort_index()
+    cover, upload = date_from_string(r.authored_date) or date_from_string(r.report_date), date_from_string(r.report_date)
+    printed = document_price(r)
+    near = lambda price: printed is not None and price is not None and abs(printed / price - 1) <= PRINTED_PRICE_TOLERANCE  # noqa: E731
+    if r.market == "KR" and cover:
+        raw = marcap.closes(r.ticker)
+        days = raw.index.intersection(closes.index)
+        adjusted, unadjusted = _close_by(closes[days], cover), _close_by(raw[days], cover)
+        if adjusted and unadjusted:
+            if near(adjusted) and not near(unadjusted):
+                return 1.0  # printed after the event, or already on today's basis
+            return adjusted / unadjusted if abs(adjusted / unadjusted - 1) > 0.005 else 1.0
+    if printed is None or r.target_price is None or not 0.3 <= r.target_price / printed <= 4.0:
+        return 1.0
+    ratios = [price / printed for day in (cover, upload) if (price := _close_by(closes, day))]
+    if not ratios or any(0.67 < ratio < 1.5 for ratio in ratios):
+        return 1.0
+    return ratios[0]
+
+
+def rescale_targets(parsed: list[ParsedReport], price_cache: dict[tuple[str, str], pd.DataFrame]) -> dict[str, float]:
+    """Move printed targets onto the adjusted price basis. Returns the ratio used per source file.
+
+    target_price_raw keeps the printed string.
+    """
+    basis: dict[str, float] = {}
+    for r in parsed:
+        prices = price_cache.get((r.market or "", r.ticker or ""))
+        if prices is None or prices.empty or not r.report_date:
+            continue
+        ratio = basis[r.source_file] = price_basis(r, prices)
+        printed, closes = document_price(r), prices["close"].sort_index()
+        quoted = [price for day in (r.authored_date, r.report_date) if (price := _close_by(closes, date_from_string(day)))]
+        if printed and quoted and all(abs(printed * ratio / price - 1) > PRINTED_PRICE_MISMATCH for price in quoted):
+            add_qa_flag(r, "printed_price_mismatch")
+        if r.target_price is None or ratio == 1.0:
+            continue
+        r.target_price = round(r.target_price * ratio, 4)
+        if r.report_current_price:
+            r.stated_upside_pct = round((r.target_price / r.report_current_price - 1) * 100, 4)
+        add_qa_flag(r, "target_split_adjusted")
+    return basis
+
+
+def apply_target_sanity(parsed: list[ParsedReport], basis: dict[str, float] | None = None) -> None:
     """Buy 등급 레코드의 목표가 정합성을 검증하고 의심 레코드를 플래그한다.
 
     1. target_price <= report_current_price (시세 기반): 상승 여력 없음 → 스왑 시도
@@ -1871,15 +1945,12 @@ def apply_target_sanity(parsed: list[ParsedReport]) -> None:
          그 raw 값이 market 발간가의 ±15% 이내이면 → 파싱 스왑 오류: 값 교환
        - 그렇지 않으면 → target_price를 null, qa_flag 'target_price_suspect' 추가
     2. 스왑/null 처리 후 compute_issues 재계산
-    3. Split-adjustment pass: price warehouse is split-adjusted but report targets are nominal.
-       When the document's own nominal upside (target/doc_current) is plausible for a Buy
-       [0.7–4.0] but the market price differs from the doc price by more than ±33%
-       (adjustment factor f = market/doc_current outside [0.67, 1.5]), the target is in
-       nominal (pre-split) space and must be rescaled: target_price ← target_price × f.
-       The nominal value is preserved in target_price_raw.
-    4. If doc current is missing/implausible (nominal upside outside [0.7, 4.0]) AND the
-       market-based upside > 300% → flag target_price_suspect, null hit fields.
+    3. If the printed current price is missing or implausible (upside outside [0.7, 4.0]) and the
+       market-based upside > 300%: flag target_price_suspect, null hit fields.
+
+    Targets are on the adjusted basis already (rescale_targets); `basis` brings printed prices onto it.
     """
+    basis = basis or {}
     for r in parsed:
         if classify_rating(r.rating) != "buy":
             continue
@@ -1889,14 +1960,9 @@ def apply_target_sanity(parsed: list[ParsedReport]) -> None:
         if r.target_price > market_price:
             continue  # 정상: 목표가 > 발간가
         # Suspicious: target <= market price on a Buy
-        raw_current_val: float | None = None
-        if r.report_current_price_raw:
-            try:
-                tm = PRICE_TOKEN_RE.search(r.report_current_price_raw)
-                if tm:
-                    raw_current_val, _ = value_from_price_token(tm, r.market)
-            except Exception:  # noqa: BLE001
-                pass
+        raw_current_val = document_price(r)
+        if raw_current_val is not None:
+            raw_current_val *= basis.get(r.source_file, 1.0)
         swapped = False
         if raw_current_val is not None and raw_current_val > r.target_price:
             # Swap heuristic: swapped "current" must be within ±15% of market price
@@ -1919,27 +1985,6 @@ def apply_target_sanity(parsed: list[ParsedReport]) -> None:
             add_qa_flag(r, "target_price_suspect")
         compute_issues(r)
 
-    # ── Split-adjustment pass ────────────────────────────────────────────────
-    # Price warehouse (marcap / yfinance) delivers split-adjusted closes, but report
-    # target prices and current prices are printed as nominal (pre-split) values.
-    # For stocks that split after publication the market 발간가 will be much lower than
-    # the doc-stated current price, making the market-based upside look enormous.
-    #
-    # Approach (US prices are already split-adjusted by yfinance with auto_adjust=True,
-    # so the same logic applies to both markets):
-    #   1. Parse doc_price from report_current_price_raw.
-    #   2. f = market_price / doc_price  (adjustment factor; <1 means splits occurred)
-    #   3. Nominal upside = target / doc_price.  Plausible for a Buy if in [0.7, 4.0].
-    #   4a. Plausible nominal upside AND f outside [0.67, 1.5]:
-    #       → rescale target_price *= f (now comparable to adjusted price series)
-    #       → stated_upside_pct = target/market_price - 1  (≈ nominal upside, scale-invariant)
-    #       → preserve original target string in target_price_raw
-    #       → add qa_flag "target_split_adjusted"
-    #   4b. Implausible nominal upside AND market-based upside > 300%:
-    #       → add qa_flag "target_price_suspect", null target so hit fields will be null
-    #   In both cases: skip manually-corrected targets.
-    #   The rescale used to run only when the market-based upside exceeded 300%, so a 1:1 bonus issue
-    #   (factor 0.5) left the nominal target against adjusted prices: 65 buy targets, scored as misses.
     for r in parsed:
         if classify_rating(r.rating) != "buy":
             continue
@@ -1951,41 +1996,16 @@ def apply_target_sanity(parsed: list[ParsedReport]) -> None:
         if market_price <= 0:
             continue
         market_upside = r.target_price / market_price - 1.0  # fractional
-
-        # Try to parse the doc-stated current price
-        doc_price: float | None = None
-        raw = r.report_current_price_raw
-        # After the swap pass the raw field may have been reassigned; use it regardless.
-        if raw:
-            try:
-                tm = PRICE_TOKEN_RE.search(raw)
-                if tm:
-                    doc_price, _ = value_from_price_token(tm, r.market)
-            except Exception:  # noqa: BLE001
-                pass
-
-        if doc_price is not None and doc_price > 0:
-            nominal_plausible = 0.7 <= (r.target_price / doc_price) <= 4.0  # −30% to +300%
-            f = market_price / doc_price  # adjustment factor (<1 → splits reduced the price)
-            scales_agree = 0.67 < f < 1.5
-            if nominal_plausible and not scales_agree:
-                # Nominal target is credible but lives in a different price scale than the
-                # warehouse series.  Rescale into adjusted space.
-                nominal_raw = r.target_price_raw  # preserve for audit
-                r.target_price = round(r.target_price * f, 4)
-                r.target_price_raw = nominal_raw  # keep nominal string for reference
-                r.stated_upside_pct = round((r.target_price / market_price - 1) * 100, 4)
-                add_qa_flag(r, "target_split_adjusted")
-                compute_issues(r)
-                continue
-            # nominal upside plausible but scales already agree → leave as-is
-            if nominal_plausible and scales_agree:
-                continue
+        printed = document_price(r)
+        if printed is not None:
+            printed *= basis.get(r.source_file, 1.0)
+            if 0.7 <= r.target_price / printed <= 4.0 and 0.67 < market_price / printed < 1.5:
+                continue  # the report's own numbers agree with each other and with the market
 
         if market_upside <= 3.0:
-            continue  # no corporate action detected and the upside is believable
+            continue  # the upside is believable
 
-        # Reach here when doc_price is missing or nominal upside is implausible,
+        # Reach here when the printed price is missing or its upside is implausible,
         # yet market-based upside > 300% → cannot trust this target.
         if "target_price_suspect" not in (r.qa_flags or ""):
             add_qa_flag(r, "target_price_suspect")
@@ -2014,11 +2034,10 @@ def apply_target_sanity(parsed: list[ParsedReport]) -> None:
         if not has_issue_signal:
             continue
         # Prefer the raw document price over the yfinance-overwritten report_current_price.
-        doc_price: float | None = None
-        if r.report_current_price_raw:
-            doc_price = parse_price_value(r.report_current_price_raw, r.market)
+        doc_price = parse_price_value(r.report_current_price_raw, r.market) if r.report_current_price_raw else None
         if doc_price is None or doc_price <= 0:
             continue
+        doc_price *= basis.get(r.source_file, 1.0)
         market_price = doc_price
         ratio = r.target_price / market_price
         if ratio <= 6:
@@ -2324,7 +2343,8 @@ def main() -> int:
 
     # ── 시세 기반 발간가 적용 및 목표가 정합성 검증 ──────────────────────────────
     apply_market_prices_to_parsed(company_reports, price_cache)
-    apply_target_sanity(company_reports)
+    basis = rescale_targets(company_reports, price_cache)
+    apply_target_sanity(company_reports, basis)
 
     min_report = min((d for r in company_reports if (d := date_from_string(r.report_date))), default=year_start)
     idx_start = min(min_report, year_start) - dt.timedelta(days=10)
