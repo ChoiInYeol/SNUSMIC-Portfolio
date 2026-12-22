@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-22T03:55:45+00:00",
+ "generated_at": "2026-12-22T04:39:19+00:00",
  "params": {
   "universe_start": "2019-07-01",
   "sim_start": "2020-01-01",
@@ -244,7 +244,7 @@
       "NASDAQ100_value": 11652382,
       "SP500_value": 11330523,
       "KOSPI200_value": 10823038,
-      "US_TOP10_value": 11557263,
+      "US_TOP10_value": 11557253,
       "KR_TOP10_value": 11064926
      },
      {
@@ -255,7 +255,7 @@
       "NASDAQ100_value": 12389727,
       "SP500_value": 11852399,
       "KOSPI200_value": 11281794,
-      "US_TOP10_value": 12182088,
+      "US_TOP10_value": 12182089,
       "KR_TOP10_value": 11897364
      },
      {
@@ -266,7 +266,7 @@
       "NASDAQ100_value": 11603550,
       "SP500_value": 10625408,
       "KOSPI200_value": 10434376,
-      "US_TOP10_value": 11456940,
+      "US_TOP10_value": 11456941,
       "KR_TOP10_value": 11272103
      },
      {
@@ -277,7 +277,7 @@
       "NASDAQ100_value": 14499156,
       "SP500_value": 13169904,
       "KOSPI200_value": 12932322,
-      "US_TOP10_value": 14184427,
+      "US_TOP10_value": 14184428,
       "KR_TOP10_value": 14408674
      },
      {
@@ -288,7 +288,7 @@
       "NASDAQ100_value": 17182494,
       "SP500_value": 15435293,
       "KOSPI200_value": 14676103,
-      "US_TOP10_value": 16327433,
+      "US_TOP10_value": 16327434,
       "KR_TOP10_value": 16399108
      },
      {
@@ -299,7 +299,7 @@
       "NASDAQ100_value": 18940354,
       "SP500_value": 16344626,
       "KOSPI200_value": 16095352,
-      "US_TOP10_value": 17425949,
+      "US_TOP10_value": 17425950,
       "KR_TOP10_value": 18898127
      },
      {
@@ -310,7 +310,7 @@
       "NASDAQ100_value": 21283697,
       "SP500_value": 18234082,
       "KOSPI200_value": 18184016,
-      "US_TOP10_value": 19543952,
+      "US_TOP10_value": 19543953,
       "KR_TOP10_value": 21606335
      },
      {
@@ -321,7 +321,7 @@
       "NASDAQ100_value": 24570580,
       "SP500_value": 20450487,
       "KOSPI200_value": 19824993,
-      "US_TOP10_value": 22568466,
+      "US_TOP10_value": 22568467,
       "KR_TOP10_value": 24495733
      },
      {
@@ -332,7 +332,7 @@
       "NASDAQ100_value": 23669895,
       "SP500_value": 20241706,
       "KOSPI200_value": 20888977,
-      "US_TOP10_value": 21659589,
+      "US_TOP10_value": 21659590,
       "KR_TOP10_value": 24394003
      },
      {
@@ -343,7 +343,7 @@
       "NASDAQ100_value": 23092878,
       "SP500_value": 20350891,
       "KOSPI200_value": 21595889,
-      "US_TOP10_value": 21243639,
+      "US_TOP10_value": 21243640,
       "KR_TOP10_value": 24801931
      },
      {
@@ -354,7 +354,7 @@
       "NASDAQ100_value": 26337176,
       "SP500_value": 23020217,
       "KOSPI200_value": 25867034,
-      "US_TOP10_value": 24575563,
+      "US_TOP10_value": 24575564,
       "KR_TOP10_value": 30095579
      },
      {
@@ -365,7 +365,7 @@
       "NASDAQ100_value": 27316626,
       "SP500_value": 23793603,
       "KOSPI200_value": 30761583,
-      "US_TOP10_value": 25641210,
+      "US_TOP10_value": 25641211,
       "KR_TOP10_value": 34936753
      },
      {
@@ -376,7 +376,7 @@
       "NASDAQ100_value": 30332814,
       "SP500_value": 26005375,
       "KOSPI200_value": 33020564,
-      "US_TOP10_value": 28230918,
+      "US_TOP10_value": 28230919,
       "KR_TOP10_value": 38325587
      },
      {
@@ -387,7 +387,7 @@
       "NASDAQ100_value": 31604716,
       "SP500_value": 28071284,
       "KOSPI200_value": 33671960,
-      "US_TOP10_value": 29291003,
+      "US_TOP10_value": 29291025,
       "KR_TOP10_value": 38017321
      },
      {
@@ -398,7 +398,7 @@
       "NASDAQ100_value": 32848682,
       "SP500_value": 30059329,
       "KOSPI200_value": 35370320,
-      "US_TOP10_value": 30813504,
+      "US_TOP10_value": 30813505,
       "KR_TOP10_value": 39305920
      },
      {
@@ -409,8 +409,8 @@
       "NASDAQ100_value": 34709565,
       "SP500_value": 32088529,
       "KOSPI200_value": 36464935,
-      "US_TOP10_value": 33298836,
-      "KR_TOP10_value": 39602968
+      "US_TOP10_value": 33298837,
+      "KR_TOP10_value": 39602990
      },
      {
       "month": 17,
@@ -420,7 +420,7 @@
       "NASDAQ100_value": 35060713,
       "SP500_value": 32919318,
       "KOSPI200_value": 38315310,
-      "US_TOP10_value": 33776578,
+      "US_TOP10_value": 33776579,
       "KR_TOP10_value": 41299506
      },
      {
@@ -431,8 +431,8 @@
       "NASDAQ100_value": 39159434,
       "SP500_value": 35565982,
       "KOSPI200_value": 39881044,
-      "US_TOP10_value": 36903693,
-      "KR_TOP10_value": 44990642
+      "US_TOP10_value": 36903694,
+      "KR_TOP10_value": 44990641
      },
      {
       "month": 19,
@@ -454,7 +454,7 @@
       "SP500_value": 40323104,
       "KOSPI200_value": 40457638,
       "US_TOP10_value": 42641320,
-      "KR_TOP10_value": 46557586
+      "KR_TOP10_value": 46557585
      },
      {
       "month": 21,
@@ -475,7 +475,7 @@
       "NASDAQ100_value": 48719927,
       "SP500_value": 43808948,
       "KOSPI200_value": 39584211,
-      "US_TOP10_value": 47882955,
+      "US_TOP10_value": 47882956,
       "KR_TOP10_value": 44253392
      },
      {
@@ -487,7 +487,7 @@
       "SP500_value": 44210249,
       "KOSPI200_value": 39919144,
       "US_TOP10_value": 49146353,
-      "KR_TOP10_value": 44766086
+      "KR_TOP10_value": 44766085
      },
      {
       "month": 24,
@@ -508,8 +508,8 @@
       "NASDAQ100_value": 52037843,
       "SP500_value": 49370314,
       "KOSPI200_value": 41636341,
-      "US_TOP10_value": 52807130,
-      "KR_TOP10_value": 42818168
+      "US_TOP10_value": 52807131,
+      "KR_TOP10_value": 42818167
      },
      {
       "month": 26,
@@ -530,7 +530,7 @@
       "NASDAQ100_value": 56126323,
       "SP500_value": 54043005,
       "KOSPI200_value": 46272701,
-      "US_TOP10_value": 58499832,
+      "US_TOP10_value": 58499866,
       "KR_TOP10_value": 46697210
      },
      {
@@ -541,8 +541,8 @@
       "NASDAQ100_value": 53352831,
       "SP500_value": 53412126,
       "KOSPI200_value": 47301306,
-      "US_TOP10_value": 55233411,
-      "KR_TOP10_value": 48009107
+      "US_TOP10_value": 55233410,
+      "KR_TOP10_value": 48009106
      },
      {
       "month": 29,
@@ -552,7 +552,7 @@
       "NASDAQ100_value": 52418039,
       "SP500_value": 53912812,
       "KOSPI200_value": 49208037,
-      "US_TOP10_value": 53411260,
+      "US_TOP10_value": 53411259,
       "KR_TOP10_value": 50469773
      },
      {
@@ -574,7 +574,7 @@
       "NASDAQ100_value": 61008086,
       "SP500_value": 61128434,
       "KOSPI200_value": 49063842,
-      "US_TOP10_value": 61444053,
+      "US_TOP10_value": 61444052,
       "KR_TOP10_value": 52706498
      },
      {
@@ -586,7 +586,7 @@
       "SP500_value": 62804016,
       "KOSPI200_value": 49745171,
       "US_TOP10_value": 61641809,
-      "KR_TOP10_value": 53762430
+      "KR_TOP10_value": 53762429
      },
      {
       "month": 33,
@@ -596,8 +596,8 @@
       "NASDAQ100_value": 62565093,
       "SP500_value": 64533104,
       "KOSPI200_value": 46652195,
-      "US_TOP10_value": 62812027,
-      "KR_TOP10_value": 50115145
+      "US_TOP10_value": 62812026,
+      "KR_TOP10_value": 50115144
      },
      {
       "month": 34,
@@ -607,8 +607,8 @@
       "NASDAQ100_value": 64289883,
       "SP500_value": 69000985,
       "KOSPI200_value": 52513122,
-      "US_TOP10_value": 62429301,
-      "KR_TOP10_value": 56120301
+      "US_TOP10_value": 62429300,
+      "KR_TOP10_value": 56120300
      },
      {
       "month": 35,
@@ -618,8 +618,8 @@
       "NASDAQ100_value": 63659152,
       "SP500_value": 67669554,
       "KOSPI200_value": 57698064,
-      "US_TOP10_value": 59215663,
-      "KR_TOP10_value": 59374983
+      "US_TOP10_value": 59215662,
+      "KR_TOP10_value": 59374982
      },
      {
       "month": 36,
@@ -641,7 +641,7 @@
       "SP500_value": 70098028,
       "KOSPI200_value": 62473320,
       "US_TOP10_value": 59969518,
-      "KR_TOP10_value": 64294781
+      "KR_TOP10_value": 64294780
      },
      {
       "month": 38,
@@ -651,8 +651,8 @@
       "NASDAQ100_value": 71698731,
       "SP500_value": 74247552,
       "KOSPI200_value": 63320143,
-      "US_TOP10_value": 65112189,
-      "KR_TOP10_value": 66590555
+      "US_TOP10_value": 65112242,
+      "KR_TOP10_value": 66590554
      },
      {
       "month": 39,
@@ -662,7 +662,7 @@
       "NASDAQ100_value": 79985832,
       "SP500_value": 78645133,
       "KOSPI200_value": 66550641,
-      "US_TOP10_value": 73188403,
+      "US_TOP10_value": 73188400,
       "KR_TOP10_value": 71155556
      },
      {
@@ -673,8 +673,8 @@
       "NASDAQ100_value": 84449493,
       "SP500_value": 83448015,
       "KOSPI200_value": 69670672,
-      "US_TOP10_value": 78805706,
-      "KR_TOP10_value": 73657459
+      "US_TOP10_value": 78805703,
+      "KR_TOP10_value": 73657458
      },
      {
       "month": 41,
@@ -684,8 +684,8 @@
       "NASDAQ100_value": 93200954,
       "SP500_value": 85737768,
       "KOSPI200_value": 74308032,
-      "US_TOP10_value": 89166383,
-      "KR_TOP10_value": 77817446
+      "US_TOP10_value": 89166381,
+      "KR_TOP10_value": 77817445
      },
      {
       "month": 42,
@@ -695,8 +695,8 @@
       "NASDAQ100_value": 99697025,
       "SP500_value": 92097224,
       "KOSPI200_value": 76527507,
-      "US_TOP10_value": 97301552,
-      "KR_TOP10_value": 79508795
+      "US_TOP10_value": 97301549,
+      "KR_TOP10_value": 79508794
      },
      {
       "month": 43,
@@ -706,8 +706,8 @@
       "NASDAQ100_value": 102134367,
       "SP500_value": 94039222,
       "KOSPI200_value": 79699300,
-      "US_TOP10_value": 99979700,
-      "KR_TOP10_value": 87411819
+      "US_TOP10_value": 99979697,
+      "KR_TOP10_value": 87411818
      },
      {
       "month": 44,
@@ -717,7 +717,7 @@
       "NASDAQ100_value": 106429332,
       "SP500_value": 98346874,
       "KOSPI200_value": 80381762,
-      "US_TOP10_value": 105046955,
+      "US_TOP10_value": 105046952,
       "KR_TOP10_value": 81685486
      },
      {
@@ -728,8 +728,8 @@
       "NASDAQ100_value": 106075495,
       "SP500_value": 97396629,
       "KOSPI200_value": 79928371,
-      "US_TOP10_value": 105617466,
-      "KR_TOP10_value": 77701557
+      "US_TOP10_value": 105617463,
+      "KR_TOP10_value": 77701556
      },
      {
       "month": 46,
@@ -739,7 +739,7 @@
       "NASDAQ100_value": 106674946,
       "SP500_value": 98209898,
       "KOSPI200_value": 77820460,
-      "US_TOP10_value": 106272898,
+      "US_TOP10_value": 106272895,
       "KR_TOP10_value": 72640398
      },
      {
@@ -750,7 +750,7 @@
       "NASDAQ100_value": 113913243,
       "SP500_value": 104450041,
       "KOSPI200_value": 86041658,
-      "US_TOP10_value": 111655472,
+      "US_TOP10_value": 111655469,
       "KR_TOP10_value": 81422857
      },
      {
@@ -761,8 +761,8 @@
       "NASDAQ100_value": 120621825,
       "SP500_value": 110709009,
       "KOSPI200_value": 96269409,
-      "US_TOP10_value": 116678810,
-      "KR_TOP10_value": 90514249
+      "US_TOP10_value": 116678807,
+      "KR_TOP10_value": 90514248
      },
      {
       "month": 49,
@@ -772,8 +772,8 @@
       "NASDAQ100_value": 133346258,
       "SP500_value": 121161593,
       "KOSPI200_value": 94285290,
-      "US_TOP10_value": 130903663,
-      "KR_TOP10_value": 87826376
+      "US_TOP10_value": 130903659,
+      "KR_TOP10_value": 87826375
      },
      {
       "month": 50,
@@ -783,7 +783,7 @@
       "NASDAQ100_value": 143983023,
       "SP500_value": 130141870,
       "KOSPI200_value": 101189878,
-      "US_TOP10_value": 148042636,
+      "US_TOP10_value": 148042632,
       "KR_TOP10_value": 96171420
      },
      {
@@ -794,7 +794,7 @@
       "NASDAQ100_value": 148049871,
       "SP500_value": 136922608,
       "KOSPI200_value": 110232728,
-      "US_TOP10_value": 152524306,
+      "US_TOP10_value": 152524302,
       "KR_TOP10_value": 99855485
      },
      {
@@ -805,7 +805,7 @@
       "NASDAQ100_value": 147439670,
       "SP500_value": 138119213,
       "KOSPI200_value": 110680972,
-      "US_TOP10_value": 154192174,
+      "US_TOP10_value": 154192171,
       "KR_TOP10_value": 101621379
      },
      {
@@ -816,7 +816,7 @@
       "NASDAQ100_value": 161111879,
       "SP500_value": 148343245,
       "KOSPI200_value": 113711138,
-      "US_TOP10_value": 170064434,
+      "US_TOP10_value": 170064430,
       "KR_TOP10_value": 102996728
      },
      {
@@ -827,8 +827,8 @@
       "NASDAQ100_value": 174395907,
       "SP500_value": 156566138,
       "KOSPI200_value": 122790650,
-      "US_TOP10_value": 188271246,
-      "KR_TOP10_value": 111237762
+      "US_TOP10_value": 188271242,
+      "KR_TOP10_value": 111237761
      },
      {
       "month": 55,
@@ -838,7 +838,7 @@
       "NASDAQ100_value": 167849779,
       "SP500_value": 157500072,
       "KOSPI200_value": 124791879,
-      "US_TOP10_value": 181680630,
+      "US_TOP10_value": 181680626,
       "KR_TOP10_value": 114889585
      },
      {
@@ -849,8 +849,8 @@
       "NASDAQ100_value": 172930603,
       "SP500_value": 162749586,
       "KOSPI200_value": 121594030,
-      "US_TOP10_value": 188877561,
-      "KR_TOP10_value": 116608979
+      "US_TOP10_value": 188877556,
+      "KR_TOP10_value": 116608978
      },
      {
       "month": 57,
@@ -860,8 +860,8 @@
       "NASDAQ100_value": 175209431,
       "SP500_value": 165061335,
       "KOSPI200_value": 119429781,
-      "US_TOP10_value": 193783313,
-      "KR_TOP10_value": 117222228
+      "US_TOP10_value": 193783309,
+      "KR_TOP10_value": 117222227
      },
      {
       "month": 58,
@@ -871,7 +871,7 @@
       "NASDAQ100_value": 188222906,
       "SP500_value": 176022735,
       "KOSPI200_value": 119820620,
-      "US_TOP10_value": 206841032,
+      "US_TOP10_value": 206841027,
       "KR_TOP10_value": 116554385
      },
      {
@@ -882,8 +882,8 @@
       "NASDAQ100_value": 205884116,
       "SP500_value": 192718372,
       "KOSPI200_value": 118766906,
-      "US_TOP10_value": 228798631,
-      "KR_TOP10_value": 117847790
+      "US_TOP10_value": 228798626,
+      "KR_TOP10_value": 117847789
      },
      {
       "month": 60,
@@ -893,8 +893,8 @@
       "NASDAQ100_value": 217935597,
       "SP500_value": 200138544,
       "KOSPI200_value": 119188215,
-      "US_TOP10_value": 256920091,
-      "KR_TOP10_value": 117549344
+      "US_TOP10_value": 256920085,
+      "KR_TOP10_value": 117549343
      },
      {
       "month": 61,
@@ -904,7 +904,7 @@
       "NASDAQ100_value": 221787359,
       "SP500_value": 205308502,
       "KOSPI200_value": 124597256,
-      "US_TOP10_value": 260567750,
+      "US_TOP10_value": 260567745,
       "KR_TOP10_value": 124621545
      },
      {
@@ -915,7 +915,7 @@
       "NASDAQ100_value": 216213277,
       "SP500_value": 203915770,
       "KOSPI200_value": 132385044,
-      "US_TOP10_value": 246045761,
+      "US_TOP10_value": 246045756,
       "KR_TOP10_value": 126895334
      },
      {
@@ -926,7 +926,7 @@
       "NASDAQ100_value": 210643130,
       "SP500_value": 201178174,
       "KOSPI200_value": 137618803,
-      "US_TOP10_value": 236662987,
+      "US_TOP10_value": 236662982,
       "KR_TOP10_value": 131801002
      },
      {
@@ -937,7 +937,7 @@
       "NASDAQ100_value": 210614755,
       "SP500_value": 196721995,
       "KOSPI200_value": 140683332,
-      "US_TOP10_value": 238381265,
+      "US_TOP10_value": 238381261,
       "KR_TOP10_value": 135127074
      },
      {
@@ -948,8 +948,8 @@
       "NASDAQ100_value": 225063537,
       "SP500_value": 205659230,
       "KOSPI200_value": 152762289,
-      "US_TOP10_value": 256706929,
-      "KR_TOP10_value": 141386199
+      "US_TOP10_value": 256706924,
+      "KR_TOP10_value": 141386198
      },
      {
       "month": 66,
@@ -959,7 +959,7 @@
       "NASDAQ100_value": 232848712,
       "SP500_value": 212737645,
       "KOSPI200_value": 179844829,
-      "US_TOP10_value": 261037963,
+      "US_TOP10_value": 261037958,
       "KR_TOP10_value": 155361147
      },
      {
@@ -970,7 +970,7 @@
       "NASDAQ100_value": 246301866,
       "SP500_value": 223969392,
       "KOSPI200_value": 184951615,
-      "US_TOP10_value": 281116219,
+      "US_TOP10_value": 281116214,
       "KR_TOP10_value": 162334496
      },
      {
@@ -981,8 +981,8 @@
       "NASDAQ100_value": 256161420,
       "SP500_value": 234927990,
       "KOSPI200_value": 189421880,
-      "US_TOP10_value": 298598053,
-      "KR_TOP10_value": 164729075
+      "US_TOP10_value": 298598047,
+      "KR_TOP10_value": 164729074
      },
      {
       "month": 69,
@@ -992,8 +992,8 @@
       "NASDAQ100_value": 277022761,
       "SP500_value": 249640627,
       "KOSPI200_value": 217663377,
-      "US_TOP10_value": 328701134,
-      "KR_TOP10_value": 183216603
+      "US_TOP10_value": 328701127,
+      "KR_TOP10_value": 183216602
      },
      {
       "month": 70,
@@ -1003,7 +1003,7 @@
       "NASDAQ100_value": 298230803,
       "SP500_value": 262570147,
       "KOSPI200_value": 274662330,
-      "US_TOP10_value": 351161796,
+      "US_TOP10_value": 351161789,
       "KR_TOP10_value": 231772581
      },
      {
@@ -1014,7 +1014,7 @@
       "NASDAQ100_value": 302041138,
       "SP500_value": 271432788,
       "KOSPI200_value": 257703182,
-      "US_TOP10_value": 361769846,
+      "US_TOP10_value": 361769840,
       "KR_TOP10_value": 209020674
      },
      {
@@ -1025,8 +1025,8 @@
       "NASDAQ100_value": 299939896,
       "SP500_value": 273295241,
       "KOSPI200_value": 294556453,
-      "US_TOP10_value": 356348129,
-      "KR_TOP10_value": 231153662
+      "US_TOP10_value": 356348123,
+      "KR_TOP10_value": 231153661
      },
      {
       "month": 73,
@@ -1036,8 +1036,8 @@
       "NASDAQ100_value": 311404169,
       "SP500_value": 283186113,
       "KOSPI200_value": 346112478,
-      "US_TOP10_value": 362391018,
-      "KR_TOP10_value": 282050579
+      "US_TOP10_value": 362391012,
+      "KR_TOP10_value": 282050467
      },
      {
       "month": 74,
@@ -1047,8 +1047,8 @@
       "NASDAQ100_value": 304277148,
       "SP500_value": 281521734,
       "KOSPI200_value": 452089584,
-      "US_TOP10_value": 346522961,
-      "KR_TOP10_value": 349195111
+      "US_TOP10_value": 346522955,
+      "KR_TOP10_value": 349195112
      },
      {
       "month": 75,
@@ -1058,8 +1058,8 @@
       "NASDAQ100_value": 309940167,
       "SP500_value": 285628510,
       "KOSPI200_value": 398689676,
-      "US_TOP10_value": 352827025,
-      "KR_TOP10_value": 308463195
+      "US_TOP10_value": 352827019,
+      "KR_TOP10_value": 308463196
      },
      {
       "month": 76,
@@ -1069,8 +1069,8 @@
       "NASDAQ100_value": 354620409,
       "SP500_value": 312014821,
       "KOSPI200_value": 490896653,
-      "US_TOP10_value": 397947716,
-      "KR_TOP10_value": 369563428
+      "US_TOP10_value": 397947709,
+      "KR_TOP10_value": 369563429
      },
      {
       "month": 77,
@@ -1080,8 +1080,8 @@
       "NASDAQ100_value": 403402358,
       "SP500_value": 339734631,
       "KOSPI200_value": 698763257,
-      "US_TOP10_value": 422601954,
-      "KR_TOP10_value": 502435903
+      "US_TOP10_value": 422601947,
+      "KR_TOP10_value": 502435904
      },
      {
       "month": 78,
@@ -1091,8 +1091,8 @@
       "NASDAQ100_value": 409222289,
       "SP500_value": 348153935,
       "KOSPI200_value": 668812321,
-      "US_TOP10_value": 419242830,
-      "KR_TOP10_value": 473730606
+      "US_TOP10_value": 419242940,
+      "KR_TOP10_value": 473730608
      },
      {
       "month": 79,
@@ -1102,8 +1102,8 @@
       "NASDAQ100_value": 370254221,
       "SP500_value": 331924532,
       "KOSPI200_value": 497724516,
-      "US_TOP10_value": 404357629,
-      "KR_TOP10_value": 360243015
+      "US_TOP10_value": 404357621,
+      "KR_TOP10_value": 360243016
      },
      {
       "month": 80,
@@ -1113,8 +1113,8 @@
       "NASDAQ100_value": 360250130,
       "SP500_value": 321667581,
       "KOSPI200_value": 545819418,
-      "US_TOP10_value": 388495785,
-      "KR_TOP10_value": 399091639
+      "US_TOP10_value": 388495777,
+      "KR_TOP10_value": 399091519
      },
      {
       "month": 81,
@@ -1124,8 +1124,8 @@
       "NASDAQ100_value": 379445060,
       "SP500_value": 325087433,
       "KOSPI200_value": 568209834,
-      "US_TOP10_value": 399638304,
-      "KR_TOP10_value": 398749683
+      "US_TOP10_value": 399638296,
+      "KR_TOP10_value": 398749685
      },
      {
       "month": 82,
@@ -1135,8 +1135,8 @@
       "NASDAQ100_value": 344243277,
       "SP500_value": 316640847,
       "KOSPI200_value": 478241973,
-      "US_TOP10_value": 392500659,
-      "KR_TOP10_value": 356526623
+      "US_TOP10_value": 392500652,
+      "KR_TOP10_value": 356526625
      },
      {
       "month": 83,
@@ -1146,8 +1146,8 @@
       "NASDAQ100_value": 342249675,
       "SP500_value": 314785189,
       "KOSPI200_value": 431559468,
-      "US_TOP10_value": 399682052,
-      "KR_TOP10_value": 325784959
+      "US_TOP10_value": 399682044,
+      "KR_TOP10_value": 325784961
      },
      {
       "month": 84,
@@ -1157,8 +1157,8 @@
       "NASDAQ100_value": 351144318,
       "SP500_value": 315895574,
       "KOSPI200_value": 428001836,
-      "US_TOP10_value": 405986401,
-      "KR_TOP10_value": 328467500
+      "US_TOP10_value": 405986393,
+      "KR_TOP10_value": 328467501
      }
     ]
    },
@@ -1183,7 +1183,7 @@
       "NASDAQ100_value": 11652382,
       "SP500_value": 11330523,
       "KOSPI200_value": 10823038,
-      "US_TOP10_value": 11557263,
+      "US_TOP10_value": 11557253,
       "KR_TOP10_value": 11064926
      },
      {
@@ -1194,7 +1194,7 @@
       "NASDAQ100_value": 12389727,
       "SP500_value": 11852399,
       "KOSPI200_value": 11281794,
-      "US_TOP10_value": 12182088,
+      "US_TOP10_value": 12182089,
       "KR_TOP10_value": 11897364
      },
      {
@@ -1205,7 +1205,7 @@
       "NASDAQ100_value": 11603550,
       "SP500_value": 10625408,
       "KOSPI200_value": 10434376,
-      "US_TOP10_value": 11456940,
+      "US_TOP10_value": 11456941,
       "KR_TOP10_value": 11272103
      },
      {
@@ -1216,7 +1216,7 @@
       "NASDAQ100_value": 14499156,
       "SP500_value": 13169904,
       "KOSPI200_value": 12932322,
-      "US_TOP10_value": 14184427,
+      "US_TOP10_value": 14184428,
       "KR_TOP10_value": 14408674
      },
      {
@@ -1227,7 +1227,7 @@
       "NASDAQ100_value": 17182494,
       "SP500_value": 15435293,
       "KOSPI200_value": 14676103,
-      "US_TOP10_value": 16327433,
+      "US_TOP10_value": 16327434,
       "KR_TOP10_value": 16399108
      },
      {
@@ -1238,7 +1238,7 @@
       "NASDAQ100_value": 18940354,
       "SP500_value": 16344626,
       "KOSPI200_value": 16095352,
-      "US_TOP10_value": 17425949,
+      "US_TOP10_value": 17425950,
       "KR_TOP10_value": 18898127
      },
      {
@@ -1249,7 +1249,7 @@
       "NASDAQ100_value": 21283697,
       "SP500_value": 18234082,
       "KOSPI200_value": 18184016,
-      "US_TOP10_value": 19543952,
+      "US_TOP10_value": 19543953,
       "KR_TOP10_value": 21606335
      },
      {
@@ -1260,7 +1260,7 @@
       "NASDAQ100_value": 24570580,
       "SP500_value": 20450487,
       "KOSPI200_value": 19824993,
-      "US_TOP10_value": 22568466,
+      "US_TOP10_value": 22568467,
       "KR_TOP10_value": 24495733
      },
      {
@@ -1271,7 +1271,7 @@
       "NASDAQ100_value": 23669895,
       "SP500_value": 20241706,
       "KOSPI200_value": 20888977,
-      "US_TOP10_value": 21659589,
+      "US_TOP10_value": 21659590,
       "KR_TOP10_value": 24394003
      },
      {
@@ -1282,7 +1282,7 @@
       "NASDAQ100_value": 23092878,
       "SP500_value": 20350891,
       "KOSPI200_value": 21595889,
-      "US_TOP10_value": 21243639,
+      "US_TOP10_value": 21243640,
       "KR_TOP10_value": 24801931
      },
      {
@@ -1293,7 +1293,7 @@
       "NASDAQ100_value": 26337176,
       "SP500_value": 23020217,
       "KOSPI200_value": 25867034,
-      "US_TOP10_value": 24575563,
+      "US_TOP10_value": 24575564,
       "KR_TOP10_value": 30095579
      },
      {
@@ -1304,7 +1304,7 @@
       "NASDAQ100_value": 27316626,
       "SP500_value": 23793603,
       "KOSPI200_value": 30761583,
-      "US_TOP10_value": 25641210,
+      "US_TOP10_value": 25641211,
       "KR_TOP10_value": 34936753
      },
      {
@@ -1315,7 +1315,7 @@
       "NASDAQ100_value": 30332814,
       "SP500_value": 26005375,
       "KOSPI200_value": 33020564,
-      "US_TOP10_value": 28230918,
+      "US_TOP10_value": 28230919,
       "KR_TOP10_value": 38325587
      },
      {
@@ -1326,7 +1326,7 @@
       "NASDAQ100_value": 31604716,
       "SP500_value": 28071284,
       "KOSPI200_value": 33671960,
-      "US_TOP10_value": 29291003,
+      "US_TOP10_value": 29291025,
       "KR_TOP10_value": 38017321
      },
      {
@@ -1337,7 +1337,7 @@
       "NASDAQ100_value": 32848682,
       "SP500_value": 30059329,
       "KOSPI200_value": 35370320,
-      "US_TOP10_value": 30813504,
+      "US_TOP10_value": 30813505,
       "KR_TOP10_value": 39305920
      },
      {
@@ -1348,8 +1348,8 @@
       "NASDAQ100_value": 34709565,
       "SP500_value": 32088529,
       "KOSPI200_value": 36464935,
-      "US_TOP10_value": 33298836,
-      "KR_TOP10_value": 39602968
+      "US_TOP10_value": 33298837,
+      "KR_TOP10_value": 39602990
      },
      {
       "month": 17,
@@ -1359,7 +1359,7 @@
       "NASDAQ100_value": 35060713,
       "SP500_value": 32919318,
       "KOSPI200_value": 38315310,
-      "US_TOP10_value": 33776578,
+      "US_TOP10_value": 33776579,
       "KR_TOP10_value": 41299506
      },
      {
@@ -1370,8 +1370,8 @@
       "NASDAQ100_value": 39159434,
       "SP500_value": 35565982,
       "KOSPI200_value": 39881044,
-      "US_TOP10_value": 36903693,
-      "KR_TOP10_value": 44990642
+      "US_TOP10_value": 36903694,
+      "KR_TOP10_value": 44990641
      },
      {
       "month": 19,
@@ -1393,7 +1393,7 @@
       "SP500_value": 40323104,
       "KOSPI200_value": 40457638,
       "US_TOP10_value": 42641320,
-      "KR_TOP10_value": 46557586
+      "KR_TOP10_value": 46557585
      },
      {
       "month": 21,
@@ -1414,7 +1414,7 @@
       "NASDAQ100_value": 48719927,
       "SP500_value": 43808948,
       "KOSPI200_value": 39584211,
-      "US_TOP10_value": 47882955,
+      "US_TOP10_value": 47882956,
       "KR_TOP10_value": 44253392
      },
      {
@@ -1426,7 +1426,7 @@
       "SP500_value": 44210249,
       "KOSPI200_value": 39919144,
       "US_TOP10_value": 49146353,
-      "KR_TOP10_value": 44766086
+      "KR_TOP10_value": 44766085
      },
      {
       "month": 24,
@@ -1447,8 +1447,8 @@
       "NASDAQ100_value": 52037843,
       "SP500_value": 49370314,
       "KOSPI200_value": 41636341,
-      "US_TOP10_value": 52807130,
-      "KR_TOP10_value": 42818168
+      "US_TOP10_value": 52807131,
+      "KR_TOP10_value": 42818167
      },
      {
       "month": 26,
@@ -1469,7 +1469,7 @@
       "NASDAQ100_value": 56126323,
       "SP500_value": 54043005,
       "KOSPI200_value": 46272701,
-      "US_TOP10_value": 58499832,
+      "US_TOP10_value": 58499866,
       "KR_TOP10_value": 46697210
      },
      {
@@ -1480,8 +1480,8 @@
       "NASDAQ100_value": 53352831,
       "SP500_value": 53412126,
       "KOSPI200_value": 47301306,
-      "US_TOP10_value": 55233411,
-      "KR_TOP10_value": 48009107
+      "US_TOP10_value": 55233410,
+      "KR_TOP10_value": 48009106
      },
      {
       "month": 29,
@@ -1491,7 +1491,7 @@
       "NASDAQ100_value": 52418039,
       "SP500_value": 53912812,
       "KOSPI200_value": 49208037,
-      "US_TOP10_value": 53411260,
+      "US_TOP10_value": 53411259,
       "KR_TOP10_value": 50469773
      },
      {
@@ -1513,7 +1513,7 @@
       "NASDAQ100_value": 61008086,
       "SP500_value": 61128434,
       "KOSPI200_value": 49063842,
-      "US_TOP10_value": 61444053,
+      "US_TOP10_value": 61444052,
       "KR_TOP10_value": 52706498
      },
      {
@@ -1525,7 +1525,7 @@
       "SP500_value": 62804016,
       "KOSPI200_value": 49745171,
       "US_TOP10_value": 61641809,
-      "KR_TOP10_value": 53762430
+      "KR_TOP10_value": 53762429
      },
      {
       "month": 33,
@@ -1535,8 +1535,8 @@
       "NASDAQ100_value": 62565093,
       "SP500_value": 64533104,
       "KOSPI200_value": 46652195,
-      "US_TOP10_value": 62812027,
-      "KR_TOP10_value": 50115145
+      "US_TOP10_value": 62812026,
+      "KR_TOP10_value": 50115144
      },
      {
       "month": 34,
@@ -1546,8 +1546,8 @@
       "NASDAQ100_value": 64289883,
       "SP500_value": 69000985,
       "KOSPI200_value": 52513122,
-      "US_TOP10_value": 62429301,
-      "KR_TOP10_value": 56120301
+      "US_TOP10_value": 62429300,
+      "KR_TOP10_value": 56120300
      },
      {
       "month": 35,
@@ -1557,8 +1557,8 @@
       "NASDAQ100_value": 63659152,
       "SP500_value": 67669554,
       "KOSPI200_value": 57698064,
-      "US_TOP10_value": 59215663,
-      "KR_TOP10_value": 59374983
+      "US_TOP10_value": 59215662,
+      "KR_TOP10_value": 59374982
      },
      {
       "month": 36,
@@ -1580,7 +1580,7 @@
       "SP500_value": 70098028,
       "KOSPI200_value": 62473320,
       "US_TOP10_value": 59969518,
-      "KR_TOP10_value": 64294781
+      "KR_TOP10_value": 64294780
      },
      {
       "month": 38,
@@ -1590,8 +1590,8 @@
       "NASDAQ100_value": 71698731,
       "SP500_value": 74247552,
       "KOSPI200_value": 63320143,
-      "US_TOP10_value": 65112189,
-      "KR_TOP10_value": 66590555
+      "US_TOP10_value": 65112242,
+      "KR_TOP10_value": 66590554
      },
      {
       "month": 39,
@@ -1601,7 +1601,7 @@
       "NASDAQ100_value": 79985832,
       "SP500_value": 78645133,
       "KOSPI200_value": 66550641,
-      "US_TOP10_value": 73188403,
+      "US_TOP10_value": 73188400,
       "KR_TOP10_value": 71155556
      },
      {
@@ -1612,8 +1612,8 @@
       "NASDAQ100_value": 84449493,
       "SP500_value": 83448015,
       "KOSPI200_value": 69670672,
-      "US_TOP10_value": 78805706,
-      "KR_TOP10_value": 73657459
+      "US_TOP10_value": 78805703,
+      "KR_TOP10_value": 73657458
      },
      {
       "month": 41,
@@ -1623,8 +1623,8 @@
       "NASDAQ100_value": 93200954,
       "SP500_value": 85737768,
       "KOSPI200_value": 74308032,
-      "US_TOP10_value": 89166383,
-      "KR_TOP10_value": 77817446
+      "US_TOP10_value": 89166381,
+      "KR_TOP10_value": 77817445
      },
      {
       "month": 42,
@@ -1634,8 +1634,8 @@
       "NASDAQ100_value": 99697025,
       "SP500_value": 92097224,
       "KOSPI200_value": 76527507,
-      "US_TOP10_value": 97301552,
-      "KR_TOP10_value": 79508795
+      "US_TOP10_value": 97301549,
+      "KR_TOP10_value": 79508794
      },
      {
       "month": 43,
@@ -1645,8 +1645,8 @@
       "NASDAQ100_value": 102134367,
       "SP500_value": 94039222,
       "KOSPI200_value": 79699300,
-      "US_TOP10_value": 99979700,
-      "KR_TOP10_value": 87411819
+      "US_TOP10_value": 99979697,
+      "KR_TOP10_value": 87411818
      },
      {
       "month": 44,
@@ -1656,7 +1656,7 @@
       "NASDAQ100_value": 106429332,
       "SP500_value": 98346874,
       "KOSPI200_value": 80381762,
-      "US_TOP10_value": 105046955,
+      "US_TOP10_value": 105046952,
       "KR_TOP10_value": 81685486
      },
      {
@@ -1667,8 +1667,8 @@
       "NASDAQ100_value": 106075495,
       "SP500_value": 97396629,
       "KOSPI200_value": 79928371,
-      "US_TOP10_value": 105617466,
-      "KR_TOP10_value": 77701557
+      "US_TOP10_value": 105617463,
+      "KR_TOP10_value": 77701556
      },
      {
       "month": 46,
@@ -1678,7 +1678,7 @@
       "NASDAQ100_value": 106674946,
       "SP500_value": 98209898,
       "KOSPI200_value": 77820460,
-      "US_TOP10_value": 106272898,
+      "US_TOP10_value": 106272895,
       "KR_TOP10_value": 72640398
      },
      {
@@ -1689,7 +1689,7 @@
       "NASDAQ100_value": 113913243,
       "SP500_value": 104450041,
       "KOSPI200_value": 86041658,
-      "US_TOP10_value": 111655472,
+      "US_TOP10_value": 111655469,
       "KR_TOP10_value": 81422857
      },
      {
@@ -1700,8 +1700,8 @@
       "NASDAQ100_value": 120621825,
       "SP500_value": 110709009,
       "KOSPI200_value": 96269409,
-      "US_TOP10_value": 116678810,
-      "KR_TOP10_value": 90514249
+      "US_TOP10_value": 116678807,
+      "KR_TOP10_value": 90514248
      },
      {
       "month": 49,
@@ -1711,8 +1711,8 @@
       "NASDAQ100_value": 133346258,
       "SP500_value": 121161593,
       "KOSPI200_value": 94285290,
-      "US_TOP10_value": 130903663,
-      "KR_TOP10_value": 87826376
+      "US_TOP10_value": 130903659,
+      "KR_TOP10_value": 87826375
      },
      {
       "month": 50,
@@ -1722,7 +1722,7 @@
       "NASDAQ100_value": 143983023,
       "SP500_value": 130141870,
       "KOSPI200_value": 101189878,
-      "US_TOP10_value": 148042636,
+      "US_TOP10_value": 148042632,
       "KR_TOP10_value": 96171420
      },
      {
@@ -1733,7 +1733,7 @@
       "NASDAQ100_value": 148049871,
       "SP500_value": 136922608,
       "KOSPI200_value": 110232728,
-      "US_TOP10_value": 152524306,
+      "US_TOP10_value": 152524302,
       "KR_TOP10_value": 99855485
      },
      {
@@ -1744,7 +1744,7 @@
       "NASDAQ100_value": 147439670,
       "SP500_value": 138119213,
       "KOSPI200_value": 110680972,
-      "US_TOP10_value": 154192174,
+      "US_TOP10_value": 154192171,
       "KR_TOP10_value": 101621379
      },
      {
@@ -1755,7 +1755,7 @@
       "NASDAQ100_value": 161111879,
       "SP500_value": 148343245,
       "KOSPI200_value": 113711138,
-      "US_TOP10_value": 170064434,
+      "US_TOP10_value": 170064430,
       "KR_TOP10_value": 102996728
      },
      {
@@ -1766,8 +1766,8 @@
       "NASDAQ100_value": 174395907,
       "SP500_value": 156566138,
       "KOSPI200_value": 122790650,
-      "US_TOP10_value": 188271246,
-      "KR_TOP10_value": 111237762
+      "US_TOP10_value": 188271242,
+      "KR_TOP10_value": 111237761
      },
      {
       "month": 55,
@@ -1777,7 +1777,7 @@
       "NASDAQ100_value": 167849779,
       "SP500_value": 157500072,
       "KOSPI200_value": 124791879,
-      "US_TOP10_value": 181680630,
+      "US_TOP10_value": 181680626,
       "KR_TOP10_value": 114889585
      },
      {
@@ -1788,8 +1788,8 @@
       "NASDAQ100_value": 172930603,
       "SP500_value": 162749586,
       "KOSPI200_value": 121594030,
-      "US_TOP10_value": 188877561,
-      "KR_TOP10_value": 116608979
+      "US_TOP10_value": 188877556,
+      "KR_TOP10_value": 116608978
      },
      {
       "month": 57,
@@ -1799,8 +1799,8 @@
       "NASDAQ100_value": 175209431,
       "SP500_value": 165061335,
       "KOSPI200_value": 119429781,
-      "US_TOP10_value": 193783313,
-      "KR_TOP10_value": 117222228
+      "US_TOP10_value": 193783309,
+      "KR_TOP10_value": 117222227
      },
      {
       "month": 58,
@@ -1810,7 +1810,7 @@
       "NASDAQ100_value": 188222906,
       "SP500_value": 176022735,
       "KOSPI200_value": 119820620,
-      "US_TOP10_value": 206841032,
+      "US_TOP10_value": 206841027,
       "KR_TOP10_value": 116554385
      },
      {
@@ -1821,8 +1821,8 @@
       "NASDAQ100_value": 205884116,
       "SP500_value": 192718372,
       "KOSPI200_value": 118766906,
-      "US_TOP10_value": 228798631,
-      "KR_TOP10_value": 117847790
+      "US_TOP10_value": 228798626,
+      "KR_TOP10_value": 117847789
      },
      {
       "month": 60,
@@ -1832,8 +1832,8 @@
       "NASDAQ100_value": 217935597,
       "SP500_value": 200138544,
       "KOSPI200_value": 119188215,
-      "US_TOP10_value": 256920091,
-      "KR_TOP10_value": 117549344
+      "US_TOP10_value": 256920085,
+      "KR_TOP10_value": 117549343
      },
      {
       "month": 61,
@@ -1843,7 +1843,7 @@
       "NASDAQ100_value": 221787359,
       "SP500_value": 205308502,
       "KOSPI200_value": 124597256,
-      "US_TOP10_value": 260567750,
+      "US_TOP10_value": 260567745,
       "KR_TOP10_value": 124621545
      },
      {
@@ -1854,7 +1854,7 @@
       "NASDAQ100_value": 216213277,
       "SP500_value": 203915770,
       "KOSPI200_value": 132385044,
-      "US_TOP10_value": 246045761,
+      "US_TOP10_value": 246045756,
       "KR_TOP10_value": 126895334
      },
      {
@@ -1865,7 +1865,7 @@
       "NASDAQ100_value": 210643130,
       "SP500_value": 201178174,
       "KOSPI200_value": 137618803,
-      "US_TOP10_value": 236662987,
+      "US_TOP10_value": 236662982,
       "KR_TOP10_value": 131801002
      },
      {
@@ -1876,7 +1876,7 @@
       "NASDAQ100_value": 210614755,
       "SP500_value": 196721995,
       "KOSPI200_value": 140683332,
-      "US_TOP10_value": 238381265,
+      "US_TOP10_value": 238381261,
       "KR_TOP10_value": 135127074
      },
      {
@@ -1887,8 +1887,8 @@
       "NASDAQ100_value": 225063537,
       "SP500_value": 205659230,
       "KOSPI200_value": 152762289,
-      "US_TOP10_value": 256706929,
-      "KR_TOP10_value": 141386199
+      "US_TOP10_value": 256706924,
+      "KR_TOP10_value": 141386198
      },
      {
       "month": 66,
@@ -1898,7 +1898,7 @@
       "NASDAQ100_value": 232848712,
       "SP500_value": 212737645,
       "KOSPI200_value": 179844829,
-      "US_TOP10_value": 261037963,
+      "US_TOP10_value": 261037958,
       "KR_TOP10_value": 155361147
      },
      {
@@ -1909,7 +1909,7 @@
       "NASDAQ100_value": 246301866,
       "SP500_value": 223969392,
       "KOSPI200_value": 184951615,
-      "US_TOP10_value": 281116219,
+      "US_TOP10_value": 281116214,
       "KR_TOP10_value": 162334496
      },
      {
@@ -1920,8 +1920,8 @@
       "NASDAQ100_value": 256161420,
       "SP500_value": 234927990,
       "KOSPI200_value": 189421880,
-      "US_TOP10_value": 298598053,
-      "KR_TOP10_value": 164729075
+      "US_TOP10_value": 298598047,
+      "KR_TOP10_value": 164729074
      },
      {
       "month": 69,
@@ -1931,8 +1931,8 @@
       "NASDAQ100_value": 277022761,
       "SP500_value": 249640627,
       "KOSPI200_value": 217663377,
-      "US_TOP10_value": 328701134,
-      "KR_TOP10_value": 183216603
+      "US_TOP10_value": 328701127,
+      "KR_TOP10_value": 183216602
      },
      {
       "month": 70,
@@ -1942,7 +1942,7 @@
       "NASDAQ100_value": 298230803,
       "SP500_value": 262570147,
       "KOSPI200_value": 274662330,
-      "US_TOP10_value": 351161796,
+      "US_TOP10_value": 351161789,
       "KR_TOP10_value": 231772581
      },
      {
@@ -1953,7 +1953,7 @@
       "NASDAQ100_value": 302041138,
       "SP500_value": 271432788,
       "KOSPI200_value": 257703182,
-      "US_TOP10_value": 361769846,
+      "US_TOP10_value": 361769840,
       "KR_TOP10_value": 209020674
      },
      {
@@ -1964,8 +1964,8 @@
       "NASDAQ100_value": 299939896,
       "SP500_value": 273295241,
       "KOSPI200_value": 294556453,
-      "US_TOP10_value": 356348129,
-      "KR_TOP10_value": 231153662
+      "US_TOP10_value": 356348123,
+      "KR_TOP10_value": 231153661
      },
      {
       "month": 73,
@@ -1975,8 +1975,8 @@
       "NASDAQ100_value": 311404169,
       "SP500_value": 283186113,
       "KOSPI200_value": 346112478,
-      "US_TOP10_value": 362391018,
-      "KR_TOP10_value": 282050579
+      "US_TOP10_value": 362391012,
+      "KR_TOP10_value": 282050467
      },
      {
       "month": 74,
@@ -1986,8 +1986,8 @@
       "NASDAQ100_value": 304277148,
       "SP500_value": 281521734,
       "KOSPI200_value": 452089584,
-      "US_TOP10_value": 346522961,
-      "KR_TOP10_value": 349195111
+      "US_TOP10_value": 346522955,
+      "KR_TOP10_value": 349195112
      },
      {
       "month": 75,
@@ -1997,8 +1997,8 @@
       "NASDAQ100_value": 309940167,
       "SP500_value": 285628510,
       "KOSPI200_value": 398689676,
-      "US_TOP10_value": 352827025,
-      "KR_TOP10_value": 308463195
+      "US_TOP10_value": 352827019,
+      "KR_TOP10_value": 308463196
      },
      {
       "month": 76,
@@ -2008,8 +2008,8 @@
       "NASDAQ100_value": 354620409,
       "SP500_value": 312014821,
       "KOSPI200_value": 490896653,
-      "US_TOP10_value": 397947716,
-      "KR_TOP10_value": 369563428
+      "US_TOP10_value": 397947709,
+      "KR_TOP10_value": 369563429
      },
      {
       "month": 77,
@@ -2019,8 +2019,8 @@
       "NASDAQ100_value": 403402358,
       "SP500_value": 339734631,
       "KOSPI200_value": 698763257,
-      "US_TOP10_value": 422601954,
-      "KR_TOP10_value": 502435903
+      "US_TOP10_value": 422601947,
+      "KR_TOP10_value": 502435904
      },
      {
       "month": 78,
@@ -2030,8 +2030,8 @@
       "NASDAQ100_value": 409222289,
       "SP500_value": 348153935,
       "KOSPI200_value": 668812321,
-      "US_TOP10_value": 419242830,
-      "KR_TOP10_value": 473730606
+      "US_TOP10_value": 419242940,
+      "KR_TOP10_value": 473730608
      },
      {
       "month": 79,
@@ -2041,8 +2041,8 @@
       "NASDAQ100_value": 370254221,
       "SP500_value": 331924532,
       "KOSPI200_value": 497724516,
-      "US_TOP10_value": 404357629,
-      "KR_TOP10_value": 360243015
+      "US_TOP10_value": 404357621,
+      "KR_TOP10_value": 360243016
      },
      {
       "month": 80,
@@ -2052,8 +2052,8 @@
       "NASDAQ100_value": 360250130,
       "SP500_value": 321667581,
       "KOSPI200_value": 545819418,
-      "US_TOP10_value": 388495785,
-      "KR_TOP10_value": 399091639
+      "US_TOP10_value": 388495777,
+      "KR_TOP10_value": 399091519
      },
      {
       "month": 81,
@@ -2063,8 +2063,8 @@
       "NASDAQ100_value": 379445060,
       "SP500_value": 325087433,
       "KOSPI200_value": 568209834,
-      "US_TOP10_value": 399638304,
-      "KR_TOP10_value": 398749683
+      "US_TOP10_value": 399638296,
+      "KR_TOP10_value": 398749685
      },
      {
       "month": 82,
@@ -2074,8 +2074,8 @@
       "NASDAQ100_value": 344243277,
       "SP500_value": 316640847,
       "KOSPI200_value": 478241973,
-      "US_TOP10_value": 392500659,
-      "KR_TOP10_value": 356526623
+      "US_TOP10_value": 392500652,
+      "KR_TOP10_value": 356526625
      },
      {
       "month": 83,
@@ -2085,8 +2085,8 @@
       "NASDAQ100_value": 342249675,
       "SP500_value": 314785189,
       "KOSPI200_value": 431559468,
-      "US_TOP10_value": 399682052,
-      "KR_TOP10_value": 325784959
+      "US_TOP10_value": 399682044,
+      "KR_TOP10_value": 325784961
      },
      {
       "month": 84,
@@ -2096,8 +2096,8 @@
       "NASDAQ100_value": 351144318,
       "SP500_value": 315895574,
       "KOSPI200_value": 428001836,
-      "US_TOP10_value": 405986401,
-      "KR_TOP10_value": 328467500
+      "US_TOP10_value": 405986393,
+      "KR_TOP10_value": 328467501
      }
     ]
    }
@@ -2491,8 +2491,8 @@
    "NASDAQ100": 351144318,
    "SP500": 315895574,
    "KOSPI200": 428001836,
-   "US_TOP10": 405986401,
-   "KR_TOP10": 328467500
+   "US_TOP10": 405986393,
+   "KR_TOP10": 328467501
   },
   "strategy_gain_on_contributed_pct": 72.8,
   "benchmark_gain_on_contributed_pct": {
@@ -2523,7 +2523,7 @@
     "NASDAQ100_value": 11652382,
     "SP500_value": 11330523,
     "KOSPI200_value": 10823038,
-    "US_TOP10_value": 11557263,
+    "US_TOP10_value": 11557253,
     "KR_TOP10_value": 11064926
    },
    {
@@ -2534,7 +2534,7 @@
     "NASDAQ100_value": 12389727,
     "SP500_value": 11852399,
     "KOSPI200_value": 11281794,
-    "US_TOP10_value": 12182088,
+    "US_TOP10_value": 12182089,
     "KR_TOP10_value": 11897364
    },
    {
@@ -2545,7 +2545,7 @@
     "NASDAQ100_value": 11603550,
     "SP500_value": 10625408,
     "KOSPI200_value": 10434376,
-    "US_TOP10_value": 11456940,
+    "US_TOP10_value": 11456941,
     "KR_TOP10_value": 11272103
    },
    {
@@ -2556,7 +2556,7 @@
     "NASDAQ100_value": 14499156,
     "SP500_value": 13169904,
     "KOSPI200_value": 12932322,
-    "US_TOP10_value": 14184427,
+    "US_TOP10_value": 14184428,
     "KR_TOP10_value": 14408674
    },
    {
@@ -2567,7 +2567,7 @@
     "NASDAQ100_value": 17182494,
     "SP500_value": 15435293,
     "KOSPI200_value": 14676103,
-    "US_TOP10_value": 16327433,
+    "US_TOP10_value": 16327434,
     "KR_TOP10_value": 16399108
    },
    {
@@ -2578,7 +2578,7 @@
     "NASDAQ100_value": 18940354,
     "SP500_value": 16344626,
     "KOSPI200_value": 16095352,
-    "US_TOP10_value": 17425949,
+    "US_TOP10_value": 17425950,
     "KR_TOP10_value": 18898127
    },
    {
@@ -2589,7 +2589,7 @@
     "NASDAQ100_value": 21283697,
     "SP500_value": 18234082,
     "KOSPI200_value": 18184016,
-    "US_TOP10_value": 19543952,
+    "US_TOP10_value": 19543953,
     "KR_TOP10_value": 21606335
    },
    {
@@ -2600,7 +2600,7 @@
     "NASDAQ100_value": 24570580,
     "SP500_value": 20450487,
     "KOSPI200_value": 19824993,
-    "US_TOP10_value": 22568466,
+    "US_TOP10_value": 22568467,
     "KR_TOP10_value": 24495733
    },
    {
@@ -2611,7 +2611,7 @@
     "NASDAQ100_value": 23669895,
     "SP500_value": 20241706,
     "KOSPI200_value": 20888977,
-    "US_TOP10_value": 21659589,
+    "US_TOP10_value": 21659590,
     "KR_TOP10_value": 24394003
    },
    {
@@ -2622,7 +2622,7 @@
     "NASDAQ100_value": 23092878,
     "SP500_value": 20350891,
     "KOSPI200_value": 21595889,
-    "US_TOP10_value": 21243639,
+    "US_TOP10_value": 21243640,
     "KR_TOP10_value": 24801931
    },
    {
@@ -2633,7 +2633,7 @@
     "NASDAQ100_value": 26337176,
     "SP500_value": 23020217,
     "KOSPI200_value": 25867034,
-    "US_TOP10_value": 24575563,
+    "US_TOP10_value": 24575564,
     "KR_TOP10_value": 30095579
    },
    {
@@ -2644,7 +2644,7 @@
     "NASDAQ100_value": 27316626,
     "SP500_value": 23793603,
     "KOSPI200_value": 30761583,
-    "US_TOP10_value": 25641210,
+    "US_TOP10_value": 25641211,
     "KR_TOP10_value": 34936753
    },
    {
@@ -2655,7 +2655,7 @@
     "NASDAQ100_value": 30332814,
     "SP500_value": 26005375,
     "KOSPI200_value": 33020564,
-    "US_TOP10_value": 28230918,
+    "US_TOP10_value": 28230919,
     "KR_TOP10_value": 38325587
    },
    {
@@ -2666,7 +2666,7 @@
     "NASDAQ100_value": 31604716,
     "SP500_value": 28071284,
     "KOSPI200_value": 33671960,
-    "US_TOP10_value": 29291003,
+    "US_TOP10_value": 29291025,
     "KR_TOP10_value": 38017321
    },
    {
@@ -2677,7 +2677,7 @@
     "NASDAQ100_value": 32848682,
     "SP500_value": 30059329,
     "KOSPI200_value": 35370320,
-    "US_TOP10_value": 30813504,
+    "US_TOP10_value": 30813505,
     "KR_TOP10_value": 39305920
    },
    {
@@ -2688,8 +2688,8 @@
     "NASDAQ100_value": 34709565,
     "SP500_value": 32088529,
     "KOSPI200_value": 36464935,
-    "US_TOP10_value": 33298836,
-    "KR_TOP10_value": 39602968
+    "US_TOP10_value": 33298837,
+    "KR_TOP10_value": 39602990
    },
    {
     "month": 17,
@@ -2699,7 +2699,7 @@
     "NASDAQ100_value": 35060713,
     "SP500_value": 32919318,
     "KOSPI200_value": 38315310,
-    "US_TOP10_value": 33776578,
+    "US_TOP10_value": 33776579,
     "KR_TOP10_value": 41299506
    },
    {
@@ -2710,8 +2710,8 @@
     "NASDAQ100_value": 39159434,
     "SP500_value": 35565982,
     "KOSPI200_value": 39881044,
-    "US_TOP10_value": 36903693,
-    "KR_TOP10_value": 44990642
+    "US_TOP10_value": 36903694,
+    "KR_TOP10_value": 44990641
    },
    {
     "month": 19,
@@ -2733,7 +2733,7 @@
     "SP500_value": 40323104,
     "KOSPI200_value": 40457638,
     "US_TOP10_value": 42641320,
-    "KR_TOP10_value": 46557586
+    "KR_TOP10_value": 46557585
    },
    {
     "month": 21,
@@ -2754,7 +2754,7 @@
     "NASDAQ100_value": 48719927,
     "SP500_value": 43808948,
     "KOSPI200_value": 39584211,
-    "US_TOP10_value": 47882955,
+    "US_TOP10_value": 47882956,
     "KR_TOP10_value": 44253392
    },
    {
@@ -2766,7 +2766,7 @@
     "SP500_value": 44210249,
     "KOSPI200_value": 39919144,
     "US_TOP10_value": 49146353,
-    "KR_TOP10_value": 44766086
+    "KR_TOP10_value": 44766085
    },
    {
     "month": 24,
@@ -2787,8 +2787,8 @@
     "NASDAQ100_value": 52037843,
     "SP500_value": 49370314,
     "KOSPI200_value": 41636341,
-    "US_TOP10_value": 52807130,
-    "KR_TOP10_value": 42818168
+    "US_TOP10_value": 52807131,
+    "KR_TOP10_value": 42818167
    },
    {
     "month": 26,
@@ -2809,7 +2809,7 @@
     "NASDAQ100_value": 56126323,
     "SP500_value": 54043005,
     "KOSPI200_value": 46272701,
-    "US_TOP10_value": 58499832,
+    "US_TOP10_value": 58499866,
     "KR_TOP10_value": 46697210
    },
    {
@@ -2820,8 +2820,8 @@
     "NASDAQ100_value": 53352831,
     "SP500_value": 53412126,
     "KOSPI200_value": 47301306,
-    "US_TOP10_value": 55233411,
-    "KR_TOP10_value": 48009107
+    "US_TOP10_value": 55233410,
+    "KR_TOP10_value": 48009106
    },
    {
     "month": 29,
@@ -2831,7 +2831,7 @@
     "NASDAQ100_value": 52418039,
     "SP500_value": 53912812,
     "KOSPI200_value": 49208037,
-    "US_TOP10_value": 53411260,
+    "US_TOP10_value": 53411259,
     "KR_TOP10_value": 50469773
    },
    {
@@ -2853,7 +2853,7 @@
     "NASDAQ100_value": 61008086,
     "SP500_value": 61128434,
     "KOSPI200_value": 49063842,
-    "US_TOP10_value": 61444053,
+    "US_TOP10_value": 61444052,
     "KR_TOP10_value": 52706498
    },
    {
@@ -2865,7 +2865,7 @@
     "SP500_value": 62804016,
     "KOSPI200_value": 49745171,
     "US_TOP10_value": 61641809,
-    "KR_TOP10_value": 53762430
+    "KR_TOP10_value": 53762429
    },
    {
     "month": 33,
@@ -2875,8 +2875,8 @@
     "NASDAQ100_value": 62565093,
     "SP500_value": 64533104,
     "KOSPI200_value": 46652195,
-    "US_TOP10_value": 62812027,
-    "KR_TOP10_value": 50115145
+    "US_TOP10_value": 62812026,
+    "KR_TOP10_value": 50115144
    },
    {
     "month": 34,
@@ -2886,8 +2886,8 @@
     "NASDAQ100_value": 64289883,
     "SP500_value": 69000985,
     "KOSPI200_value": 52513122,
-    "US_TOP10_value": 62429301,
-    "KR_TOP10_value": 56120301
+    "US_TOP10_value": 62429300,
+    "KR_TOP10_value": 56120300
    },
    {
     "month": 35,
@@ -2897,8 +2897,8 @@
     "NASDAQ100_value": 63659152,
     "SP500_value": 67669554,
     "KOSPI200_value": 57698064,
-    "US_TOP10_value": 59215663,
-    "KR_TOP10_value": 59374983
+    "US_TOP10_value": 59215662,
+    "KR_TOP10_value": 59374982
    },
    {
     "month": 36,
@@ -2920,7 +2920,7 @@
     "SP500_value": 70098028,
     "KOSPI200_value": 62473320,
     "US_TOP10_value": 59969518,
-    "KR_TOP10_value": 64294781
+    "KR_TOP10_value": 64294780
    },
    {
     "month": 38,
@@ -2930,8 +2930,8 @@
     "NASDAQ100_value": 71698731,
     "SP500_value": 74247552,
     "KOSPI200_value": 63320143,
-    "US_TOP10_value": 65112189,
-    "KR_TOP10_value": 66590555
+    "US_TOP10_value": 65112242,
+    "KR_TOP10_value": 66590554
    },
    {
     "month": 39,
@@ -2941,7 +2941,7 @@
     "NASDAQ100_value": 79985832,
     "SP500_value": 78645133,
     "KOSPI200_value": 66550641,
-    "US_TOP10_value": 73188403,
+    "US_TOP10_value": 73188400,
     "KR_TOP10_value": 71155556
    },
    {
@@ -2952,8 +2952,8 @@
     "NASDAQ100_value": 84449493,
     "SP500_value": 83448015,
     "KOSPI200_value": 69670672,
-    "US_TOP10_value": 78805706,
-    "KR_TOP10_value": 73657459
+    "US_TOP10_value": 78805703,
+    "KR_TOP10_value": 73657458
    },
    {
     "month": 41,
@@ -2963,8 +2963,8 @@
     "NASDAQ100_value": 93200954,
     "SP500_value": 85737768,
     "KOSPI200_value": 74308032,
-    "US_TOP10_value": 89166383,
-    "KR_TOP10_value": 77817446
+    "US_TOP10_value": 89166381,
+    "KR_TOP10_value": 77817445
    },
    {
     "month": 42,
@@ -2974,8 +2974,8 @@
     "NASDAQ100_value": 99697025,
     "SP500_value": 92097224,
     "KOSPI200_value": 76527507,
-    "US_TOP10_value": 97301552,
-    "KR_TOP10_value": 79508795
+    "US_TOP10_value": 97301549,
+    "KR_TOP10_value": 79508794
    },
    {
     "month": 43,
@@ -2985,8 +2985,8 @@
     "NASDAQ100_value": 102134367,
     "SP500_value": 94039222,
     "KOSPI200_value": 79699300,
-    "US_TOP10_value": 99979700,
-    "KR_TOP10_value": 87411819
+    "US_TOP10_value": 99979697,
+    "KR_TOP10_value": 87411818
    },
    {
     "month": 44,
@@ -2996,7 +2996,7 @@
     "NASDAQ100_value": 106429332,
     "SP500_value": 98346874,
     "KOSPI200_value": 80381762,
-    "US_TOP10_value": 105046955,
+    "US_TOP10_value": 105046952,
     "KR_TOP10_value": 81685486
    },
    {
@@ -3007,8 +3007,8 @@
     "NASDAQ100_value": 106075495,
     "SP500_value": 97396629,
     "KOSPI200_value": 79928371,
-    "US_TOP10_value": 105617466,
-    "KR_TOP10_value": 77701557
+    "US_TOP10_value": 105617463,
+    "KR_TOP10_value": 77701556
    },
    {
     "month": 46,
@@ -3018,7 +3018,7 @@
     "NASDAQ100_value": 106674946,
     "SP500_value": 98209898,
     "KOSPI200_value": 77820460,
-    "US_TOP10_value": 106272898,
+    "US_TOP10_value": 106272895,
     "KR_TOP10_value": 72640398
    },
    {
@@ -3029,7 +3029,7 @@
     "NASDAQ100_value": 113913243,
     "SP500_value": 104450041,
     "KOSPI200_value": 86041658,
-    "US_TOP10_value": 111655472,
+    "US_TOP10_value": 111655469,
     "KR_TOP10_value": 81422857
    },
    {
@@ -3040,8 +3040,8 @@
     "NASDAQ100_value": 120621825,
     "SP500_value": 110709009,
     "KOSPI200_value": 96269409,
-    "US_TOP10_value": 116678810,
-    "KR_TOP10_value": 90514249
+    "US_TOP10_value": 116678807,
+    "KR_TOP10_value": 90514248
    },
    {
     "month": 49,
@@ -3051,8 +3051,8 @@
     "NASDAQ100_value": 133346258,
     "SP500_value": 121161593,
     "KOSPI200_value": 94285290,
-    "US_TOP10_value": 130903663,
-    "KR_TOP10_value": 87826376
+    "US_TOP10_value": 130903659,
+    "KR_TOP10_value": 87826375
    },
    {
     "month": 50,
@@ -3062,7 +3062,7 @@
     "NASDAQ100_value": 143983023,
     "SP500_value": 130141870,
     "KOSPI200_value": 101189878,
-    "US_TOP10_value": 148042636,
+    "US_TOP10_value": 148042632,
     "KR_TOP10_value": 96171420
    },
    {
@@ -3073,7 +3073,7 @@
     "NASDAQ100_value": 148049871,
     "SP500_value": 136922608,
     "KOSPI200_value": 110232728,
-    "US_TOP10_value": 152524306,
+    "US_TOP10_value": 152524302,
     "KR_TOP10_value": 99855485
    },
    {
@@ -3084,7 +3084,7 @@
     "NASDAQ100_value": 147439670,
     "SP500_value": 138119213,
     "KOSPI200_value": 110680972,
-    "US_TOP10_value": 154192174,
+    "US_TOP10_value": 154192171,
     "KR_TOP10_value": 101621379
    },
    {
@@ -3095,7 +3095,7 @@
     "NASDAQ100_value": 161111879,
     "SP500_value": 148343245,
     "KOSPI200_value": 113711138,
-    "US_TOP10_value": 170064434,
+    "US_TOP10_value": 170064430,
     "KR_TOP10_value": 102996728
    },
    {
@@ -3106,8 +3106,8 @@
     "NASDAQ100_value": 174395907,
     "SP500_value": 156566138,
     "KOSPI200_value": 122790650,
-    "US_TOP10_value": 188271246,
-    "KR_TOP10_value": 111237762
+    "US_TOP10_value": 188271242,
+    "KR_TOP10_value": 111237761
    },
    {
     "month": 55,
@@ -3117,7 +3117,7 @@
     "NASDAQ100_value": 167849779,
     "SP500_value": 157500072,
     "KOSPI200_value": 124791879,
-    "US_TOP10_value": 181680630,
+    "US_TOP10_value": 181680626,
     "KR_TOP10_value": 114889585
    },
    {
@@ -3128,8 +3128,8 @@
     "NASDAQ100_value": 172930603,
     "SP500_value": 162749586,
     "KOSPI200_value": 121594030,
-    "US_TOP10_value": 188877561,
-    "KR_TOP10_value": 116608979
+    "US_TOP10_value": 188877556,
+    "KR_TOP10_value": 116608978
    },
    {
     "month": 57,
@@ -3139,8 +3139,8 @@
     "NASDAQ100_value": 175209431,
     "SP500_value": 165061335,
     "KOSPI200_value": 119429781,
-    "US_TOP10_value": 193783313,
-    "KR_TOP10_value": 117222228
+    "US_TOP10_value": 193783309,
+    "KR_TOP10_value": 117222227
    },
    {
     "month": 58,
@@ -3150,7 +3150,7 @@
     "NASDAQ100_value": 188222906,
     "SP500_value": 176022735,
     "KOSPI200_value": 119820620,
-    "US_TOP10_value": 206841032,
+    "US_TOP10_value": 206841027,
     "KR_TOP10_value": 116554385
    },
    {
@@ -3161,8 +3161,8 @@
     "NASDAQ100_value": 205884116,
     "SP500_value": 192718372,
     "KOSPI200_value": 118766906,
-    "US_TOP10_value": 228798631,
-    "KR_TOP10_value": 117847790
+    "US_TOP10_value": 228798626,
+    "KR_TOP10_value": 117847789
    },
    {
     "month": 60,
@@ -3172,8 +3172,8 @@
     "NASDAQ100_value": 217935597,
     "SP500_value": 200138544,
     "KOSPI200_value": 119188215,
-    "US_TOP10_value": 256920091,
-    "KR_TOP10_value": 117549344
+    "US_TOP10_value": 256920085,
+    "KR_TOP10_value": 117549343
    },
    {
     "month": 61,
@@ -3183,7 +3183,7 @@
     "NASDAQ100_value": 221787359,
     "SP500_value": 205308502,
     "KOSPI200_value": 124597256,
-    "US_TOP10_value": 260567750,
+    "US_TOP10_value": 260567745,
     "KR_TOP10_value": 124621545
    },
    {
@@ -3194,7 +3194,7 @@
     "NASDAQ100_value": 216213277,
     "SP500_value": 203915770,
     "KOSPI200_value": 132385044,
-    "US_TOP10_value": 246045761,
+    "US_TOP10_value": 246045756,
     "KR_TOP10_value": 126895334
    },
    {
@@ -3205,7 +3205,7 @@
     "NASDAQ100_value": 210643130,
     "SP500_value": 201178174,
     "KOSPI200_value": 137618803,
-    "US_TOP10_value": 236662987,
+    "US_TOP10_value": 236662982,
     "KR_TOP10_value": 131801002
    },
    {
@@ -3216,7 +3216,7 @@
     "NASDAQ100_value": 210614755,
     "SP500_value": 196721995,
     "KOSPI200_value": 140683332,
-    "US_TOP10_value": 238381265,
+    "US_TOP10_value": 238381261,
     "KR_TOP10_value": 135127074
    },
    {
@@ -3227,8 +3227,8 @@
     "NASDAQ100_value": 225063537,
     "SP500_value": 205659230,
     "KOSPI200_value": 152762289,
-    "US_TOP10_value": 256706929,
-    "KR_TOP10_value": 141386199
+    "US_TOP10_value": 256706924,
+    "KR_TOP10_value": 141386198
    },
    {
     "month": 66,
@@ -3238,7 +3238,7 @@
     "NASDAQ100_value": 232848712,
     "SP500_value": 212737645,
     "KOSPI200_value": 179844829,
-    "US_TOP10_value": 261037963,
+    "US_TOP10_value": 261037958,
     "KR_TOP10_value": 155361147
    },
    {
@@ -3249,7 +3249,7 @@
     "NASDAQ100_value": 246301866,
     "SP500_value": 223969392,
     "KOSPI200_value": 184951615,
-    "US_TOP10_value": 281116219,
+    "US_TOP10_value": 281116214,
     "KR_TOP10_value": 162334496
    },
    {
@@ -3260,8 +3260,8 @@
     "NASDAQ100_value": 256161420,
     "SP500_value": 234927990,
     "KOSPI200_value": 189421880,
-    "US_TOP10_value": 298598053,
-    "KR_TOP10_value": 164729075
+    "US_TOP10_value": 298598047,
+    "KR_TOP10_value": 164729074
    },
    {
     "month": 69,
@@ -3271,8 +3271,8 @@
     "NASDAQ100_value": 277022761,
     "SP500_value": 249640627,
     "KOSPI200_value": 217663377,
-    "US_TOP10_value": 328701134,
-    "KR_TOP10_value": 183216603
+    "US_TOP10_value": 328701127,
+    "KR_TOP10_value": 183216602
    },
    {
     "month": 70,
@@ -3282,7 +3282,7 @@
     "NASDAQ100_value": 298230803,
     "SP500_value": 262570147,
     "KOSPI200_value": 274662330,
-    "US_TOP10_value": 351161796,
+    "US_TOP10_value": 351161789,
     "KR_TOP10_value": 231772581
    },
    {
@@ -3293,7 +3293,7 @@
     "NASDAQ100_value": 302041138,
     "SP500_value": 271432788,
     "KOSPI200_value": 257703182,
-    "US_TOP10_value": 361769846,
+    "US_TOP10_value": 361769840,
     "KR_TOP10_value": 209020674
    },
    {
@@ -3304,8 +3304,8 @@
     "NASDAQ100_value": 299939896,
     "SP500_value": 273295241,
     "KOSPI200_value": 294556453,
-    "US_TOP10_value": 356348129,
-    "KR_TOP10_value": 231153662
+    "US_TOP10_value": 356348123,
+    "KR_TOP10_value": 231153661
    },
    {
     "month": 73,
@@ -3315,8 +3315,8 @@
     "NASDAQ100_value": 311404169,
     "SP500_value": 283186113,
     "KOSPI200_value": 346112478,
-    "US_TOP10_value": 362391018,
-    "KR_TOP10_value": 282050579
+    "US_TOP10_value": 362391012,
+    "KR_TOP10_value": 282050467
    },
    {
     "month": 74,
@@ -3326,8 +3326,8 @@
     "NASDAQ100_value": 304277148,
     "SP500_value": 281521734,
     "KOSPI200_value": 452089584,
-    "US_TOP10_value": 346522961,
-    "KR_TOP10_value": 349195111
+    "US_TOP10_value": 346522955,
+    "KR_TOP10_value": 349195112
    },
    {
     "month": 75,
@@ -3337,8 +3337,8 @@
     "NASDAQ100_value": 309940167,
     "SP500_value": 285628510,
     "KOSPI200_value": 398689676,
-    "US_TOP10_value": 352827025,
-    "KR_TOP10_value": 308463195
+    "US_TOP10_value": 352827019,
+    "KR_TOP10_value": 308463196
    },
    {
     "month": 76,
@@ -3348,8 +3348,8 @@
     "NASDAQ100_value": 354620409,
     "SP500_value": 312014821,
     "KOSPI200_value": 490896653,
-    "US_TOP10_value": 397947716,
-    "KR_TOP10_value": 369563428
+    "US_TOP10_value": 397947709,
+    "KR_TOP10_value": 369563429
    },
    {
     "month": 77,
@@ -3359,8 +3359,8 @@
     "NASDAQ100_value": 403402358,
     "SP500_value": 339734631,
     "KOSPI200_value": 698763257,
-    "US_TOP10_value": 422601954,
-    "KR_TOP10_value": 502435903
+    "US_TOP10_value": 422601947,
+    "KR_TOP10_value": 502435904
    },
    {
     "month": 78,
@@ -3370,8 +3370,8 @@
     "NASDAQ100_value": 409222289,
     "SP500_value": 348153935,
     "KOSPI200_value": 668812321,
-    "US_TOP10_value": 419242830,
-    "KR_TOP10_value": 473730606
+    "US_TOP10_value": 419242940,
+    "KR_TOP10_value": 473730608
    },
    {
     "month": 79,
@@ -3381,8 +3381,8 @@
     "NASDAQ100_value": 370254221,
     "SP500_value": 331924532,
     "KOSPI200_value": 497724516,
-    "US_TOP10_value": 404357629,
-    "KR_TOP10_value": 360243015
+    "US_TOP10_value": 404357621,
+    "KR_TOP10_value": 360243016
    },
    {
     "month": 80,
@@ -3392,8 +3392,8 @@
     "NASDAQ100_value": 360250130,
     "SP500_value": 321667581,
     "KOSPI200_value": 545819418,
-    "US_TOP10_value": 388495785,
-    "KR_TOP10_value": 399091639
+    "US_TOP10_value": 388495777,
+    "KR_TOP10_value": 399091519
    },
    {
     "month": 81,
@@ -3403,8 +3403,8 @@
     "NASDAQ100_value": 379445060,
     "SP500_value": 325087433,
     "KOSPI200_value": 568209834,
-    "US_TOP10_value": 399638304,
-    "KR_TOP10_value": 398749683
+    "US_TOP10_value": 399638296,
+    "KR_TOP10_value": 398749685
    },
    {
     "month": 82,
@@ -3414,8 +3414,8 @@
     "NASDAQ100_value": 344243277,
     "SP500_value": 316640847,
     "KOSPI200_value": 478241973,
-    "US_TOP10_value": 392500659,
-    "KR_TOP10_value": 356526623
+    "US_TOP10_value": 392500652,
+    "KR_TOP10_value": 356526625
    },
    {
     "month": 83,
@@ -3425,8 +3425,8 @@
     "NASDAQ100_value": 342249675,
     "SP500_value": 314785189,
     "KOSPI200_value": 431559468,
-    "US_TOP10_value": 399682052,
-    "KR_TOP10_value": 325784959
+    "US_TOP10_value": 399682044,
+    "KR_TOP10_value": 325784961
    },
    {
     "month": 84,
@@ -3436,8 +3436,8 @@
     "NASDAQ100_value": 351144318,
     "SP500_value": 315895574,
     "KOSPI200_value": 428001836,
-    "US_TOP10_value": 405986401,
-    "KR_TOP10_value": 328467500
+    "US_TOP10_value": 405986393,
+    "KR_TOP10_value": 328467501
    }
   ]
  },
