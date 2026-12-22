@@ -28,7 +28,7 @@ Rules for AI coding agents (Codex, Claude Code, Cursor) working in this repo.
 2. The web reads data only through `apps/web/lib/data.ts` (server-only), which zod-parses every file.
    Invalid data must fail `next build`; never `as`-cast JSON.
 3. Never hand-edit generated files (`data/gold/**`, `apps/web/data/**`). Rerun the writer.
-4. `data/gold/signals/{date}.json` and `data/bronze/**` are append-only records; never rewrite or delete them.
+4. `data/gold/signals/{date}.json`, `data/gold/portfolio/ideas/{date}.json` and `data/bronze/**` are append-only records; never rewrite or delete them.
 5. No look-ahead: a signal or score uses only data available at its `as_of` date.
 6. Add a page or a field only for something a reader uses. Delete what nothing reads.
 

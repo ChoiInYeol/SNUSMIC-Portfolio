@@ -62,6 +62,7 @@ GOLD_SIGNALS = GOLD / "signals"                                # {YYYY-MM-DD}.js
 GOLD_SOTA_PORTFOLIO = GOLD / "portfolio" / "sota.json"         # headline holdings/fills (web and Telegram)
 GOLD_PAPER_PORTFOLIO = GOLD / "portfolio" / "paper.json"       # forward paper account
 GOLD_IDEAS = GOLD / "portfolio" / "ideas.json"                 # what to buy at the next open (build_ideas.py)
+GOLD_IDEAS_LOG = GOLD / "portfolio" / "ideas"                  # {as_of}.json append-only: each day's recommended lists
 GOLD_FUNDED_ACCOUNT = GOLD / "portfolio" / "funded.json"       # funded account and order plans
 GOLD_MARKET = GOLD / "market"                                  # va.py naver --publish: RS, industries, RS backtests
 GOLD_MARKET_RS = GOLD_MARKET / "rs.json"

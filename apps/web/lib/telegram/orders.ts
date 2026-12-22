@@ -54,7 +54,7 @@ export function keyboard(capital: number | null) {
 }
 
 export type SheetRow = { id: string; name: string; note: string; shares: number; cost_krw: number; price: string; stop: string; loss_krw: number | null; held: boolean }
-export type Sheet = { title: string; how: string; exit: string; rows: SheetRow[]; empty: string; total: string; proof: string | null }
+export type Sheet = { title: string; how: string; exit: string; rows: SheetRow[]; empty: string; total: string; proof: string | null; record: string | null }
 
 const row = (o: Order<Priced & { ticker: string; name: string }>, note: string, held: boolean): SheetRow => ({
   id: `${o.market}-${o.ticker}`, name: o.name, note, shares: o.shares, cost_krw: o.cost_krw, held,
@@ -69,10 +69,14 @@ function total(rows: SheetRow[], capital: number): string {
 const proof = (list: IdeaList) => list.evidence &&
   `이 규칙의 백테스트 ${list.evidence.start.slice(0, 4)}~: 연 ${pct(list.evidence.cagr_pct)} (지수 ${pct(list.evidence.index_cagr_pct)}), 최대 낙폭 ${pct(list.evidence.mdd_pct)} (지수 ${pct(list.evidence.index_mdd_pct)})`
 
+const FEWEST = 5 // an average of fewer picks says nothing
+const record = (list: IdeaList) => !list.record ? null : list.record.scored < FEWEST ? `실제 추천 성적은 ${date(list.record.since)}부터 기록하고 있습니다`
+  : `실제 추천 성적 ${date(list.record.since)}~: ${list.record.scored}종목 평균 ${pct(list.record.avg_return_pct)} (지수 ${pct(list.record.avg_index_pct)}), 지수보다 나은 종목 ${list.record.beat}개`
+
 function ideaSheet(list: IdeaList, capital: number, usdkrw: number): Sheet {
   const rows = orders(list, capital, usdkrw).map((o) => row(o, o.rs == null ? o.reason : `RS ${o.rs}, ${o.reason}`, o.held))
   const text = LIST_TEXT[list.key]
-  return { ...text, exit: EXIT_TEXT[list.key], rows, empty: list.key === "signal" ? "지금 새로 살 신호가 없습니다" : "조건에 맞는 종목이 없습니다", total: total(rows, capital), proof: proof(list) }
+  return { ...text, exit: EXIT_TEXT[list.key], rows, empty: list.key === "signal" ? "지금 새로 살 신호가 없습니다" : "조건에 맞는 종목이 없습니다", total: total(rows, capital), proof: proof(list), record: record(list) }
 }
 
 export function orderSheets(command: OrderCommand, capital: number, ideas: Ideas, book: Book): Sheet[] {
@@ -81,7 +85,7 @@ export function orderSheets(command: OrderCommand, capital: number, ideas: Ideas
     const rows = staying.map((p) => row(order(p, p.weight_pct, capital, ideas.usdkrw), `비중 ${pct(p.weight_pct, 1, false)}, ${date(p.entry_date)} 진입, 수익률 ${pct(p.return_pct)}`, false))
     const leaving = book.positions.length - staying.length
     return [{
-      title: "모델 포트폴리오 따라 사기", rows, empty: "보유 종목이 없습니다", total: total(rows, capital), proof: null, exit: EXIT_TEXT.follow,
+      title: "모델 포트폴리오 따라 사기", rows, empty: "보유 종목이 없습니다", total: total(rows, capital), proof: null, record: null, exit: EXIT_TEXT.follow,
       how: `${book.strategy}. 지금 비중대로 나눕니다.${book.parked_weight_pct >= 1 ? ` ${pct(book.parked_weight_pct, 0, false)}는 지수 바구니라 현금으로 남습니다.` : ""}${leaving ? ` 팔 예정인 ${leaving}종목은 뺐습니다.` : ""}`,
     }]
   }
@@ -91,7 +95,7 @@ export function orderSheets(command: OrderCommand, capital: number, ideas: Ideas
 export function sheetsText(sheets: Sheet[]): string {
   return sheets.map((s) => [s.title, s.how, "", ...(s.rows.length ? s.rows.map((r) =>
     `${r.name}: ${r.shares ? `${num(r.shares)}주, ${num(r.cost_krw)}원` : "금액이 1주보다 작음"}\n  지금 ${r.price}, 손절 ${r.stop || "없음"}${r.held ? ", 모델 보유" : ""}`) : [s.empty]),
-  "", ...(s.rows.length ? [s.exit, s.total] : []), ...(s.proof ? [s.proof] : [])].join("\n")).join("\n\n")
+  "", ...(s.rows.length ? [s.exit, s.total] : []), ...(s.proof ? [s.proof] : []), ...(s.record ? [s.record] : [])].join("\n")).join("\n\n")
 }
 
 export function orderCaption(command: OrderCommand, capital: number, given: boolean, ideas: Ideas): string {

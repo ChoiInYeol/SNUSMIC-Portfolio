@@ -294,6 +294,13 @@ export const IdeasSchema = z.object({
   lists: z.array(z.object({
     key: z.enum(["signal", "reports", "us"]), weight_pct: num.positive(),
     evidence: z.object({ start: day, end: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num }).nullable(),
+    record: z.object({
+      since: day.nullable(), scored: z.number().int(), waiting: z.number().int(), avg_return_pct: maybe, avg_index_pct: maybe, beat: z.number().int(),
+      picks: z.array(z.object({
+        market, ticker: z.string(), name: z.string(), listed: day, status: z.enum(["waiting", "held", "sold"]),
+        entry_date: day.nullable(), exit_date: day.nullable(), return_pct: maybe, index_pct: maybe,
+      })),
+    }).nullable(),
     items: z.array(z.object({
       market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, stop: num.nonnegative(),
       reason: z.string(), rs: rs.nullable(), held: z.boolean(),

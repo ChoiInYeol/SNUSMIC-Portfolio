@@ -1,7 +1,9 @@
 import type { Metadata } from "next"
 
 import { OrderSizer, type SizerList } from "@/components/ideas/order-sizer"
+import { TrackRecord } from "@/components/ideas/track-record"
 import { PageHeader } from "@/components/page-header"
+import { Section } from "@/components/section"
 import { bookStrategy, ideasData, reportedTickers, strategyData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 import { DEFAULT_CAPITAL, EXIT_TEXT, LIST_TEXT } from "@/lib/sizing"
@@ -38,6 +40,9 @@ export default function IdeasPage() {
         meta={`${date(ideasData.as_of)} 종가, 1달러 ${num(ideasData.usdkrw, 1)}원. 살 때 비용 0.3%를 뺐습니다`}
       />
       <OrderSizer lists={lists} usdkrw={ideasData.usdkrw} initial={DEFAULT_CAPITAL} />
+      <Section id="record" title="추천은 실제로 맞았나" description="추천한 날마다 목록을 저장해 두고, 공개한 뒤 처음 열린 시가에 산 것으로 채점합니다. 안내한 대로 8% 내리거나 50일 평균 아래로 내려가면 다음 시가에 팔고, 비용 0.3%씩을 뺍니다. 지수는 같은 기간의 코스피와 S&P 500이고, 시가가 없어 사고파는 날은 전날 종가를 씁니다.">
+        <TrackRecord lists={ideasData.lists.flatMap((l) => l.record ? [{ key: l.key, label: LABEL[l.key], record: l.record }] : [])} />
+      </Section>
       <p className="mt-8 max-w-3xl text-xs/relaxed break-keep text-pretty text-muted-foreground">
         신호 종목은 채택한 전략의 매수 신호이고, 강한 종목 두 가지는 신호와 상관없이 실험 페이지의 규칙으로 고릅니다. 국내 대형주 전체에 같은 규칙을 쓰면 지수보다 낮아서 목록을 만들지 않았습니다. 이름 옆의 보유는 모델 포트폴리오가 들고 있다는 뜻입니다.
         정해 둔 규칙의 계산 결과이며 수익을 보장하지 않습니다.

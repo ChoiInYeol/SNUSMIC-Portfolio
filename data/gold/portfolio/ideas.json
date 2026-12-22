@@ -35,7 +35,8 @@
      "rs": null,
      "held": false
     }
-   ]
+   ],
+   "record": null
   },
   {
    "key": "reports",
@@ -159,7 +160,127 @@
      "rs": 74,
      "held": false
     }
-   ]
+   ],
+   "record": {
+    "since": "2026-12-21",
+    "scored": 0,
+    "waiting": 10,
+    "avg_return_pct": null,
+    "avg_index_pct": null,
+    "beat": 0,
+    "picks": [
+     {
+      "market": "US",
+      "ticker": "SXT",
+      "name": "SXT",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "KR",
+      "ticker": "236200",
+      "name": "슈프리마",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "PGNY",
+      "name": "PGNY",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "KR",
+      "ticker": "031980",
+      "name": "피에스케이홀딩스",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "RBRK",
+      "name": "루브릭",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "KR",
+      "ticker": "028050",
+      "name": "삼성E&A",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "KR",
+      "ticker": "281820",
+      "name": "케이씨텍",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "KR",
+      "ticker": "290550",
+      "name": "디케이티",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "KR",
+      "ticker": "092870",
+      "name": "엑시콘",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "KR",
+      "ticker": "263860",
+      "name": "지니언스",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     }
+    ]
+   }
   },
   {
    "key": "us",
@@ -283,7 +404,127 @@
      "rs": 95,
      "held": false
     }
-   ]
+   ],
+   "record": {
+    "since": "2026-12-21",
+    "scored": 0,
+    "waiting": 10,
+    "avg_return_pct": null,
+    "avg_index_pct": null,
+    "beat": 0,
+    "picks": [
+     {
+      "market": "US",
+      "ticker": "ANET",
+      "name": "아리스타 네트웍스",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "NET",
+      "name": "클라우드플레어",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "HUM",
+      "name": "휴마나",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "ZS",
+      "name": "지스케일러",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "CRWD",
+      "name": "크라우드 스트라이크 홀딩스",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "P",
+      "name": "에버퓨어",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "U",
+      "name": "유니티소프트웨어",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "OKTA",
+      "name": "옥타",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "PANW",
+      "name": "팔로 알토 네트웍스",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
+     {
+      "market": "US",
+      "ticker": "MRNA",
+      "name": "모더나",
+      "listed": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     }
+    ]
+   }
   }
  ]
 }

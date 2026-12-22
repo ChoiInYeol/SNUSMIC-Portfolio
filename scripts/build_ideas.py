@@ -24,6 +24,7 @@ import sys
 import numpy as np
 import pandas as pd
 
+import idea_record
 import lake
 from backtest.config import POSITION_WEIGHT
 from backtest.slots import STOP
@@ -136,6 +137,10 @@ def build() -> dict:
 
 def main() -> int:
     ideas = build()
+    idea_record.keep(ideas, dt.datetime.now(dt.timezone.utc))
+    record = idea_record.score(idea_record.logs())
+    for group in ideas["lists"]:
+        group["record"] = record.get(group["key"])
     replace_atomic(lake.GOLD_IDEAS, lambda fh: json.dump(ideas, fh, ensure_ascii=False, indent=1, allow_nan=False))
     print(f"ideas as of {ideas['as_of']}: " + ", ".join(f"{g['key']} {len(g['items'])}" for g in ideas["lists"]))
     return 0

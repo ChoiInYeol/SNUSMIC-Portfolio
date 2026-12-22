@@ -20,7 +20,9 @@ def recorded_shares() -> set[tuple[str, str]]:
 
 
 def leader_shares() -> set[tuple[str, str]]:
-    """The US shares build_ideas.py chooses from."""
+    """The US shares build_ideas.py chooses from, and every share it has recommended: their record goes on."""
+    named = {(row["market"], row["ticker"]) for path in lake.GOLD_IDEAS_LOG.glob("*.json")
+             for rows in json.loads(path.read_text(encoding="utf-8"))["lists"].values() for row in rows}
     if not lake.GOLD_MARKET_LEADERS.exists():
-        return set()
-    return {("US", row["ticker"]) for row in json.loads(lake.GOLD_MARKET_LEADERS.read_text(encoding="utf-8"))["US"]}
+        return named
+    return named | {("US", row["ticker"]) for row in json.loads(lake.GOLD_MARKET_LEADERS.read_text(encoding="utf-8"))["US"]}
