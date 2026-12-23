@@ -53,7 +53,8 @@ def weekly(bars: pd.DataFrame, industry: pd.Series) -> dict:
     def by_group(frame: pd.DataFrame, how: str) -> pd.DataFrame:
         return getattr(frame.loc[ends, groups.index].T.groupby(groups), how)().T
 
-    rs, breadth, returns = by_group(ranks, "median"), 100 * by_group(above.astype(float), "mean"), by_group(change, "mean")
+    rs, breadth = by_group(ranks, "median"), 100 * by_group(above.astype(float), "mean")
+    returns = by_group(change, "mean").where(by_group(change, "count") >= FEWEST)  # an industry of today was smaller once
     recent = ends[-SHARE_WEEKS:]
     digits = ranks.loc[recent].fillna(0).astype(int).map(lambda v: f"{v:02d}")
     return {

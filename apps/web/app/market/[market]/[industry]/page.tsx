@@ -95,16 +95,18 @@ function State({ now, line, rank, of }: { now: Industry; line: Sector; rank: num
 
 function Past({ line }: { line: Sector }) {
   const { market, name } = line
+  const from = Math.max(0, line.index.findIndex((v) => v != null)) // both lines count from the week the industry's own begins
   return (
-    <Section id="past" title="3년 추이" description="종목을 같은 비중으로 담은 주간 지수입니다. 현재 업종 분류와 종목을 과거에도 적용했으며, MDD는 일간보다 작게 나옵니다.">
+    <Section id="past" title={from ? "추이" : "3년 추이"}
+      description={`종목을 같은 비중으로 담은 주간 지수입니다. 현재 업종 분류와 종목을 과거에도 적용했으며, MDD는 일간보다 작게 나옵니다.${from ? " 종목이 5개 이상인 주부터 표시합니다." : ""}`}>
       <TimeChart
-        label={`${name} 업종 지수와 시장, RS, 50일선 위 종목 비율`} dates={sectorsData.weeks[market]} format="points" scale="percent" stats className="h-[26rem] sm:h-[30rem]"
-        shade={{ on: line.rs.map((v) => (v != null && v >= 50 ? 1 : 0)), label: "RS 50 이상", color: "--chart-1" }}
+        label={`${name} 업종 지수와 시장, RS, 50일선 위 종목 비율`} dates={sectorsData.weeks[market].slice(from)} format="points" scale="percent" stats className="h-[26rem] sm:h-[30rem]"
+        shade={{ on: line.rs.slice(from).map((v) => (v != null && v >= 50 ? 1 : 0)), label: "RS 50 이상", color: "--chart-1" }}
         series={[
-          { key: "industry", label: "업종", color: "--chart-1", values: line.index, width: 3 },
-          { key: "market", label: "시장", color: "--chart-muted", values: sectorsData.all[market] },
-          { key: "rs", label: "RS", color: "--chart-1", values: line.rs, pane: 1, format: "rank", range: [0, 100] },
-          { key: "breadth", label: "50일선 위", color: "--chart-1", values: line.breadth, pane: 2, format: "share", range: [0, 100] },
+          { key: "industry", label: "업종", color: "--chart-1", values: line.index.slice(from), width: 3 },
+          { key: "market", label: "시장", color: "--chart-muted", values: sectorsData.all[market].slice(from) },
+          { key: "rs", label: "RS", color: "--chart-1", values: line.rs.slice(from), pane: 1, format: "rank", range: [0, 100] },
+          { key: "breadth", label: "50일선 위", color: "--chart-1", values: line.breadth.slice(from), pane: 2, format: "share", range: [0, 100] },
         ]}
       />
     </Section>
