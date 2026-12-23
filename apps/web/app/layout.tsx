@@ -9,7 +9,8 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { SITE } from "@/lib/account-text"
 import { QuerySync } from "@/lib/query"
 
-const pretendard = localFont({ src: "../fonts/pretendard.woff2", weight: "400 700", variable: "--font-pretendard" }) // scripts/font.ts makes it
+// scripts/font.ts makes the file. Not preloaded: on a slow phone it took the line from the styles and the page came 0.1 s later.
+const pretendard = localFont({ src: "../fonts/pretendard.woff2", weight: "400 700", variable: "--font-pretendard", preload: false })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
