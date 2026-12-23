@@ -225,7 +225,8 @@ def _club_records(days: pd.DatetimeIndex, shares: list[str], opened: np.ndarray,
             if len(known) >= 10:
                 out[i] = np.mean(known[-newest:])
         return out
-    clubs = {c: running([d for d in done if d[1] == c]) for c in {c for _, _, c in latest}}
+    # In a fixed order: a set's changes from run to run, and with it the last digits of the average and the panel's id.
+    clubs = {c: running([d for d in done if d[1] == c]) for c in sorted({c for _, _, c in latest})}
     record = np.full((len(days), len(shares)), np.nan)
     for i, j, club in latest:
         record[i:, j] = clubs[club][i:]
