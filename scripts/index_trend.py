@@ -221,7 +221,7 @@ class Decision:
 
 def decide(m: nb.Market) -> Decision:
     """What the last finished month's close decided."""
-    signals = nb.targets(m)
+    signals = nb.targets(m, today=True)
     day = max(signals)
     picks = strongest(signals[day])
     average = m.index.rolling(AVERAGE).mean()

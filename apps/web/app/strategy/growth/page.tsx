@@ -98,13 +98,13 @@ export default function GrowthPage() {
                 </TableRow>
               ))}
               <TableRow>
-                <th scope="row" className="p-2 text-left font-normal text-muted-foreground">코스피 (배당 포함)</th>
+                <th scope="row" className="p-2 text-left font-normal text-muted-foreground">코스피</th>
                 {windows.map((w) => <TableCell key={w.value} className="text-right whitespace-nowrap text-muted-foreground">{pct(d.strategies[0]![w.value].index_cagr)} / {pct(d.strategies[0]![w.value].index_mdd)}</TableCell>)}
               </TableRow>
             </TableBody>
           </Table>
         </div>
-        <p className="mt-2 text-xs/relaxed break-keep text-muted-foreground">굵은 숫자는 지수보다 높은 CAGR입니다. 과거 기간의 &ldquo;학회 리포트 RS 상위&rdquo;는 시장 전체 RS 자료가 없어 RS 70 이상 조건을 빼고 계산했습니다.</p>
+        <p className="mt-2 text-xs/relaxed break-keep text-muted-foreground">굵은 숫자는 지수보다 높은 CAGR입니다. 코스피는 2020년 7월부터만 배당을 포함합니다. 과거 기간의 &ldquo;학회 리포트 RS 상위&rdquo;는 시장 전체 RS 자료가 없어 RS 70 이상 조건을 빼고 계산했습니다.</p>
         <h3 className="mt-6 mb-2 text-sm font-semibold">신호 묶음의 목표</h3>
         <ul className="max-w-3xl divide-y rounded-xl border bg-card">
           {d.goals.map((g) => {

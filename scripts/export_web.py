@@ -408,7 +408,7 @@ def build_factory(found: dict) -> dict:
         "key": r["key"], "name": spec.load(r["key"]).doc["name"], "source": re.sub(r" ?\(scripts/[^)]*\)", "", r["source"]), "idea": r["idea"], "universe": r["universe"], "start": r["start"], "cut": r["cut"], "tried": r["tried"], "made": r["made"],
         **{f"{w}_{k}": _r(r["choice"][w][k], 1) for w in ("all", "later") for k in ("cagr", "index_cagr", "mdd", "gap", "timing", "list", "pick")},
         "gates": {k: None if g["value"] is None else g["passed"] for k, g in r["gates"].items()},
-    } for r in found["strategies"]]
+    } for r in found["strategies"] if (spec.FOLDER / f"{r['key']}.toml").exists()]
     strategies.sort(key=lambda s: (s["made"] is not None, -sum(v is True for v in s["gates"].values()), -s["later_gap"]))
     return {"schema_version": SCHEMA_VERSION, "as_of": max(r["end"] for r in found["strategies"]), "tried": found["tried"], "space": sum(rows[k]["space"] for k in FACTORY_LISTS),
             "effects": [{"group": group, "name": name, "lists": lists} for (group, name), lists in effects.items()], "strategies": strategies}
@@ -457,7 +457,7 @@ def build_growth(graph: dict, growth: dict, signals: dict, patterns: dict, trial
         "effects": [{"axis": SIGNAL_AXES[p["part"]][0], "value": SIGNAL_AXES[p["part"]][1][str(p["value"])], "chosen": p["chosen"], **{w: _r(p[w], 1) for w in windows}} for p in signals["parts"]],
         "bundles": [{"signals": b["signals"], **{w: _r(b[w], 1) for w in windows}} for b in signals["good"]],
         "top": {w: _r(signals["top"][w], 1) for w in windows},
-        "strategies": [row("리포트 신호 묶음", grown["standing"], growth["key"]), *(row(spec.load(p["key"]).doc["name"], p["standing"], p["key"]) for p in growth["peers"])],
+        "strategies": [row("리포트 신호 묶음", grown["standing"], growth["key"]), *(row(spec.load(p["key"]).doc["name"], p["standing"], p["key"]) for p in growth["peers"] if (spec.FOLDER / f"{p['key']}.toml").exists())],
         "groups": [{"key": g, "name": "전체" if g == "all" else patterns["names"][g], **{era: {k: _r(patterns["eras"][era]["groups"][g][k], 0) for k in ("reports", "hit", "peak", "after", "hold", "target", "trend")} for era in ("old", "new")}} for g in ("all", *patterns["names"])],
     }
 

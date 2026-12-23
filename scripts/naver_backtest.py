@@ -40,6 +40,7 @@ from backtest import costs, slots
 from backtest.config import CASH_YIELD_DAILY, SIM_START
 from backtest.metrics import excess_sharpe
 from backtest.trend import MONTH, REPORT_MONTHS, RS_FLOOR, WEIGHTS, YEAR, strength, template
+from market_calendars import month_ended
 from strategy_catalog import RS_RULES
 
 INDEX_ETF = {"KR": "069500", "US": "SPY"}
@@ -230,8 +231,9 @@ RULES: dict[str, tuple[str, str, Callable[[Signals], list[str]]]] = {key: (*RS_R
 }.items()}
 
 
-def targets(m: Market, every: int | None = None) -> dict[pd.Timestamp, Signals]:
-    """Signals at each decision close: month ends, or every `every` sessions."""
+def targets(m: Market, every: int | None = None, today: bool = False) -> dict[pd.Timestamp, Signals]:
+    """Signals at each decision close: month ends, or every `every` sessions. `today` takes the last day too when the calendar
+    says it ends the month; a backtest leaves it out, having no session after it to trade in."""
     close = m.close.ffill(limit=STALE)
     rs = percentile(m.among(strength(close)))
     value = (m.close * m.volume).fillna(0).rolling(LIQUID_DAYS).median()
@@ -244,7 +246,8 @@ def targets(m: Market, every: int | None = None) -> dict[pd.Timestamp, Signals]:
     if every is None:
         month_ends = pd.Series(days, index=days).groupby(days.to_period("M")).last()
         # The newest month is not over; its last session so far is not a month end.
-        decisions = list(month_ends.iloc[:-1])
+        over = today and month_ended(days[-1].date()) == days[-1].date()
+        decisions = list(month_ends if over else month_ends.iloc[:-1])
     else:
         decisions = list(days[YEAR + MONTH::every])
     rs_before = rs.shift(MONTH)
@@ -252,7 +255,7 @@ def targets(m: Market, every: int | None = None) -> dict[pd.Timestamp, Signals]:
     for day in decisions:
         score = rs.loc[day].where(traded.loc[day])
         score = score[score.notna()]
-        if len(score) < FEWEST_RATED or day == days[-1]:
+        if len(score) < FEWEST_RATED or (day == days[-1] and not today):
             continue
         pick = value.loc[day].reindex(score.index).nlargest(LIQUID).index
         before = rs_before.loc[day]

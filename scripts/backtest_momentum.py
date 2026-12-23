@@ -28,6 +28,7 @@ from backtest import (  # noqa: F401
 )
 import lake  # noqa: E402
 from account_universe import recorded_shares  # noqa: E402
+from market_calendars import next_trading_day  # noqa: E402
 from backtest.config import *  # noqa: F401,F403
 from backtest.fx import *  # noqa: F401,F403
 from backtest.warehouse import *  # noqa: F401,F403
@@ -269,6 +270,13 @@ def compute_wealth_simulation_multi(
 
 
 
+def next_open(market: str, as_of: dt.date, prices: dict[str, pd.DataFrame], markets: dict[str, str]) -> dt.date:
+    """The market's first session without a bar yet. On a Korean evening that is tonight in New York and tomorrow in Seoul."""
+    seen = [frame.index[frame.index <= pd.Timestamp(as_of)] for ticker, frame in prices.items() if markets.get(ticker) == market]
+    last = max((days[-1].date() for days in seen if len(days)), default=as_of)
+    return next_trading_day(last, market)
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Today's signals — keyed off the headline strategy (single source of truth)
 # For chandelier: open positions include stop level & distance-to-stop %
@@ -419,14 +427,20 @@ def compute_today_signals(
                 if not any(r["report_date"] == rdate for r in bucket):
                     bucket.append(match)
 
+    markets = {ticker: rows[0].get("market", "KR") for ticker, rows in ticker_reports.items() if rows}
+    opens = {market: next_open(market, as_of, prices, markets) for market in ("KR", "US")}
     for ticker, recent_reports in recent_by_ticker.items():
+        # The share's own market decides, as in build_pending_entries: a US report of Monday is bought on Tuesday night,
+        # so it is no order yet on Monday evening and still one on Tuesday evening.
+        market = markets[ticker]
+        recent_reports = [r for r in recent_reports if next_trading_day(r["report_date"], market) <= opens[market]]
         if not recent_reports:
             continue
         latest = max(recent_reports, key=lambda x: x["report_date"])
-        market = latest.get("market", "KR")
         latest_rdate = latest["report_date"]
-        entry_basis_date = first_trading_day_after(latest_rdate, calendar)
-        entry_pending = entry_basis_date is None or entry_basis_date > as_of
+        entry_day = next_trading_day(latest_rdate, market)
+        entry_pending = entry_day == opens[market]
+        entry_basis_date = None if entry_pending else entry_day
         entry_basis_price = None
         if entry_basis_date and ticker in prices:
             df = prices[ticker]
