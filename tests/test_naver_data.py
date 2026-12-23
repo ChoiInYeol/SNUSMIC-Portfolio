@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from verdict import cli, lake
-from verdict.market import command, naver, publish, screen
+from verdict.market import index_trend, naver, publish, screen
 from verdict.site import market as market_page
 
 
@@ -124,22 +124,24 @@ def test_a_share_is_placed_in_its_market_by_rank_only():
     assert out.loc[("US", "BRK-B"), "size"] == 2 and out.loc["US"]["roe"].isna().all()
 
 
-def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
-    monkeypatch.setattr(lake, "GOLD_MARKET_HISTORY", tmp_path / "history.json")
-    monkeypatch.setattr(lake, "GOLD_REPORT_DATASET", tmp_path / "reports.json")
-    monkeypatch.setattr(naver, "recent_daily", lambda market: pd.DataFrame({"close": []}, index=pd.MultiIndex.from_arrays([pd.DatetimeIndex([]), []], names=["date", "ticker"])))
-    (tmp_path / "reports.json").write_text(json.dumps({"records": [{"market": "KR", "ticker": t} for t in ("000001", "000009", "999999")]}), encoding="utf-8")
-    monkeypatch.setattr(lake, "GOLD_MARKET_RS", tmp_path / "rs.json")
-    monkeypatch.setattr(lake, "GOLD_MARKET_STRENGTHS", tmp_path / "strengths.json")
+@pytest.fixture
+def gold(tmp_path, monkeypatch):
+    """An empty data/gold/market, and one report each on a rated share, a small one and an unknown one."""
+    for name in ("GOLD_MARKET_HISTORY", "GOLD_MARKET_RS", "GOLD_MARKET_STRENGTHS", "GOLD_MARKET_TESTS", "GOLD_INDEX_TREND", "GOLD_REPORT_DATASET"):
+        monkeypatch.setattr(lake, name, tmp_path / f"{name}.json")
     monkeypatch.setattr(lake, "rel", str)
-    monkeypatch.setattr(naver, "BACKTEST", tmp_path / "missing.json")
-    monkeypatch.setattr(naver, "INDEX", tmp_path / "missing.sqlite")
-    publish.publish()
-    text = (tmp_path / "rs.json").read_text(encoding="utf-8")
-    strengths = (tmp_path / "strengths.json").read_text(encoding="utf-8")
-    history = (tmp_path / "history.json").read_text(encoding="utf-8")
+    monkeypatch.setattr(naver, "recent_daily", lambda market: pd.DataFrame({"close": []}, index=pd.MultiIndex.from_arrays([pd.DatetimeIndex([]), []], names=["date", "ticker"])))
+    lake.GOLD_REPORT_DATASET.write_text(json.dumps({"records": [{"market": "KR", "ticker": t} for t in ("000001", "000009", "999999")]}), encoding="utf-8")
+    for name in ("INDEX", "HISTORY"):  # neither is here yet
+        monkeypatch.setattr(naver, name, tmp_path / f"{name.lower()}.sqlite")
+    monkeypatch.setattr("sys.argv", ["publish"])
+
+
+def test_published_files_hold_computed_fields_only(gold):
+    assert publish.main() == 0
+    text = lake.GOLD_MARKET_RS.read_text(encoding="utf-8")
     for private in ("123.45", "close", "7770", "8.88", "16.66"):
-        assert private not in text + strengths + history
+        assert private not in text + lake.GOLD_MARKET_STRENGTHS.read_text(encoding="utf-8") + lake.GOLD_MARKET_HISTORY.read_text(encoding="utf-8")
     out = json.loads(text)
     assert out["as_of"] == {"KR": "2026-12-16", "US": "2026-12-15"}
     assert {s["ticker"]: s["name"] for s in out["stocks"]} == {"000001": "000001", "BRK-B": "BRK-B"}  # an empty name becomes the ticker
@@ -150,38 +152,61 @@ def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
     market, stocks = market_page.build_market(out, book)
     assert market["industries"][0]["spread"] == [70] and len(stocks["stocks"]) == 2
     assert [(p["name"], p["rs"], p["stage"]) for p in market["book"]["positions"]] == [("가", 70, "둔화"), ("NONE", None, None)]
-    full = json.dumps({"stocks": [{"market": "KR"}] * 10})
-    (tmp_path / "rs.json").write_text(full, encoding="utf-8")
-    publish.publish()  # one Korean share where ten were rated: the load stopped halfway
-    assert (tmp_path / "rs.json").read_text(encoding="utf-8") == full
+    lake.GOLD_MARKET_RS.write_text(json.dumps({"stocks": [{"market": "KR"}] * 10}), encoding="utf-8")
+    assert publish.ranks() == {}  # one Korean share where ten were rated: the load stopped halfway
 
 
-def test_no_daily_publish_step_reads_the_private_database():
+def test_only_the_market_step_and_the_price_batch_read_the_private_database():
     package = lake.ROOT / "verdict"
     reads = re.compile(r"^\s*from verdict\.market(\.naver import| import .*\bnaver\b)", re.M)
     users = {p.relative_to(package).as_posix() for p in package.rglob("*.py") if reads.search(p.read_text(encoding="utf-8"))}
     assert {name for name in users if not name.startswith("market/")} == {
         "reports/sectors.py",  # `factory build`, by hand
         "portfolio/universe.py"}  # whose prices to fetch: nobody's without the database
-    assert not [step.module for step in cli.STEPS if step.module.startswith("verdict.market")]
+    steps = {step.module: step.optional for step in cli.STEPS if step.module.startswith("verdict.market")}
+    assert steps == {"verdict.market.publish": True}  # without it, or when it fails, the last values stand
 
 
-def test_auto_publishes_only_what_a_newer_release_changes(tmp_path, monkeypatch):
-    calls = []
-    monkeypatch.setattr(lake, "GOLD_MARKET_RS", tmp_path / "rs.json")
-    monkeypatch.setattr(lake, "GOLD_MARKET_TESTS", tmp_path / "tests.json")
-    (tmp_path / "rs.json").write_text('{"db": "tables-1.sqlite.xz"}', encoding="utf-8")
-    (tmp_path / "tests.json").write_text('{"history": "history-1.sqlite.xz"}', encoding="utf-8")
-    releases = {"tables": "tables-1.sqlite.xz", "history": "history-1.sqlite.xz"}
-    monkeypatch.setattr(naver, "newest", lambda target: releases[target.stem])
-    monkeypatch.setattr(naver, "pull", lambda target: calls.append(target.stem))
-    monkeypatch.setattr(command, "run_backtests", lambda: calls.append("backtest"))
-    monkeypatch.setattr(command, "publish", lambda: calls.append("publish"))
-    monkeypatch.setattr(publish, "publish", lambda: calls.append("publish"))
-    assert command.auto() == 0 and calls == []
-    releases["tables"] = "tables-2.sqlite.xz"
-    command.auto()
-    assert calls == ["tables", "index", "publish"]
-    calls.clear(); releases["history"] = "history-2.sqlite.xz"
-    command.auto()
-    assert calls == ["tables", "index", "history", "backtest", "publish"]
+def released(target, name):
+    """A copy in cache/naver, named as in the release it came from."""
+    target.touch()
+    target.with_suffix(".version").write_text(name, encoding="utf-8")
+
+
+def test_a_release_already_published_changes_nothing_but_the_evenings_index_lists(gold, monkeypatch):
+    trend = {"indexes": {"KOSPI200": {"as_of": "2026-12-22"}, "KOSDAQ150": {"as_of": "2026-12-23"}}}
+    monkeypatch.setattr(index_trend, "now", lambda: trend)
+    monkeypatch.setattr("verdict.market.backtest.run", lambda: {"rows": []})
+    released(naver.DB, "tables-1.sqlite.xz"), released(naver.INDEX, "index-1.sqlite.xz"), released(naver.HISTORY, "history-1.sqlite.xz")
+    first = publish.changes()
+    assert set(first) == {lake.GOLD_MARKET_RS, lake.GOLD_MARKET_STRENGTHS, lake.GOLD_MARKET_HISTORY, lake.GOLD_INDEX_TREND, lake.GOLD_MARKET_TESTS}
+    for path, payload in first.items():
+        path.write_text(json.dumps(payload), encoding="utf-8")
+    assert publish.changes() == {lake.GOLD_INDEX_TREND: trend}
+    assert set(publish.changes(backtests=True)) == {lake.GOLD_INDEX_TREND, lake.GOLD_MARKET_TESTS}
+    released(naver.DB, "tables-2.sqlite.xz")
+    assert publish.changes()[lake.GOLD_MARKET_RS]["db"] == "tables-2.sqlite.xz"
+
+
+def test_an_older_copy_never_replaces_the_lists_of_a_later_close(gold, monkeypatch):
+    released(naver.DB, "tables-1.sqlite.xz"), released(naver.INDEX, "index-1.sqlite.xz")
+    lake.GOLD_INDEX_TREND.write_text('{"indexes": {"KOSPI200": {"as_of": "2026-12-23"}}}', encoding="utf-8")
+    monkeypatch.setattr(index_trend, "now", lambda: {"indexes": {"KOSPI200": {"as_of": "2026-12-22"}}})
+    assert lake.GOLD_INDEX_TREND not in publish.changes()
+
+
+def test_the_long_history_is_fetched_only_when_it_is_newer_than_the_tests(gold, monkeypatch):
+    fetched = []
+    monkeypatch.setattr(naver, "pull", lambda target: fetched.append(target) or target.name)
+    monkeypatch.setattr(naver, "newest", lambda target: "history-1.sqlite.xz")
+    naver.main()
+    assert fetched == [naver.DB, naver.INDEX, naver.HISTORY]
+    lake.GOLD_MARKET_TESTS.write_text('{"history": "history-1.sqlite.xz"}', encoding="utf-8")
+    fetched.clear(); naver.main()
+    assert fetched == [naver.DB, naver.INDEX]
+
+
+def test_without_the_private_database_the_last_values_stand(gold, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(naver, "DB", tmp_path / "none.sqlite")
+    assert publish.main() == 0 and not lake.GOLD_MARKET_RS.exists()
+    assert "::warning::" in capsys.readouterr().out

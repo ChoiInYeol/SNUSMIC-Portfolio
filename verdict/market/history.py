@@ -7,7 +7,7 @@ past is that of the shares that made it into today's list: good for its shape, t
 
 The nightly database holds about 300 sessions and a rank needs 252, so a daily run can compute only the last nine
 weeks. The published file therefore keeps the past and each run adds the weeks it lacks (`extended`); the first file
-came from the long history (`va naver --publish --backfill`).
+came from the long history (`va market --backfill`).
 """
 from __future__ import annotations
 

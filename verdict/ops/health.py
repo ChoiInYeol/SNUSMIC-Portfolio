@@ -378,7 +378,7 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
         notes.append("현재가가 시세와 다른 새 리포트, 확인 필요: "
                      + ", ".join(metrics["doubtful_reports"]))
     if metrics.get("source_status_failures"):
-        notes.append("리포트 수집 실패: " + ",".join(metrics["source_status_failures"]))
+        notes.append("수집 실패: " + ",".join(metrics["source_status_failures"]))
     if prev:
         cur_iss, old_iss = metrics.get("parse_issue_rows"), prev.get("parse_issue_rows")
         if cur_iss is not None and old_iss is not None and cur_iss - old_iss >= PARSE_ISSUE_SPIKE:

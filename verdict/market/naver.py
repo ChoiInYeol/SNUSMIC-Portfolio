@@ -1,10 +1,10 @@
 """Read the private naver-stock database: minute and daily bars, RS scores, industries. Research only.
 
 A job in naver-stock loads about 1,000 Korean and 1,000 American shares every evening and keeps the database in its
-releases; `pull` fetches the newest copy into the git-ignored cache/naver. The rows are Naver's: never write them, or
-anything a reader could rebuild them from, into data/ or apps/web/data, which are public. publish.py writes what may be.
-No daily publish step imports this module (a test checks it): refresh-daily runs `va naver --auto` by itself and goes on
-with the last published values if that fails.
+releases; main(), the `market` lane of `va collect`, fetches the newest copies into the git-ignored cache/naver. The rows
+are Naver's: never write them, or anything a reader could rebuild them from, into data/ or apps/web/data, which are
+public. publish.py writes what may be.
+Only publish.py and the price batch, which asks who is in an index, read it in the daily refresh; both go on without it.
 
     naver.minutes("KR", "005930", 30)   # regular session, exchange-local start times
     naver.scores()                      # RS 1-99 and industry per share, by (market, ticker)
@@ -38,7 +38,6 @@ REPO = "ChoiInYeol/naver-stock"
 DB = lake.NAVER_CACHE / "tables.sqlite"
 HISTORY = lake.NAVER_CACHE / "history.sqlite"  # daily bars since 2016, for backtests; loaded only on demand
 INDEX = lake.NAVER_CACHE / "index.sqlite"      # past members and levels of the KOSPI 200 and KOSDAQ 150
-BACKTEST = lake.NAVER_CACHE / "backtest.json"
 BREAKS = Path(__file__).with_name("breaks.json")
 TIMEZONES = {"KR": "Asia/Seoul", "US": "America/New_York"}
 # First and last bar of the regular session, by start time. Korea's last bar is the closing auction.
@@ -61,11 +60,16 @@ def newest(target: Path) -> str:
     return max(a["name"] for a in assets if a["name"].startswith(target.stem))
 
 
+def version(target: Path) -> str | None:
+    """The name in the release of the copy in cache/naver."""
+    stamp = target.with_suffix(".version")
+    return stamp.read_text(encoding="utf-8") if target.exists() and stamp.exists() else None
+
+
 def pull(target: Path) -> str:
     """Download the newest copy of one database. Returns its name."""
     newest_name = newest(target)
-    stamp = target.with_suffix(".version")
-    if target.exists() and stamp.exists() and stamp.read_text(encoding="utf-8") == newest_name:
+    if version(target) == newest_name:
         return newest_name
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as folder:
@@ -74,7 +78,7 @@ def pull(target: Path) -> str:
         with lzma.open(Path(folder) / newest_name) as source, fresh.open("wb") as out:
             shutil.copyfileobj(source, out, 1 << 20)
         os.replace(fresh, target)
-    stamp.write_text(newest_name, encoding="utf-8")
+    target.with_suffix(".version").write_text(newest_name, encoding="utf-8")
     _codes.cache_clear()
     return newest_name
 
@@ -82,7 +86,7 @@ def pull(target: Path) -> str:
 def read(query: str, *params: object, path: Path | None = None) -> pd.DataFrame:
     path = path or DB
     if not path.exists():
-        raise FileNotFoundError(f"{path} is missing; run: uv run va naver --backtest")
+        raise FileNotFoundError(f"{path} is missing; run: uv run va market")
     with closing(sqlite3.connect(path)) as db:
         return pd.read_sql_query(query, db, params=params)
 
@@ -213,3 +217,16 @@ def industries() -> pd.DataFrame:
 def _latest(table: str) -> pd.DataFrame:
     # Joined, not looked up per row: the table has no index, and a lookup reads all of it for every row it holds.
     return read(f"SELECT t.* FROM {table} t JOIN (SELECT market, max(date) AS date FROM {table} GROUP BY market) n ON t.market = n.market AND t.date = n.date")
+
+
+def main() -> int:
+    """Fetch what the publish step reads: the day's database, the index lists, and the long history when it is newer than the tests made from it."""
+    tested = json.loads(lake.GOLD_MARKET_TESTS.read_text(encoding="utf-8")).get("history") if lake.GOLD_MARKET_TESTS.exists() else None
+    print(pull(DB), pull(INDEX))
+    if newest(HISTORY) != tested:
+        print(pull(HISTORY))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

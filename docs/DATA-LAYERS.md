@@ -49,8 +49,9 @@ data/
     strategy/forward-record.json            공개 신호의 전진 채점 (verdict/portfolio/forward.py)
     signals/{YYYY-MM-DD}.json, latest.json  그날의 신호, append-only (verdict/portfolio/signals.py)
     portfolio/sota.json, funded.json   모델 장부·납입식 계좌
-    market/index_trend.json                 코스피 200·코스닥 150의 추세 여부와 종목 (va naver --publish)
-    market/rs.json, tests.json              업종·종목 RS, RS 백테스트 결과 (refresh-daily의 va naver --auto, 새 릴리스가 있을 때만)
+    market/index_trend.json                 코스피 200·코스닥 150의 추세 여부와 종목, 매일 저녁 그날 종가로 (verdict/market/publish.py)
+    market/rs.json, history.json, strengths.json   종목·업종 RS와 순위, 주별 이력, 다른 종목을 견줄 강도 (밤에 새 자료가 오면)
+    market/tests.json                       RS와 지수 추세 백테스트 (긴 일봉이 새로 왔을 때만)
     market/parameters.json                  전략과 슬롯 교체의 파라미터 격자, 과최적화 검사 (va params, 손으로)
     ops/health.json                         파이프라인 헬스 기준값
     _cache/                                 백테스트 단계 캐시·시세 프레임 캐시 (git 제외)
@@ -72,7 +73,7 @@ apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,idea
 | gold backtest · trades | `verdict/backtest/run.py` | `verdict/portfolio/signals.py`, `verdict/backtest/robustness.py`, `verdict/portfolio/book.py`, `verdict/portfolio/account/`, Telegram 메시지, `verdict/site/export.py` |
 | gold signals | `verdict/portfolio/signals.py` | `verdict/portfolio/forward.py`, `verdict/ops/health.py` |
 | gold portfolio | `verdict/portfolio/book.py`, `verdict/portfolio/account/` | `verdict/site/export.py`(sota, funded), Telegram 메시지 |
-| gold market | `va naver --publish` (`verdict/market/publish.py`) | `verdict/site/export.py` |
+| gold market | `verdict/market/publish.py` (저녁 갱신의 `market` 단계, 밤의 `va market`) | `verdict/portfolio/ideas.py`, `verdict/site/export.py` |
 | gold health | `verdict/ops/health.py` | `verdict/ops/health.py`(직전 실행 비교) |
 | 서빙 `apps/web/data` | `verdict/site/export.py` | Next.js 빌드(zod), Telegram 웹훅 |
 
@@ -121,11 +122,12 @@ apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,idea
 ## 연구용: 분봉과 RS (비공개)
 
 `cache/naver/tables.sqlite`(git 제외)는 비공개 저장소 `naver-stock`이 매일 저녁 쌓는 국내·미국 약 2,000종목의 5분봉, RS 점수,
-업종 추세다. `uv run va naver`가 최신본을 받고(그 저장소를 읽을 수 있는 `gh` 로그인 필요) 화면 `cache/naver/screen.html`을
-만들어 연다. 모델 장부 종목의 RS와 30분봉, 업종 추세, RS 순위, 백테스트가 나온다. 이 화면은 이 컴퓨터에서만 열린다.
+업종 추세다. `uv run va market`이 최신본을 받아(그 저장소를 읽을 수 있는 `gh` 로그인 필요) 게시할 값을 계산하고 페이지 모델을 다시 쓴다.
+`uv run va screen`은 받아 둔 자료로 화면 `cache/naver/screen.html`을 만들어 연다. 모델 장부 종목의 RS와 30분봉, 업종 추세, RS 순위, 백테스트가
+나온다. 이 화면은 이 컴퓨터에서만 열린다.
 코드에서는 `verdict/market/naver.py`의 `minutes`, `long_daily`, `scores`, `industries`와 `screen.py`의 `fill_costs`를 쓴다.
 
-`--backtest`를 붙이면 2016년부터의 일봉(`cache/naver/history.sqlite`)도 받아 `verdict/market/backtest.py`를 다시 돌린다. 지수 추세 전략(`verdict/market/index_trend.py`), RS·업종 규칙
+2016년부터의 일봉(`cache/naver/history.sqlite`)이 새로 오면 `verdict/market/backtest.py`도 다시 돈다. 같은 일봉으로 다시 돌리려면 `va market --backtest`를 쓴다. 지수 추세 전략(`verdict/market/index_trend.py`), RS·업종 규칙
 8개의 월간 포트폴리오, 학회 리포트의 발간 직전 RS별 1년 초과수익, 추세 템플릿과 RS로 고른 종목을 정해진 슬롯 안에서 갈아타는
 시험(`verdict/market/rotation.py`)이다. 대표 전략 선정에는 쓰지 않는다. 슬롯 시험은 48가지 조합을 한꺼번에 돌리므로, 그중 하나를 공개
 전략으로 올리려면 나머지 조합도 DSR 시도 수에 넣어야 한다.
@@ -142,10 +144,11 @@ apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,idea
 - 긴 일봉에는 분할·분사가 반영되지 않은 날과 다른 회사의 시세가 섞여 있었다. 미국 전 종목을 Yahoo와, 국내 481종목을 silver와
   대조해 틀린 날만 `verdict/market/breaks.json`에 적고 읽을 때 바로잡는다.
 
-- **사이트에 싣는 것**: `uv run va naver --publish`가 여기서 계산한 값만 `data/gold/market/rs.json`(종목과 업종의 RS, 기간 수익률)과
-  `tests.json`(백테스트 결과)에 쓴다. 그다음 `va refresh --from export --to export`가 `/market`과 `/lab`의 페이지 모델을 만든다. 가격, 거래량,
-  분봉 같은 네이버 원자료는 `data/`와 `apps/web/data`에 쓰지 않는다. 매일 도는 게시 단계(`verdict/cli.py`의 `STEPS`)는 원자료를 읽지 않는다(테스트가 확인한다).
-- `/market`은 사람이 `--publish`를 돌린 날의 값이다. 모델 장부보다 5일 넘게 뒤처지면 화면이 그 사실을 알린다.
+- **사이트에 싣는 것**: `verdict/market/publish.py`가 계산한 값만 `data/gold/market`에 쓴다. 가격, 거래량, 분봉 같은 네이버 원자료는 `data/`와
+  `apps/web/data`에 쓰지 않는다. 저녁 갱신에서 원자료를 읽는 것은 이 단계와, 지수 구성종목의 시세를 받을 때 그 이름을 묻는 시세 배치뿐이다(테스트가 확인한다).
+- **언제 새로 쓰나**: naver-stock은 그날 자료를 20:50~02:00에 싣는다. 밤에 `refresh-market`이 새 자료를 보면 `va market`으로 RS와 업종을 다시 쓴다.
+  코스피 200과 코스닥 150의 목록은 기다리지 않는다. 저녁 시세 배치가 구성종목의 그날 종가를 받아 전날까지의 네이버 일봉에 이어 붙이고 그날 저녁에 판단한다.
+- 자료를 받지 못한 날은 마지막으로 게시한 값이 남고, 두 거래일 넘게 밀리면 상태 점검이 텔레그램으로 알린다.
 - 분봉은 국내 2026-12-09, 미국 2026-11-16부터 있다. 그 전 것은 구할 수 없어 매일 쌓이는 만큼만 길어진다.
 - 2026-12-17 대조: 국내 분봉을 하루로 합친 시·고·저·종가가 silver와 1,480일 중 1,478일 같다(나머지는 분배금이 조정된 ETF 하나).
   미국은 첫 봉의 시가가 공식 시가와 중앙값 0.07%, 상위 1%에서 1.7% 다르다.

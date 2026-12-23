@@ -1,8 +1,16 @@
 """What may leave the private database, written field by field to data/gold/market: ranks, industry trends, period
-returns and backtest results. Never a price, a volume or a bar.
+returns, the index lists and backtest results. Never a price, a volume or a bar.
+
+It works from the copies in cache/naver, which the `market` lane of `va collect` fetches, and writes only what they
+change. Without them the last published values stand.
+
+    uv run va market                # fetch, publish, rewrite the pages (refresh-market, every night)
+    uv run va market --backtest     # rerun the lab's tests though the long history is not newer
+    uv run va market --backfill     # rebuild the weekly history from the long daily one
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -68,29 +76,25 @@ def weeks(backfill: bool = False) -> dict:
 COMPLETE = 0.8  # publish only when at least this part of the shares rated last time is rated again
 
 
-def publish(backfill: bool = False) -> None:
-    """Write the computed results the website shows: no price, volume or bar leaves cache/naver."""
+def ranks(backfill: bool = False) -> dict[Path, dict]:
+    """Every rated share, its industry, and a year of both by week. Nothing when the load looks incomplete."""
     ranked, groups = naver.scores().join(standings()).reset_index(), naver.industries().reset_index()
     ranked["name"] = ranked["name"].where(ranked["name"].fillna("") != "", ranked["ticker"])  # Naver leaves a few US names empty
     ranked = ranked.dropna(subset=["rs"]).sort_values(["market", "rs", "ticker"], ascending=[True, False, True])
     if lake.GOLD_MARKET_RS.exists():
-        before = pd.Series([s["market"] for s in json.loads(lake.GOLD_MARKET_RS.read_text(encoding="utf-8"))["stocks"]]).value_counts()
+        before = pd.Series([s["market"] for s in _published(lake.GOLD_MARKET_RS)["stocks"]]).value_counts()
         short = [m for m, n in before.items() if (ranked["market"] == m).sum() < COMPLETE * n]
         if short:  # a load that stopped halfway ranks the shares it has among themselves
             print(f"::warning::{', '.join(short)}: far fewer rated shares than last time, the last publish stands")
-            return
+            return {}
     groups = groups.sort_values(["market", "rs", "industry"], ascending=[True, False, True])
     rows = {name: json.loads(frame[list(fields)].to_json(orient="records", force_ascii=False))
             for name, frame, fields in (("stocks", ranked, RS_FIELDS), ("industries", groups, INDUSTRY_FIELDS))}
-    source = naver.DB.with_suffix(".version")
-    _write_gold(lake.GOLD_MARKET_RS, {"as_of": ranked.groupby("market")["date"].max().to_dict(),
-                                      "db": source.read_text(encoding="utf-8") if source.exists() else None, **rows, "unranked": unranked()})
-    _write_gold(lake.GOLD_MARKET_STRENGTHS, strengths())
-    _write_gold(lake.GOLD_MARKET_HISTORY, weeks(backfill))
-    if naver.INDEX.exists():
-        _write_gold(lake.GOLD_INDEX_TREND, index_trend.now())
-    if naver.BACKTEST.exists():
-        _write_gold(lake.GOLD_MARKET_TESTS, json.loads(naver.BACKTEST.read_text(encoding="utf-8")))
+    return {
+        lake.GOLD_MARKET_RS: {"as_of": ranked.groupby("market")["date"].max().to_dict(), "db": naver.version(naver.DB), **rows, "unranked": unranked()},
+        lake.GOLD_MARKET_STRENGTHS: strengths(),
+        lake.GOLD_MARKET_HISTORY: weeks(backfill),
+    }
 
 
 def strengths() -> dict:
@@ -100,7 +104,48 @@ def strengths() -> dict:
             "strengths": {market: sorted(round(float(v), 1) for v in group["strength"]) for market, group in rated}}
 
 
-def _write_gold(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    replace_atomic(path, lambda fh: json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
-    print(f"  wrote {lake.rel(path)} ({path.stat().st_size // 1024} KB)")
+def changes(backfill: bool = False, backtests: bool = False) -> dict[Path, dict]:
+    """What the copies in cache/naver change, by file: all of it worked out before any of it is written.
+
+    Ranks and tests follow the release they were made from. The index lists also move with the evening's price batch, so
+    they are made every time; an older copy never replaces the lists of a later close.
+    """
+    out: dict[Path, dict] = {}
+    if backfill or naver.version(naver.DB) != _published(lake.GOLD_MARKET_RS).get("db", ""):  # "": nothing published yet
+        out |= ranks(backfill)
+    if naver.INDEX.exists():
+        trend, before = index_trend.now(), _published(lake.GOLD_INDEX_TREND)
+        if _closes(trend) >= _closes(before):
+            out[lake.GOLD_INDEX_TREND] = trend
+    if naver.HISTORY.exists() and (backtests or naver.version(naver.HISTORY) != _published(lake.GOLD_MARKET_TESTS).get("history")):
+        from verdict.market import backtest
+        out[lake.GOLD_MARKET_TESTS] = {"history": naver.version(naver.HISTORY), **backtest.run()}
+    return out
+
+
+def _published(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def _closes(trend: dict) -> str:
+    """The close an index_trend.json was decided on: the oldest of its indexes."""
+    return min((one["as_of"] for one in trend.get("indexes", {}).values()), default="")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="va market", description=__doc__.split("\n\n")[0])
+    parser.add_argument("--backfill", action="store_true", help="rebuild the weekly history from the long daily one")
+    parser.add_argument("--backtest", action="store_true", help="rerun the lab's tests though the long history is not newer")
+    args = parser.parse_args()
+    if not naver.DB.exists():
+        print("::warning::no private market data here; ranks, industries and index lists stay as last published")
+        return 0
+    for path, payload in changes(args.backfill, args.backtest).items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        replace_atomic(path, lambda fh, payload=payload: json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
+        print(f"  wrote {lake.rel(path)} ({path.stat().st_size // 1024} KB)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

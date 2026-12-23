@@ -1,7 +1,11 @@
-"""The private screen, one local file (cache/naver/screen.html): the model book's RS, fills, industries, backtests."""
+"""`va screen`: the private data on one local page (cache/naver/screen.html), never published: the model book with its
+30-minute bars, every rank and industry, the last tests, and what the strategies' fills would have cost after the open.
+"""
 from __future__ import annotations
 
+import argparse
 import json
+import webbrowser
 from pathlib import Path
 
 import pandas as pd
@@ -68,10 +72,32 @@ def screen(book: dict) -> Path:
         "holdings": held,
         "industries": json.loads(naver.industries().reset_index().to_json(orient="records", force_ascii=False)),
         "scores": json.loads(ranked.to_json(orient="records", force_ascii=False)),
-        "backtest": json.loads(naver.BACKTEST.read_text(encoding="utf-8")) if naver.BACKTEST.exists() else None,
+        "backtest": json.loads(lake.GOLD_MARKET_TESTS.read_text(encoding="utf-8")) if lake.GOLD_MARKET_TESTS.exists() else None,
     }
     text = json.dumps(data, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
     page = Path(__file__).with_name("screen.html").read_text(encoding="utf-8").replace("/*DATA*/", text, 1)
     out = lake.NAVER_CACHE / "screen.html"
     out.write_text(page, encoding="utf-8")
     return out
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="va screen", description=__doc__.split("\n")[0])
+    parser.add_argument("--no-open", action="store_true", help="write the page without opening it")
+    args = parser.parse_args()
+    book = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
+    print(f"모델 장부({book['strategy']}, {book['as_of']})의 RS와 업종 추세")
+    print(holdings(book).to_string(index=False, na_rep="-"))
+    costs = fill_costs(strategy_trades())
+    print(f"\n시가 대신 첫 30분 평균가로 체결했다면: 분봉이 있는 매매 {len(costs)}건. 양수는 시가보다 불리했다는 뜻이다(%).")
+    if len(costs):
+        print(costs.groupby(["market", "side"])["cost_pct"].describe()[["count", "mean", "50%", "min", "max"]].round(2).to_string())
+    page = screen(book)
+    print(f"\n화면: {page}")
+    if not args.no_open:
+        webbrowser.open(page.as_uri())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

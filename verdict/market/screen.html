@@ -248,7 +248,7 @@ function fillIndustries() {
 /* ── 백테스트 ── */
 const times = v => v.toLocaleString("ko-KR", { maximumFractionDigits: v < 0.1 ? 3 : v < 1 ? 2 : 1 }) + "배";
 function drawRules() {
-  if (!D.backtest) { $("rules-body").replaceChildren(el("p", { class: "sub" }, "아직 돌리지 않았다. uv run va naver --backtest")); return; }
+  if (!D.backtest) { $("rules-body").replaceChildren(el("p", { class: "sub" }, "아직 돌리지 않았다. uv run va market --backtest")); return; }
   const b = D.backtest.rules[market === "KR" ? "KOSPI200" : market], chosen = b.rows.find(r => r.key === rule) ?? b.rows[0], index = b.rows.find(r => r.key === "index");
   const lines = [{ key: chosen.key, name: chosen.name, color: "var(--s1)" }, { key: "equal", name: "전체 균등", color: "var(--s2)" }, { key: "index", name: index.name, color: "var(--s3)" }]
     .filter((l, i, a) => a.findIndex(o => o.key === l.key) === i).map(l => ({ ...l, values: b.curves[l.key] }));

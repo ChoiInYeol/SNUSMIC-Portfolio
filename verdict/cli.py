@@ -6,7 +6,7 @@
     uv run va collect [--full]       # all collectors; one failure does not stop the rest
     uv run va transcribe             # new PDFs → markdown (needs tools/kordoc)
     uv run va web                    # export, then the local dev server
-    uv run va naver [--backtest]     # private screen: RS, industries, minute bars (needs gh login)
+    uv run va market                 # newest ranks and industries from the private naver-stock → pages (needs gh login)
     uv run va factory study [KEY]    # strategy files in strategies/: search and judge
     uv run va check                  # everything CI checks
 
@@ -42,6 +42,7 @@ class Step:
     module: str
     args: tuple[str, ...] = ()
     about: str = ""
+    optional: bool = False  # when it fails, its last results stand and the refresh goes on
 
 
 # Same order as refresh-daily.yml (collect and transcribe run before, as their own commands). The first three
@@ -52,6 +53,7 @@ STEPS = (
     Step("price-frames", "verdict.prices.warm", (), "price batch: indices current, derived price frames ready"),
     Step("reports", "verdict.reports.build", ("--cached-prices-only",), "parse reports, score them on stored prices"),
     Step("first-seen", "verdict.reports.first_seen", (), "date each report was first held"),
+    Step("market", "verdict.market.publish", (), "ranks, industries and index lists from the private data, where it is", optional=True),
     Step("backtest", "verdict.backtest.run", (), "the adopted strategies, headline, model book, paper accounts"),
     Step("ideas", "verdict.portfolio.ideas", (), "what to buy at the next open, with prices to size it by"),
     Step("robustness", "verdict.backtest.robustness", (), "headline robustness scenarios"),
@@ -61,9 +63,9 @@ STEPS = (
     Step("export", "verdict.site.export", (), "gold → apps/web/data page models"),
     Step("health", "verdict.ops.health", ("--dry-run",), "publication gates (no Telegram, no baseline change)"),
 )
-# One lane per club site, all lanes at once: each site still sees one polite request at a time, and the
+# One lane per source, all lanes at once: each club's site still sees one polite request at a time, and the
 # manifest store (collect/manifest.py) lets the lanes save side by side. Within a lane the commands run in
-# order: `kuvic --items` reads the list the browser wrote.
+# order: `kuvic --items` reads the list the browser wrote. The market lane fetches the private naver-stock database.
 COLLECT_LANES = (
     ("kuvic", (("verdict.collect.kuvic_browser",), ("verdict.collect.kuvic",), ("verdict.collect.kuvic", "--items"))),
     ("yig", (("verdict.collect.yig",),)),
@@ -71,11 +73,12 @@ COLLECT_LANES = (
     ("smic", (("verdict.collect.smic",),)),
     ("ewha", (("verdict.collect.ewha",),)),
     ("voera", (("verdict.collect.voera",),)),
+    ("market", (("verdict.market.naver",),)),
 )
 # Commands with options of their own: name -> (module, help).
 JOBS = {
     "transcribe": ("verdict.collect.transcribe", "Transcribe PDFs that have no current markdown (needs tools/kordoc)."),
-    "naver": ("verdict.market.command", "Private naver-stock data: open the screen, rerun its backtests, publish what may be shown (needs gh login)."),
+    "screen": ("verdict.market.screen", "The private market data on one local page: the model book, ranks, industries, what fills would have cost."),
     "factory": ("verdict.factory.command", "Strategies as files: read one, search its settings, judge it (docs/ALPHA-FACTORY.md)."),
     "params": ("verdict.backtest.parameters", "Rerun every setting around the ones in use, for the overfitting page (by hand; needs cache/naver)."),
     "account": ("verdict.portfolio.account.command", "Funded account: start it, replay or check its records, cancel a plan (docs/FUNDED-ACCOUNT.md)."),
@@ -149,7 +152,9 @@ def refresh(
         code = (run if separate else run_here)(s.module, *args)
         if s.name == "export" and not code:
             code = web_contract()
-        if code:
+        if code and s.optional:
+            typer.echo(f"::warning::{s.name} failed (exit {code}); its last results stand")
+        elif code:
             typer.secho(f"✖ {s.name} failed (exit {code}). Resume with: va refresh --from {s.name}", fg="red", err=True)
             raise typer.Exit(code)
         typer.echo(f"  done in {time.monotonic() - began:.1f}s")
@@ -160,6 +165,8 @@ def _lane(name: str, commands: tuple[tuple[str, ...], ...], extra: tuple[str, ..
     """Run a lane's commands in order, prefixing their output with the lane; a failure does not stop the lane."""
     ok = True
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
+    if name != "market":  # the workflow's token reads naver-stock; no other lane needs it
+        env.pop("GH_TOKEN", None)
     for module, *args in commands:
         proc = subprocess.Popen([sys.executable, "-m", module, *args, *extra], cwd=ROOT, env=env,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
@@ -176,7 +183,7 @@ def collect(
     full: bool = typer.Option(False, help="walk every listing page instead of stopping at known reports"),
     failed_to: Path | None = typer.Option(None, help="write the failed lanes here, space separated (for CI)"),
 ) -> None:
-    """Run every collector, one lane per site at the same time; a failed lane is reported, not fatal."""
+    """Run every collector, one lane per source at the same time; a failed lane is reported, not fatal."""
     extra = ("--full",) if full else ()
     out = threading.Lock()
     began = time.monotonic()
@@ -188,6 +195,16 @@ def collect(
         failed_to.write_text(" ".join(failed), encoding="utf-8")
     if failed:
         typer.secho(f"collectors failed: {', '.join(failed)}", fg="yellow", err=True)
+
+
+@app.command(context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
+def market(ctx: typer.Context, offline: bool = typer.Option(False, help="work from the copies already in cache/naver")) -> None:
+    """Fetch the newest private market data and rewrite the pages that show it. --backtest and --backfill go to verdict/market/publish.py."""
+    if not offline and run("verdict.market.naver"):
+        raise typer.Exit(1)
+    if run("verdict.market.publish", *ctx.args):
+        raise typer.Exit(1)
+    refresh(start="export", stop="export", send=False, separate=False)
 
 
 def npm_command(*args: str) -> list[str]:
