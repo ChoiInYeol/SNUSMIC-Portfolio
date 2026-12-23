@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 
+from verdict.portfolio.book import affordable
 from verdict.site.catalog import BENCHMARKS, CLUBS, FAMILIES, STRATEGIES
 from verdict.site.page import SCHEMA_VERSION, num
 
@@ -82,7 +83,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
     months = [p["date"] for p in wealth_sims[headline]["series"]]
     years = sorted({y["year"] for key in keys for y in ms["yearly_by_strategy"][key]})
 
-    positions = sorted(book["positions"], key=lambda p: -p["weight_pct"])
+    positions, can_buy = sorted(book["positions"], key=lambda p: -p["weight_pct"]), affordable(book)
     portfolio = {
         # A book that failed to rebuild keeps yesterday's file; the page says so instead of hiding the section.
         "strategy": book["strategy"], "stale": book["strategy"] != headline or book["as_of"] != model["signals"]["as_of"],
@@ -99,7 +100,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
             "stop": num(p["stop_level"]), "to_stop_pct": num(p["dist_to_stop_pct"]), "exit_pending": p["exit_pending"],
         } for p in positions],
         "buy_candidates": [{"ticker": b["ticker"], "market": b["market"], "name": b["display_name"],
-                            "basis_date": b["entry_basis_date"], "reason": _report_reason(b)} for b in book["buy_candidates"]],
+                            "basis_date": b["entry_basis_date"], "reason": _report_reason(b), "funded": b["ticker"] in can_buy} for b in book["buy_candidates"]],
         "fills": [{
             "date": f["date"], "side": f["side"], "ticker": f["ticker"], "market": f["market"], "name": f["name"],
             "price": f["price"], "entry_date": f["entry_date"], "entry_price": f["entry_price"],

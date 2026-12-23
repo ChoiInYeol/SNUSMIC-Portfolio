@@ -17,7 +17,7 @@ import pandas as pd
 
 from verdict import lake
 from verdict.backtest.inputs import load
-from verdict.backtest.parking import run_parking_core_chandelier
+from verdict.backtest.parking import purchase, run_parking_core_chandelier
 from verdict.files import replace_atomic
 
 SCHEMA_VERSION = "2.1"
@@ -124,6 +124,18 @@ def build(model: dict, result: dict, *, prices: dict, calendar: list) -> dict:
            "fills_available": fills_available}
     validate(doc, model)
     return doc
+
+
+def affordable(doc: dict) -> set[str]:
+    """The buy candidates the model will have the money for. Seoul opens first, and what a market sells pays for its own buys."""
+    free, out = doc["parked_krw"] + doc["cash_krw"], set()
+    for market in ("KR", "US"):
+        free += sum(p["value_krw"] for p in doc["positions"] if p["market"] == market and p["exit_pending"])
+        for buy in doc["buy_candidates"]:
+            if buy["market"] == market and (budget := purchase(doc["nav_krw"], free)):
+                free -= budget
+                out.add(buy["ticker"])
+    return out
 
 
 def validate(doc: dict, model: dict | None = None) -> None:

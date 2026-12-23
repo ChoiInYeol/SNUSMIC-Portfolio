@@ -6,7 +6,7 @@ import { TrackSection } from "@/components/ideas/track-section"
 import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { bookStrategy, ideasData, strategyData } from "@/lib/data"
-import { nextSession, placeOf } from "@/lib/holdings"
+import { nextSession, placeOf, UNFUNDED } from "@/lib/holdings"
 import type { Market } from "@/lib/schemas"
 import { COMPARED_TEXT, EXIT_TEXT, LIST_INDEX, LIST_TEXT, waitingText, whyOf, type IdeaList } from "@/lib/sizing"
 
@@ -18,6 +18,9 @@ export const metadata: Metadata = {
 // The strategies on the clubs' reports first, then the ones on an index.
 const ORDER = ["steady", "signal", "follow", "KOSPI200", "KOSDAQ150"]
 const DAY: Record<Market, string> = { KR: nextSession("KR"), US: nextSession("US") }
+
+/** What the model book itself passes over. */
+const UNSPENT = UNFUNDED.length ? [`모델 포트폴리오는 남은 자금이 없어 매수하지 않습니다: ${UNFUNDED.map((s) => s.name).join(", ")}`] : []
 
 /** What there is to buy, in a few words: "올웨더 5종목". */
 function stateOf({ key, trend, items }: IdeaList): string {
@@ -35,7 +38,7 @@ function listsOf(): SizerList[] {
       return { market: i.market, ticker: i.ticker, name: why === name ? i.ticker : name, price: i.price, rs: i.rs, industry, stage, why, held: i.held }
     }
     return {
-      key: l.key, label: LIST_TEXT[l.key].title, changes: l.decision, how: LIST_TEXT[l.key].how, exit: EXIT_TEXT[l.key], evidence: l.evidence,
+      key: l.key, label: LIST_TEXT[l.key].title, changes: l.key === "signal" ? UNSPENT : l.decision, how: LIST_TEXT[l.key].how, exit: EXIT_TEXT[l.key], evidence: l.evidence,
       state: stateOf(l),
       trend: l.trend && l.key !== "signal" ? { ...LIST_INDEX[l.key], gap: l.trend.gap, as_of: l.trend.as_of, average: l.trend.average, next: l.trend.next } : null,
       day: l.key === "signal" ? DAY : null,

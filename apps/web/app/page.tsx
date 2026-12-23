@@ -14,7 +14,7 @@ import { StrategyTable } from "@/components/today/strategy-table"
 import { WatchList } from "@/components/watch/watch-list"
 import { bookStrategy, clubLabel, clubsData, ideasData, reportsData, strategyData, trendData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
-import { BOOK_USDKRW, DAY_CHANGE, HELD, nextSession, PENDING, placeOf } from "@/lib/holdings"
+import { BOOK_USDKRW, DAY_CHANGE, HELD, nextSession, PENDING, placeOf, UNFUNDED } from "@/lib/holdings"
 import { monthDay } from "@/lib/moments"
 import { LIST_TEXT } from "@/lib/sizing"
 import { overdue } from "@/lib/trend"
@@ -30,7 +30,7 @@ export default function Home() {
   return (
     <>
       <Answer
-        pending={PENDING} held={HELD} asOf={ideasData.as_of} next={nextSession("KR")} usdkrw={BOOK_USDKRW}
+        pending={PENDING} unfunded={UNFUNDED} held={HELD} asOf={ideasData.as_of} next={nextSession("KR")} usdkrw={BOOK_USDKRW}
         book={{ name: bookStrategy.name, nav: book.nav_krw, today: DAY_CHANGE, total: book.return_pct }}
         dual={{
           title: LIST_TEXT.steady.title, decision: steady.decision, parts: steady.trend!.parts.map(({ up, next }) => ({ up, next })),

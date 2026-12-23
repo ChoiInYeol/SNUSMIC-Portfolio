@@ -1,6 +1,6 @@
 "use client"
 
-import { IconAlertTriangle, IconCalendarEvent, IconTrendingDown } from "@tabler/icons-react"
+import { IconAlertTriangle, IconCalendarEvent, IconTrendingDown, IconWalletOff } from "@tabler/icons-react"
 import { cn } from "@workspace/ui/lib/utils"
 import Link from "next/link"
 
@@ -28,8 +28,10 @@ const stateOf = (parts: Dual["parts"]) => {
  * What to do today, first and largest; then for each of the two strategies what it holds, how that is doing, and how far
  * it is from its next decision. The decision is the last evening's and stays; only what is measured against it moves.
  */
-export function Answer({ pending, dual, held, book, asOf, next, usdkrw }: {
+export function Answer({ pending, unfunded, dual, held, book, asOf, next, usdkrw }: {
   pending: Pending[]
+  /** Signals the model book has no money left for. */
+  unfunded: Pending[]
   dual: Dual
   held: HeldShare[]
   book: { name: string; nav: number; today: number | null; total: number }
@@ -49,7 +51,7 @@ export function Answer({ pending, dual, held, book, asOf, next, usdkrw }: {
 
   /** What to do, as it reads at a moment: trades are over once their session has ended. */
   function todo(at: Date, now: Date | null) {
-    const due = pending.filter((t) => !isPast(t, at)), late = isLate(next, at), switching = switched.length > 0 && !isOver("KR", next, at)
+    const due = pending.filter((t) => !isPast(t, at)), skipped = unfunded.filter((t) => !isPast(t, at)), late = isLate(next, at), switching = switched.length > 0 && !isOver("KR", next, at)
     const count = (side: Pending["side"]) => due.filter((t) => t.side === side).length
     const headline = [switching && "듀얼 모멘텀 교체", count("buy") > 0 && `매수 ${count("buy")}종목`, count("sell") > 0 && `매도 ${count("sell")}종목`].filter((part) => part !== false)
     return (
@@ -73,6 +75,11 @@ export function Answer({ pending, dual, held, book, asOf, next, usdkrw }: {
           </div>
         )}
         {(switching || count("buy") > 0) && <Link href={switching ? "/ideas?list=steady" : "/ideas?list=signal"} className="tap-area self-start text-sm font-medium text-primary underline-offset-4 hover:underline">몇 주 살지 계산</Link>}
+        {skipped.length > 0 && (
+          <Notice icon={<IconWalletOff aria-hidden />}>
+            매수 신호 <Link href="/ideas?list=signal" className="font-medium underline-offset-4 hover:underline">{skipped.map((t) => t.name).join(", ")}</Link>: {book.name}에 남은 자금이 없어 매수하지 않습니다.
+          </Notice>
+        )}
         {below.length > 0 && (
           <Notice icon={<IconTrendingDown aria-hidden className="text-down" />}>지금 손절가 아래: {below.map((r) => r.name).join(", ")}. 종가도 아래면 다음 시가에 매도합니다.</Notice>
         )}
@@ -91,7 +98,7 @@ export function Answer({ pending, dual, held, book, asOf, next, usdkrw }: {
 
   return (
     <header className="mb-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-10">
-      <Stages turns={[...turnsOf(pending), ...(switched.length ? [closing("KR", next)] : []), lateAt(next)]} className="flex min-w-0 flex-col gap-3">{todo}</Stages>
+      <Stages turns={[...turnsOf([...pending, ...unfunded]), ...(switched.length ? [closing("KR", next)] : []), lateAt(next)]} className="flex min-w-0 flex-col gap-3">{todo}</Stages>
 
       <ul className="grid grid-cols-2 gap-px self-start overflow-hidden rounded-xl border bg-border" aria-label="전략별 상태">
         <Tile href="#report-strategy" name={dual.title} state={stateOf(dual.parts)} rows={[

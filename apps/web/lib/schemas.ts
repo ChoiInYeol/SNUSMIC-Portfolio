@@ -170,7 +170,7 @@ export const StrategyPageSchema = z.object({
     usdkrw: num.positive().nullable(), // the rate its US shares were valued at; null when it holds none
     slots: z.object({ max_positions: z.number().int(), open: z.number().int(), available: z.number().int() }),
     positions: z.array(Position),
-    buy_candidates: z.array(z.object({ ticker: z.string(), market, name: z.string(), basis_date: day.nullable(), reason: z.string() })),
+    buy_candidates: z.array(z.object({ ticker: z.string(), market, name: z.string(), basis_date: day.nullable(), reason: z.string(), funded: z.boolean() })),
     fills: z.array(Fill),
     fills_available: z.boolean(),
   }),

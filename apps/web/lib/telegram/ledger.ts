@@ -49,7 +49,7 @@ export function commandTable(command: LedgerCommand, book: Book): LedgerTable {
     columns: [col("종목", 320), col("비중(%)", 105, true), col("수익률(%)", 125, true), col("현재가", 130, true), col("손절가", 130, true), col("손절까지(%)", 150, true)],
     rows: [
       ...book.buy_candidates.map((b) => ({
-        id: `buy-${b.market}-${b.ticker}`, cells: [company(b.name, b.ticker), text(""), text(""), text(""), text(""), text("매수 대기")],
+        id: `buy-${b.market}-${b.ticker}`, cells: [company(b.name, b.ticker), text(""), text(""), text(""), text(""), text(b.funded ? "매수 대기" : "자금 없음")],
       })),
       ...[...book.positions].sort((a, b) => distance(a) - distance(b)).map((p) => ({
         id: `${p.market}-${p.ticker}`,

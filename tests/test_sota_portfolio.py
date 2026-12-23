@@ -74,6 +74,16 @@ def test_engine_quantities_fx_pnl_and_current_weights_reconcile(inputs):
     assert us["exit_pending"] and not kr["exit_pending"]
 
 
+def test_a_signal_is_bought_only_while_the_model_has_money_for_it(inputs):
+    doc = build(inputs)  # a full share is 6,000 of 120,000; MSFT, 63,000, is sold at the next open
+    doc["buy_candidates"] = [{"ticker": t, "market": m, "entry_pending": True} for t, m in (("K1", "KR"), ("K2", "KR"), ("U1", "US"))]
+    assert book.affordable({**doc, "parked_krw": 8_900, "cash_krw": 0}) == {"K1", "U1"}  # 2,900 left is less than half a share
+    assert book.affordable({**doc, "parked_krw": 9_000, "cash_krw": 0}) == {"K1", "K2", "U1"}
+    assert book.affordable({**doc, "parked_krw": 0, "cash_krw": 0}) == {"U1"}  # New York sells after Seoul has opened
+    doc["positions"] = [{**p, "exit_pending": False} for p in doc["positions"]]
+    assert book.affordable({**doc, "parked_krw": 0, "cash_krw": 0}) == set()
+
+
 def test_future_prices_cannot_change_the_model_book(inputs):
     expected = build(inputs)
     inputs[2]["MSFT"].loc[pd.Timestamp("2026-10-28"), "close"] = 999

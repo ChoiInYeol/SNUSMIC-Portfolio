@@ -30,11 +30,16 @@ export function nextSession(market: Market): string {
   return plan?.trading_day ?? (market === "US" ? strategyData.as_of : weekdayAfter(strategyData.as_of)) // New York opens the same evening
 }
 
+const signals = ideasData.lists.find((l) => l.key === "signal")!.items.map((i) => ({
+  side: "buy" as const, market: i.market, ticker: i.ticker, name: placeOf(i.market, i.ticker, i.name).name, price: i.price, weight_pct: i.weight_pct, note: i.reason, day: nextSession(i.market),
+}))
+const funded = new Set(portfolio.buy_candidates.filter((b) => b.funded).map((b) => b.ticker))
+
 /** What the last close sends to the next open: shares below their stop are sold, new buy reports are bought. */
 export const PENDING = [
   ...HELD.filter((h) => h.leaving).map((h) => ({ side: "sell" as const, market: h.market, ticker: h.ticker, name: h.name, price: h.price, weight_pct: h.weight_pct, note: "손절가 이탈", day: nextSession(h.market) })),
-  ...ideasData.lists.find((l) => l.key === "signal")!.items.map((i) => ({
-    side: "buy" as const, market: i.market, ticker: i.ticker, name: placeOf(i.market, i.ticker, i.name).name, price: i.price, weight_pct: i.weight_pct, note: i.reason, day: nextSession(i.market),
-  })),
+  ...signals.filter((s) => funded.has(s.ticker)),
 ]
 export type Pending = (typeof PENDING)[number]
+/** New buy reports the book has no money left for, so it does not buy them. */
+export const UNFUNDED: Pending[] = signals.filter((s) => !funded.has(s.ticker))

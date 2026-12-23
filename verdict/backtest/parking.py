@@ -21,6 +21,12 @@ from verdict.prices.calendars import market_open
 ENGINE_VERSION = "parking-open-v2"
 
 
+def purchase(nav: float, free: float) -> float:
+    """What a new position gets: its whole share of the book, or what is left when that is at least half of one."""
+    budget = min(nav * POSITION_WEIGHT, free)
+    return budget if budget >= nav * POSITION_WEIGHT * 0.5 else 0.0
+
+
 def run_parking_core_chandelier(prices, reports, calendar, label, parking, atr_period, atr_mult, max_positions,
                                 ticker_reports=None, record_full_trades=False, regime_aware=False, regime_index=None,
                                 parking_name="KOSPI", *, entry_schedule=None, initial_capital=100_000_000.0,
@@ -96,8 +102,8 @@ def run_parking_core_chandelier(prices, reports, calendar, label, parking, atr_p
                 price = price_at(df, timestamp, "open") if df is not None else None
                 if price is None or not math.isfinite(price) or price <= 0:
                     continue
-                budget = min(opening_nav * POSITION_WEIGHT, overnight + newly_parked)
-                if budget < opening_nav * POSITION_WEIGHT * 0.5:
+                budget = purchase(opening_nav, overnight + newly_parked)
+                if not budget:
                     continue
                 # Purchases consume the overnight balance first (conservative parking attribution).
                 used = min(overnight, budget); overnight -= used; newly_parked -= budget - used

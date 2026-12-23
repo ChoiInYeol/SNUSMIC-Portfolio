@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 
 from verdict import lake
 from verdict.portfolio.account.rules import ACCOUNT_ID, MARKETS, expected_session, price_text
+from verdict.portfolio.book import affordable
 from verdict.prices.calendars import market_open, next_trading_day
 from verdict.telegram.delivery import chunk, deliver, delivered, pictures, preview
 
@@ -166,6 +167,13 @@ def _count(item: dict, ideas: dict) -> int:
     return int(UNIT * item["weight_pct"] / 100 / (item["price"] * (ideas["usdkrw"] if item["market"] == "US" else 1) * 1.003))
 
 
+def _signal_note(ideas: dict) -> str:
+    """The model itself buys a new signal only while it has money left."""
+    funded = affordable(json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8")))
+    left = [i["name"] for g in ideas["lists"] if not g["trend"] for i in g["items"] if i["ticker"] not in funded]
+    return f"모델은 남은 자금이 없어 매수하지 않음: {', '.join(left)}" if left else ""
+
+
 def ideas_text(ideas: dict) -> list[str]:
     """The candidates as text, for when the picture cannot be drawn."""
     lines = ["매수 후보", f"{_closes(ideas)}, 목록별 1,000만원 기준"]
@@ -176,6 +184,7 @@ def ideas_text(ideas: dict) -> list[str]:
         same = parked if group in parked else [group]
         lines += ["", "매수 신호" if not group["trend"] else ", ".join(TREND_TITLES[g["key"]] for g in same) + (" 추세장" if group["trend"]["up"] else " 하락장")]
         lines += [f"{i['name']} {_count(i, ideas):,}주" for i in group["items"]] or ["해당 없음"]
+        lines += [note] if not group["trend"] and (note := _signal_note(ideas)) else []
     return chunk([*lines, "", f"{SITE}/ideas"], "매수 후보 (계속)\n")
 
 
@@ -202,7 +211,7 @@ def ideas_card(ideas: dict) -> list:
             note += "변경 없음. " if group["key"] == "steady" and not _decision(ideas) and trend["next"] > ideas["as_of"] else ""
             note += f"다음 판단 {day_text(min(g['trend']['next'] for g in same))}" if trend["next"] >= ideas["as_of"] else "판단일이 지나 자료 갱신 대기 중"
         else:
-            title, note = "매수 신호", ""
+            title, note = "매수 신호", _signal_note(ideas)
         body += f"<h2>{e(title)}</h2>" + (f'<p class="muted">{e(note)}</p>' if note else "") + (table([("종목", False), ("수량", True), ("현재가", True)], rows) if rows else '<p class="muted">해당 없음</p>')
         for g in same if group["trend"] else ():
             if g["waiting"]:
