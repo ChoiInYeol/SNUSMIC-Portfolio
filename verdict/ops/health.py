@@ -178,6 +178,13 @@ def latest_bars() -> dict[str, str | None]:
     return out
 
 
+def late_prices(newest: dict[str, str | None], signals: dict, account: dict) -> list[str]:
+    """Shares held or about to be bought whose last price is older than their market's: a stop may have been passed unseen."""
+    used = {(p["market"], p["ticker"]): p["name"] for p in [*signals["open_positions"], *signals["buy_signals"], *account["positions"]]}
+    days = {key: _last_line_date(lake.SILVER_PRICES / f"{key[0]}_{key[1]}.csv") for key in used}
+    return [f"{used[key]} {day}" for key, day in days.items() if day and day < (newest.get(key[0]) or "")]
+
+
 def _priced_rows() -> int | None:
     """Performance rows that actually got a price; failed vendor calls show up here, not in row counts."""
     try:
@@ -254,6 +261,12 @@ def collect_metrics() -> dict:
         pass
 
     metrics["signals_latest_exists"] = SIGNALS_LATEST.exists()
+    metrics["late_prices"] = None
+    try:
+        metrics["late_prices"] = late_prices(metrics["latest_bar"], *(json.loads(path.read_text(encoding="utf-8"))
+                                                                      for path in (SIGNALS_LATEST, lake.GOLD_FUNDED_ACCOUNT)))
+    except Exception:
+        pass
     metrics["accounts_stale"] = None
     try:
         metrics["accounts_stale"] = account_behind(*(json.loads(path.read_text(encoding="utf-8"))
@@ -374,6 +387,8 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
         notes.append("모델 포트폴리오 미갱신, 이전 자료 게시 (backtest 로그 확인)")
     if metrics.get("accounts_stale"):
         notes.append("모의 계좌 미갱신, 오늘 주문 안내 없음 (backtest 로그 확인)")
+    if metrics.get("late_prices"):
+        notes.append("보유·매수 종목의 시세 누락, 손절 판단이 늦어질 수 있음: " + ", ".join(metrics["late_prices"]))
     if metrics.get("doubtful_reports"):
         notes.append("현재가가 시세와 다른 새 리포트, 확인 필요: "
                      + ", ".join(metrics["doubtful_reports"]))

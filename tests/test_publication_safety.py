@@ -162,6 +162,16 @@ def test_an_account_is_stale_only_when_it_missed_a_close():
     assert not health.account_behind({"marks": {"KR": "2026-12-22", "US": "2026-12-22"}}, book)
 
 
+def test_a_share_in_use_with_an_old_price_is_named(tmp_path, monkeypatch):
+    monkeypatch.setattr(lake, "SILVER_PRICES", tmp_path)
+    for name, day in (("US_NOW", "2026-12-23"), ("US_LATE", "2026-12-22"), ("KR_000001", "2026-12-22")):
+        (tmp_path / f"{name}.csv").write_text(f"date,close\n{day},1\n", encoding="utf-8")
+    share = {ticker: {"market": market, "ticker": ticker, "name": ticker} for market, ticker in (("US", "NOW"), ("US", "LATE"), ("KR", "000001"))}
+    late = health.late_prices({"US": "2026-12-23", "KR": "2026-12-22"}, {"open_positions": [share["NOW"], share["LATE"]], "buy_signals": []},
+                              {"positions": [share["LATE"], share["000001"]]})
+    assert late == ["LATE 2026-12-22"] and "LATE" in health.warnings_for({"late_prices": late}, None)[0]
+
+
 def test_a_stopped_account_is_named_in_the_message():
     notes = health.warnings_for({"accounts_stale": True}, None)
     assert len(notes) == 1 and "모의 계좌" in notes[0]

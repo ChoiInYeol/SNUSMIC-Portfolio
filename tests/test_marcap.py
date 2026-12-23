@@ -83,8 +83,8 @@ def yahoo(closes: dict[str, list], splits: dict[str, list] | None = None) -> pd.
     return pd.concat(fields, axis=1)
 
 
-def krx(rows: dict[str, tuple[float, float]]) -> pd.DataFrame:
-    return pd.DataFrame(rows, index=["Close", "Changes"], dtype=float).T
+def krx(rows: dict[str, tuple[float, float]], volume: float = 0) -> pd.DataFrame:
+    return pd.DataFrame(rows, index=["Close", "Changes"], dtype=float).T.assign(Volume=volume)
 
 
 def adjusted(rows: pd.DataFrame, before: float) -> list[float]:
@@ -132,21 +132,38 @@ def test_bars_on_the_wrong_scale_are_dropped_and_the_gap_fakes_no_action():
     assert adjusted(out["A"], 100) == [100.0, 120.0]
 
 
-@pytest.mark.parametrize("served, updated", [(20, True), (10, False)])
-def test_korean_prices_update_for_the_whole_market_or_not_at_all(tmp_path, monkeypatch, served, updated):
+@pytest.fixture
+def korea(tmp_path, monkeypatch):
+    """Twenty listed shares after the archive, closes that Yahoo serves of them, and an evening's update."""
     import yfinance
     codes = [f"{i:06d}" for i in range(20)]
     archive = pd.DataFrame({"Code": codes, "Market": "KOSPI", "Close": 100, "Date": pd.Timestamp(marcap.ARCHIVE_END)})
     monkeypatch.setattr(marcap, "year", lambda y: archive)
     monkeypatch.setattr(marcap, "listing", lambda day: None)
     monkeypatch.setattr(marcap, "RETRY_WAITS", (0, 0))
-    monkeypatch.setattr(marcap, "_RECENT", {})
+    monkeypatch.setattr(marcap.yahoo, "WAITS", (0,))
+    monkeypatch.setattr(marcap.yahoo, "_from_hours", lambda symbol, days: None)  # refused
     monkeypatch.setattr(lake, "MARCAP_CACHE", tmp_path)
-    monkeypatch.setattr(yfinance, "download", lambda symbols, **_: yahoo(
-        {s: [100 if int(s[:6]) < served else None] * 3 for s in symbols}))
-    marcap.load_recent(codes, DAYS[-1].date())
-    assert len(marcap._RECENT) == (20 if updated else 0)
-    assert (tmp_path / "recent.csv").exists() == updated
+
+    def update(closes: dict[str, list], through=DAYS[-1]) -> dict[str, pd.DataFrame]:
+        monkeypatch.setattr(marcap, "_RECENT", {})
+        monkeypatch.setattr(yfinance, "download", lambda symbols, **_: yahoo({s: closes.get(s[:6], [100] * 3) for s in symbols}).loc[:through])
+        marcap.load_recent(codes, through.date(), now=dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc))
+        return marcap._RECENT
+    return update
+
+
+def test_a_korean_session_is_taken_for_the_whole_market_or_not_at_all(korea, tmp_path):
+    assert not korea({f"{i:06d}": [None] * 3 for i in range(10)}) and not (tmp_path / "recent.csv").exists()
+    half = korea({f"{i:06d}": [100, 101, None] for i in range(10)})  # half of the last session is missing
+    assert {tuple(rows.index) for rows in half.values()} == {(DAYS[0], DAYS[1])}
+    assert {len(rows) for rows in korea({}).values()} == {3}
+
+
+def test_a_share_yahoo_refused_catches_up_on_the_next_run(korea):
+    assert korea({"000007": [100, None, None]}, DAYS[1])["000007"].index.tolist() == [DAYS[0]]
+    assert korea({"000007": [100, 98, None]}, DAYS[1])["000007"]["Close"].tolist() == [100, 98]  # the same evening
+    assert korea({"000007": [100, 98, 97]})["000007"]["Changes"].tolist() == [0, -2, -1]
 
 
 def test_a_stored_session_survives_yahoo_restating_it(tmp_path, monkeypatch):
@@ -179,3 +196,20 @@ def test_a_bar_yahoo_filled_in_is_dropped_and_a_halt_is_carried():
     assert out["GAP"]["Close"].tolist() == [100, 130]
     assert adjusted(out["GAP"], 100) == [100.0, 100.0, 130.0]
     assert out["HALT"][["Open", "Close", "Volume"]].values.tolist() == [[0, 100, 0], [0, 100, 0]]
+
+
+def test_an_unchanged_close_without_a_bar_is_a_halt_only_when_nothing_was_traded():
+    bars = yahoo({"A": [100, None, None], **FLAT})
+    listings = {DAYS[1]: krx({"A": (100, 0), **FLAT_KRX}, volume=500), DAYS[2]: krx({"A": (100, 0), **FLAT_KRX})}
+    out = marcap.raw_rows(bars, listings, pd.Series({"A": 100, **FLAT_BEFORE}), {})
+    assert out["A"]["Volume"].to_dict() == {DAYS[0]: 1000, DAYS[2]: 0}  # Yahoo's bar of the 15th is only missing
+
+
+def test_the_official_bar_completes_a_stored_row_of_the_same_close():
+    bars = yahoo({"A": [100, 102, 102], "B": [100, 90, 90]})
+    bars.loc[DAYS[1], [("High", "A"), ("Low", "A")]] = [105, 99]
+    row = raw([("2026-12-14", 100, 0), ("2026-12-15", 102, 2)])
+    halt = row.assign(Open=[100.0, 0], High=[100.0, 0], Low=[100.0, 0], Volume=[1000.0, 0])
+    out = marcap.raw_rows(bars, {}, pd.Series(dtype=float), {"A": halt, "B": halt})
+    assert out["A"].loc[DAYS[1]].tolist() == [102, 105, 99, 102, 2, 1000]
+    assert out["B"].loc[DAYS[1]].tolist() == [0, 0, 0, 102, 2, 0]  # another close: Yahoo restated it, or it is another basis

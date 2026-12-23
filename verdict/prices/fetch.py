@@ -116,18 +116,19 @@ KR_RECHECK_DAYS = 400
 def kr_history_differs(ticker: str, cached: pd.DataFrame, as_of: dt.date) -> bool:
     """Whether the cached rows disagree with what marcap.adjust makes of the held quotes today.
 
-    Those rows are already in memory, so this costs no request. The closes of the last ~year catch a corporate
-    action since the last bar, and closes stored before the switch to the archive: pykrx served something other
-    than the regular-session close from 2026-09-14 (AUDIT D-17). Over the whole history price times volume must be the
-    value traded: until 2026-12-23 volumes before a split were stored unadjusted beside adjusted prices.
+    Those rows are already in memory, so this costs no request. The prices of the last ~year catch a corporate
+    action since the last bar, an official bar that took the place of one built from hours, and closes stored before
+    the switch to the archive: pykrx served something other than the regular-session close from 2026-09-14 (AUDIT D-17).
+    Over the whole history price times volume must be the value traded: until 2026-12-23 volumes before a split were
+    stored unadjusted beside adjusted prices.
     """
     since = max(cached.index[0].date(), as_of - dt.timedelta(days=KR_RECHECK_DAYS))
-    fresh = marcap.adjust(marcap.quotes(ticker, since, closed_bar_end("KR", as_of)))["close"]
+    fresh = marcap.adjust(marcap.quotes(ticker, since, closed_bar_end("KR", as_of)))[["open", "high", "low", "close"]]
     if cached.index[-1] > (pd.Timestamp(marcap.ARCHIVE_END) if fresh.empty else fresh.index[-1]):
         return False  # sessions after the archive were not served this run; replacing the cache would lose them
-    old = pd.to_numeric(cached["close"], errors="coerce")
+    old = cached[fresh.columns].apply(pd.to_numeric, errors="coerce")
     common = fresh.index.intersection(old.index)
-    if ((fresh[common] / old[common] - 1).abs() > 0.001).any():
+    if (fresh.loc[common] - old.loc[common]).abs().gt(0.001 * old.loc[common, "close"], axis=0).any(axis=None):
         return True
     held = marcap.held(ticker)
     traded = (cached["close"] * cached["volume"] / (held["Close"] * held["Volume"])).dropna()
@@ -211,20 +212,20 @@ def prefetch_us_prices(starts: dict[str, dt.date], as_of: dt.date) -> None:
     anything not prefetched (a restated history, a failed batch) still downloads on its own.
     """
     end = closed_bar_end("US", as_of)
-    windows: dict[tuple[dt.date, dt.date | None], list[str]] = {}  # (first day to ask for, last day held)
+    windows: dict[dt.date, dict[str, dt.date | None]] = {}  # first day to ask for: each ticker's last day held
     for ticker, start in starts.items():
         span = _cached_span(lake.SILVER_PRICES / f"US_{ticker}.csv", end)
         if span and (span[0] <= start + dt.timedelta(days=12)
                      or _history_requested(f"US_{ticker}", start, pd.DataFrame(index=pd.to_datetime([span[0]])))):
             if span[1] >= end:
                 continue
-            window = (max(span[0], span[1] - yahoo.OVERLAP), span[1])
+            windows.setdefault(max(span[0], span[1] - yahoo.OVERLAP), {})[ticker] = span[1]
         else:
-            window = (start, None)
-        windows.setdefault(window, []).append(ticker)
-    for (start, held), tickers in windows.items():
+            windows.setdefault(start, {})[ticker] = None
+    for start, tickers in windows.items():
         try:
-            bars = yahoo.daily(tickers, start, end, after=held, names={ticker: f"US_{ticker}" for ticker in tickers})
+            bars = yahoo.daily(list(tickers), start, end, held={ticker: day for ticker, day in tickers.items() if day},
+                               names={ticker: f"US_{ticker}" for ticker in tickers})
         except Exception as exc:  # noqa: BLE001 - each ticker falls back to its own download
             print(f"US batch download failed ({len(tickers)} tickers from {start}): {exc}", file=sys.stderr)
             continue

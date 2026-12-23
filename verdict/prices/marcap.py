@@ -12,6 +12,7 @@ and kept in cache/marcap/recent.csv:
 - the KRX base price (close - change) from the daily listing in FinanceData/fdr_krx_data_cache. It is
   fixed before the open, so it is right even in files that repository last saved mid-session. Their
   closes are not: they can be intraday or after-hours prices, and are used only as a scale check.
+  Their volume tells a halted share from one whose bar Yahoo did not serve.
 
 Prices are adjusted the way KRX adjusts them: on a day with a corporate action the base price differs
 from the previous close, and every earlier price is scaled by that ratio. Yahoo alone misses rights
@@ -33,12 +34,13 @@ import pandas as pd
 from verdict import lake
 from verdict.files import replace_atomic
 from verdict.prices import yahoo
+from verdict.prices.calendars import is_trading_day
 
 ARCHIVE_START = 2006
 ARCHIVE_END = dt.date(2026, 12, 11)  # last session in the held archive
 LISTING_URL = "https://raw.githubusercontent.com/FinanceData/fdr_krx_data_cache/master/data/listing/krx/{day}.csv"
 COLUMNS = ["Code", "Name", "Market", "Date", "Open", "High", "Low", "Close", "Changes", "Volume", "Marcap"]
-LISTING_COLUMNS = ["Code", "Name", "Market", "Close", "Changes", "Stocks"]
+LISTING_COLUMNS = ["Code", "Name", "Market", "Close", "Changes", "Stocks", "Volume"]
 MARKETS = {"KOSPI": "KOSPI", "KOSDAQ": "KOSDAQ", "KOSDAQ GLOBAL": "KOSDAQ"}  # KONEX is not scored
 YAHOO_SUFFIX = {"KOSPI": ".KS", "KOSDAQ": ".KQ"}
 DAILY_LIMIT = 0.30  # KRX price limit; a base price implying a larger move is a data error, not an action
@@ -71,7 +73,7 @@ def listing(day: dt.date) -> pd.DataFrame | None:
     a failed collection). Past days are kept: names, base prices and share counts no longer change."""
     path = lake.MARCAP_CACHE / "listing" / f"{day}.csv"
     if path.exists():
-        return pd.read_csv(path, dtype={"Code": str}).set_index("Code")
+        return pd.read_csv(path, dtype={"Code": str}).reindex(columns=LISTING_COLUMNS).set_index("Code")
     try:
         with urllib.request.urlopen(LISTING_URL.format(day=day), timeout=30) as response:
             df = pd.read_csv(io.BytesIO(response.read()), dtype={"Code": str})[LISTING_COLUMNS]
@@ -82,7 +84,7 @@ def listing(day: dt.date) -> pd.DataFrame | None:
     except (OSError, KeyError, ValueError) as exc:
         print(f"::warning::KRX listing {day} unavailable ({type(exc).__name__})", flush=True)
         return None
-    for column in ("Close", "Changes", "Stocks"):
+    for column in ("Close", "Changes", "Stocks", "Volume"):
         df[column] = pd.to_numeric(df[column], errors="coerce")
     df = df[df["Market"].isin(MARKETS)].dropna(subset=["Close", "Changes"])
     if df.empty:
@@ -120,11 +122,11 @@ def stored_recent() -> pd.DataFrame:
 def load_recent(codes: list[str], end: dt.date, *, now: dt.datetime | None = None) -> None:
     """Bring cache/marcap/recent.csv up to `end` and serve it, with today's bars, through quotes().
 
-    A session is stored as first seen and never replaced: Yahoo restates earlier closes after a rights
+    A close is stored as first seen and never replaced: Yahoo restates earlier closes after a rights
     issue without reporting an event, so refetched rows would no longer be the unadjusted ones.
     """
     stored = stored_recent()
-    _RECENT.update({code: rows.set_index("Date")[RAW_COLUMNS] for code, rows in stored.groupby("Code")})
+    _RECENT.update({code: rows.set_index("Date")[RAW_COLUMNS].astype(float) for code, rows in stored.groupby("Code")})
     if end <= ARCHIVE_END:
         return
     last = year(ARCHIVE_END.year)
@@ -135,10 +137,11 @@ def load_recent(codes: list[str], end: dt.date, *, now: dt.datetime | None = Non
     symbols = {code: code + YAHOO_SUFFIX[MARKETS[markets[code]]] for code in codes if code in markets}
     live = set(symbols) & set(last.index if newest is None else newest.index)
     first = ARCHIVE_END + dt.timedelta(days=1)
-    held = stored["Date"].max().date() if len(stored) else ARCHIVE_END
-    overlap = max(first, held - yahoo.OVERLAP)
-    known = set(stored["Code"])
-    starts = {code: overlap if code in known else first for code in symbols}  # a newly covered code needs every session
+    held = {code: rows.index[-1].date() for code, rows in _RECENT.items()}
+    newest_held = max(held.values(), default=ARCHIVE_END)
+    # One window for all, which a share a few sessions behind is in as well. One further behind, or new here, needs its own.
+    window = max(first, newest_held - yahoo.OVERLAP)
+    starts = {code: first if code not in held else min(window, held[code]) if code in live else window for code in symbols}
 
     parts: dict[dt.date, list[pd.DataFrame]] = {}
     missing = set(symbols)
@@ -146,7 +149,7 @@ def load_recent(codes: list[str], end: dt.date, *, now: dt.datetime | None = Non
         time.sleep(wait)
         for start in sorted({starts[code] for code in missing}):
             wanted = sorted(code for code in missing if starts[code] == start)
-            got = yahoo.daily([symbols[code] for code in wanted], start, end, after=held if start > first else None,
+            got = yahoo.daily([symbols[code] for code in wanted], start, end, held={symbols[code]: held[code] for code in wanted if code in held},
                               adjusted=False, actions=True).rename(columns={symbols[c]: c for c in wanted}, level=1)
             if not got.empty:
                 served = got["Close"].dropna(axis=1, how="all").columns
@@ -160,37 +163,41 @@ def load_recent(codes: list[str], end: dt.date, *, now: dt.datetime | None = Non
               "Korean prices stay at their last stored session", flush=True)
         return
 
-    fresh = []
+    whole: dict[str, pd.DataFrame] = {}
     for frames in parts.values():
         bars = pd.concat(frames, axis=1).sort_index()
         listings = {day: df for day in bars.index if (df := listing(day.date())) is not None}
-        for code, rows in raw_rows(bars, listings, last["Close"], _RECENT).items():
-            if code in _RECENT:
-                rows = rows[rows.index > _RECENT[code].index[-1]]
-            fresh.append(rows.rename_axis("Date").reset_index().assign(Code=code))
-    added = pd.concat(fresh, ignore_index=True) if fresh else stored.iloc[:0]
-    for code, rows in added.groupby("Code"):
-        rows = rows.set_index("Date")[RAW_COLUMNS]
-        _RECENT[code] = pd.concat([_RECENT[code], rows]) if code in _RECENT else rows
+        whole |= raw_rows(bars, listings, last["Close"], _RECENT)
+    priced = pd.Series([day for code in live & whole.keys() for day in whole[code].index]).value_counts().sort_index()
+    thin = [day for day, n in priced.items() if day.date() > newest_held and is_trading_day(day.date(), "KR") and n < (1 - MAX_MISSING) * len(live)]
+    if thin:  # the sessions after it wait as well: their base prices follow a close that is not there
+        print(f"::warning::only {priced[thin[0]]} of {len(live)} Korean tickers have a price on {thin[0].date()}; "
+              "Korean prices stay at the session before", flush=True)
+        whole = {code: kept for code, rows in whole.items() if len(kept := rows[rows.index < thin[0]])}
+    added = 0
+    for code, rows in whole.items():
+        before = _RECENT.get(code, rows.iloc[:0])
+        added += len(rows.index.difference(before.index))
+        _RECENT[code] = pd.concat([before[before.index < rows.index[0]], rows])
     kst = (now or dt.datetime.now(dt.timezone.utc)).astimezone(KST).replace(tzinfo=None)
-    settled = added[added["Date"] + SETTLED_AT <= kst]
-    if len(settled):
-        kept = pd.concat([stored, settled[stored.columns]], ignore_index=True) if len(stored) else settled[["Code", "Date", *RAW_COLUMNS]]
-        replace_atomic(lake.MARCAP_CACHE / "recent.csv", lambda fh: kept.to_csv(fh, index=False))
-    print(f"KR prices: {len(added)} new rows, {len(symbols) - len(missing)} of {len(symbols)} tickers served", flush=True)
+    kept = pd.concat([rows.assign(Code=code) for code, rows in _RECENT.items()]).rename_axis("Date").reset_index()[["Code", "Date", *RAW_COLUMNS]]
+    kept = kept[kept["Date"] + SETTLED_AT <= kst].sort_values(["Date", "Code"], ignore_index=True)
+    replace_atomic(lake.MARCAP_CACHE / "recent.csv", lambda fh: kept.to_csv(fh, index=False))
+    print(f"KR prices: {added} new rows, {len(symbols) - len(missing)} of {len(symbols)} tickers served", flush=True)
 
 
 def raw_rows(bars: pd.DataFrame, listings: dict[pd.Timestamp, pd.DataFrame], archive_close: pd.Series,
              stored: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
-    """Yahoo bars (field x code, split-adjusted) -> unadjusted archive-style rows per code.
+    """Yahoo bars (field x code, split-adjusted) -> unadjusted archive-style rows per code, the stored sessions among them.
 
-    Stored rows override Yahoo's for their sessions, and stand for one its answer lacks: without that day the next one's
-    base price would follow a close two sessions old and pass for a corporate action. A code with none starts from
-    `archive_close`, its close on the session before the first bar.
+    A stored session keeps its close and change, and its other fields until Yahoo serves a traded bar of the same close: the
+    row may have been built from hours. It also stands for a session the answer lacks: without that day the next one's base
+    price would follow a close two sessions old and pass for a corporate action. A code with none starts from `archive_close`,
+    its close on the session before the first bar.
     """
     codes = bars["Close"].dropna(axis=1, how="all").columns  # a delisted code comes back without all its fields
-    held = pd.DataFrame({code: stored[code]["Close"] for code in codes if code in stored}, dtype=float)
-    held.index = pd.DatetimeIndex(held.index)
+    was = {field: pd.DataFrame({code: stored[code][field] for code in codes if code in stored}, dtype=float) for field in RAW_COLUMNS}
+    held = was["Close"].set_axis(pd.DatetimeIndex(was["Close"].index))
     days = bars.index.union(held.index[held.index >= bars.index[0]])
     bars = {field: bars[field].reindex(index=days, columns=codes) for field in ("Open", "High", "Low", "Close", "Volume", "Stock Splits")}
     split = bars["Stock Splits"].fillna(0)
@@ -220,11 +227,12 @@ def raw_rows(bars: pd.DataFrame, listings: dict[pd.Timestamp, pd.DataFrame], arc
             # about a corporate action; a code without any history (a new listing) starts from it.
             base = official.where(previous.notna() | known.isna(), base).fillna(base)
             listed, change = krx["Close"].reindex(codes).astype(float), krx["Changes"].reindex(codes).astype(float)
+            traded = ((change != 0) & change.notna()) | (krx["Volume"].reindex(codes) > 0)
             # Yahoo repeats the previous close with no volume for a bar it missed, and sometimes serves
             # a bar on the basis of a split that has not happened.
-            price = price.where(~((volume == 0) & (change != 0) & change.notna()))
+            price = price.where(~((volume == 0) & traded))
             price = price.where(~((price / listed - 1).abs() > SCALE_LIMIT))
-            halted = (price.isna() | (volume == 0)) & (change == 0)
+            halted = (price.isna() | (volume == 0)) & (change == 0) & ~traded
             price = price.where(~halted, listed)
             raw["Volume"].loc[day] = volume.where(~halted, 0.0)
         past = through >= day
@@ -236,6 +244,11 @@ def raw_rows(bars: pd.DataFrame, listings: dict[pd.Timestamp, pd.DataFrame], arc
     halted = raw["Volume"] == 0  # the archive carries a halted day as 0 open/high/low
     fields = {**{f: raw[f].mask(halted, 0.0) for f in ("Open", "High", "Low")},
               "Close": close, "Changes": changes, "Volume": raw["Volume"]}
+    unseen = np.greater.outer(days.to_numpy(), through.to_numpy()) | through.isna().to_numpy()
+    official = (raw["Volume"] > 0) & ((raw["Close"] / close - 1).abs() < 0.001)
+    for field in RAW_COLUMNS:
+        take = unseen if field == "Changes" else official | unseen
+        fields[field] = fields[field].where(take, was[field].reindex(index=days, columns=codes))
     out = {code: pd.DataFrame({f: fields[f][code] for f in RAW_COLUMNS}).dropna(subset=["Close"]) for code in codes}
     return {code: rows for code, rows in out.items() if not rows.empty}
 

@@ -48,11 +48,18 @@ def vendor(tmp_path, monkeypatch):
 
         def history(self, **request):
             v.asked.append((self.symbol, request["interval"]))
-            return v.hourly[self.symbol]
+            answer = v.hourly[self.symbol]
+            if isinstance(answer, list):  # one answer a time; None is a refusal, which leaves no metadata either
+                answer = answer.pop(0) if answer else None
+            if answer is None:
+                self.history_metadata = {"YF repair?": False}
+            return pd.DataFrame() if answer is None else answer
 
     monkeypatch.setattr(yfinance, "download", download)
     monkeypatch.setattr(yfinance, "Ticker", Ticker)
     monkeypatch.setattr(yahoo, "record_raw_prices", lambda *args, **kwargs: None)
+    monkeypatch.setattr(yahoo, "WAITS", (0, 0, 0))
+    monkeypatch.setattr(yahoo, "_waited_in_vain", False)
     monkeypatch.setattr(lake, "SILVER_PRICES", tmp_path)
     monkeypatch.setattr(lake, "GOLD_CACHE", tmp_path / "cache")
     return v
@@ -60,7 +67,8 @@ def vendor(tmp_path, monkeypatch):
 
 def stated(day: pd.Timestamp, price: float, previous: float) -> dict:
     at = (day + pd.Timedelta(hours=16)).tz_localize("America/New_York")
-    return {"regularMarketTime": int(at.timestamp()), "regularMarketPrice": price, "previousClose": previous}
+    return {"regularMarketTime": int(at.timestamp()), "regularMarketPrice": price, "previousClose": previous,
+            "exchangeTimezoneName": "America/New_York"}
 
 
 def test_an_empty_last_session_is_built_from_hours_with_the_stated_close(vendor):
@@ -82,7 +90,23 @@ def test_a_share_that_does_not_answer_a_holiday_or_a_refusal_builds_nothing(vend
     vendor.daily = {"GONE": {}, "AAA": {D23: 10, pd.Timestamp("2026-12-24"): 11}, "HALT": {D22: 5, D23: 5}}
     bars = yahoo.daily(["GONE", "AAA", "HALT"], D18.date(), xmas.date())  # HALT: asked for the 24th, which nobody holds
     assert yahoo.rows(bars, "GONE").empty and yahoo.rows(bars, "HALT")["close"].tolist() == [5, 5]
-    assert [ask for ask in vendor.asked if ask[1] == "60m"] == [("HALT", "60m")]
+    assert {ask for ask in vendor.asked if ask[1] == "60m"} == {("HALT", "60m")}
+
+
+def test_a_refused_day_is_asked_for_again_and_otherwise_stays_without_a_price(vendor, capsys):
+    repeated = {D18: 10, D21: 11, D22: 11}
+    vendor.daily, vendor.stated = {s: repeated for s in ("LATE", "NEVER", "QUIET")}, stated(D22, 12.5, 11)
+    vendor.hourly = {"LATE": [None, hours(D22, 12, 13)], "NEVER": [], "QUIET": hours(D21, 11)}
+    download = answer(vendor.daily)
+    download.loc[D22, "Volume"] = 0  # Yahoo's way of saying that it has no bar
+    import yfinance
+    yfinance.download = lambda *_, **__: download
+    bars = yahoo.daily(["LATE", "NEVER"], D18.date(), D22.date())
+    assert yahoo.rows(bars, "LATE")["close"].tolist() == [10, 11, 12.5]
+    assert yahoo.rows(bars, "NEVER")["close"].tolist() == [10, 11] and "NEVER" in capsys.readouterr().out
+    assert [symbol for symbol, interval, *_ in vendor.asked if interval == "60m"].count("NEVER") == 3
+    vendor.stated = stated(D21, 11, 10)  # no trade on the 22nd: the hours are not missing, there are none
+    assert yahoo.rows(yahoo.daily(["QUIET"], D18.date(), D22.date()), "QUIET")["close"].tolist() == [10, 11, 11]
 
 
 def test_the_official_bar_replaces_the_built_one_and_a_held_day_is_not_built_again(vendor, monkeypatch):
@@ -112,7 +136,7 @@ def test_a_held_korean_session_that_the_answer_lacks_fakes_no_corporate_action()
     after = pd.Timestamp("2026-12-24")
     bars = answer({code: {D21: 100, D22: 97, after: 104} for code in codes})
     bars = pd.concat([bars, pd.concat({"Stock Splits": bars["Close"] * 0}, axis=1)], axis=1)
-    held = pd.DataFrame({"Close": [100.0, 97.0, 102.0]}, index=[D21, D22, D23])
-    listing = pd.DataFrame({"Close": 104.0, "Changes": 2.0}, index=codes)
+    held = pd.DataFrame({field: [100.0, 97.0, 102.0] for field in marcap.RAW_COLUMNS}, index=[D21, D22, D23])
+    listing = pd.DataFrame({"Close": 104.0, "Changes": 2.0, "Volume": 1000.0}, index=codes)
     out = marcap.raw_rows(bars, {after: listing}, pd.Series(100.0, index=codes), {code: held for code in codes})
     assert out[codes[0]].loc[after, ["Close", "Changes"]].tolist() == [104, 2]  # from the 23rd's 102, not the 22nd's 97

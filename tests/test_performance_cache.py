@@ -140,17 +140,18 @@ def test_kr_history_that_disagrees_with_the_archive_is_refetched_even_when_curre
     assert price_fetch.fetch_prices_cached("KR", "BAD", start, as_of, 0)["close"].tolist() == [101.0, 101.0]
 
 
-def test_kr_history_check_compares_closes_on_the_archive_basis(monkeypatch):
+def test_kr_history_check_compares_prices_on_the_archive_basis(monkeypatch):
     raw = pd.DataFrame({"Open": [100, 54], "High": [100, 54], "Low": [100, 54], "Close": [100, 54],
                         "Changes": [0, 4], "Volume": [1, 1]}, index=pd.to_datetime(["2026-12-10", "2026-12-11"]))
     monkeypatch.setattr(marcap, "quotes", lambda ticker, start, end: raw)
     monkeypatch.setattr(marcap, "held", lambda ticker: raw[["Close", "Volume"]])
     monkeypatch.setattr(price_fetch, "closed_bar_end", lambda market, requested: requested)
     as_of = dt.date(2026, 12, 11)
-    adjusted = pd.DataFrame({"close": [50.0, 54.0], "volume": [2.0, 1.0]}, index=raw.index)  # 2:1 split already applied
+    adjusted = pd.DataFrame({**dict.fromkeys(("open", "high", "low", "close"), [50.0, 54.0]), "volume": [2.0, 1.0]}, index=raw.index)  # 2:1 split already applied
     assert not price_fetch.kr_history_differs("X", adjusted, as_of)
     assert price_fetch.kr_history_differs("X", adjusted.assign(close=[100.0, 54.0]), as_of)  # split not applied
     assert price_fetch.kr_history_differs("X", adjusted.assign(volume=[1.0, 1.0]), as_of)  # to the prices, not to the volume
+    assert price_fetch.kr_history_differs("X", adjusted.assign(low=[50.0, 0.0]), as_of)  # stored as halted before the official bar came
     # Yahoo served nothing after the archive: the stored later session must survive.
     stored = pd.DataFrame({"close": [25.0, 27.0, 28.0], "volume": 1.0}, index=raw.index.append(pd.DatetimeIndex(["2026-12-14"])))
     assert not price_fetch.kr_history_differs("X", stored, dt.date(2026, 12, 14))
