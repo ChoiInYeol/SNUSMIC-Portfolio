@@ -19,7 +19,7 @@ const MARKETS = [
   { key: "KOSDAQ150", name: "코스닥 150", index: "코스닥 150" },
   { key: "US", name: "미국 대형주", index: "SPY", warning: "생존 편향" },
 ] as const
-// The backtest's own labels (scripts/naver_backtest.py PILES, MARGINS): one slot per share, swapped for one 25% stronger.
+// The backtest's own labels (verdict/market/backtest.py PILES, MARGINS): one slot per share, swapped for one 25% stronger.
 const EVEN = "한 종목 한 칸"
 const KEEP = "교체 안 함"
 const SWAP = "25% 강하면"

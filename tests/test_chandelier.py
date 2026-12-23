@@ -9,9 +9,9 @@ from __future__ import annotations
 import datetime as dt
 
 import pytest
-
-import backtest_momentum as bt
 from conftest import flat_ohlcv, load_via_pipeline, make_report_entry
+
+from verdict.backtest import costs, strategies
 
 PRICE = 10_000.0
 BAND = 10.0          # TR = 2×BAND = 20 상수 → ATR(42) = 20
@@ -42,7 +42,7 @@ def crash_world(tmp_path):
 
 def test_chandelier_exits_next_open_after_stop_breach(crash_world):
     df, calendar, reports, ticker_reports = crash_world
-    result = bt.run_chandelier_parametric({"CH1": df}, reports, calendar, "샹들리에-행동", 42, MULT, 20, ticker_reports)
+    result = strategies.run_chandelier_parametric({"CH1": df}, reports, calendar, "샹들리에-행동", 42, MULT, 20, ticker_reports)
 
     closed = [t for t in result["trades"] if t["exit_reason"] == f"chandelier_ATR{MULT}"]
     assert len(closed) == 1, f"기대 1건, 실제 {[t['exit_reason'] for t in result['trades']]}"
@@ -54,14 +54,14 @@ def test_chandelier_exits_next_open_after_stop_breach(crash_world):
     assert trade["exit_date"] == calendar[EXIT_I].isoformat()
 
     # 수익률 = 체결가 기준 왕복 비용 반영
-    expected = round(((9_700.0 / PRICE) * (1 - bt.costs.BASE.buy) * (1 - bt.costs.BASE.sell) - 1) * 100, 2)
+    expected = round(((9_700.0 / PRICE) * (1 - costs.BASE.buy) * (1 - costs.BASE.sell) - 1) * 100, 2)
     assert trade["return_pct"] == pytest.approx(expected, abs=0.02)
 
 
 def test_chandelier_stop_never_loosens(crash_world):
     """스탑은 max(기존, 신규)로만 갱신 — 래칫이 풀리면 회귀."""
     df, calendar, reports, ticker_reports = crash_world
-    result = bt.run_chandelier_parametric({"CH1": df}, reports, calendar, "샹들리에-래칫", 42, MULT, 20, ticker_reports)
+    result = strategies.run_chandelier_parametric({"CH1": df}, reports, calendar, "샹들리에-래칫", 42, MULT, 20, ticker_reports)
     # 붕괴 전 구간에서 보유 포지션 스탑이 9,900 그대로였는지는 청산가로 역검증:
     # 종가 9,700 < 9,900에서 정확히 한 번 청산됐다면 스탑이 느슨해진 적 없다.
     assert len([t for t in result["trades"] if t["exit_reason"] == f"chandelier_ATR{MULT}"]) == 1

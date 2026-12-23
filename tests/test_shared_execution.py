@@ -3,9 +3,9 @@ import datetime as dt
 import pandas as pd
 import pytest
 
-from backtest import costs, fx
-from backtest.strategies import run_parking_core_chandelier
-from build_strategy_robustness import delayed_schedule, ticker_contributions
+from verdict.backtest import costs, fx, robustness
+from verdict.backtest.robustness import delayed_schedule, ticker_contributions
+from verdict.backtest.strategies import run_parking_core_chandelier
 
 
 def frame(opens=(100, 100, 100), closes=(100, 100, 50), dates=("2026-10-19", "2026-10-20", "2026-10-21")):
@@ -80,7 +80,6 @@ def _double(job):  # module level: a forked worker receives it by name
 
 
 def test_robustness_scenarios_map_in_order_with_or_without_fork(monkeypatch):
-    import build_strategy_robustness as robustness
 
     monkeypatch.setattr(robustness, "_summary", _double)
     assert robustness._map([3, 1, 2]) == [{"job": j, "doubled": j * 2} for j in (3, 1, 2)]

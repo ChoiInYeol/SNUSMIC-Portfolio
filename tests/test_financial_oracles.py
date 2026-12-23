@@ -5,14 +5,13 @@ import datetime as dt
 
 import pandas as pd
 import pytest
-
-import backtest_momentum as bt
-import backtest.strategies as strategies
 from financial_oracle_vectors import FX_EXIT, INITIAL_COST
+
+from verdict.backtest import accounting, fx, metrics, run, strategies
 
 
 def test_initial_entry_cost_is_not_erased_from_metrics():
-    result = bt._compute_result(INITIAL_COST["nav"], [], INITIAL_COST["initial_capital"], "cost")
+    result = metrics._compute_result(INITIAL_COST["nav"], [], INITIAL_COST["initial_capital"], "cost")
     assert result["metrics"]["total_return_pct"] == INITIAL_COST["total_return_pct"]
     assert result["yearly"][0]["return_pct"] == INITIAL_COST["initial_year_return_pct"]
     assert result["metrics"]["mdd_pct"] == INITIAL_COST["mdd_pct"]
@@ -20,7 +19,7 @@ def test_initial_entry_cost_is_not_erased_from_metrics():
 
 def test_fx_sale_proceeds_and_return_match_hand_ledger():
     dates = pd.to_datetime(["2024-01-02", "2024-06-03"])
-    bt.set_usdkrw(pd.Series([1300.0, FX_EXIT["exit_fx"]], index=dates))
+    fx.set_usdkrw(pd.Series([1300.0, FX_EXIT["exit_fx"]], index=dates))
     position = {
         "shares": FX_EXIT["shares"], "entry_price": FX_EXIT["entry_price"],
         "entry_date": dt.date(2024, 1, 2), "cost": FX_EXIT["cost"],
@@ -28,7 +27,7 @@ def test_fx_sale_proceeds_and_return_match_hand_ledger():
         "n_clubs": 1, "display_name": "oracle", "market": "US",
         "target_price": None, "stop": None, "entry_reason": "oracle",
     }
-    trade = bt._close_trade(
+    trade = accounting._close_trade(
         "US0001", position, dt.date(2024, 6, 3), FX_EXIT["exit_price"], "oracle_exit",
         ticker_reports=None, record_full_trades=False, consensus_window=None,
     )
@@ -49,7 +48,6 @@ def test_atr63_is_a_distinct_real_window(tmp_path):
 
 
 def test_market_fill_queue_survives_other_market_holiday():
-    import backtest.accounting as accounting
     dates = pd.to_datetime(["2024-01-02", "2024-01-04"])
     frame = pd.DataFrame({"open": [100.0, 100.0], "close": [100.0, 100.0]}, index=dates)
     calendar = [dt.date(2024, 1, 2), dt.date(2024, 1, 3), dt.date(2024, 1, 4)]
@@ -68,20 +66,20 @@ def test_future_school_append_cannot_change_past_consensus():
     extended = pd.concat([old, pd.DataFrame([
         {"ticker_key": "KR_000001", "report_date": "2025-01-02", "school": "yig"},
     ])], ignore_index=True)
-    first = bt.point_in_time_school_counts(old)
-    second = bt.point_in_time_school_counts(extended)
+    first = run.point_in_time_school_counts(old)
+    second = run.point_in_time_school_counts(extended)
     key = ("KR_000001", dt.date(2020, 1, 2))
     assert first[key] == second[key] == 1
     assert second[("KR_000001", dt.date(2025, 1, 2))] == 2
 
 
 def test_monthly_contribution_cannot_earn_return_before_it_is_deposited(monkeypatch):
-    monkeypatch.setattr(bt, "DCA_INITIAL", 100.0)
-    monkeypatch.setattr(bt, "DCA_BASE_MONTHLY", 10.0)
-    monkeypatch.setattr(bt, "DCA_STEP", 0.0)
+    monkeypatch.setattr(run, "DCA_INITIAL", 100.0)
+    monkeypatch.setattr(run, "DCA_BASE_MONTHLY", 10.0)
+    monkeypatch.setattr(run, "DCA_STEP", 0.0)
     dates = pd.to_datetime(["2024-01-31", "2024-02-01"])
     prices = pd.Series([100.0, 110.0], index=dates)
-    result = bt.compute_wealth_simulation_multi(
+    result = run.compute_wealth_simulation_multi(
         prices, {"KOSPI": prices}, dates[0].date(), dates[-1].date(),
     )
     # 100 * 1.10 + 10 close deposit; not (100 + 10) * 1.10 = 121.
@@ -95,7 +93,7 @@ def test_benchmark_future_first_quote_is_not_backfilled_into_past():
     nav = pd.Series([100.0, 110.0], index=dates)
     future_only = pd.Series([110.0], index=dates[-1:])
     with pytest.raises(ValueError, match="point-in-time"):
-        bt.compute_wealth_simulation_multi(nav, {"KOSPI": future_only}, dates[0].date(), dates[-1].date())
+        run.compute_wealth_simulation_multi(nav, {"KOSPI": future_only}, dates[0].date(), dates[-1].date())
 
 
 def test_parking_regime_gate_does_not_read_same_day_close():

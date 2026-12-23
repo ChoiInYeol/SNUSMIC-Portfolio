@@ -16,8 +16,8 @@
 
 - 다시 계산한 구간은 그날 실제로 낸 주문이 아니므로 **백테스트 구간**이다. 실전 구간과 실전 수익률은 v2를 연 날부터 다시 센다.
 - 2026-10-21부터 v1이 실제로 동결했던 계획과 체결은 `data/bronze/portfolio/funded-w50-v1/`에 고치지 않고 보관한다. 더는 읽지 않는다. 그 안의 `corrections/`는 실행되지 않은 매도 지시다.
-- 다음에 같은 일이 생기면 같은 절차를 쓴다: 데이터를 고치고, `lake.py`와 `funded_account.py`의 계정 ID를 올리고,
-  `funded_backtest.py --end-at <지금>` 뒤에 `funded_account.py init --seed-backtest`.
+- 다음에 같은 일이 생기면 같은 절차를 쓴다: 데이터를 고치고, `verdict/lake.py`와 `verdict/portfolio/account.py`의 계정 ID를 올리고,
+  `verdict/portfolio/replay.py --end-at <지금>` 뒤에 `verdict/portfolio/account.py init --seed-backtest`.
 
 ## 계정 조건
 
@@ -43,13 +43,13 @@
 ## 개시
 
 계정은 자동으로 시작하지 않는다(2026-10-20 현재 **미개시**, genesis 없음). 파이프라인 훅
-(`backtest_momentum.py` → `funded_account.capture`)은 genesis가 없으면 아무것도 쓰지 않는다.
+(`verdict/backtest/run.py` → `portfolio.account.capture`)은 genesis가 없으면 아무것도 쓰지 않는다.
 사용자가 개시 시점과 납입일을 결정한 뒤 운영자가 기본값 없는 명령으로 append-only genesis를 쓴다.
 
 ```powershell
 # epoch: 지금부터 24시간 이내의 시각(시간대 필수, 공표 W 보유 목록 생성 시각 이후).
 # --contribution-day: first-trading-day 또는 1~28일. --contribution-day-status: proposed | confirmed
-uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
+uv run va account init --epoch 2026-10-21T20:30:00+09:00 `
   --contribution-day first-trading-day --contribution-day-status proposed
 ```
 
@@ -61,7 +61,7 @@ uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
 
 ## 저장 위치와 모델
 
-| 레이어 | 경로 (`scripts/lake.py`) | 내용 |
+| 레이어 | 경로 (`verdict/lake.py`) | 내용 |
 |---|---|---|
 | Bronze | `BRONZE_FUNDED/account.json` | genesis: epoch, 동결 설정, 개시 후보, 개시 시점에 이미 알려진 리포트 ID |
 | Bronze | `BRONZE_FUNDED/contributions/{회차:04d}.json` | 납입 현금흐름. 파일명 = account+회차 중복 방지 키 |
@@ -69,23 +69,23 @@ uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
 | Bronze | `BRONZE_FUNDED/sessions/{KR\|US}/{date}.json` (+`~NN` 추가분) | 완료된 세션의 시가·종가·ATR·관측 환율 |
 | Bronze | `BRONZE_FUNDED/plans/{KR\|US}/{date}/{정책버전}/rNN.json` | 동결된 주문 계획. account+시장+거래일+정책버전 디렉터리, 개정은 rNN |
 | Silver | `SILVER_FUNDED_LEDGER` | Bronze 재생 원장 |
-| Gold | `GOLD_FUNDED_ACCOUNT` = `data/gold/portfolio/funded.json` | 저녁 알림(`send_telegram_orders.py`), `/portfolio`의 모의 계좌 |
+| Gold | `GOLD_FUNDED_ACCOUNT` = `data/gold/portfolio/funded.json` | 저녁 알림(`verdict/telegram/orders.py`), `/portfolio`의 모의 계좌 |
 
 - **계획(plan)**: 시장별 마지막 완료 종가로 만든 다음 실제 거래일 시가 주문. KRW 예산과 종가 기준 **추정** 수량,
   현재→계획 비중, 사유, 조건, 납입·선행 계획 예약을 담는다. 대상 시가를 보지 않는다.
 - **체결(fill)**: 다음 세션 기록에 실제 시가가 생긴 뒤에만 재생 원장이 만든다. `plan_id`·`order_id`로 계획을 가리키며
   계획과 같은 객체가 아니다. 계획의 추정 수량을 체결 수량으로 표시하지 않는다.
 - **개정/취소**: 같은 시장·거래일 계획을 다시 만들 때 결정이 같으면 새 파일을 쓰지 않는다. 시가 전 새 관측(예: 늦게 수집된
-  리포트)이 결정을 바꾸면 `r02`가 `supersedes`와 `revision_reason`을 가진다. `funded_account.py cancel --market KR --day …
+  리포트)이 결정을 바꾸면 `r02`가 `supersedes`와 `revision_reason`을 가진다. `verdict/portfolio/account.py cancel --market KR --day …
   --reason …`은 주문 없는 `cancelled` 개정을 쓴다. 취소는 최종이다: 이후 파이프라인 재실행은 계획을 다시 활성화하지 않고,
-  `funded_account.py uncancel --market … --day … --reason …`(시가 전, 현재 데이터로 재작성)만 되살린다. 결정 비교는
+  `verdict/portfolio/account.py uncancel --market … --day … --reason …`(시가 전, 현재 데이터로 재작성)만 되살린다. 결정 비교는
   방향·종목·추정 수량·제외·납입만 보며 부동소수 예산의 몇 원 차이로는 개정·재전송하지 않는다. 대상 시가가 지난 계획은 바꿀 수 없다.
 
 ## 시점
 
-- KR 계획은 KR 15:45 KST 이후 완료 종가, US 계획은 16:15 New York 이후 완료 종가로만 만든다(`market_clock.closed_bar_end`).
+- KR 계획은 KR 15:45 KST 이후 완료 종가, US 계획은 16:15 New York 이후 완료 종가로만 만든다(`prices.clock.closed_bar_end`).
   18:30 KST 실행에서 US 계획의 기준일은 직전 뉴욕 세션이며 그날 밤 열릴 세션의 종가는 존재할 수 없다.
-- 다음 실제 거래일은 `scripts/market_calendars.py`의 KRX/NYSE 휴장표로 시장별로 정한다(2026–2027 수록).
+- 다음 실제 거래일은 `verdict/prices/calendars.py`의 KRX/NYSE 휴장표로 시장별로 정한다(2026–2027 수록).
   2026-10-20 검증: NYSE 공식 페이지 = exchange_calendars 4.13.2 XNYS와 일치. KRX는 XKRX와 일치하되 라이브러리에 없는
   2026-06-03(지방선거)·2026-07-17(제헌절, 2026년 공휴일 복원)을 거래소 발표대로 휴장 처리했다. 2027-05-03·07-19
   대체공휴일(토요일 노동절·제헌절)은 정부의 2027년 월력요항(2026-06-29)대로 휴장 처리했다(2026-12-22 추가).
@@ -128,23 +128,23 @@ uv run python scripts/funded_account.py init --epoch 2026-10-21T20:30:00+09:00 `
 
 ## 텔레그램
 
-`scripts/send_telegram_orders.py`가 `telegram_delivery.py`의 분할(`chunk`)·발송·영수증·실패 처리(`deliver`)를 쓴다. 그림 한 장에 두 시장의
+`verdict/telegram/orders.py`가 `verdict/telegram/delivery.py`의 분할(`chunk`)·발송·영수증·실패 처리(`deliver`)를 쓴다. 그림 한 장에 두 시장의
 주문(수량, 금액, 사유), 매수에서 뺀 신호와 이유, 납입, 보유 종목의 손절가를 담는다. 체결 조건과 납입 규칙은 이 문서에만 둔다.
 
 - 시장별로 **오늘의 계획**만 보낸다: 그 시장의 최신 완료 세션 기준이고 대상 시가가 시작 전이어야 한다.
   아니면 그 시장은 "계획 없음, 주문 보류"로 적고 종료 코드 1로 실패해 지연을 드러낸다. 오래된 계획을 오늘 계획으로 재전송하지 않는다.
 - 영수증 키는 `sha256("orders:{plan_id}:{chat}")`: 같은 개정은 한 번만, 개정(r02)은 새로 보낸다.
 - `.github/workflows/funded-orders.yml`은 고정 시각이 아니라 main의 `refresh-daily` 성공 뒤 `workflow_run`으로 실행한다
-  (백테스트 훅이 계획을 동결하고, 전송 직전에 이 워크플로가 `funded_account.py --check`로 재생 검증한다).
+  (백테스트 훅이 계획을 동결하고, 전송 직전에 이 워크플로가 `verdict/portfolio/account.py --check`로 재생 검증한다).
   영수증 캐시는 restore/save로 나눠 실패한 실행에서도 저장한다(부분 전송 후 재실행 시 성공한 계획은 다시 보내지 않음.
   한 계획의 메시지 일부만 간 경우는 그 계획 전체를 다시 보낸다). 수동 실행 기본값은 dry-run이다.
-- 장중 예고는 `scripts/send_telegram_stops.py`(`stop-watch.yml`)가 맡는다: 마감 전 Yahoo 분봉이 손절가 아래인 국내 보유 종목만 하루 한 번 보낸다.
+- 장중 예고는 `verdict/telegram/stops.py`(`stop-watch.yml`)가 맡는다: 마감 전 Yahoo 분봉이 손절가 아래인 국내 보유 종목만 하루 한 번 보낸다.
   손절가는 오르기만 하므로 종가가 그대로면 다음 시가 매도가 확정된다. 전일 종가와 31% 넘게 차이 나면 주식 수가 바뀐 것으로 보고 뺀다.
 
 ```powershell
-uv run python scripts/send_telegram_orders.py --dry-run
-uv run python scripts/send_telegram_orders.py --dry-run --data <다른 산출물> --now 2026-10-19T11:35:00+00:00
-uv run python scripts/funded_account.py --check
+uv run va orders --dry-run
+uv run va orders --dry-run --data <다른 산출물> --now 2026-10-19T11:35:00+00:00
+uv run va account --check
 ```
 
 Secrets `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` 설정 방법은 [PORTFOLIO.md](PORTFOLIO.md#알림-설정)와 같다.
@@ -153,8 +153,8 @@ Secrets `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` 설정 방법은 [PORTFOLIO.md]
 
 | 구간 | 기간 | 만든 것 | 성격 |
 |---|---|---|---|
-| 백테스트 구간 (simulated) | 2023-07-03 ~ 실전 개시 직전 | `scripts/funded_backtest.py` → Silver `data/silver/portfolio/funded-w50-v2-backtest.json` | 모의. 동결된 실전 계획이 아님 |
-| 실전 구간 | 개시(epoch) 이후 | `funded_account.py` Bronze 계획·세션·납입 → Silver/Gold | 시가 전에 동결된 실전 계획 |
+| 백테스트 구간 (simulated) | 2023-07-03 ~ 실전 개시 직전 | `verdict/portfolio/replay.py` → Silver `data/silver/portfolio/funded-w50-v2-backtest.json` | 모의. 동결된 실전 계획이 아님 |
+| 실전 구간 | 개시(epoch) 이후 | `verdict/portfolio/account.py` Bronze 계획·세션·납입 → Silver/Gold | 시가 전에 동결된 실전 계획 |
 
 - **같은 결정 코드.** 백테스트는 메모리 안에서 매일 20:30 KST 파이프라인 저녁을 흉내 내며 실전과 똑같이
   `build_plan`(기준 종가로 동결, 대상 시가를 보지 않음)과 `_run`(실제 다음 시가 체결, 정수 주식, 납입은 원금)을 호출한다.
@@ -179,8 +179,8 @@ Secrets `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` 설정 방법은 [PORTFOLIO.md]
   실전 TWR은 개시부터. 합산 TWR = (1+백테스트)×(1+실전)−1. `performance`는 계정 잔고 합계이며 `scope:
   combined_backtest_and_live`로 백테스트 포함임을 표시한다. 웹 경계(zod)는 실전 손익에 백테스트 손익을 섞거나
   라벨 없이 합산하면 거부한다. `history` 행은 `segment`를 가진다.
-- **검증 경계.** `funded_backtest.py --check`는 로컬 시세(git 제외)로 전체를 재계산해 비교한다. CI의
-  `funded_account.py --check`는 Bronze 재생과 백테스트 산출물 해시 일치를 검사하며 시세 재계산은 주장하지 않는다.
+- **검증 경계.** `verdict/portfolio/replay.py --check`는 로컬 시세(git 제외)로 전체를 재계산해 비교한다. CI의
+  `verdict/portfolio/account.py --check`는 Bronze 재생과 백테스트 산출물 해시 일치를 검사하며 시세 재계산은 주장하지 않는다.
 
 ## 사용자 결정 (2026-10-21)
 

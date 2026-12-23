@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-import build_report_first_seen as fs
-import lake
+from verdict import lake
+from verdict.reports import first_seen as fs
 
 COMMITTED = json.loads(fs.OUTPUT.read_text(encoding="utf-8"))
 

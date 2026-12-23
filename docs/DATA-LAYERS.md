@@ -5,8 +5,8 @@
 버전이 다르거나 전사본이 없으면 복구 다운로드를 수행한다. KUVIC 목록 수집은 다운로드보다 먼저 실행하며,
 완료된 첫 페이지에서 종료한다. 수동 전체 스윕(`refresh-daily`의 `full=true`, `--full`)은 모든 목록 페이지를 확인하고 기존 Bronze 항목을 보존한다.
 
-모든 경로는 `scripts/lake.py` 한 곳에서 정의하고, 스크립트는 `data/...` 문자열 대신 그 상수를 import 한다.
-분석 스크립트는 `data/` 안에만 쓴다. 웹사이트가 읽는 파일은 `scripts/export_web.py` 하나가 gold에서 만들어 `apps/web/data/`에 쓴다.
+모든 경로는 `verdict/lake.py` 한 곳에서 정의하고, 스크립트는 `data/...` 문자열 대신 그 상수를 import 한다.
+분석 스크립트는 `data/` 안에만 쓴다. 웹사이트가 읽는 파일은 `verdict/site/export.py` 하나가 gold에서 만들어 `apps/web/data/`에 쓴다.
 
 ## 세 레이어
 
@@ -15,7 +15,7 @@
 | **Bronze** | API·DB·파일 원천 데이터를 가공 없이 수집·저장. 수집 시각·출처·버전 정보를 보존하고 재처리 가능 | append-only. 덮어쓰기·제자리 수정 금지. 교정은 silver에서(`corrections.json`) |
 | **Silver** | Bronze를 검증·정제·중복 제거·스키마 표준화해 정합성·일관성 보장 | 쓰기 전에 검증, 위반 시 실패 또는 격리(조용히 버리지 않음) |
 | **Gold** | Silver를 목적에 맞게 집계한 결과: 리포트 성적, 백테스트, 신호 스냅샷, 계좌, 헬스 | silver(와 다른 gold)만 읽는다 |
-| **Serving** | `apps/web/data/*.json`: 페이지 하나에 맞춘 모델 | `export_web.py`만 쓴다. `schema_version`을 갖고 웹 빌드가 zod로 검증한다 |
+| **Serving** | `apps/web/data/*.json`: 페이지 하나에 맞춘 모델 | `verdict/site/export.py`만 쓴다. `schema_version`을 갖고 웹 빌드가 zod로 검증한다 |
 
 ## 디렉터리
 
@@ -29,7 +29,7 @@ data/
     prices/_ingest.jsonl                    조회 1건당 1줄 (git 제외)
     reference/krx_names.json                기존 pykrx 공식 종목명 스냅샷 (보존)
     reference/krx_name_observations.jsonl    새 공식명 조회: 수집 시각·벤더 버전 포함, append-only
-    benchmarks/top10/{kr|us}/{YYYY-MM}.json 월말 시가총액 상위 15종목, 그 달 한 번 정해 고정 (build_benchmarks.py)
+    benchmarks/top10/{kr|us}/{YYYY-MM}.json 월말 시가총액 상위 15종목, 그 달 한 번 정해 고정 (verdict/prices/benchmarks.py)
     portfolio/funded-w50-v2/                납입식 모의 계정: genesis·납입·신호·세션·동결 주문 계획 (docs/FUNDED-ACCOUNT.md)
   silver/                                   검증·표준화
     reports/markdown/{school}/*.md          kordoc 전사본
@@ -40,45 +40,45 @@ data/
     _rejects/{symbol}.jsonl                 검증에 걸린 시세 행 + 사유 (git 제외)
     reports/first_seen.json                 리포트를 처음 확보한 날 (point-in-time 기준)
   gold/                                     목적별 집계
-    reports/performance.csv, performance.json   리포트 1건당 1행 성과 (build_report_performance.py)
-    reports/stats.json                      발간 시점 요인 통계, 발간 후 초과수익 이벤트 스터디 (build_stats.py · event_study.py)
-    strategy/benchmarks.csv                 적립식 비교 지수 5개, 일별 총수익 (build_benchmarks.py)
-    strategy/backtest.json                  전략 전체 결과·대표 전략·오늘 신호 (backtest_momentum.py)
+    reports/performance.csv, performance.json   리포트 1건당 1행 성과 (verdict/reports/build.py)
+    reports/stats.json                      발간 시점 요인 통계, 발간 후 초과수익 이벤트 스터디 (verdict/reports/stats.py · verdict/reports/event_study.py)
+    strategy/benchmarks.csv                 적립식 비교 지수 5개, 일별 총수익 (verdict/prices/benchmarks.py)
+    strategy/backtest.json                  전략 전체 결과·대표 전략·오늘 신호 (verdict/backtest/run.py)
     strategy/trades/{key}.csv               전략별 거래 내역
-    strategy/robustness.json                대표 전략 견고성 점검 (build_strategy_robustness.py)
-    strategy/forward-record.json            공개 신호의 전진 채점 (build_forward_record.py)
-    signals/{YYYY-MM-DD}.json, latest.json  그날의 신호, append-only (snapshot_signals.py)
+    strategy/robustness.json                대표 전략 견고성 점검 (verdict/backtest/robustness.py)
+    strategy/forward-record.json            공개 신호의 전진 채점 (verdict/portfolio/forward.py)
+    signals/{YYYY-MM-DD}.json, latest.json  그날의 신호, append-only (verdict/portfolio/signals.py)
     portfolio/sota.json, funded.json   모델 장부·납입식 계좌
-    market/index_trend.json                 코스피 200·코스닥 150의 추세 여부와 종목 (naver_data.py --publish)
-    market/rs.json, tests.json              업종·종목 RS, RS 백테스트 결과 (refresh-daily의 naver_data.py --auto, 새 릴리스가 있을 때만)
-    market/parameters.json                  전략과 슬롯 교체의 파라미터 격자, 과최적화 검사 (va.py params, 손으로)
+    market/index_trend.json                 코스피 200·코스닥 150의 추세 여부와 종목 (verdict/market/naver.py --publish)
+    market/rs.json, tests.json              업종·종목 RS, RS 백테스트 결과 (refresh-daily의 verdict/market/naver.py --auto, 새 릴리스가 있을 때만)
+    market/parameters.json                  전략과 슬롯 교체의 파라미터 격자, 과최적화 검사 (va params, 손으로)
     ops/health.json                         파이프라인 헬스 기준값
     _cache/                                 백테스트 단계 캐시·시세 프레임 캐시 (git 제외)
-apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,ideas}.json   서빙: 페이지 모델 (export_web.py)
+apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,ideas}.json   서빙: 페이지 모델 (verdict/site/export.py)
 ```
 
 ## 생산자와 소비자
 
 | 데이터셋 | 생산 | 소비 |
 |---|---|---|
-| bronze PDF · manifest | `collect_smic/ewha/voera/reports.py`, `collect_kuvic_browser.py`(kuvic_items) | `transcribe_pdfs.py`, `build_report_performance.py`(힌트), `pipeline_health.py` |
-| bronze 시세 | `lake_prices.record_raw_prices` (← `build_report_performance.py` marcap·yfinance, `backtest/warehouse.py` yfinance) | `rebuild_silver_prices.py` |
-| bronze krx_names | `build_report_performance.py` | `build_report_performance.py` |
-| silver markdown | `transcribe_pdfs.py` | `build_report_performance.py`, `eval_extraction.py`, 웹의 전사본 링크(GitHub) |
-| silver parsed · issues | `build_report_performance.py` | `pipeline_health.py` |
-| silver reference | `build_report_performance.py`(name_ticker), 사람(corrections) | `build_report_performance.py` |
-| silver 시세 | `lake_prices.write_silver_prices` (← 위 두 수집 경로, `rebuild_silver_prices.py`) | `build_report_performance.py`, 백테스트, `build_stats.py`, `build_forward_record.py` |
-| gold performance | `build_report_performance.py` | `backtest_momentum.py`, `build_stats.py`, `build_report_first_seen.py`, `export_web.py` |
-| gold backtest · trades | `backtest_momentum.py` | `snapshot_signals.py`, `build_strategy_robustness.py`, `sota_portfolio.py`, `funded_account.py`, Telegram 스크립트, `export_web.py` |
-| gold signals | `snapshot_signals.py` | `build_forward_record.py`, `pipeline_health.py` |
-| gold portfolio | `sota_portfolio.py`, `funded_account.py` | `export_web.py`(sota, funded), Telegram 스크립트 |
-| gold market | `naver_data.py --publish` (사람이 돌린다) | `export_web.py` |
-| gold health | `pipeline_health.py` | `pipeline_health.py`(직전 실행 비교) |
-| 서빙 `apps/web/data` | `export_web.py` | Next.js 빌드(zod), Telegram 웹훅 |
+| bronze PDF · manifest | `collect_smic/ewha/voera/reports.py`, `verdict/collect/kuvic_browser.py`(kuvic_items) | `verdict/collect/transcribe.py`, `verdict/reports/build.py`(힌트), `verdict/ops/health.py` |
+| bronze 시세 | `prices.store.record_raw_prices` (← `verdict/reports/build.py` marcap·yfinance, `verdict/backtest/warehouse.py` yfinance) | `verdict/prices/rebuild.py` |
+| bronze krx_names | `verdict/reports/build.py` | `verdict/reports/build.py` |
+| silver markdown | `verdict/collect/transcribe.py` | `verdict/reports/build.py`, `verdict/reports/evaluate.py`, 웹의 전사본 링크(GitHub) |
+| silver parsed · issues | `verdict/reports/build.py` | `verdict/ops/health.py` |
+| silver reference | `verdict/reports/build.py`(name_ticker), 사람(corrections) | `verdict/reports/build.py` |
+| silver 시세 | `prices.store.write_silver_prices` (← 위 두 수집 경로, `verdict/prices/rebuild.py`) | `verdict/reports/build.py`, 백테스트, `verdict/reports/stats.py`, `verdict/portfolio/forward.py` |
+| gold performance | `verdict/reports/build.py` | `verdict/backtest/run.py`, `verdict/reports/stats.py`, `verdict/reports/first_seen.py`, `verdict/site/export.py` |
+| gold backtest · trades | `verdict/backtest/run.py` | `verdict/portfolio/signals.py`, `verdict/backtest/robustness.py`, `verdict/portfolio/book.py`, `verdict/portfolio/account.py`, Telegram 스크립트, `verdict/site/export.py` |
+| gold signals | `verdict/portfolio/signals.py` | `verdict/portfolio/forward.py`, `verdict/ops/health.py` |
+| gold portfolio | `verdict/portfolio/book.py`, `verdict/portfolio/account.py` | `verdict/site/export.py`(sota, funded), Telegram 스크립트 |
+| gold market | `verdict/market/naver.py --publish` (사람이 돌린다) | `verdict/site/export.py` |
+| gold health | `verdict/ops/health.py` | `verdict/ops/health.py`(직전 실행 비교) |
+| 서빙 `apps/web/data` | `verdict/site/export.py` | Next.js 빌드(zod), Telegram 웹훅 |
 
 ## 시세: bronze 기록 → silver 표준화
 
-- **완료 일봉**: `market_clock.closed_bar_end`가 정규장 종료 후 15분(KR 15:45 KST,
+- **완료 일봉**: `prices.clock.closed_bar_end`가 정규장 종료 후 15분(KR 15:45 KST,
   US 16:15 America/New_York; DST 반영)을 기준으로 요청 상한을 정한다. FX는 UTC 하루가
   지난 뒤 사용하며 주말은 제외한다. 조기 폐장일은 정규장 기준 시각까지 보수적으로 대기하고,
   공휴일에는 벤더가 반환하는 실제 거래일을 따른다. 역사적 `as_of`보다 뒤의 캐시는 읽지 않는다.
@@ -95,7 +95,7 @@ apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,idea
   `marcap` 행은 yfinance 시세에 `fdr_krx_data_cache`의 KRX 기준가를 붙여 같은 형식으로 만든 것이다(`marcap.load_recent`).
   - **bronze 는 silver 보다 뒤처지지 않는다**: `write_silver_prices` 가 쓰기 전에 기록기를 flush 한다(그래서 조회한 종목마다
     작은 gz 파일 하나가 생긴다). SIGTERM 은 실행 중인 코드를 풀고 종료하면서 flush 하고(종료 코드 143), 생산 스크립트
-    (`build_report_performance.py`, `backtest_momentum.py`)는 끝에서 `flush_bronze()` 를 직접 불러 flush 실패가 nonzero 종료가
+    (`verdict/reports/build.py`, `verdict/backtest/run.py`)는 끝에서 `flush_bronze()` 를 직접 불러 flush 실패가 nonzero 종료가
     되게 한다. atexit flush 는 마지막 안전망일 뿐이다.
   - **원자성·동시성**: gz 는 같은 폴더의 임시 파일에 쓴 뒤 하드링크로 게시한다(완전하거나 없거나, 기존 파일은 절대 덮지 않음).
     flush 가 실패하면 다음 flush 는 새 번호를 쓴다. `_ingest.jsonl`·rejects 는 블록 단위 1회 쓰기를 파일 잠금(POSIX `flock`,
@@ -121,13 +121,13 @@ apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,idea
 ## 연구용: 분봉과 RS (비공개)
 
 `cache/naver/tables.sqlite`(git 제외)는 비공개 저장소 `naver-stock`이 매일 저녁 쌓는 국내·미국 약 2,000종목의 5분봉, RS 점수,
-업종 추세다. `uv run scripts/va.py naver`가 최신본을 받고(그 저장소를 읽을 수 있는 `gh` 로그인 필요) 화면 `cache/naver/screen.html`을
+업종 추세다. `uv run va naver`가 최신본을 받고(그 저장소를 읽을 수 있는 `gh` 로그인 필요) 화면 `cache/naver/screen.html`을
 만들어 연다. 모델 장부 종목의 RS와 30분봉, 업종 추세, RS 순위, 백테스트가 나온다. 이 화면은 이 컴퓨터에서만 열린다.
-코드에서는 `scripts/naver_data.py`의 `minutes`, `long_daily`, `scores`, `industries`, `fill_costs`를 쓴다.
+코드에서는 `verdict/market/naver.py`의 `minutes`, `long_daily`, `scores`, `industries`, `fill_costs`를 쓴다.
 
-`--backtest`를 붙이면 2016년부터의 일봉(`cache/naver/history.sqlite`)도 받아 `scripts/naver_backtest.py`를 다시 돌린다. 지수 추세 전략(`scripts/index_trend.py`), RS·업종 규칙
+`--backtest`를 붙이면 2016년부터의 일봉(`cache/naver/history.sqlite`)도 받아 `verdict/market/backtest.py`를 다시 돌린다. 지수 추세 전략(`verdict/market/index_trend.py`), RS·업종 규칙
 8개의 월간 포트폴리오, 학회 리포트의 발간 직전 RS별 1년 초과수익, 추세 템플릿과 RS로 고른 종목을 정해진 슬롯 안에서 갈아타는
-시험(`scripts/backtest/slots.py`)이다. 대표 전략 선정에는 쓰지 않는다. 슬롯 시험은 48가지 조합을 한꺼번에 돌리므로, 그중 하나를 공개
+시험(`verdict/backtest/slots.py`)이다. 대표 전략 선정에는 쓰지 않는다. 슬롯 시험은 48가지 조합을 한꺼번에 돌리므로, 그중 하나를 공개
 전략으로 올리려면 나머지 조합도 DSR 시도 수에 넣어야 한다.
 
 - **지수 구성종목**: 국내 규칙은 당시 코스피 200(2007년~)과 코스닥 150(2015년~) 구성종목에서 고른다. 분기 말 목록은 KRX에서 krx-data로 한 번 받아
@@ -142,9 +142,9 @@ apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,idea
 - 긴 일봉에는 분할·분사가 반영되지 않은 날과 다른 회사의 시세가 섞여 있었다. 미국 전 종목을 Yahoo와, 국내 481종목을 silver와
   대조해 틀린 날만 `scripts/backtest/naver_breaks.json`에 적고 읽을 때 바로잡는다.
 
-- **사이트에 싣는 것**: `uv run scripts/va.py naver --publish`가 여기서 계산한 값만 `data/gold/market/rs.json`(종목과 업종의 RS, 기간 수익률)과
+- **사이트에 싣는 것**: `uv run va naver --publish`가 여기서 계산한 값만 `data/gold/market/rs.json`(종목과 업종의 RS, 기간 수익률)과
   `tests.json`(백테스트 결과)에 쓴다. 그다음 `va refresh --from export --to export`가 `/market`과 `/lab`의 페이지 모델을 만든다. 가격, 거래량,
-  분봉 같은 네이버 원자료는 `data/`와 `apps/web/data`에 쓰지 않는다. 매일 도는 게시 단계(`va.py`의 `STEPS`)는 원자료를 읽지 않는다(테스트가 확인한다).
+  분봉 같은 네이버 원자료는 `data/`와 `apps/web/data`에 쓰지 않는다. 매일 도는 게시 단계(`verdict/cli.py`의 `STEPS`)는 원자료를 읽지 않는다(테스트가 확인한다).
 - `/market`은 사람이 `--publish`를 돌린 날의 값이다. 모델 장부보다 5일 넘게 뒤처지면 화면이 그 사실을 알린다.
 - 분봉은 국내 2026-12-09, 미국 2026-11-16부터 있다. 그 전 것은 구할 수 없어 매일 쌓이는 만큼만 길어진다.
 - 2026-12-17 대조: 국내 분봉을 하루로 합친 시·고·저·종가가 silver와 1,480일 중 1,478일 같다(나머지는 분배금이 조정된 ETF 하나).
@@ -154,21 +154,21 @@ apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,idea
 
 ```bash
 # bronze 원본을 재생해 silver 시세 재생성 (전체 / 일부 / 다른 폴더에 만들어 비교)
-uv run python scripts/rebuild_silver_prices.py
-uv run python scripts/rebuild_silver_prices.py --symbols KR_005930 IDX_KOSPI
-uv run python scripts/rebuild_silver_prices.py --out-dir cache/silver-rebuild
+uv run python -m verdict.prices.rebuild
+uv run python -m verdict.prices.rebuild --symbols KR_005930 IDX_KOSPI
+uv run python -m verdict.prices.rebuild --out-dir cache/silver-rebuild
 
 # 1회성: bronze 이력이 없는 기존 silver 시세를 bronze 에 legacy_import 로 스냅샷 (이미 있으면 거부)
-uv run python scripts/rebuild_silver_prices.py --bootstrap-from-silver
+uv run python -m verdict.prices.rebuild --bootstrap-from-silver
 
 # 리포트: bronze PDF → silver 전사 → silver/gold 파싱·성과
-uv run python scripts/transcribe_pdfs.py --jobs 4
-uv run python scripts/build_report_performance.py
+uv run va transcribe --jobs 4
+uv run python -m verdict.reports.build
 ```
 
 재생은 종목별로 `fetched_at` 순서(안정 정렬)로 하고 같은 날짜는 나중 조회가 이긴다. 파일 이름은 순서에 쓰지 않는다. 셀은 bronze 에 저장된 텍스트
 그대로 써서 숫자 자릿수가 바뀌지 않는다. 2026-10-19 로컬 bootstrap(771개 파일, 19.4 MB gz)을 재생하면 위 4행을 뺀 모든 파일이
-기존 silver 와 본문이 바이트 단위로 같았다. `backtest/warehouse.py` 가 종가만 쓰던 yfinance 지수 파일은 재생 시 벤더가 준 OHLCV
+기존 silver 와 본문이 바이트 단위로 같았다. `verdict/backtest/warehouse.py` 가 종가만 쓰던 yfinance 지수 파일은 재생 시 벤더가 준 OHLCV
 전체가 들어간다(리더는 열 이름으로 고르므로 영향 없음).
 
 ## 경로 호환

@@ -1,13 +1,15 @@
 """The afternoon warning names only shares the rule would sell if the day closed here."""
+
 import datetime as dt
 import json
 
 import pytest
 
-import send_telegram_stops as stops
+from verdict import lake
+from verdict.telegram import orders, stops
 
 DAY = dt.date(2026, 12, 24)  # a Thursday; the 25th is a holiday
-AT = dt.datetime(2026, 12, 24, 14, 12, tzinfo=stops.KST)
+AT = dt.datetime(2026, 12, 24, 14, 12, tzinfo=orders.KST)
 
 
 def held(ticker, stop=100.0, last=110.0, market="KR", pending=False):
@@ -35,7 +37,7 @@ def test_it_sends_once_a_day_and_only_before_the_close(tmp_path, monkeypatch, ho
     path = tmp_path / "account.json"
     path.write_text(json.dumps({"positions": [held("A")]}), encoding="utf-8")
     calls = []
-    monkeypatch.setattr(stops.lake, "GOLD_FUNDED_ACCOUNT", path)
+    monkeypatch.setattr(lake, "GOLD_FUNDED_ACCOUNT", path)
     monkeypatch.setattr(stops, "validate", lambda doc: None)
     monkeypatch.setattr(stops, "_now", lambda: AT.replace(hour=hour))
     monkeypatch.setattr(stops, "todays_quotes", lambda tickers, today: {"A": (AT, price)})
@@ -47,7 +49,7 @@ def test_it_sends_once_a_day_and_only_before_the_close(tmp_path, monkeypatch, ho
 def test_no_quotes_at_all_is_a_failure(tmp_path, monkeypatch):
     path = tmp_path / "account.json"
     path.write_text(json.dumps({"positions": [held("A")]}), encoding="utf-8")
-    monkeypatch.setattr(stops.lake, "GOLD_FUNDED_ACCOUNT", path)
+    monkeypatch.setattr(lake, "GOLD_FUNDED_ACCOUNT", path)
     monkeypatch.setattr(stops, "validate", lambda doc: None)
     monkeypatch.setattr(stops, "_now", lambda: AT)
     monkeypatch.setattr(stops, "todays_quotes", lambda tickers, today: {})

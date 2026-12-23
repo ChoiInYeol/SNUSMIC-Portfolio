@@ -1,12 +1,13 @@
 """What an evening's list says to do must be what the backtest and the mock account trade at the same open."""
+
 import datetime as dt
 
-import naver_backtest as nb
 import numpy as np
 import pandas as pd
 import pytest
 
-import backtest_momentum as bm
+from verdict.backtest import run
+from verdict.market import backtest
 
 MON, TUE, WED = dt.date(2026, 12, 21), dt.date(2026, 12, 22), dt.date(2026, 12, 23)
 
@@ -21,7 +22,7 @@ def waiting(evening: dt.date, korean: list[dt.date], american: list[dt.date], re
              for ticker, market in (("005930", "KR"), ("SDRL", "US"))}
     calendar = sorted({*korean, *american})
     assert calendar[-1] == evening
-    found = bm.compute_today_signals(pd.DataFrame(), prices, known, calendar, {}, "W_allweather_chandelier", [(report, t, "smic", 1) for t in known])
+    found = run.compute_today_signals(pd.DataFrame(), prices, known, calendar, {}, "W_allweather_chandelier", [(report, t, "smic", 1) for t in known])
     return {b["ticker"] for b in found["imminent_buys"] if b["entry_pending"]}
 
 
@@ -34,16 +35,16 @@ def test_a_us_report_is_an_order_on_the_evening_its_market_opens():
 
 @pytest.mark.parametrize(("last", "decided"), [("2026-11-27", "2026-10-30"), ("2026-11-30", "2026-11-30"), ("2026-12-29", "2026-11-30"), ("2026-12-30", "2026-12-30")])
 def test_an_index_list_is_decided_on_the_evening_of_the_months_last_session(monkeypatch, last, decided):
-    monkeypatch.setattr(nb, "FEWEST_RATED", 5)
+    monkeypatch.setattr(backtest, "FEWEST_RATED", 5)
     days = pd.bdate_range("2025-01-01", last)
     close = pd.DataFrame(100 * np.exp(np.random.default_rng(1).normal(0, 0.02, (len(days), 6)).cumsum(axis=0)), index=days, columns=list("ABCDEF"))
     size = pd.DataFrame(1.0, index=days, columns=close.columns)
-    m = nb.Market("KOSPI200", close, close, close, close, size * 1000, close["A"], pd.Series(np.nan, index=close.columns), size)
-    assert str(max(nb.targets(m, today=True)).date()) == decided
-    assert max(nb.targets(m)) < days[-1]  # a backtest has no session after it to trade in
+    m = backtest.Market("KOSPI200", close, close, close, close, size * 1000, close["A"], pd.Series(np.nan, index=close.columns), size)
+    assert str(max(backtest.targets(m, today=True)).date()) == decided
+    assert max(backtest.targets(m)) < days[-1]  # a backtest has no session after it to trade in
 
 
 def test_the_headline_changes_only_for_a_clear_lead():
     def of(w, s):
-        return bm.choose_headline({bm.HEADLINE: {"in_sample": {"sharpe": w}}, "S_msharpe": {"in_sample": {"sharpe": s}}})
-    assert of(0.80, 0.80) == of(0.79, 0.80) == bm.HEADLINE and of(0.80, 0.86) == "S_msharpe"
+        return run.choose_headline({run.HEADLINE: {"in_sample": {"sharpe": w}}, "S_msharpe": {"in_sample": {"sharpe": s}}})
+    assert of(0.80, 0.80) == of(0.79, 0.80) == run.HEADLINE and of(0.80, 0.86) == "S_msharpe"

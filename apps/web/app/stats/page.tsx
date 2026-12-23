@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: "발간 후 24개월 안에 2배 이상 오른 리포트의 발간 시점 특징.",
 }
 
-// Bands from scripts/build_report_performance.py performance_bucket (24-month peak return).
+// Bands from verdict/reports/build.py performance_bucket (24-month peak return).
 const TIERS: Record<string, string> = {
   Tenbagger: "900% 이상", Multibagger: "300~900%", Double: "100~300%", Winner: "30~100%", Positive: "0~30%",
 }

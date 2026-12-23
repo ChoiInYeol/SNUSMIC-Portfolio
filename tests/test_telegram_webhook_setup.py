@@ -1,7 +1,6 @@
 import pytest
 
-import configure_telegram_webhook as setup
-import notify_telegram_refresh as notify
+from verdict.telegram import refreshed, webhook
 
 
 @pytest.fixture
@@ -12,21 +11,21 @@ def env(monkeypatch, tmp_path):
     for key, value in values.items(): monkeypatch.setenv(key, value)
     monkeypatch.delenv("TELEGRAM_ALLOWED_USER_ID", raising=False)
     monkeypatch.delenv("TELEGRAM_ALLOWED_CHAT_IDS", raising=False)
-    monkeypatch.setattr(setup, "BUILD", tmp_path)
+    monkeypatch.setattr(webhook, "BUILD", tmp_path)
 
 
 def test_missing_dispatch_secret_fails_before_any_configuration(env, monkeypatch):
     monkeypatch.delenv("TELEGRAM_ACTIONS_TOKEN")
-    monkeypatch.setattr(setup, "api", lambda *a, **kw: pytest.fail("must not change production"))
+    monkeypatch.setattr(webhook, "api", lambda *a, **kw: pytest.fail("must not change production"))
     with pytest.raises(ValueError, match="TELEGRAM_ACTIONS_TOKEN"):
-        setup.main()
+        webhook.main()
 
 
 def test_nothing_changes_without_a_build_to_deploy(env, monkeypatch, tmp_path):
-    monkeypatch.setattr(setup, "BUILD", tmp_path / "missing")
-    monkeypatch.setattr(setup, "api", lambda *a, **kw: pytest.fail("must not change production"))
+    monkeypatch.setattr(webhook, "BUILD", tmp_path / "missing")
+    monkeypatch.setattr(webhook, "api", lambda *a, **kw: pytest.fail("must not change production"))
     with pytest.raises(ValueError, match="build"):
-        setup.main()
+        webhook.main()
 
 
 def test_setup_uses_production_only_secrets_and_registers_after_a_verified_deployment(env, monkeypatch, capsys):
@@ -37,16 +36,16 @@ def test_setup_uses_production_only_secrets_and_registers_after_a_verified_deplo
         if url == "https://api.github.com/repos/owner/repo": return {"id": 123}
         if "/v9/projects/" in url: return {"name": "verdict-archive"}
         return {"ok": True}
-    monkeypatch.setattr(setup, "api", api)
-    monkeypatch.setattr(setup, "deploy", lambda token: calls.append(("deploy", {})))
-    assert setup.main() == 0
+    monkeypatch.setattr(webhook, "api", api)
+    monkeypatch.setattr(webhook, "deploy", lambda token: calls.append(("deploy", {})))
+    assert webhook.main() == 0
     order = [url for url, _ in calls]
-    assert max(i for i, url in enumerate(order) if url.endswith("/env")) < order.index("deploy") < order.index(setup.WEBHOOK_URL)
+    assert max(i for i, url in enumerate(order) if url.endswith("/env")) < order.index("deploy") < order.index(webhook.WEBHOOK_URL)
     env_calls = [kw["json"] for url, kw in calls if url.endswith("/env")]
     assert all(e["type"] == "sensitive" and e["target"] == ["production"] for e in env_calls)
     assert next(e["value"] for e in env_calls if e["key"] == "TELEGRAM_ACTIONS_TOKEN") == "secret-actions"
     assert not any(e["value"] == "ephemeral-gh-token" for e in env_calls)
-    probe = next(i for i, (url, _) in enumerate(calls) if url == setup.WEBHOOK_URL)
+    probe = next(i for i, (url, _) in enumerate(calls) if url == webhook.WEBHOOK_URL)
     register = next(i for i, (url, _) in enumerate(calls) if url.endswith("setWebhook"))
     assert probe < register
     assert calls[register][1]["json"]["max_connections"] == 1
@@ -63,8 +62,8 @@ def test_failed_refresh_reply_does_not_publish_a_success_book(env, monkeypatch):
     monkeypatch.setenv("REFRESH_RESULT", "failure")
     monkeypatch.setenv("GITHUB_RUN_ID", "1234")
     calls = []
-    monkeypatch.setattr(notify, "deliver", lambda chunks, **kw: calls.append(chunks) or 0)
-    assert notify.main() == 0
+    monkeypatch.setattr(refreshed, "deliver", lambda chunks, **kw: calls.append(chunks) or 0)
+    assert refreshed.main() == 0
     assert len(calls[0]) == 1 and "실패" in calls[0][0] and "SOTA 모델" not in calls[0][0]
 
 
@@ -73,10 +72,10 @@ def test_scheduled_refresh_failures_alert_without_a_telegram_request(env, monkey
     monkeypatch.delenv("TELEGRAM_REQUEST_ID", raising=False)
     monkeypatch.setenv("REFRESH_RESULT", result)
     monkeypatch.setenv("GITHUB_RUN_ID", "1234")
-    monkeypatch.setattr(notify, "validate", lambda *args: pytest.fail("failed runs must not read a success book"))
+    monkeypatch.setattr(refreshed, "validate", lambda *args: pytest.fail("failed runs must not read a success book"))
     calls = []
-    monkeypatch.setattr(notify, "deliver", lambda chunks, **kw: calls.append((chunks, kw)) or 0)
-    assert notify.main() == 0
+    monkeypatch.setattr(refreshed, "deliver", lambda chunks, **kw: calls.append((chunks, kw)) or 0)
+    assert refreshed.main() == 0
     assert len(calls) == 1 and calls[0][1]["scope"] == "refresh-run:1234"
     assert "https://github.com/owner/repo/actions/runs/1234" in calls[0][0][0]
 
@@ -85,12 +84,12 @@ def test_failure_alert_names_the_failed_step_and_a_skipped_fallback_is_silent(en
     monkeypatch.delenv("TELEGRAM_REQUEST_ID", raising=False)
     monkeypatch.setenv("GITHUB_RUN_ID", "1234")
     calls = []
-    monkeypatch.setattr(notify, "deliver", lambda chunks, **kw: calls.append(chunks) or 0)
+    monkeypatch.setattr(refreshed, "deliver", lambda chunks, **kw: calls.append(chunks) or 0)
     monkeypatch.setenv("REFRESH_RESULT", "skipped")
-    assert notify.main() == 0 and calls == []
+    assert refreshed.main() == 0 and calls == []
     monkeypatch.setenv("REFRESH_RESULT", "failure")
     monkeypatch.setenv("FAILED_STEP", "Rebuild strategy research and accounts")
-    assert notify.main() == 0
+    assert refreshed.main() == 0
     assert "실패 단계: Rebuild strategy research and accounts" in calls[0][0]
 
 
@@ -99,6 +98,6 @@ def test_unconfigured_scheduled_failure_warns_without_attempting_delivery(env, m
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN")
     monkeypatch.setenv("REFRESH_RESULT", "failure")
     monkeypatch.setenv("GITHUB_RUN_ID", "1234")
-    monkeypatch.setattr(notify, "deliver", lambda *a, **kw: pytest.fail("not configured"))
-    assert notify.main() == 0
+    monkeypatch.setattr(refreshed, "deliver", lambda *a, **kw: pytest.fail("not configured"))
+    assert refreshed.main() == 0
     assert "::warning::" in capsys.readouterr().out

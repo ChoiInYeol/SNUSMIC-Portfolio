@@ -1,8 +1,8 @@
 """A non-JSON SMIC response must not be reported as a successful incremental collection."""
+
 import pytest
 
-import collect_smic as smic
-
+from verdict.collect import smic
 
 POST = {"id": 12714, "date": "2026-10-18T06:43:26", "link": "http://snusmic.com/equity-research-nebius-group/",
         "title": {"rendered": "Equity Research, nebius group N.V."},
@@ -49,7 +49,7 @@ def test_repeated_malformed_response_fails_collection(monkeypatch, bad):
 
 
 def test_cli_returns_nonzero_on_collection_failure(monkeypatch):
-    monkeypatch.setattr("sys.argv", ["collect_smic.py"])
+    monkeypatch.setattr("sys.argv", ["verdict/collect/smic.py"])
     def fail(**kwargs): raise RuntimeError("SMIC collection incomplete")
     monkeypatch.setattr(smic, "collect_smic", fail)
     assert smic.main() == 1

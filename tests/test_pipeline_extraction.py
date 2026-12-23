@@ -1,9 +1,14 @@
 """Exercise the production parser, including identity, candidate prices, rating fallback and QA."""
+
 from pathlib import Path
 
 import pytest
 
-from build_report_performance import parse_report
+from verdict import lake
+from verdict.prices import marcap
+from verdict.reports import build
+from verdict.reports.build import load_hints, parse_report
+from verdict.reports.evaluate import FIELDS, MD_ROOT, gold_rows, grade, md_path
 
 
 def report(tmp_path: Path, cover: str) -> Path:
@@ -34,16 +39,15 @@ def test_colon_exchange_on_cover_identifies_the_company_before_peer_tables(tmp_p
 
 def test_cached_price_replay_does_not_refetch_ipo_history_and_rejects_corruption(tmp_path, monkeypatch):
     import datetime as dt
-    import build_report_performance as perf
-    monkeypatch.setattr(perf, "PRICE_CACHE_DIR", tmp_path)
-    monkeypatch.setattr(perf, "fetch_prices", lambda *args: pytest.fail("offline replay must not fetch"))
+    monkeypatch.setattr(build, "PRICE_CACHE_DIR", tmp_path)
+    monkeypatch.setattr(build, "fetch_prices", lambda *args: pytest.fail("offline replay must not fetch"))
     cache = tmp_path / "KR_062040.csv"
     cache.write_text("date,close\n2024-01-02,1000\n2024-01-03,1100\n", encoding="utf-8")
-    frame = perf.fetch_prices_cached("KR", "062040", dt.date(2000, 1, 1), dt.date(2024, 1, 3), 0, cache_only=True)
+    frame = build.fetch_prices_cached("KR", "062040", dt.date(2000, 1, 1), dt.date(2024, 1, 3), 0, cache_only=True)
     assert list(frame["close"]) == [1000, 1100]
     cache.write_text("date,close\n2024-01-02,-1\n", encoding="utf-8")
     with pytest.raises(ValueError, match="invalid cached prices"):
-        perf.fetch_prices_cached("KR", "062040", dt.date(2000, 1, 1), dt.date(2024, 1, 3), 0, cache_only=True)
+        build.fetch_prices_cached("KR", "062040", dt.date(2000, 1, 1), dt.date(2024, 1, 3), 0, cache_only=True)
 
 
 def test_rating_fallback_only_fills_a_missing_candidate_opinion(tmp_path):
@@ -103,34 +107,31 @@ def test_explicit_publisher_code_and_clipped_old_table_code_are_supported(tmp_pa
 def test_new_official_names_are_replayable_without_rewriting_bronze(tmp_path, monkeypatch):
     import json
     from types import SimpleNamespace
-    import build_report_performance as pipeline
 
     snapshot = tmp_path / "names.json"
     original = b'{"005930": "Samsung"}\n'
     snapshot.write_bytes(original)
     observations = tmp_path / "names.jsonl"
-    monkeypatch.setattr(pipeline.lake, "BRONZE_KRX_NAMES", snapshot)
-    monkeypatch.setattr(pipeline.lake, "BRONZE_KRX_NAME_OBSERVATIONS", observations)
-    monkeypatch.setattr(pipeline, "compute_issues", lambda row: None)
+    monkeypatch.setattr(lake, "BRONZE_KRX_NAMES", snapshot)
+    monkeypatch.setattr(lake, "BRONZE_KRX_NAME_OBSERVATIONS", observations)
+    monkeypatch.setattr(build, "compute_issues", lambda row: None)
     calls = []
-    monkeypatch.setattr(pipeline.marcap, "names", lambda day: calls.append(day) or {"123456": "New name"})
+    monkeypatch.setattr(marcap, "names", lambda day: calls.append(day) or {"123456": "New name"})
     row = SimpleNamespace(market="KR", ticker="123456", company="Old name")
-    pipeline.canonicalize_kr_names([row])
+    build.canonicalize_kr_names([row])
     assert row.company == "New name" and snapshot.read_bytes() == original
     first = observations.read_bytes()
     event = json.loads(first)
     assert event["ticker"] == "123456" and event["name"] == "New name"
     assert event["collected_at"] and event["library_version"] and event["source"]
     row.company = "Old name"
-    pipeline.canonicalize_kr_names([row])
+    build.canonicalize_kr_names([row])
     assert row.company == "New name" and len(calls) == 1
     assert observations.read_bytes() == first and snapshot.read_bytes() == original
 
 
 def test_committed_transcripts_meet_the_pdf_labelled_quality_gate():
     from collections import Counter
-    from build_report_performance import load_hints
-    from eval_extraction import FIELDS, MD_ROOT, gold_rows, grade, md_path
 
     hints = load_hints()
     outcomes = Counter()

@@ -16,7 +16,18 @@ dependencies = [
     "polars>=1.17",
     "numba>=0.61",
 ]
-# PDF→markdown + OCR: kordoc (Node), pinned in tools/kordoc — see scripts/transcribe_pdfs.py
+# PDF→markdown + OCR: kordoc (Node), pinned in tools/kordoc — see verdict/collect/transcribe.py
+
+[project.scripts]
+va = "verdict.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "verdict"
+module-root = ""
 
 [dependency-groups]
 dev = [

@@ -3,15 +3,15 @@
 전략을 코드가 아니라 파일로 적고, 엔진 하나로 계산하고, 미리 정한 기준으로 판정한다. 논문을 요약하면 그 내용이 `strategies/*.toml` 한 개가 된다.
 
 ```bash
-uv run scripts/va.py factory build                    # 새 시세가 온 뒤 한 번 (약 1분)
-uv run scripts/va.py factory check momentum-12-1      # 파일이 읽히는지, 적힌 그대로 돌리면 어떤지
-uv run scripts/va.py factory study momentum-12-1      # 설정을 탐색하고 판정
-uv run scripts/va.py factory study                    # 모든 파일
-uv run scripts/va.py factory sweep report-signals     # 리포트 전략 파일 하나의 모든 설정 (100만 개 이상, 약 3분)
-uv run scripts/va.py factory grow report              # 가설을 하나씩 더해 전략을 키움 (멈춘 곳에서 이어감)
-uv run scripts/va.py factory try idea.json            # 가설 JSON 하나를 넣으면 판정 JSON 하나가 나옴
-uv run scripts/va.py factory graph                    # 전수 시험과 키운 전략을 그래프로
-uv run scripts/va.py factory list                     # 지난 판정과 지금까지 시험한 설정 수
+uv run va factory build                    # 새 시세가 온 뒤 한 번 (약 1분)
+uv run va factory check momentum-12-1      # 파일이 읽히는지, 적힌 그대로 돌리면 어떤지
+uv run va factory study momentum-12-1      # 설정을 탐색하고 판정
+uv run va factory study                    # 모든 파일
+uv run va factory sweep report-signals     # 리포트 전략 파일 하나의 모든 설정 (100만 개 이상, 약 3분)
+uv run va factory grow report              # 가설을 하나씩 더해 전략을 키움 (멈춘 곳에서 이어감)
+uv run va factory try idea.json            # 가설 JSON 하나를 넣으면 판정 JSON 하나가 나옴
+uv run va factory graph                    # 전수 시험과 키운 전략을 그래프로
+uv run va factory list                     # 지난 판정과 지금까지 시험한 설정 수
 ```
 
 ## 논문을 파일로 옮기는 법
@@ -31,7 +31,7 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 - 원문과 다르게 옮긴 점은 `note`에 적는다. 상위 종목을 사고 하위 종목을 파는 전략은 사는 쪽만 한다.
 - `[search]`에는 값의 목록을 적는다. `[true, false]`는 켜고 끄기다. 기본으로 꺼 둘 조건은 `off`에 적는다.
 - 매개변수가 식을 고를 때는 `[words]`에 낱말과 식을 적는다. 예: `target = "reached"`.
-- 모든 항목의 뜻은 `scripts/factory/spec.py` 맨 위에 있다. 이름을 잘못 적으면 계산하지 않고 어디가 틀렸는지 알려 준다.
+- 모든 항목의 뜻은 `verdict/factory/spec.py` 맨 위에 있다. 이름을 잘못 적으면 계산하지 않고 어디가 틀렸는지 알려 준다.
 
 ### 쓸 수 있는 자료
 
@@ -43,30 +43,30 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 
 ### 쓸 수 있는 함수
 
-`delay change mean std max min sum ema corr rank zscore demean rsi atr macd where log abs sign`. 뜻은 `scripts/factory/expr.py`에 있다. 모두 그날과 그 전만
+`delay change mean std max min sum ema corr rank zscore demean rsi atr macd where log abs sign`. 뜻은 `verdict/factory/expr.py`에 있다. 모두 그날과 그 전만
 본다. 앞날을 보는 식은 읽는 단계에서 거절한다.
 
 ## 계산
 
-그날 종가로 판단해 다음 거래일 시가에 사고판다. 비용은 다른 백테스트와 같다(`scripts/backtest/costs.py`). 지수 목록은 당시 구성종목이고 상장폐지된 종목도
+그날 종가로 판단해 다음 거래일 시가에 사고판다. 비용은 다른 백테스트와 같다(`verdict/backtest/costs.py`). 지수 목록은 당시 구성종목이고 상장폐지된 종목도
 들어 있다. 다음 날 그 종목의 시장이 쉬면 매수는 5거래일까지 기다린다(리포트 목록에는 한국과 미국이 섞여 있다). 주식에 넣지 않은 돈은 `parked`(현금, 올웨더, 4자산 균등)로 굴린다.
 
 ## 전략을 매수 후보로 쓰기
 
-`scripts/factory/live.py`가 파일을 읽어 엔진과 같은 규칙으로 지금 보유할 종목을 정한다. 월별로 판단하고 대기 자산이 올웨더인 파일만 쓸 수 있고, 판단 사이에 사고파는 항목이 있으면 거절한다.
+`verdict/factory/live.py`가 파일을 읽어 엔진과 같은 규칙으로 지금 보유할 종목을 정한다. 월별로 판단하고 대기 자산이 올웨더인 파일만 쓸 수 있고, 판단 사이에 사고파는 항목이 있으면 거절한다.
 
 - `steady-reports`: `/ideas`와 텔레그램의 "리포트 듀얼 모멘텀". 공개 시세만 쓰므로 매일 저녁 갱신에서 판단한다.
-- `kospi200-dual`: "코스피 200 듀얼 모멘텀". 같은 규칙이고, 비공개 시세가 필요해 시장 자료를 게시할 때 판단한다(`index_trend.follow`).
+- `kospi200-dual`: "코스피 200 듀얼 모멘텀". 같은 규칙이고, 비공개 시세가 필요해 시장 자료를 게시할 때 판단한다(`market.index_trend.follow`).
 
 `after = [0, 5, 10, 15]`는 자금을 같은 크기로 나눠 월말과 그 5·10·15거래일 뒤에 따로 판단한다는 뜻이다. 거래일은 국내 거래일로 세고, 나눈 자금은 해가 바뀔 때 다시 같게 맞춘다.
 내린 판단은 `portfolio/ideas/{date}.json`에 남기고 다시 계산하지 않는다. 파일의 규칙을 고치면 `factory study`를 다시 돌리기 전까지 화면에 백테스트 성과가 나오지 않는다(`Spec.digest`).
 
-공개 뒤의 성과는 `scripts/factory/track.py`가 기록된 판단만으로 매일 다시 계산한다. 비교 기준은 조건을 통과한 전 종목 동일 비중(RS로 고른 효과), 종목 대신 코스피(목록과 고르기를 합한 효과),
+공개 뒤의 성과는 `verdict/factory/track.py`가 기록된 판단만으로 매일 다시 계산한다. 비교 기준은 조건을 통과한 전 종목 동일 비중(RS로 고른 효과), 종목 대신 코스피(목록과 고르기를 합한 효과),
 코스피 계속 보유다.
 
 ## 탐색과 판정
 
-처음 돌리기 전에 정한 절차이고 결과를 보고 바꾸지 않는다(`scripts/factory/study.py`).
+처음 돌리기 전에 정한 절차이고 결과를 보고 바꾸지 않는다(`verdict/factory/study.py`).
 
 1. **신호만 본다.** 점수와 다음 달 수익률의 순위상관을 달마다 잰다.
 2. **앞 60% 기간에서만 찾는다.** 설정이 6,000개 이하면 전부, 많으면 고르게 뽑은 2,000개와 Optuna가 제안한 2,000개를 돌린다.
@@ -100,9 +100,9 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 ## 전수 시험
 
 `va factory sweep KEY`는 뽑지 않고 모든 설정을 돌린다. 식과 종목 순서는 한 번만 계산하고 설정마다 번호로 불러 쓰며, 하루 계산은 보유하거나 사려는 종목만
-본다. 규칙의 기준은 `engine.py`이고 두 계산이 끝자리까지 같은지 테스트가 확인한다. `after`를 쓴 파일은 `engine.py`로 돌려 훨씬 느리다. 아래 방법은 첫 결과가 나오기 전(2026-12-23)에 정했다.
+본다. 규칙의 기준은 `verdict/factory/engine.py`이고 두 계산이 끝자리까지 같은지 테스트가 확인한다. `after`를 쓴 파일은 `verdict/factory/engine.py`로 돌려 훨씬 느리다. 아래 방법은 첫 결과가 나오기 전(2026-12-23)에 정했다.
 
-1. **조건은 넓게 잡는다.** 업종은 네 묶음(`scripts/report_sectors.py`), 숫자는 흔히 쓰는 값만 쓴다.
+1. **조건은 넓게 잡는다.** 업종은 네 묶음(`verdict/reports/sectors.py`), 숫자는 흔히 쓰는 값만 쓴다.
 2. **가장 좋은 설정을 고르지 않는다.** 조건마다 그 조건을 쓴 설정 전체의 평균을 비교하고, 앞 60% 기간에 평균이 높았던 쪽을 골라 규칙 하나를 만든다.
 3. **두 번 확인한다.** 뒤 40% 기간과, 어떤 탐색에도 쓰지 않은 2008~2019년 리포트(`REPORTS_OLD`)에 같은 규칙을 그대로 적용한다.
 4. **최고 설정의 뒷날도 적는다.** 앞 기간 상위 0.1%가 뒤 기간에 어떻게 됐는지 함께 보여, 최고점을 믿었을 때의 결과를 남긴다.
@@ -115,7 +115,7 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 
 ## 전략 키우기
 
-형식과 채택 기준은 `scripts/factory/grow.py` 맨 위에 있다. 사람이 읽고 판단하는 단계는 없다.
+형식과 채택 기준은 `verdict/factory/grow.py` 맨 위에 있다. 사람이 읽고 판단하는 단계는 없다.
 
 | 객체 | 들어 있는 것 | 저장 |
 |---|---|---|
@@ -149,7 +149,7 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 ## 멀티배거 (2026-12-23, 채택하지 않음)
 
 국내 매수 리포트를 종목마다 1년에 첫 번째만 골라, 다음 날 시가 대비 그 뒤 최고 종가를 쟀다. 비교 대상은 같은 날 시가총액 5분위, 변동성 3분위, 12개월 수익률 3분위가 모두 같은 종목이다
-(`scripts/multibagger.py`로 다시 계산한다).
+(`verdict/reports/multibagger.py`로 다시 계산한다).
 
 | 3년 안에 | 리포트 (707건) | 비슷한 종목 | 차이의 95% 구간 |
 |---|---|---|---|

@@ -1,9 +1,9 @@
-"""Layout oracles for the candidate-scoring cover extractor (scripts/report_extract.py)."""
+"""Layout oracles for the candidate-scoring cover extractor (verdict/reports/extract.py)."""
 from __future__ import annotations
 
 import pytest
 
-from report_extract import extract
+from verdict.reports.extract import extract
 
 LAYOUTS = {
     # kordoc OCR keeps label and value on one tab-separated line

@@ -1,14 +1,16 @@
-"""scripts/naver_data.py on a small database shaped like naver-stock's."""
+"""verdict/market/naver.py on a small database shaped like naver-stock's."""
+
 import json
 import re
 import sqlite3
 from contextlib import closing
 
-import export_web
-import lake
-import naver_data as nd
 import pandas as pd
 import pytest
+
+from verdict import cli, lake
+from verdict.market import naver
+from verdict.site import export
 
 
 @pytest.fixture(autouse=True)
@@ -48,49 +50,49 @@ def database(tmp_path, monkeypatch):
         db.execute('CREATE TABLE market_group_members_latest (kind, "group", code, name)')
         db.execute("INSERT INTO market_groups_latest VALUES ('industry', '1', '제약')")
         db.executemany("INSERT INTO market_group_members_latest VALUES ('industry', '1', ?, ?)", [("000009", "작은제약"), ("000008", "안 쓴 회사")])
-    monkeypatch.setattr(nd, "DB", path)
-    nd._codes.cache_clear()
+    monkeypatch.setattr(naver, "DB", path)
+    naver._codes.cache_clear()
     yield path
-    nd._codes.cache_clear()
+    naver._codes.cache_clear()
 
 
 def test_tickers_are_spelled_as_in_this_repo():
-    assert [nd.ticker(c) for c in ("MU.O", "BRKb", "UHALb.K", "005930")] == ["MU", "BRK-B", "UHAL-B", "005930"]
+    assert [naver.ticker(c) for c in ("MU.O", "BRKb", "UHALb.K", "005930")] == ["MU", "BRK-B", "UHAL-B", "005930"]
 
 
 def test_minutes_keep_the_regular_session_in_local_time():
-    bars = nd.minutes("KR", "000001")
+    bars = naver.minutes("KR", "000001")
     assert [t.strftime("%H:%M") for t in bars.index] == ["09:00", "09:05", "09:30", "15:30"]
-    assert nd.minutes("KR", "999999").empty
+    assert naver.minutes("KR", "999999").empty
 
 
 def test_longer_bars_are_counted_from_the_open():
-    bars = nd.minutes("KR", "000001", 30)
+    bars = naver.minutes("KR", "000001", 30)
     assert [t.strftime("%H:%M") for t in bars.index] == ["09:00", "09:30", "15:30"]
     assert bars.iloc[0].tolist() == [100, 120, 95, 118, 40]
-    hour = nd.minutes("US", "BRK-B", 60)  # 09:30-10:30, not 09:00-10:00
+    hour = naver.minutes("US", "BRK-B", 60)  # 09:30-10:30, not 09:00-10:00
     assert [t.strftime("%H:%M") for t in hour.index] == ["09:30"]
     assert hour.iloc[0].tolist() == [50, 53, 49, 53, 4]
 
 
 def test_special_hours_replace_the_regular_session():
-    assert nd.session("US", "2026-12-23") == ("09:30", "15:55")
-    assert nd.session("US", "2026-12-24") == ("09:30", "12:55")  # closes at 13:00; what follows is after hours
-    assert nd.session("KR", "2026-11-19") == ("10:00", "16:30")  # the closing auction prints at the close
+    assert naver.session("US", "2026-12-23") == ("09:30", "15:55")
+    assert naver.session("US", "2026-12-24") == ("09:30", "12:55")  # closes at 13:00; what follows is after hours
+    assert naver.session("KR", "2026-11-19") == ("10:00", "16:30")  # the closing auction prints at the close
 
 
 def test_after_hours_bars_of_a_short_day_are_left_out(database):
     with closing(sqlite3.connect(database)) as db, db:
         db.executemany("INSERT INTO bars_5m VALUES ('US', 'BRKb', ?, 60, 60, 60, 60, 1)",
                        [("2026-12-24T17:55:00Z",), ("2026-12-24T18:00:00Z",)])
-    bars = nd.minutes("US", "BRK-B")
+    bars = naver.minutes("US", "BRK-B")
     assert [t.strftime("%d %H:%M") for t in bars.index][-1] == "24 12:55"
 
 
 def test_korean_bars_stored_before_a_split_take_the_adjusted_basis(database):
     with closing(sqlite3.connect(database)) as db, db:
         db.execute("UPDATE bars_1d SET adj_close = 20 WHERE market = 'KR'")  # 5:1 split since
-    bars = nd.minutes("KR", "000001")
+    bars = naver.minutes("KR", "000001")
     assert bars["open"].iloc[0] == pytest.approx(20)
     assert bars["volume"].iloc[0] == pytest.approx(50)
 
@@ -99,7 +101,7 @@ def test_holdings_take_each_markets_newest_scores():
     book = {"positions": [{"market": "KR", "ticker": "000001", "name": "가", "weight_pct": 10.0},
                           {"market": "US", "ticker": "BRK-B", "name": "나", "weight_pct": 60.0},
                           {"market": "US", "ticker": "NONE", "name": "다", "weight_pct": 30.0}]}
-    out = nd.holdings(book)
+    out = naver.holdings(book)
     assert out["ticker"].tolist() == ["BRK-B", "NONE", "000001"]
     assert out["rs"].fillna(-1).tolist() == [60, -1, 70]
     assert out["stage"].iloc[2] == "둔화"
@@ -108,13 +110,13 @@ def test_holdings_take_each_markets_newest_scores():
 def test_fill_costs_are_signed_by_side_and_skip_days_without_bars():
     trades = pd.DataFrame([("KR", "000001", "2026-12-15", "buy"), ("KR", "000001", "2026-12-15", "sell"),
                            ("KR", "000001", "2026-12-14", "buy")], columns=["market", "ticker", "date", "side"])
-    out = nd.fill_costs(trades)
+    out = naver.fill_costs(trades)
     average = ((110 + 95 + 105) / 3 * 10 + (120 + 105 + 118) / 3 * 30) / 40
     assert out["cost_pct"].tolist() == pytest.approx([average - 100, 100 - average])
 
 
 def test_a_share_is_placed_in_its_market_by_rank_only():
-    out = nd.standings()
+    out = naver.standings()
     assert out.loc["KR"]["size"].to_dict() == {"000001": 3, "000002": 2, "000003": 1}
     earnings = out.loc["KR"]["earnings"]
     assert earnings["000001"] == 99 and earnings["000003"] == 1 and pd.isna(earnings["000002"])  # a loss has no price for its earnings
@@ -125,14 +127,14 @@ def test_a_share_is_placed_in_its_market_by_rank_only():
 def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
     monkeypatch.setattr(lake, "GOLD_MARKET_HISTORY", tmp_path / "history.json")
     monkeypatch.setattr(lake, "GOLD_REPORT_DATASET", tmp_path / "reports.json")
-    monkeypatch.setattr(nd, "recent_daily", lambda market: pd.DataFrame({"close": []}, index=pd.MultiIndex.from_arrays([pd.DatetimeIndex([]), []], names=["date", "ticker"])))
+    monkeypatch.setattr(naver, "recent_daily", lambda market: pd.DataFrame({"close": []}, index=pd.MultiIndex.from_arrays([pd.DatetimeIndex([]), []], names=["date", "ticker"])))
     (tmp_path / "reports.json").write_text(json.dumps({"records": [{"market": "KR", "ticker": t} for t in ("000001", "000009", "999999")]}), encoding="utf-8")
     monkeypatch.setattr(lake, "GOLD_MARKET_RS", tmp_path / "rs.json")
     monkeypatch.setattr(lake, "GOLD_MARKET_STRENGTHS", tmp_path / "strengths.json")
     monkeypatch.setattr(lake, "rel", str)
-    monkeypatch.setattr(nd, "BACKTEST", tmp_path / "missing.json")
-    monkeypatch.setattr(nd, "INDEX", tmp_path / "missing.sqlite")
-    nd.publish()
+    monkeypatch.setattr(naver, "BACKTEST", tmp_path / "missing.json")
+    monkeypatch.setattr(naver, "INDEX", tmp_path / "missing.sqlite")
+    naver.publish()
     text = (tmp_path / "rs.json").read_text(encoding="utf-8")
     strengths = (tmp_path / "strengths.json").read_text(encoding="utf-8")
     history = (tmp_path / "history.json").read_text(encoding="utf-8")
@@ -145,19 +147,21 @@ def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
     book = {"strategy": "S", "as_of": "2026-12-16", "positions": [
         {"market": "KR", "ticker": "000001", "name": "가", "weight_pct": 60, "return_pct": 1},
         {"market": "US", "ticker": "NONE", "name": "NONE", "weight_pct": 40, "return_pct": 2}]}
-    market, stocks = export_web.build_market(out, book)
+    market, stocks = export.build_market(out, book)
     assert market["industries"][0]["spread"] == [70] and len(stocks["stocks"]) == 2
     assert [(p["name"], p["rs"], p["stage"]) for p in market["book"]["positions"]] == [("가", 70, "둔화"), ("NONE", None, None)]
     full = json.dumps({"stocks": [{"market": "KR"}] * 10})
     (tmp_path / "rs.json").write_text(full, encoding="utf-8")
-    nd.publish()  # one Korean share where ten were rated: the load stopped halfway
+    naver.publish()  # one Korean share where ten were rated: the load stopped halfway
     assert (tmp_path / "rs.json").read_text(encoding="utf-8") == full
 
 
 def test_no_daily_publish_step_reads_the_private_database():
-    users = {p.name for p in (lake.ROOT / "scripts").rglob("*.py") if re.search(r"^\s*(import|from) naver_data", p.read_text(encoding="utf-8"), re.M) and p.name != "naver_data.py"}
-    assert users == {"naver_backtest.py", "index_trend.py", "report_sectors.py"}  # report_sectors: `factory build`, by hand
-    assert "naver" not in {step.name for step in __import__("va").STEPS}
+    package = lake.ROOT / "verdict"
+    reads = re.compile(r"^\s*from verdict\.market(\.naver import| import .*\bnaver\b)", re.M)
+    users = {p.relative_to(package).as_posix() for p in package.rglob("*.py") if reads.search(p.read_text(encoding="utf-8"))}
+    assert users == {"market/backtest.py", "market/index_trend.py", "reports/sectors.py"}  # reports/sectors.py: `factory build`, by hand
+    assert "naver" not in {step.name for step in cli.STEPS}
 
 
 def test_auto_publishes_only_what_a_newer_release_changes(tmp_path, monkeypatch):
@@ -167,14 +171,14 @@ def test_auto_publishes_only_what_a_newer_release_changes(tmp_path, monkeypatch)
     (tmp_path / "rs.json").write_text('{"db": "tables-1.sqlite.xz"}', encoding="utf-8")
     (tmp_path / "tests.json").write_text('{"history": "history-1.sqlite.xz"}', encoding="utf-8")
     releases = {"tables": "tables-1.sqlite.xz", "history": "history-1.sqlite.xz"}
-    monkeypatch.setattr(nd, "newest", lambda target: releases[target.stem])
-    monkeypatch.setattr(nd, "pull", lambda target: calls.append(target.stem))
-    monkeypatch.setattr(nd, "backtest", lambda: calls.append("backtest"))
-    monkeypatch.setattr(nd, "publish", lambda: calls.append("publish"))
-    assert nd.auto() == 0 and calls == []
+    monkeypatch.setattr(naver, "newest", lambda target: releases[target.stem])
+    monkeypatch.setattr(naver, "pull", lambda target: calls.append(target.stem))
+    monkeypatch.setattr(naver, "backtest", lambda: calls.append("backtest"))
+    monkeypatch.setattr(naver, "publish", lambda: calls.append("publish"))
+    assert naver.auto() == 0 and calls == []
     releases["tables"] = "tables-2.sqlite.xz"
-    nd.auto()
+    naver.auto()
     assert calls == ["tables", "index", "publish"]
     calls.clear(); releases["history"] = "history-2.sqlite.xz"
-    nd.auto()
+    naver.auto()
     assert calls == ["tables", "index", "history", "backtest", "publish"]

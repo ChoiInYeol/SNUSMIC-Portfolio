@@ -1,11 +1,13 @@
-"""scripts/backtest/slots.py: who gets a slot, when it changes hands, and what that costs."""
+"""verdict/backtest/slots.py: who gets a slot, when it changes hands, and what that costs."""
+
 import numpy as np
 import pytest
-from backtest.config import CASH_YIELD_DAILY
-from backtest.costs import BASE, FRICTIONS, SELL_TAX, Costs, case
-from backtest.slots import COOLDOWN, Panel, Policy, run
 
-FREE = Costs(0, 0, 0)
+from verdict.backtest import costs
+from verdict.backtest.config import CASH_YIELD_DAILY
+from verdict.backtest.slots import COOLDOWN, Panel, Policy, run
+
+FREE = costs.Costs(0, 0, 0)
 
 
 def panel(strength, close=None, opened=None, buyable=None, intact=None):
@@ -17,9 +19,9 @@ def panel(strength, close=None, opened=None, buyable=None, intact=None):
 
 
 def test_costs_tax_sales_and_charge_slippage_both_ways():
-    assert (BASE.buy, BASE.sell) == (pytest.approx(0.001), pytest.approx(0.003))
-    cheap = case(min(FRICTIONS))
-    assert cheap.buy == pytest.approx(0.0005) and cheap.sell - cheap.buy == pytest.approx(SELL_TAX)
+    assert (costs.BASE.buy, costs.BASE.sell) == (pytest.approx(0.001), pytest.approx(0.003))
+    cheap = costs.case(min(costs.FRICTIONS))
+    assert cheap.buy == pytest.approx(0.0005) and cheap.sell - cheap.buy == pytest.approx(costs.SELL_TAX)
 
 
 def test_spread_decides_how_far_slots_concentrate():
@@ -59,9 +61,9 @@ def test_a_loss_frees_the_slot_and_bars_the_share_for_a_while():
 def test_a_suspended_share_keeps_its_slot_and_costs_follow_each_direction():
     strength = [[100, 0], [100, 200], [100, 200], [100, 200]]
     opened = [[10, 10], [10, 10], [np.nan, 10], [10, 10]]
-    result = run(panel(strength, None, opened), Policy(1, 0.25, 1.0, 1), BASE, 1)
+    result = run(panel(strength, None, opened), Policy(1, 0.25, 1.0, 1), costs.BASE, 1)
     assert result["trades"] == 1                                  # sold on the second try
-    expected = (1 - BASE.buy) * (1 - BASE.sell) * (1 - BASE.buy)
+    expected = (1 - costs.BASE.buy) * (1 - costs.BASE.sell) * (1 - costs.BASE.buy)
     assert result["values"][-1] == pytest.approx(expected, rel=3e-4)
 
 
@@ -69,6 +71,6 @@ def test_later_days_do_not_change_earlier_values():
     rng = np.random.default_rng(5)
     close = 100 * np.exp(rng.normal(0, 0.03, (80, 6)).cumsum(axis=0))
     strength = rng.uniform(10, 200, (80, 6))
-    whole = run(panel(strength, close), Policy(3), BASE, 1)["values"]
-    part = run(panel(strength[:50], close[:50]), Policy(3), BASE, 1)["values"]
+    whole = run(panel(strength, close), Policy(3), costs.BASE, 1)["values"]
+    part = run(panel(strength[:50], close[:50]), Policy(3), costs.BASE, 1)["values"]
     np.testing.assert_allclose(whole[: len(part)], part)

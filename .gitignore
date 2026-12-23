@@ -18,7 +18,7 @@ __pycache__/
 .DS_Store
 *.tsbuildinfo
 
-# medallion data lake (scripts/lake.py, docs/DATA-LAYERS.md)
+# medallion data lake (verdict/lake.py, docs/DATA-LAYERS.md)
 # bronze: large raw PDFs (재수집 가능, manifest로 관리), raw vendor price rows, CI run status
 data/bronze/reports/pdfs/
 data/bronze/prices/

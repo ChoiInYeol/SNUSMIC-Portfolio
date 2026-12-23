@@ -3,13 +3,15 @@
 The real artifact only exists after the operator starts the account, so the Node contract test reads
 this deterministic synthetic replay instead. Regenerate with UPDATE_GOLDEN=1 after a schema change.
 """
+
 import datetime as dt
 import json
 import os
 from pathlib import Path
 
-import market_calendars as cal
-from test_funded_account import at, frame, gold, lake_tmp, run  # noqa: F401  (fixture re-export)
+from test_funded_account import at, frame, gold, lake_tmp, run  # noqa: F401
+
+from verdict.prices import calendars
 
 FIXTURE = Path(__file__).parent / "fixtures" / "funded-account.json"
 
@@ -22,7 +24,7 @@ def scenario():
     day = dt.date(2026, 10, 20)
     while day <= dt.date(2026, 11, 3):
         run(at(day.isoformat()), prices=prices())
-        day = cal.next_trading_day(day, "KR")
+        day = calendars.next_trading_day(day, "KR")
     run(at("2026-11-03", dt.time(12, 0)), prices=prices(), reports=[(dt.date(2026, 11, 3), "000660", "2026-11-03_hynix.md", 2)])
     return gold()
 

@@ -1,7 +1,8 @@
 """A re-uploaded report is scored once, from its first upload."""
+
 from types import SimpleNamespace
 
-from build_report_performance import dedup_reports
+from verdict.reports.build import dedup_reports
 
 
 def report(report_date, authored_date, *, ticker="131970", target=235100.0, school="star"):

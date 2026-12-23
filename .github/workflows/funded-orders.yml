@@ -62,7 +62,7 @@ jobs:
       - name: Artifact replays from Bronze
         id: account
         continue-on-error: true
-        run: uv run python scripts/funded_account.py --check
+        run: uv run va account --check
       # restore/save split: receipts written before a failure (partial delivery) are still saved.
       - uses: actions/cache/restore@v4
         with:
@@ -81,7 +81,7 @@ jobs:
           if [ "$ACCOUNT" != "success" ]; then args+=(--ideas-only); fi
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
-          uv run python scripts/send_telegram_orders.py "${args[@]}"
+          uv run va orders "${args[@]}"
       - uses: actions/cache/save@v4
         if: always()
         with:

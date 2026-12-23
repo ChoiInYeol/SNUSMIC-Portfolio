@@ -1,8 +1,10 @@
-"""scripts/backtest/overfit.py: a lucky spike must look different from a plateau, and the past must not see the future."""
+"""verdict/backtest/overfit.py: a lucky spike must look different from a plateau, and the past must not see the future."""
+
 import numpy as np
 import pandas as pd
 import pytest
-from backtest import overfit
+
+from verdict.backtest import overfit
 
 DAYS = pd.bdate_range("2018-01-01", periods=1300)
 

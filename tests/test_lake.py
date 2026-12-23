@@ -12,21 +12,13 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import lake  # noqa: E402
-import lake_prices  # noqa: E402
-import rebuild_silver_prices  # noqa: E402
-from lake_prices import (  # noqa: E402
-    BronzePriceRecorder,
-    SilverValidationError,
-    append_block,
-    publish_new,
-    replace_atomic,
-    validate_prices,
-    write_silver_prices,
+from verdict import lake
+from verdict.prices import rebuild, store
+from verdict.prices.store import (
+    BronzePriceRecorder, SilverValidationError, publish_new, replace_atomic, validate_prices, write_silver_prices,
 )
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def ohlcv(rows: list[tuple[str, float, float, float, float]]) -> pd.DataFrame:
@@ -130,8 +122,7 @@ def test_concurrent_appends_never_interleave(tmp_path):
     log = tmp_path / "log.jsonl"
     child = textwrap.dedent(f"""
         import json, sys
-        sys.path.insert(0, {str(ROOT / "scripts")!r})
-        from lake_prices import append_block
+        from verdict.prices.store import append_block
         from pathlib import Path
         writer = sys.argv[1]
         for i in range(150):
@@ -206,21 +197,21 @@ def test_flushes_sort_in_write_order(tmp_path):
 @pytest.fixture
 def process_recorder(tmp_path, monkeypatch):
     rec = BronzePriceRecorder(root=tmp_path / "bronze")
-    monkeypatch.setattr(lake_prices, "_recorder", rec)
+    monkeypatch.setattr(store, "_recorder", rec)
     return rec
 
 
 def test_silver_write_flushes_bronze_first(tmp_path, process_recorder, monkeypatch):
-    lake_prices.record_raw_prices("pykrx_stock", "KR_000001", _raw_pykrx(), library="pykrx", request={})
+    store.record_raw_prices("pykrx_stock", "KR_000001", _raw_pykrx(), library="pykrx", request={})
     seen = {}
-    real_replace = lake_prices.replace_atomic
+    real_replace = store.replace_atomic
 
     def checking_replace(path, write):
         seen["bronze_files"] = list((tmp_path / "bronze").rglob("*.csv.gz"))
         seen["pending"] = process_recorder.pending
         real_replace(path, write)
 
-    monkeypatch.setattr(lake_prices, "replace_atomic", checking_replace)
+    monkeypatch.setattr(store, "replace_atomic", checking_replace)
     write_silver_prices("KR_000001", ohlcv(GOOD), out_dir=tmp_path / "silver", rejects_dir=tmp_path / "rej")
     assert len(seen["bronze_files"]) == 1 and seen["pending"] is False
 
@@ -228,24 +219,24 @@ def test_silver_write_flushes_bronze_first(tmp_path, process_recorder, monkeypat
 def test_failed_bronze_flush_raises(tmp_path, process_recorder):
     process_recorder.log_path = tmp_path / "is-a-directory"
     process_recorder.log_path.mkdir()
-    lake_prices.record_raw_prices("pykrx_stock", "KR_000001", _raw_pykrx(), library="pykrx", request={})
+    store.record_raw_prices("pykrx_stock", "KR_000001", _raw_pykrx(), library="pykrx", request={})
     with pytest.raises(OSError):
-        lake_prices.flush_bronze()
+        store.flush_bronze()
 
 
 def test_log_retry_preserves_each_fetch_file_after_a_new_fetch(tmp_path, monkeypatch):
     rec = BronzePriceRecorder(root=tmp_path)
     rec.record("pykrx_stock", "KR_000001", _raw_pykrx(), library="pykrx", request={})
-    real_append = lake_prices.append_block
+    real_append = store.append_block
 
     def fail_append(*args):
         raise OSError("log unavailable")
 
-    monkeypatch.setattr(lake_prices, "append_block", fail_append)
+    monkeypatch.setattr(store, "append_block", fail_append)
     with pytest.raises(OSError, match="log unavailable"):
         rec.flush()
     rec.record("pykrx_stock", "KR_000002", _raw_pykrx(close=(106, 103)), library="pykrx", request={})
-    monkeypatch.setattr(lake_prices, "append_block", real_append)
+    monkeypatch.setattr(store, "append_block", real_append)
     rec.flush()
     rows = _rejects(tmp_path / "_ingest.jsonl")
     assert len(rows) == 2 and rows[0]["file"] != rows[1]["file"]
@@ -256,22 +247,21 @@ def test_log_retry_preserves_each_fetch_file_after_a_new_fetch(tmp_path, monkeyp
 
 
 def test_flush_bronze_without_a_recorder_is_a_no_op(monkeypatch):
-    monkeypatch.setattr(lake_prices, "_recorder", None)
-    assert lake_prices.flush_bronze() == []
+    monkeypatch.setattr(store, "_recorder", None)
+    assert store.flush_bronze() == []
 
 
 def test_sigterm_flushes_buffered_bronze_and_exits_non_zero(tmp_path):
     child = textwrap.dedent(f"""
         import signal, sys
-        sys.path.insert(0, {str(ROOT / "scripts")!r})
         from pathlib import Path
         import pandas as pd
-        import lake_prices
-        lake_prices._recorder = None
-        rec = lake_prices.bronze_recorder()
+        from verdict.prices import store
+        store._recorder = None
+        rec = store.bronze_recorder()
         rec.root = Path({str(tmp_path)!r}); rec.log_path = rec.root / "_ingest.jsonl"
         df = pd.DataFrame({{"close": [1.0]}}, index=pd.to_datetime(["2024-01-02"]))
-        lake_prices.record_raw_prices("yfinance", "US_AAA", df, library="yfinance", request={{}})
+        store.record_raw_prices("yfinance", "US_AAA", df, library="yfinance", request={{}})
         signal.raise_signal(signal.SIGTERM)
         print("not reached")
     """)
@@ -285,8 +275,8 @@ def test_sigterm_flushes_buffered_bronze_and_exits_non_zero(tmp_path):
 # ── replay ──────────────────────────────────────────────────────────────────
 
 def _replay(root: Path, symbol: str, out: Path) -> list[str]:
-    frames = rebuild_silver_prices.replay(root, None)
-    write_silver_prices(symbol, rebuild_silver_prices.in_fetch_order(frames[symbol]), out_dir=out,
+    frames = rebuild.replay(root, None)
+    write_silver_prices(symbol, rebuild.in_fetch_order(frames[symbol]), out_dir=out,
                         rejects_dir=out / "_rejects")
     return (out / f"{symbol}.csv").read_text(encoding="utf-8").splitlines()
 
@@ -333,6 +323,3 @@ def test_replay_orders_by_fetch_time_not_file_name(tmp_path):
 def test_legacy_paths_resolve_to_the_medallion_layout(legacy, current):
     assert lake.current_rel(legacy) == current
     assert lake.resolve_data_path(legacy) == lake.ROOT / current
-
-
-# ── catalog ─────────────────────────────────────────────────────────────────

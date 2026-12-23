@@ -1,13 +1,17 @@
 """A report is scored from its own publication price, and only over horizons that have elapsed."""
+
 import datetime as dt
+from pathlib import Path
 
 import pandas as pd
 
-import build_report_performance as perf
+from verdict import lake
+from verdict.prices import marcap
+from verdict.reports import build
 
 
-def report(day: str) -> perf.ParsedReport:
-    return perf.ParsedReport(
+def report(day: str) -> build.ParsedReport:
+    return build.ParsedReport(
         source_file="x.md", school="smic", report_type="company", ocr_recovered=False, report_date=day,
         authored_date=day, filename_date=day, market="KR", company="테스트", ticker="000001", exchange="KOSPI",
         rating="Buy", target_price=None, target_price_raw=None, report_current_price=None,
@@ -21,23 +25,23 @@ def frame(start: str, end: str) -> pd.DataFrame:
 
 
 def test_history_that_starts_long_after_publication_is_unpriced():
-    row = perf.evaluate_report(report("2010-03-02"), frame("2014-08-22", "2024-12-31"), dt.date(2024, 12, 31))
+    row = build.evaluate_report(report("2010-03-02"), frame("2014-08-22", "2024-12-31"), dt.date(2024, 12, 31))
     assert row.data_issue == "no_price_on_or_after_report_date" and row.return_latest_pct is None
 
 
 def test_a_holiday_gap_still_scores_from_the_first_session_after_publication():
-    row = perf.evaluate_report(report("2024-02-08"), frame("2024-02-13", "2024-12-31"), dt.date(2024, 12, 31))
+    row = build.evaluate_report(report("2024-02-08"), frame("2024-02-13", "2024-12-31"), dt.date(2024, 12, 31))
     assert row.data_issue is None and row.first_trade_date == "2024-02-13"
 
 
 def test_horizons_that_have_not_elapsed_stay_unknown():
-    row = perf.evaluate_report(report("2024-10-01"), frame("2024-01-02", "2024-12-31"), dt.date(2024, 12, 31))
+    row = build.evaluate_report(report("2024-10-01"), frame("2024-01-02", "2024-12-31"), dt.date(2024, 12, 31))
     assert row.return_30d_pct is not None and row.return_90d_pct is not None
     assert row.return_180d_pct is None and row.return_365d_pct is None
     assert row.return_latest_pct is not None
 
 
-def targeted(day: str, target: float, printed: str, market_price: float, market: str = "KR") -> perf.ParsedReport:
+def targeted(day: str, target: float, printed: str, market_price: float, market: str = "KR") -> build.ParsedReport:
     r = report(day)
     r.market, r.target_price, r.target_price_raw = market, target, f"{target:,.0f}"
     r.report_current_price, r.report_current_price_raw = market_price, printed
@@ -48,10 +52,10 @@ def flat(price: float, start: str = "2022-01-03", end: str = "2024-12-31") -> pd
     return pd.DataFrame({"close": price}, index=pd.bdate_range(start, end))
 
 
-def rescaled(r: perf.ParsedReport, prices: pd.DataFrame, raw: pd.Series | None, monkeypatch) -> perf.ParsedReport:
-    monkeypatch.setattr(perf.marcap, "closes", lambda code: pd.Series(dtype=float, index=pd.DatetimeIndex([])) if raw is None else raw)
-    basis = perf.rescale_targets([r], {(r.market, r.ticker): prices})
-    perf.apply_target_sanity([r], basis)
+def rescaled(r: build.ParsedReport, prices: pd.DataFrame, raw: pd.Series | None, monkeypatch) -> build.ParsedReport:
+    monkeypatch.setattr(marcap, "closes", lambda code: pd.Series(dtype=float, index=pd.DatetimeIndex([])) if raw is None else raw)
+    basis = build.rescale_targets([r], {(r.market, r.ticker): prices})
+    build.apply_target_sanity([r], basis)
     return r
 
 
@@ -84,16 +88,16 @@ def test_a_report_printed_on_todays_basis_is_left_alone(monkeypatch):
 
 
 def test_a_yig_title_date_beats_the_first_date_in_the_body():
-    path = perf.Path("2025-11-10_브이티 (018290, KQ), 리들샷 (발간일 231104) YIG Research.md")
-    assert perf.resolve_report_date(path, ["2023년 7월 3일 기준"], "yig", None)[0] == "2023-11-04"
+    path = Path("2025-11-10_브이티 (018290, KQ), 리들샷 (발간일 231104) YIG Research.md")
+    assert build.resolve_report_date(path, ["2023년 7월 3일 기준"], "yig", None)[0] == "2023-11-04"
 
 
 def test_corrections_name_existing_reports_and_real_fields():
     import dataclasses
 
-    names = {p.name for p in perf.lake.SILVER_MARKDOWN.rglob("*.md")}
-    fields = {f.name for f in dataclasses.fields(perf.ParsedReport)}
-    for name, fix in perf.load_corrections().items():
+    names = {p.name for p in lake.SILVER_MARKDOWN.rglob("*.md")}
+    fields = {f.name for f in dataclasses.fields(build.ParsedReport)}
+    for name, fix in build.load_corrections().items():
         assert name in names, name
         assert fix["_comment"] and {k for k in fix if not k.startswith("_")} <= fields, name
 
@@ -108,8 +112,8 @@ def test_a_sell_target_is_reached_by_falling_not_on_the_first_day():
     prices = flat(100.0, "2024-01-02", "2024-12-31").assign(open=100.0, high=101.0, low=99.0, volume=1.0)
     r = report("2024-02-01")
     r.rating, r.target_price = "Sell", 80.0
-    assert perf.evaluate_report(r, prices, dt.date(2024, 12, 31)).target_hit_until_latest is False
+    assert build.evaluate_report(r, prices, dt.date(2024, 12, 31)).target_hit_until_latest is False
     fallen = prices.copy()
     fallen.loc["2024-06-03", "low"] = 79.0
-    row = perf.evaluate_report(r, fallen, dt.date(2024, 12, 31))
+    row = build.evaluate_report(r, fallen, dt.date(2024, 12, 31))
     assert row.target_hit_until_latest is True and row.first_target_hit_date == "2024-06-03"

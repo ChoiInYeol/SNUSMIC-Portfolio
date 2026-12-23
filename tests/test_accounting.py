@@ -11,8 +11,7 @@ import math
 import pandas as pd
 import pytest
 
-import backtest_momentum as bt
-import backtest.fx as fx_state
+from verdict.backtest import accounting, config, costs, fx, warehouse
 
 
 # ── round_to_tick: KRX 호가단위 + US 센트 ─────────────────────────────────────
@@ -32,39 +31,39 @@ import backtest.fx as fx_state
     ],
 )
 def test_round_to_tick_krx_table(price: float, expected: float):
-    assert bt.round_to_tick(price, "KR") == expected
+    assert accounting.round_to_tick(price, "KR") == expected
 
 
 def test_round_to_tick_us_cent_floor():
-    assert bt.round_to_tick(12.349, "US") == pytest.approx(12.34)
-    assert bt.round_to_tick(100.0, "US") == pytest.approx(100.0)
+    assert accounting.round_to_tick(12.349, "US") == pytest.approx(12.34)
+    assert accounting.round_to_tick(100.0, "US") == pytest.approx(100.0)
 
 
 @pytest.mark.parametrize("price", [1_500.7, 3_333.0, 25_120.0, 87_654.0, 1_234_567.0])
 def test_round_to_tick_never_rounds_up(price: float):
     """스탑 레벨 보수성: 라운딩 결과가 원값을 넘으면 보호 수준을 과장하는 것."""
-    assert bt.round_to_tick(price, "KR") <= price
+    assert accounting.round_to_tick(price, "KR") <= price
 
 
 # ── FX 레이어 ─────────────────────────────────────────────────────────────────
 
 def test_fx_kr_is_always_one():
-    assert bt._fx("KR", dt.date(2024, 1, 2)) == 1.0
+    assert fx._fx("KR", dt.date(2024, 1, 2)) == 1.0
 
 
 def test_fx_us_fallback_without_series():
-    fx_state._USDKRW = None
-    assert bt._fx("US", dt.date(2024, 1, 2)) == bt._USDKRW_FALLBACK
+    fx._USDKRW = None
+    assert fx._fx("US", dt.date(2024, 1, 2)) == fx._USDKRW_FALLBACK
 
 
 def test_fx_us_asof_lookup_and_ffill():
     idx = pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-08"])
-    bt.set_usdkrw(pd.Series([1300.0, 1310.0, 1350.0], index=idx))
-    assert bt._fx("US", dt.date(2024, 1, 3)) == 1310.0
+    fx.set_usdkrw(pd.Series([1300.0, 1310.0, 1350.0], index=idx))
+    assert fx._fx("US", dt.date(2024, 1, 3)) == 1310.0
     # 주말/휴장: 직전 영업일 ffill
-    assert bt._fx("US", dt.date(2024, 1, 5)) == 1310.0
+    assert fx._fx("US", dt.date(2024, 1, 5)) == 1310.0
     # 시리즈 시작 전: fallback
-    assert bt._fx("US", dt.date(2023, 12, 1)) == bt._USDKRW_FALLBACK
+    assert fx._fx("US", dt.date(2023, 12, 1)) == fx._USDKRW_FALLBACK
 
 
 # ── asof 패스트패스 = pandas 시맨틱 ──────────────────────────────────────────
@@ -75,7 +74,7 @@ def test_fast_asof_matches_pandas_asof():
     s = pd.Series(vals, index=idx)
     probes = list(idx) + [idx[0] - pd.Timedelta(days=1), idx[4] + pd.Timedelta(hours=1)]
     for ts in probes:
-        fast = bt._fast_asof_raw(s, pd.Timestamp(ts))
+        fast = warehouse._fast_asof_raw(s, pd.Timestamp(ts))
         ref = s.asof(pd.Timestamp(ts))
         if isinstance(ref, float) and math.isnan(ref):
             assert math.isnan(fast)
@@ -86,16 +85,16 @@ def test_fast_asof_matches_pandas_asof():
 # ── 달력 헬퍼 ─────────────────────────────────────────────────────────────────
 
 def test_months_later_clamps_to_day_28():
-    assert bt.months_later(dt.date(2024, 1, 31), 1) == dt.date(2024, 2, 28)
-    assert bt.months_later(dt.date(2024, 11, 15), 2) == dt.date(2025, 1, 15)
-    assert bt.months_later(dt.date(2024, 12, 31), 12) == dt.date(2025, 12, 28)
+    assert accounting.months_later(dt.date(2024, 1, 31), 1) == dt.date(2024, 2, 28)
+    assert accounting.months_later(dt.date(2024, 11, 15), 2) == dt.date(2025, 1, 15)
+    assert accounting.months_later(dt.date(2024, 12, 31), 12) == dt.date(2025, 12, 28)
 
 
 def test_first_trading_day_after_is_strict():
     cal = [dt.date(2024, 1, 2), dt.date(2024, 1, 3), dt.date(2024, 1, 4)]
-    assert bt.first_trading_day_after(dt.date(2024, 1, 2), cal) == dt.date(2024, 1, 3)
-    assert bt.first_trading_day_on_or_after(dt.date(2024, 1, 2), cal) == dt.date(2024, 1, 2)
-    assert bt.first_trading_day_after(dt.date(2024, 1, 4), cal) is None
+    assert accounting.first_trading_day_after(dt.date(2024, 1, 2), cal) == dt.date(2024, 1, 3)
+    assert accounting.first_trading_day_on_or_after(dt.date(2024, 1, 2), cal) == dt.date(2024, 1, 2)
+    assert accounting.first_trading_day_after(dt.date(2024, 1, 4), cal) is None
 
 
 # ── _close_trade: FX 환산 손익 ────────────────────────────────────────────────
@@ -121,16 +120,16 @@ def _us_position(shares: float, entry_price: float, cost: float) -> dict:
 def test_close_trade_us_return_includes_fx_move():
     """$100→$110 (+10%) 이고 환율 1300→1400 (+7.7%)면 KRW 수익률은 둘의 곱이어야 한다."""
     idx = pd.to_datetime(["2024-01-02", "2024-06-03"])
-    bt.set_usdkrw(pd.Series([1300.0, 1400.0], index=idx))
+    fx.set_usdkrw(pd.Series([1300.0, 1400.0], index=idx))
     cost = 13_000_000.0  # 100주 × $100 × 1300 (비용 무시한 명목)
-    shares = cost * (1 - bt.costs.BASE.buy) / (100.0 * 1300.0)
+    shares = cost * (1 - costs.BASE.buy) / (100.0 * 1300.0)
     pos = _us_position(shares, 100.0, cost)
 
-    trade = bt._close_trade(
+    trade = accounting._close_trade(
         "US0001", pos, dt.date(2024, 6, 3), 110.0, "unit_exit",
         ticker_reports=None, record_full_trades=False, consensus_window=None,
     )
-    proceeds = shares * 110.0 * 1400.0 * (1 - bt.costs.BASE.sell)
+    proceeds = shares * 110.0 * 1400.0 * (1 - costs.BASE.sell)
     expected = round((proceeds / cost - 1) * 100, 2)
     assert trade["return_pct"] == expected
     # 환율 상승분이 빠졌다면 (1400 대신 1300) 수익률이 ~8%p 낮았을 것
@@ -141,18 +140,18 @@ def test_close_trade_us_return_includes_fx_move():
 def test_close_trade_kr_no_fx():
     pos = _us_position(100.0, 10_000.0, 1_000_000.0)
     pos["market"] = "KR"
-    trade = bt._close_trade(
+    trade = accounting._close_trade(
         "KR0001", pos, dt.date(2024, 6, 3), 11_000.0, "unit_exit",
         ticker_reports=None, record_full_trades=False, consensus_window=None,
     )
-    proceeds = 100.0 * 11_000.0 * (1 - bt.costs.BASE.sell)
+    proceeds = 100.0 * 11_000.0 * (1 - costs.BASE.sell)
     assert trade["return_pct"] == round((proceeds / 1_000_000.0 - 1) * 100, 2)
 
 
 def test_only_whole_unresized_lots_expose_fills():
     """A fill pair rebuilt from the first entry price is real only for one buy and one full sell."""
     def close(pos, **kw):
-        return bt._close_trade("KR0001", pos, dt.date(2024, 6, 3), 11_000.0, "unit_exit",
+        return accounting._close_trade("KR0001", pos, dt.date(2024, 6, 3), 11_000.0, "unit_exit",
                                ticker_reports=None, record_full_trades=False, consensus_window=None, **kw)
     pos = _us_position(100.0, 10_000.0, 1_000_000.0)
     pos["market"] = "KR"
@@ -176,13 +175,13 @@ def _entry_env(tmp_path, market: str = "US"):
 def test_try_enter_us_shares_divided_by_fx(tmp_path):
     prices, day, tr = _entry_env(tmp_path, market="US")
     idx = pd.to_datetime([day - dt.timedelta(days=10)])
-    bt.set_usdkrw(pd.Series([1400.0], index=idx))
+    fx.set_usdkrw(pd.Series([1400.0], index=idx))
 
     nav = 100_000_000.0
-    pos, new_cash = bt._try_enter("T1", "TEST", 1, day, prices, {}, nav, nav, tr)
+    pos, new_cash = accounting._try_enter("T1", "TEST", 1, day, prices, {}, nav, nav, tr)
     assert pos is not None
-    budget = nav * bt.POSITION_WEIGHT
-    assert pos["shares"] == pytest.approx(budget * (1 - bt.costs.BASE.buy) / (100.0 * 1400.0))
+    budget = nav * config.POSITION_WEIGHT
+    assert pos["shares"] == pytest.approx(budget * (1 - costs.BASE.buy) / (100.0 * 1400.0))
     assert pos["market"] == "US"
     assert new_cash == pytest.approx(nav - budget)
 
@@ -190,18 +189,16 @@ def test_try_enter_us_shares_divided_by_fx(tmp_path):
 def test_try_enter_rejects_when_cash_below_half_slot(tmp_path):
     prices, day, tr = _entry_env(tmp_path, market="KR")
     nav = 100_000_000.0
-    thin_cash = nav * bt.POSITION_WEIGHT * 0.4  # 슬롯의 40%만 남은 현금
-    pos, cash = bt._try_enter("T1", "TEST", 1, day, prices, {}, thin_cash, nav, tr)
+    thin_cash = nav * config.POSITION_WEIGHT * 0.4  # 슬롯의 40%만 남은 현금
+    pos, cash = accounting._try_enter("T1", "TEST", 1, day, prices, {}, thin_cash, nav, tr)
     assert pos is None
     assert cash == thin_cash
-
-
 
 
 def test_entries_need_a_session_soon_after_the_report_not_a_history_that_resumes_later():
     import datetime as dt
     import pandas as pd
-    from backtest.accounting import build_pending_entries
+    from verdict.backtest.accounting import build_pending_entries
     calendar = [d.date() for d in pd.bdate_range("2024-01-02", "2024-12-31")]
     frame = lambda start: pd.DataFrame({"close": 1.0}, index=pd.bdate_range(start, "2024-12-31"))
     prices = {"SOON": frame("2024-01-02"), "RELISTED": frame("2024-09-02"), "EARLY": frame("2024-01-02")}
@@ -213,8 +210,8 @@ def test_entries_need_a_session_soon_after_the_report_not_a_history_that_resumes
 
 
 def test_a_holding_whose_quotes_stopped_is_sold_at_its_last_close_and_frees_its_slot():
-    from backtest.accounting import UNQUOTED_EXIT_REASON, liquidate_unquoted, quotes_stopped
-    from backtest import costs
+    from verdict.backtest.accounting import UNQUOTED_EXIT_REASON, liquidate_unquoted, quotes_stopped
+    from verdict.backtest import costs
 
     bars = pd.DataFrame({"close": [100.0, 110.0]}, index=pd.to_datetime(["2023-08-10", "2023-08-11"]))
     assert not quotes_stopped(bars, dt.date(2023, 8, 11))
@@ -237,8 +234,8 @@ def test_a_holding_whose_quotes_stopped_is_sold_at_its_last_close_and_frees_its_
 
 
 def test_sharpe_is_measured_against_the_idle_cash_rate():
-    from backtest.config import CASH_YIELD_DAILY
-    from backtest.metrics import excess_sharpe
+    from verdict.backtest.config import CASH_YIELD_DAILY
+    from verdict.backtest.metrics import excess_sharpe
 
     days = pd.bdate_range("2024-01-01", periods=300)
     cash_only = pd.Series([(1 + CASH_YIELD_DAILY) ** i for i in range(300)], index=days)
@@ -253,7 +250,7 @@ def test_sharpe_is_measured_against_the_idle_cash_rate():
 
 
 def test_monthly_rebalance_waits_for_a_day_both_markets_trade():
-    from backtest import strategies
+    from verdict.backtest import strategies
 
     # 2024-01-01 is a KRX holiday in this toy calendar; KR and US both trade from 2024-01-02.
     us_days = pd.to_datetime(["2023-12-28", "2023-12-29", "2024-01-01", "2024-01-02", "2024-01-03"])

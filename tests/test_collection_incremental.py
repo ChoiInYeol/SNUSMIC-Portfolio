@@ -2,8 +2,9 @@ import importlib
 
 import pytest
 
-import lake
-from report_sources import transcription_complete, transcription_version
+from verdict import lake
+from verdict.collect import clubs
+from verdict.collect.sources import transcription_complete, transcription_version
 
 
 @pytest.fixture
@@ -27,16 +28,15 @@ def test_only_current_nonempty_manifest_backed_transcription_counts_as_complete(
     assert not transcription_complete(row)
 
 
-@pytest.mark.parametrize("module", ["collect_reports", "collect_smic", "collect_ewha", "collect_voera"])
+@pytest.mark.parametrize("module", ["clubs", "smic", "ewha", "voera"])
 def test_completed_transcript_skips_pdf_download_on_a_fresh_runner(transcribed, monkeypatch, module):
     row, _ = transcribed
-    collector = importlib.import_module(module)
+    collector = importlib.import_module(f"verdict.collect.{module}")
     monkeypatch.setattr(collector, "polite_get", lambda *a, **kw: pytest.fail("completed transcript must not download its missing PDF"))
     collector.download_pdf({"pdf_url": row["pdf_url"]}, [row], {row["pdf_url"]: row}, {})
 
 
 def test_incremental_yig_walk_stops_at_the_newest_known_post(monkeypatch):
-    import collect_reports
 
     asked = []
 
@@ -45,17 +45,16 @@ def test_incremental_yig_walk_stops_at_the_newest_known_post(monkeypatch):
         url = ""
         text = ""
 
-    monkeypatch.setattr(collect_reports, "yig_latest_id", lambda: 9)
-    monkeypatch.setattr(collect_reports, "polite_get", lambda url: asked.append(url) or Response())
-    collect_reports.collect_yig(None, {"yig-7", "yig-6"})  # yig-5 and below: older, never asked again
+    monkeypatch.setattr(clubs, "yig_latest_id", lambda: 9)
+    monkeypatch.setattr(clubs, "polite_get", lambda url: asked.append(url) or Response())
+    clubs.collect_yig(None, {"yig-7", "yig-6"})  # yig-5 and below: older, never asked again
     assert [u.rsplit("/", 1)[-1] for u in asked] == ["9", "8"]
     asked.clear()
-    collect_reports.collect_yig(None, None)  # --full walks every post
+    clubs.collect_yig(None, None)  # --full walks every post
     assert len(asked) == 9
 
 
 def test_incremental_kuvic_listing_stops_after_a_fully_known_page(monkeypatch):
-    import collect_reports
 
     asked = []
 
@@ -67,9 +66,9 @@ def test_incremental_kuvic_listing_stops_after_a_fully_known_page(monkeypatch):
             text = (f'<div role="listitem"><a href="https://x/_files/ugd/p{n}.pdf">pdf</a></div>')
         return Response()
 
-    monkeypatch.setattr(collect_reports, "polite_get", page)
-    entries = collect_reports.collect_kuvic(None, {"https://x/_files/ugd/p1.pdf"})
+    monkeypatch.setattr(clubs, "polite_get", page)
+    entries = clubs.collect_kuvic(None, {"https://x/_files/ugd/p1.pdf"})
     assert [e["pdf_url"] for e in entries] == ["https://x/_files/ugd/p1.pdf"] and len(asked) == 1
     asked.clear()
-    collect_reports.collect_kuvic(None, set())  # nothing known: the next page is read
+    clubs.collect_kuvic(None, set())  # nothing known: the next page is read
     assert len(asked) > 1

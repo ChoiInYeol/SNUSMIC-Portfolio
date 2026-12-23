@@ -1,12 +1,13 @@
 """SOTA Telegram book: engine quantities, FX accounting, signal timing and source isolation."""
+
 import copy
 import json
 
 import pandas as pd
 import pytest
 
-import lake
-import sota_portfolio as sota
+from verdict import lake
+from verdict.portfolio import book
 
 
 @pytest.fixture
@@ -57,7 +58,7 @@ def inputs():
 
 def build(inputs):
     model, result, prices, calendar = inputs
-    return sota.build(model, result, prices=prices, calendar=calendar)
+    return book.build(model, result, prices=prices, calendar=calendar)
 
 
 def test_engine_quantities_fx_pnl_and_current_weights_reconcile(inputs):
@@ -85,9 +86,9 @@ def test_rebalancing_headline_publishes_holdings_without_a_fill_ledger(inputs):
     doc = build(inputs)
     assert doc["fills_available"] is False and doc["fills"] == []
     assert {p["ticker"] for p in doc["positions"]} == {"005930", "MSFT"}
-    sota.validate(doc, model)
+    book.validate(doc, model)
     with pytest.raises(ValueError, match="without a fill ledger"):
-        sota.validate({**doc, "fills": [{"side": "buy"}]}, model)
+        book.validate({**doc, "fills": [{"side": "buy"}]}, model)
 
 
 def test_a_new_headline_is_selected_from_source_and_not_hardcoded_to_w(inputs):
@@ -103,21 +104,21 @@ def test_invalid_financial_numbers_are_rejected(inputs, field, value):
     doc = build(inputs)
     doc["positions"][0][field] = value
     with pytest.raises(ValueError):
-        sota.validate(doc)
+        book.validate(doc)
 
 
 def test_mixed_runs_quote_drift_and_unbalanced_nav_are_rejected(inputs):
     doc = build(inputs)
     newer = copy.deepcopy(inputs[0]); newer["generated_at"] = "2026-10-28T10:00:00+00:00"
     with pytest.raises(ValueError, match="differs from current backtest"):
-        sota.validate(doc, newer)
+        book.validate(doc, newer)
     inputs[2]["MSFT"].iloc[-1, 0] = 99
     with pytest.raises(ValueError, match="quote differs"):
         build(inputs)
     doc["parked_krw"] += 100
     doc["parked_weight_pct"] = doc["parked_krw"] / doc["nav_krw"] * 100
     with pytest.raises(ValueError, match="reconcile to NAV"):
-        sota.validate(doc)
+        book.validate(doc)
 
 
 def test_sold_quantities_and_cash_flows_cannot_be_fabricated(inputs):
@@ -125,7 +126,7 @@ def test_sold_quantities_and_cash_flows_cannot_be_fabricated(inputs):
     sale = next(f for f in doc["fills"] if f["side"] == "sell")
     sale["shares"] *= 2
     with pytest.raises(ValueError):
-        sota.validate(doc)
+        book.validate(doc)
 
 
 def test_the_check_rejects_a_book_from_another_backtest(inputs, tmp_path, monkeypatch):
@@ -133,9 +134,9 @@ def test_the_check_rejects_a_book_from_another_backtest(inputs, tmp_path, monkey
     monkeypatch.setattr(lake, "GOLD_BACKTEST", tmp_path / "backtest.json")
     model, result, prices, calendar = inputs
     (tmp_path / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
-    sota.write(model, result, prices=prices, calendar=calendar)
-    assert sota.main(["--check"]) == 0
+    book.write(model, result, prices=prices, calendar=calendar)
+    assert book.main(["--check"]) == 0
     model["generated_at"] = "2026-10-28T10:00:00+00:00"
     (tmp_path / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
     with pytest.raises(ValueError, match="differs from current backtest"):
-        sota.main(["--check"])
+        book.main(["--check"])

@@ -1,5 +1,5 @@
 name = "지수 추세 전략"
-source = "이 사이트의 지수 추세 전략 (scripts/index_trend.py). 시장 조건은 Faber (2007)"
+source = "이 사이트의 지수 추세 전략 (verdict/market/index_trend.py). 시장 조건은 Faber (2007)"
 idea = "지수가 200일선 위일 때만 강한 종목을 사고, 아니면 올웨더를 든다"
 universe = "KOSPI200"
 rebalance = "monthly"

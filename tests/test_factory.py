@@ -1,13 +1,15 @@
-"""scripts/factory: formulas that cannot see ahead, a file that says everything, one engine that trades as written."""
+"""verdict/factory: formulas that cannot see ahead, a file that says everything, one engine that trades as written."""
+
 from dataclasses import fields, replace
 
 import numba
 import numpy as np
 import pandas as pd
 import pytest
-from backtest import costs
-from factory import expr, graph, grow, panel, spec, study, sweep
-from factory.engine import engine
+
+from verdict.backtest import costs
+from verdict.factory import expr, graph, grow, panel, spec, study, sweep
+from verdict.factory.engine import engine
 
 RNG = np.random.default_rng(3)
 
@@ -241,7 +243,7 @@ def ends(p):
 
 def test_what_the_sweep_does_not_know_is_run_by_the_engine(small, tmp_path):
     known = {"universe", "score", "filters", "rebalance", "market", "check", "hold", "size", "keep", "weight", "parked", "reweight", "stop", "trail", "atr", "when", "longest", "refill", "cooldown"}
-    assert {f.name for f in fields(spec.Plan)} - known == {"after"}  # a new choice is written into sweep.py, or into what it leaves to engine.py
+    assert {f.name for f in fields(spec.Plan)} - known == {"after"}  # a new choice is written into verdict/factory/sweep.py, or into what it leaves to verdict/factory/engine.py
     s = spec.load(write(tmp_path, 'after = [0, 5]\n[signal]\nscore = "change(close, 120)"\n[portfolio]\nhold = 5\n[search]\n"portfolio.hold" = [3, 5]'))
     found = sweep.run(s, "T")
     for k, at in enumerate(s.grid()):

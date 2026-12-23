@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-from pathlib import Path
 
 import pandas as pd
 import pytest
 
-import build_forward_record as forward
-import pipeline_health as health
+from verdict import lake
+from verdict.backtest import fx, run
+from verdict.ops import health
+from verdict.portfolio import forward
 
 
 @pytest.mark.parametrize("open_price", [None, float("nan"), float("inf"), -float("inf"), 0.0, -1.0])
@@ -81,7 +82,6 @@ def test_strict_publication_json_rejects_nonfinite_and_malformed(tmp_path, text)
 
 @pytest.fixture(scope="module")
 def published_texts():
-    import lake
     return (lake.GOLD_BACKTEST.read_text(encoding="utf-8"), (lake.GOLD_SIGNALS / "latest.json").read_text(encoding="utf-8"))
 
 
@@ -127,20 +127,18 @@ def test_health_freshness_counts_only_completed_exchange_sessions(instant, as_of
 
 @pytest.mark.parametrize("feed", ["load_nasdaq", "load_gld", "load_usdkrw"])
 def test_required_benchmark_failure_aborts_instead_of_substituting_a_proxy(monkeypatch, feed):
-    import backtest_momentum as bt
     observed = pd.Series([100.0, 101.0], index=pd.to_datetime(["2026-10-22", "2026-10-23"]))
     for name in ("load_kospi", "load_sp500", "load_nasdaq", "load_gld", "load_usdkrw"):
-        monkeypatch.setattr(bt, name, lambda: observed)
+        monkeypatch.setattr(run, name, lambda: observed)
     def fail():
         raise RuntimeError("required feed unavailable")
-    monkeypatch.setattr(bt, feed, fail)
-    monkeypatch.setattr(bt, "set_usdkrw", lambda value: pytest.fail("must not commit partial market inputs"))
+    monkeypatch.setattr(run, feed, fail)
+    monkeypatch.setattr(fx, "set_usdkrw", lambda value: pytest.fail("must not commit partial market inputs"))
     with pytest.raises(RuntimeError, match="required feed unavailable"):
-        bt.load_benchmarks()
+        run.load_benchmarks()
 
 
 def test_one_stalled_market_blocks_even_when_the_other_is_current():
-    import pipeline_health as health
     now = dt.datetime.fromisoformat("2026-12-14T12:00:00+00:00")
     metrics = {"backtest_as_of": "2026-12-11", "latest_bar": {"KR": "2026-11-16", "US": "2026-12-11"},
                "signals_latest_exists": True, "backtest_json_valid": True, "signals_json_valid": True,

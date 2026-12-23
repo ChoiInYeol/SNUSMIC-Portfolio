@@ -3,7 +3,9 @@ import datetime as dt
 import pandas as pd
 import pytest
 
-from market_clock import closed_bar_end
+from verdict.backtest import warehouse
+from verdict.prices.clock import closed_bar_end
+from verdict.reports import build
 
 
 @pytest.mark.parametrize("market,instant,expected", [
@@ -30,7 +32,6 @@ def test_historical_as_of_is_preserved_and_future_dates_are_capped():
 @pytest.fixture
 def stale_gld_cache(tmp_path, monkeypatch):
     """A GLD cache last written 2026-06-09, read when the last closed US bar is 2026-10-18."""
-    from backtest import warehouse
 
     pd.DataFrame({"close": [100.]}, index=pd.to_datetime(["2026-06-09"])).to_csv(tmp_path / "IDX_GLD.csv")
     monkeypatch.setattr(warehouse, "PRICE_DIR", tmp_path)
@@ -72,9 +73,8 @@ def test_empty_vendor_response_cannot_publish_a_four_month_stale_benchmark(stale
 
 
 def test_us_producer_bounds_the_vendor_request_before_recording_raw(monkeypatch):
-    import build_report_performance as pipeline
 
-    monkeypatch.setattr(pipeline, "closed_bar_end", lambda market, requested: dt.date(2026, 10, 16))
+    monkeypatch.setattr(build, "closed_bar_end", lambda market, requested: dt.date(2026, 10, 16))
     calls = []
 
     def download(ticker, **kwargs):
@@ -83,8 +83,8 @@ def test_us_producer_bounds_the_vendor_request_before_recording_raw(monkeypatch)
 
     import yfinance
     monkeypatch.setattr(yfinance, "download", download)
-    monkeypatch.setattr(pipeline, "record_raw_prices", lambda *args, **kwargs: calls.append(kwargs["request"]))
-    result = pipeline.fetch_us_prices("MSFT", dt.date(2026, 10, 1), dt.date(2026, 10, 19))
+    monkeypatch.setattr(build, "record_raw_prices", lambda *args, **kwargs: calls.append(kwargs["request"]))
+    result = build.fetch_us_prices("MSFT", dt.date(2026, 10, 1), dt.date(2026, 10, 19))
     assert calls[0]["end"] == "2026-10-17"  # yfinance end is exclusive
     assert calls[1]["end"] == "2026-10-16"  # Bronze records the actual inclusive request
     assert result["close"].iloc[-1] == 123

@@ -1,11 +1,12 @@
 """A message is recorded as sent only once it was, and nothing secret is printed or stored."""
+
 import datetime as dt
 import json
 
 import requests
 
-import send_telegram_orders as orders
-import telegram_delivery as sender
+from verdict import lake
+from verdict.telegram import card, delivery, orders
 
 
 def test_a_receipt_stops_repeats_and_a_failure_leaves_none(tmp_path, monkeypatch, capsys):
@@ -15,8 +16,8 @@ def test_a_receipt_stops_repeats_and_a_failure_leaves_none(tmp_path, monkeypatch
 
     def fail(*a, **kw):
         raise requests.ConnectionError("token-bearing-url-secret-test-token")
-    monkeypatch.setattr(sender.requests, "post", fail)
-    assert sender.deliver(["text"], scope="day", receipt=receipt) == 1
+    monkeypatch.setattr(requests, "post", fail)
+    assert delivery.deliver(["text"], scope="day", receipt=receipt) == 1
     assert not receipt.exists() and "secret-test-token" not in capsys.readouterr().out
 
     class Response:
@@ -25,10 +26,10 @@ def test_a_receipt_stops_repeats_and_a_failure_leaves_none(tmp_path, monkeypatch
         def json(self):
             return {"ok": True}
     calls = []
-    monkeypatch.setattr(sender.requests, "post", lambda *a, **kw: calls.append(kw) or Response())
-    assert sender.deliver(["one", "two"], scope="day", receipt=receipt) == 0 and len(calls) == 2
-    assert sender.deliver(["one", "two"], scope="day", receipt=receipt) == 0 and len(calls) == 2
-    assert sender.deliver(["one"], scope="next day", receipt=receipt) == 0 and len(calls) == 3
+    monkeypatch.setattr(requests, "post", lambda *a, **kw: calls.append(kw) or Response())
+    assert delivery.deliver(["one", "two"], scope="day", receipt=receipt) == 0 and len(calls) == 2
+    assert delivery.deliver(["one", "two"], scope="day", receipt=receipt) == 0 and len(calls) == 2
+    assert delivery.deliver(["one"], scope="next day", receipt=receipt) == 0 and len(calls) == 3
     assert "test-chat" not in receipt.read_text()
 
 
@@ -42,18 +43,18 @@ def test_one_message_covers_several_plans_and_only_a_new_one_sends_again(tmp_pat
         def json(self):
             return {"ok": True}
     calls = []
-    monkeypatch.setattr(sender.requests, "post", lambda *a, **kw: calls.append(kw) or Response())
+    monkeypatch.setattr(requests, "post", lambda *a, **kw: calls.append(kw) or Response())
     receipt = tmp_path / "delivery.json"
-    assert sender.deliver(["both"], scope=["orders:kr1", "orders:us1"], receipt=receipt) == 0
-    assert sender.delivered("orders:kr1", receipt) and sender.delivered("orders:us1", receipt)
-    assert sender.deliver(["both"], scope=["orders:us1"], receipt=receipt) == 0 and len(calls) == 1
-    assert sender.deliver(["revised"], scope=["orders:kr2", "orders:us1"], receipt=receipt) == 0 and len(calls) == 2
+    assert delivery.deliver(["both"], scope=["orders:kr1", "orders:us1"], receipt=receipt) == 0
+    assert delivery.delivered("orders:kr1", receipt) and delivery.delivered("orders:us1", receipt)
+    assert delivery.deliver(["both"], scope=["orders:us1"], receipt=receipt) == 0 and len(calls) == 1
+    assert delivery.deliver(["revised"], scope=["orders:kr2", "orders:us1"], receipt=receipt) == 0 and len(calls) == 2
 
 
 def test_candidates_go_out_only_on_the_evening_of_their_close(tmp_path, monkeypatch):
     path = tmp_path / "ideas.json"
     path.write_text(json.dumps({"as_of": "2026-12-21"}), encoding="utf-8")
-    monkeypatch.setattr(orders.lake, "GOLD_IDEAS", path)
+    monkeypatch.setattr(lake, "GOLD_IDEAS", path)
 
     def sent(day, hour):
         return orders.todays_ideas(dt.datetime(2026, 12, day, hour, tzinfo=orders.KST)) is not None
@@ -64,9 +65,8 @@ def test_candidates_go_out_only_on_the_evening_of_their_close(tmp_path, monkeypa
 
 
 def test_indexes_that_hold_the_same_funds_share_one_table(monkeypatch):
-    import telegram_card
     drawn = []
-    monkeypatch.setattr(telegram_card, "render", lambda cards: drawn.extend(cards) or [b"png"])
+    monkeypatch.setattr(card, "render", lambda cards: drawn.extend(cards) or [b"png"])
     fund = {"market": "US", "ticker": "SPY", "name": "SPY", "price": 700.0, "quote_date": "2026-12-21", "stop": None, "reason": "미국 주식, 비중 30%", "weight_pct": 30, "rs": None, "held": False}
     down = {"up": False, "decided": "2026-11-30", "next": "2026-12-30", "gap": -20, "as_of": "2026-12-22", "average": 200}
     share = {**fund, "market": "KR", "ticker": "000001", "name": "가나", "price": 1000.0, "reason": "STAR 매수 리포트", "rs": 91}

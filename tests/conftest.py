@@ -9,26 +9,22 @@
 from __future__ import annotations
 
 import datetime as dt
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from verdict.backtest import fx, warehouse
+from verdict.telegram import card
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import backtest_momentum as bt  # noqa: E402
-import backtest.fx as fx_state  # noqa: E402
-
 
 
 @pytest.fixture(autouse=True)
 def _cards_without_a_browser(monkeypatch):
     """Telegram cards are drawn by Chromium; tests read their HTML (as the picture's bytes) and captions."""
-    import telegram_card
-    monkeypatch.setattr(telegram_card, "render", lambda cards: [card.encode() for card in cards])
+    monkeypatch.setattr(card, "render", lambda cards: [card.encode() for card in cards])
 
 
 @pytest.fixture(autouse=True)
@@ -38,9 +34,9 @@ def _restore_fx_state():
     패키지 분할 후 가변 전역은 backtest.fx 모듈에 산다. bt._USDKRW(재노출 복사본)이
     아니라 fx_state._USDKRW(엔진이 실제로 읽는 attribute)를 저장/복원해야 한다.
     """
-    saved = fx_state._USDKRW
+    saved = fx._USDKRW
     yield
-    fx_state._USDKRW = saved
+    fx._USDKRW = saved
 
 
 # ── 합성 가격 생성 ────────────────────────────────────────────────────────────
@@ -91,7 +87,7 @@ def load_via_pipeline(df: pd.DataFrame, tmp_dir: Path, name: str) -> pd.DataFram
     """실제 CSV 라운드트립 + 지표 계산 경로(_load_prices_uncached)를 통과시킨다."""
     path = tmp_dir / f"{name}.csv"
     df.to_csv(path)
-    out = bt._load_prices_uncached(path)
+    out = warehouse._load_prices_uncached(path)
     assert out is not None, f"synthetic CSV {name} failed to load"
     return out
 

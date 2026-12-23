@@ -5,7 +5,7 @@
 
 ## 저녁 알림
 
-평일 `refresh-daily`가 끝나면 `funded-orders`가 `scripts/send_telegram_orders.py`로 하루 한 번 보낸다(19시 10분쯤, 두 시장의 시가 전).
+평일 `refresh-daily`가 끝나면 `funded-orders`가 `verdict/telegram/orders.py`로 하루 한 번 보낸다(19시 10분쯤, 두 시장의 시가 전).
 
 1. **매수 후보**: `ideas.json`의 목록을 목록별 1,000만원 기준으로. 새로 판단한 날에는 팔 종목과 살 종목을 맨 위에 적는다.
 2. **오늘의 주문**: 모의 계좌의 한국과 미국 다음 시가 주문, 보유 종목과 손절가. 한 시장의 계획이 없으면 "주문 보류"라고 적는다.
@@ -18,21 +18,21 @@
 `/portfolio`의 모델 포트폴리오와 봇의 `/holdings`, `/trades`는 대표 전략의 **백테스트 보유 상태**다. 시작자금 1억원의 소수 주식 모델이며
 실계좌나 모의 계좌의 잔고가 아니다.
 
-Python writer `sota_portfolio.py`가 `lake.GOLD_SOTA_PORTFOLIO`(Gold `portfolio/sota.json`, 스키마 2.0)를 만든다.
+Python writer `verdict/portfolio/book.py`가 `lake.GOLD_SOTA_PORTFOLIO`(Gold `portfolio/sota.json`, 스키마 2.0)를 만든다.
 매 백테스트에서 선정된 결과의 원시 `shares`·비용·환율·파킹 잔액을 직접 사용한다. 파일의 `source_sha256`은
 공표 백테스트 전체의 canonical JSON 해시다. 발행·발송 전에 종목 평가액/손익/비중 합계와 원본 해시를 검증하며
 다른 실행의 파일로 바뀌면 실패한다. 정합성 오류를 기존 현금 메시지로 대체하지 않는다.
 
 ```powershell
-uv run python scripts/sota_portfolio.py --check
+uv run python -m verdict.portfolio.book --check
 ```
 
-기존 공표 결과에서 최초 생성할 때는 `uv run python scripts/sota_portfolio.py`를 쓴다. 네트워크·재최적화 없이
+기존 공표 결과에서 최초 생성할 때는 `uv run python -m verdict.portfolio.book`를 쓴다. 네트워크·재최적화 없이
 캐시 입력으로 parking 계열 SOTA만 재생하고 공표 지표와 일치할 때만 쓴다. 이후 모든 헤드라인은
-`backtest_momentum.py`의 원시 결과 훅에서 생성한다.
+`verdict/backtest/run.py`의 원시 결과 훅에서 생성한다.
 
 `fills`는 원시 엔진의 모든 실제 매수/매도 체결이며, 작성기가 체결별 현금흐름, 실현손익, 최종 보유 수량을 대사한다.
-`export_web.py`가 보유·매수 후보·최근 60건 체결을 `apps/web/data/strategy.json`의 `portfolio`로 옮기고,
+`verdict/site/export.py`가 보유·매수 후보·최근 60건 체결을 `apps/web/data/strategy.json`의 `portfolio`로 옮기고,
 웹과 Telegram 봇(`apps/web/lib/telegram/ledger.ts`)이 같은 값을 쓴다.
 
 ## 알림 설정
@@ -49,7 +49,7 @@ GitHub 저장소 **Settings → Secrets and variables → Actions**에 다음 Se
 등록 이후 `funded-orders`를 수동 실행해(`dry_run` 끄기) 수신을 확인한다.
 
 ```powershell
-uv run python scripts/send_telegram_orders.py --dry-run
+uv run va orders --dry-run
 ```
 
 전송 성공 후 수신자와 주문 계획(또는 후보 목록 날짜)의 해시를 영수증에 저장한다. 워크플로는 이 파일을 Actions cache에 보관한다.

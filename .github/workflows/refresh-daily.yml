@@ -112,7 +112,7 @@ jobs:
         env:
           FULL: ${{ inputs.full && '--full' || '' }}
         run: |
-          uv run scripts/va.py collect $FULL --failed-to "$RUNNER_TEMP/failed-collectors"
+          uv run va collect $FULL --failed-to "$RUNNER_TEMP/failed-collectors"
           failed="$(cat "$RUNNER_TEMP/failed-collectors")"
           for name in $failed; do echo "::warning::collector $name failed"; done
           echo "FAILED_COLLECTORS=$failed" >> "$GITHUB_ENV"  # reported by the health check, not fatal
@@ -134,11 +134,11 @@ jobs:
       # with built-in Korean OCR, pinned in tools/kordoc) is installed only on days with a new PDF.
       - name: Transcribe only-new PDFs
         run: |
-          pending="$(uv run python scripts/transcribe_pdfs.py --count)"
+          pending="$(uv run va transcribe --count)"
           echo "$pending PDFs to transcribe"
           if [ "$pending" -gt 0 ]; then
             npm ci --prefix tools/kordoc --no-audit --no-fund
-            uv run python scripts/transcribe_pdfs.py
+            uv run va transcribe
           fi
 
       # The price batch: the only steps that download quotes (va.py STEPS benchmarks..price-frames). Korean quotes
@@ -146,7 +146,7 @@ jobs:
       # (marcap.py), never from KRX directly: KRX's terms forbid automated collection. Month-end top-10
       # members are ranked once and frozen in bronze.
       - name: "Price batch: report tickers, indices, DCA benchmarks, derived price frames"
-        run: uv run scripts/va.py refresh --from benchmarks --to price-frames
+        run: uv run va refresh --from benchmarks --to price-frames
 
       # Everything below reads the stored prices only, in one process (va.py STEPS reports..health): score
       # reports, first-seen dates, strategy research and accounts, robustness, today's signals, forward
@@ -161,13 +161,13 @@ jobs:
           GH_TOKEN: ${{ secrets.NAVER_STOCK_TOKEN }}
         run: |
           if [ -z "$GH_TOKEN" ]; then echo "::warning::NAVER_STOCK_TOKEN not set; market pages keep their data"; exit 0; fi
-          uv run scripts/naver_data.py --auto || { git checkout -- data/gold/market; echo "::warning::market data not refreshed"; }
+          uv run va naver --auto || { git checkout -- data/gold/market; echo "::warning::market data not refreshed"; }
 
       - name: Analysis, export and health check
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: uv run scripts/va.py refresh --from reports --to health --send
+        run: uv run va refresh --from reports --to health --send
 
       # The build zod-parses apps/web/data, so a broken export never reaches main or Vercel.
       # Installed packages are cached on the lockfile (npm ci took 46s). Next's build cache is keyed on the
@@ -246,7 +246,7 @@ jobs:
           git push
           # A CLI deploy raises no GitHub deployment event, so prune-deployments.yml would not run.
           if [ "$deployed" = true ]; then
-            uv run python scripts/prune_deployments.py || echo "::warning::pruning old deployments failed"
+            uv run va prune || echo "::warning::pruning old deployments failed"
           fi
 
       # Retain validated price fetches and deterministic work even if a later publication gate fails.
@@ -299,4 +299,4 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_REQUEST_ID: ${{ inputs.telegram_request_id }}
           REFRESH_RESULT: ${{ needs.refresh-daily.result }}
-        run: uv run python scripts/notify_telegram_refresh.py
+        run: uv run va refreshed

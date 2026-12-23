@@ -1,15 +1,12 @@
 from __future__ import annotations
 
 import datetime as dt
-import sys
-from pathlib import Path
 
 import pandas as pd
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import marcap  # noqa: E402
-import rebuild_silver_prices  # noqa: E402
+from verdict import lake
+from verdict.prices import marcap, rebuild
 
 
 def raw(rows):
@@ -42,7 +39,7 @@ def archive(tmp_path, monkeypatch):
     pd.DataFrame({"Code": ["000001"], "Date": ["2026-12-14"], **{c: [55] for c in marcap.RAW_COLUMNS}}).to_csv(tmp_path / "recent.csv", index=False)
     (tmp_path / "listing").mkdir()
     pd.DataFrame({"Code": ["000001"], "Name": "", "Market": "KOSPI", "Close": 60, "Changes": 5, "Stocks": 11}).to_csv(tmp_path / "listing" / "2026-12-14.csv", index=False)
-    monkeypatch.setattr(marcap.lake, "MARCAP_CACHE", tmp_path)
+    monkeypatch.setattr(lake, "MARCAP_CACHE", tmp_path)
     monkeypatch.setattr(marcap, "ARCHIVE_START", 2025)
     caches = (marcap.year, marcap._rows, marcap.listing, marcap._held, marcap._held_recent)
     for cache in caches:
@@ -73,7 +70,7 @@ def test_a_base_price_implying_a_move_past_the_daily_limit_is_ignored():
 def test_silver_replay_adjusts_a_marcap_fetch_like_the_live_fetcher():
     rows = raw([("2026-01-01", 100, 0), ("2026-01-02", 52, 2)])
     as_text = rows.astype(str)  # bronze stores the vendor's cells as text
-    pd.testing.assert_frame_equal(rebuild_silver_prices.normalise("marcap", as_text), marcap.adjust(rows))
+    pd.testing.assert_frame_equal(rebuild.normalise("marcap", as_text), marcap.adjust(rows))
 
 
 DAYS = pd.to_datetime(["2026-12-14", "2026-12-15", "2026-12-16"])
@@ -144,7 +141,7 @@ def test_korean_prices_update_for_the_whole_market_or_not_at_all(tmp_path, monke
     monkeypatch.setattr(marcap, "listing", lambda day: None)
     monkeypatch.setattr(marcap, "RETRY_WAITS", (0, 0))
     monkeypatch.setattr(marcap, "_RECENT", {})
-    monkeypatch.setattr(marcap.lake, "MARCAP_CACHE", tmp_path)
+    monkeypatch.setattr(lake, "MARCAP_CACHE", tmp_path)
     monkeypatch.setattr(yfinance, "download", lambda symbols, **_: yahoo(
         {s: [100 if int(s[:6]) < served else None] * 3 for s in symbols}))
     marcap.load_recent(codes, DAYS[-1].date())
@@ -161,7 +158,7 @@ def test_a_stored_session_survives_yahoo_restating_it(tmp_path, monkeypatch):
     ex_rights = krx({"000001": (95, 5), **{code: (100, 0) for code in codes[1:]}}).assign(Market="KOSPI")
     monkeypatch.setattr(marcap, "year", lambda y: archive)
     monkeypatch.setattr(marcap, "listing", lambda day: ex_rights if day == DAYS[2].date() else listing)
-    monkeypatch.setattr(marcap.lake, "MARCAP_CACHE", tmp_path)
+    monkeypatch.setattr(lake, "MARCAP_CACHE", tmp_path)
     for first, through in (([100, 100, None], DAYS[1]), ([90, 90, 95], DAYS[2])):
         monkeypatch.setattr(marcap, "_RECENT", {})
         monkeypatch.setattr(yfinance, "download", lambda symbols, **_: yahoo(

@@ -1,13 +1,14 @@
-"""scripts/build_ideas.py: what each rule holds or would buy on today's prices."""
+"""verdict/portfolio/ideas.py: what each rule holds or would buy on today's prices."""
+
 import datetime as dt
 
-import build_ideas as ideas
-import idea_record as record
-import lake
 import numpy as np
 import pandas as pd
 import pytest
-from factory import live, spec
+
+from verdict import lake
+from verdict.factory import live, spec
+from verdict.portfolio import idea_record, ideas
 
 TODAY = dt.date(2026, 12, 21)
 
@@ -52,7 +53,7 @@ def test_each_part_is_decided_once_on_its_own_day(monkeypatch):
     monkeypatch.setattr(live, "decide", decide)
     quotes = type("Q", (), {"until": lambda self, day: day.isoformat()})()
     old = {"day": "2026-11-30", "up": True, "shares": ["KR_1"]}  # recorded before the money had parts
-    before = record.decided([{"as_of": "2026-12-23", "decided": {"steady": old}}, {"as_of": "2026-12-24"}], "steady", "2026-12-24")
+    before = idea_record.decided([{"as_of": "2026-12-23", "decided": {"steady": old}}, {"as_of": "2026-12-24"}], "steady", "2026-12-24")
     parts = live.decisions(plan, dt.date(2026, 12, 24), quotes, before, lambda day: True)
     assert [(p["after"], p["day"]) for p in parts] == [(0, "2026-11-30"), (5, "2026-12-07"), (10, "2026-12-14"), (15, "2026-12-21")]
     assert parts[0]["shares"] == ["KR_1"] and [a[0] for a in asked] == ["2026-12-07", "2026-12-14", "2026-12-21"]
@@ -62,7 +63,7 @@ def test_each_part_is_decided_once_on_its_own_day(monkeypatch):
     assert late == parts and not asked  # that day's closes are not in: what was decided before stands
     again = live.decisions(plan, dt.date(2026, 12, 30), quotes, before, lambda day: True)
     assert asked == [("2026-12-30", {"KR_1"})] and again[0]["ranked"] == ["KR_2", "KR_3"] and again[1:] == parts[1:]
-    assert record.decided([{"as_of": "2026-12-30", "decided": {"steady": again}}], "steady", "2026-12-29") == {}
+    assert idea_record.decided([{"as_of": "2026-12-30", "decided": {"steady": again}}], "steady", "2026-12-29") == {}
 
 
 def test_a_month_is_not_decided_before_its_closes_are_in(monkeypatch):
@@ -128,7 +129,7 @@ def test_the_words_on_the_site_are_what_the_file_says():
 
 
 def test_the_index_average_is_the_rules_own():
-    import index_trend
+    from verdict.market import index_trend
     assert ideas.INDEX_AVERAGE == index_trend.AVERAGE
 
 

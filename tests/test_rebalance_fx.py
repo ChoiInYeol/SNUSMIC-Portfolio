@@ -15,9 +15,9 @@ import datetime as dt
 
 import pandas as pd
 import pytest
-
-import backtest_momentum as bt
 from conftest import flat_ohlcv, load_via_pipeline, make_report_entry
+
+from verdict.backtest import fx, strategies
 
 
 @pytest.fixture()
@@ -29,7 +29,7 @@ def constant_us_world(tmp_path):
         "USCONST",
     )
     calendar = [ts.date() for ts in df.index]
-    bt.set_usdkrw(pd.Series([1400.0] * len(df.index), index=df.index))
+    fx.set_usdkrw(pd.Series([1400.0] * len(df.index), index=df.index))
 
     rdate = calendar[5]
     reports = [(rdate, "USX", "TEST", 1)]
@@ -51,7 +51,7 @@ def constant_us_world(tmp_path):
 
 def test_monthly_rebalance_holds_us_position_flat(constant_us_world):
     w = constant_us_world
-    result = bt.run_portfolio_opt(
+    result = strategies.run_portfolio_opt(
         w["prices"], w["reports"], w["calendar"], "FX회귀",
         variant="msharpe",
         ticker_reports=w["ticker_reports"],
@@ -96,7 +96,7 @@ def test_nav_collapse_guard_fires(tmp_path):
     schedule = {d: {"KRX1": 1.0} for d in month_ends}
 
     with pytest.raises(RuntimeError, match="NAV"):
-        bt.run_portfolio_opt(
+        strategies.run_portfolio_opt(
             {"KRX1": df}, reports, calendar, "NAV가드",
             variant="msharpe",
             ticker_reports=ticker_reports,

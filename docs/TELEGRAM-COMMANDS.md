@@ -42,14 +42,14 @@
   서버는 금액을 저장하지 않는다. 마지막 금액은 개인 대화의 버튼 글자에 남아서, 누르면 그 금액으로 다시 계산한다.
 - 명령 없이 보낸 글(금액, 종목 이름, 버튼)은 개인 대화에서만 읽는다. 단체방의 다른 대화에는 답하지 않는다.
 - 주수는 마지막 종가 기준의 정수 주식이고 매수 비용 0.3%를 뺀다. 계산은 `apps/web/lib/sizing.ts` 하나이며 웹 `/ideas`와 같다.
-- 목록은 `scripts/build_ideas.py`가 매일 만든다(`data/gold/portfolio/ideas.json`).
+- 목록은 `verdict/portfolio/ideas.py`가 매일 만든다(`data/gold/portfolio/ideas.json`).
   - **리포트 듀얼 모멘텀**: `strategies/steady-reports.toml`을 그대로 따른다. 코스피가 100일선 위면 최근 18개월 매수 리포트
     종목 중 RS 상위 20종목을 5%씩(50일선 위, 52주 최고가의 85% 이상), 아래면 올웨더를 보유한다. 이미 보유한 종목은 30위 안이면 유지한다.
     20종목이 안 되면 나머지 돈은 올웨더다. 자금의 4분의 1씩 월말과 5·10·15거래일 뒤에 판단하고, 수량은 넷을 더한 전체 목표다.
   - **코스피 200 듀얼 모멘텀**: `strategies/kospi200-dual.toml`. 같은 규칙을 코스피 200 구성종목에 적용한다. 시장 자료를 게시할 때 판단한다.
   - 두 목록은 새로 판단한 저녁에만 팔 종목과 새로 살 종목을 맨 위에 적는다. 그날 종가가 덜 들어왔으면 판단을 다음 저녁으로 미룬다.
     하락장에는 오늘 상승장이라면 살 종목을 함께 보여 준다. 미국 종목은 그날 저녁까지 나온 종가로 판단한다.
-  - 올웨더는 SPY 30, TLT 40, IEF 15, GLD 7.5, DBC 7.5다. SPY와 GLD는 같은 지수를 따르고 한 주가 싼 SPYM과 GLDM으로 안내한다(`backtest/allweather.py`).
+  - 올웨더는 SPY 30, TLT 40, IEF 15, GLD 7.5, DBC 7.5다. SPY와 GLD는 같은 지수를 따르고 한 주가 싼 SPYM과 GLDM으로 안내한다(`verdict/backtest/allweather.py`).
   - **매수 신호**: 대표 전략의 매수 대기. 종목당 5%, 샹들리에 손절가.
   - 2026-12-23까지 쓰던 슬롯 규칙(추세 템플릿, RS 70 이상, 10종목)은 추천하지 않고 `/ideas`의 선정 종목 성과에 비교용으로만 남긴다.
   - **코스닥 150 추세**: `/strategy/trend`의 규칙. 매월 마지막 거래일에 지수가 200일선 위면 구성종목 중 RS 상위 20종목을 5%씩, 아래면 올웨더를 보유한다. 손절가는 없다. 하락장인 목록은 모두 같은 표라 하나로 합쳐 보낸다. 판단일이 지났는데 시장 자료가 오지 않으면 그렇다고 적는다.
@@ -99,11 +99,11 @@ gh workflow run telegram-webhook-setup.yml --ref main
 - SOTA 데이터는 Python 작성기와 zod 독자가 평가액·수량·비중·손익을 검증한다. 잘못된 생성물은 빌드를 실패시킨다.
 
 원문 파싱을 고친 뒤 이미 확보한 시세로 재현할 때는
-`uv run python scripts/build_report_performance.py --cached-prices-only --as-of YYYY-MM-DD`를 사용할 수 있다.
+`uv run python -m verdict.reports.build --cached-prices-only --as-of YYYY-MM-DD`를 사용할 수 있다.
 이 모드는 시세를 새로 조회하지 않으며 손상된 캐시는 실패시킨다. 없는 시세는 명시적인 `No quote`로 남긴다.
-이후 백테스트와 `export_web.py`를 다시 돌리고 `npm run build`로 검증한다.
+이후 백테스트와 `verdict/site/export.py`를 다시 돌리고 `npm run build`로 검증한다.
 
-Python: `configure_telegram_webhook.py`, `notify_telegram_refresh.py`.
+Python: `verdict/telegram/webhook.py`, `verdict/telegram/refreshed.py`.
 웹: `apps/web/app/api/telegram/webhook/route.ts`, `apps/web/lib/telegram/{bot,ledger,image}`. 테스트는 `apps/web/tests/telegram.test.ts`.
 공유 데이터·일일 발송의 의미는 [PORTFOLIO.md](PORTFOLIO.md)를 따른다.
 

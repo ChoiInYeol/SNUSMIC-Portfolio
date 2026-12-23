@@ -1,5 +1,5 @@
 name = "학회 리포트 RS 상위"
-source = "이 사이트의 종목 교체 규칙 (scripts/backtest/slots.py). 추세 조건은 Minervini의 추세 템플릿"
+source = "이 사이트의 종목 교체 규칙 (verdict/backtest/slots.py). 추세 조건은 Minervini의 추세 템플릿"
 idea = "리포트가 나온 종목 중 가장 강한 것만 들고, 더 강한 종목이 나오면 바꾼다"
 universe = "REPORTS"
 rebalance = "daily"

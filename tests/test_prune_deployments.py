@@ -1,5 +1,6 @@
 """Pruning keeps the live production build and anything still in flight."""
-import prune_deployments as prune
+
+from verdict.ops import prune
 
 
 class Reply:

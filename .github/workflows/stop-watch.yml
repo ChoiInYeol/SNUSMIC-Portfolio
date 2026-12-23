@@ -34,7 +34,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: uv run python scripts/send_telegram_stops.py ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: uv run va stops ${{ inputs.dry_run && '--dry-run' || '' }}
       - uses: actions/cache/save@v4
         if: always() && hashFiles('artifacts/telegram-stops/**') != ''
         with:

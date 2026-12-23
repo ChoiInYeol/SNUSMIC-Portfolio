@@ -1,8 +1,9 @@
 """Accounts keep their prices whatever the reports say later."""
+
 import json
 
-import account_universe
-import lake
+from verdict import lake
+from verdict.portfolio import universe
 
 
 def test_every_share_an_account_recorded_is_named(tmp_path, monkeypatch):
@@ -14,9 +15,9 @@ def test_every_share_an_account_recorded_is_named(tmp_path, monkeypatch):
     for name, doc in files.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(json.dumps(doc), encoding="utf-8")
-    assert account_universe.recorded_shares() == {("US", "AAPL"), ("KR", "021240"), ("US", "MTCH")}
+    assert universe.recorded_shares() == {("US", "AAPL"), ("KR", "021240"), ("US", "MTCH")}
 
 
 def test_no_account_yet_means_no_shares(tmp_path, monkeypatch):
     monkeypatch.setattr(lake, "BRONZE_FUNDED", tmp_path / "none")
-    assert account_universe.recorded_shares() == set()
+    assert universe.recorded_shares() == set()

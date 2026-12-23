@@ -1,20 +1,21 @@
 """Backtest segment → seeded live genesis: same decision code, no look-ahead, segments never mixed."""
+
 import datetime as dt
 import json
 
 import pandas as pd
 import pytest
+from test_funded_account import at, frame, gold, lake_tmp, run  # noqa: F401
 
-import funded_account as fa
-import funded_backtest as fb
-from test_funded_account import at, benchmark, frame, gold, lake_tmp, run  # noqa: F401
+from verdict.portfolio import account, replay
+from verdict.telegram import orders
 
 START = dt.date(2026, 9, 1)
 
 
 def reports(extra=()):
     rows = [("005930", "KR", dt.date(2026, 9, 3)), ("AAPL", "US", dt.date(2026, 9, 15)), *extra]
-    return [{"id": fa.report_id(d, t, f"{d}_{t}.md"), "ticker": t, "market": m, "name": t, "source": f"{d}_{t}.md",
+    return [{"id": account.report_id(d, t, f"{d}_{t}.md"), "ticker": t, "market": m, "name": t, "source": f"{d}_{t}.md",
              "clubs": 1, "report_date": d, "first_seen": "2026-10-10"} for t, m, d in rows]
 
 
@@ -25,11 +26,11 @@ def prices(overrides=None):
 
 def backtest(end_at, *, price_overrides=None, availability="publication_date", extra=()):
     fx = pd.Series(1400.0, index=pd.bdate_range("2026-08-01", "2026-12-31"))
-    result = fb.simulate(reports=reports(extra), prices=prices(price_overrides),
+    result = replay.simulate(reports=reports(extra), prices=prices(price_overrides),
                          benchmarks={"KR": frame("KR", 100.0, start="2026-08-01")["close"],
                                      "US": frame("US", 100.0, start="2026-08-01")["close"]},
                          fx_series=fx, end_at=end_at, availability=availability, start=START)
-    return fb.artifact(result, end_at=end_at, availability=availability, inputs={"synthetic": True})
+    return replay.artifact(result, end_at=end_at, availability=availability, inputs={"synthetic": True})
 
 
 def test_backtest_uses_live_decision_rules_and_never_sees_the_future(lake_tmp):  # noqa: F811
@@ -54,9 +55,9 @@ def seeded(lake_tmp, epoch, extra=()):
     doc = backtest(at("2026-10-19"), extra=extra)
     path = lake_tmp / "backtest.json"
     path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
-    seed = fa.seed_from_backtest(path)
+    seed = account.seed_from_backtest(path)
     rule = seed.pop("contribution_day")
-    fa.start_account(epoch=epoch, contribution_day=rule, as_of=epoch.astimezone(fa.KST).date().isoformat(),
+    account.start_account(epoch=epoch, contribution_day=rule, as_of=epoch.astimezone(account.KST).date().isoformat(),
                      positions={}, reports=[], policy={"atr_period": 42, "atr_mult": 5.75, "max_positions": 30}, seed=seed)
     return doc, path
 
@@ -78,15 +79,14 @@ def test_seeded_live_segment_continues_the_backtest_without_mixing_results(lake_
     segments = [row["segment"] for row in g["history"]]
     assert segments == sorted(segments) and set(segments) == {"backtest", "live"}  # backtest rows first, then live
     assert all(p["frozen_at"] >= g["started_at"] for p in g["plans"])  # only live plans are frozen Bronze plans
-    fa.write(check=True)
+    account.write(check=True)
     tampered = json.loads(path.read_text(encoding="utf-8")); tampered["summary"]["twr_pct"] += 1
     path.write_text(json.dumps(tampered, ensure_ascii=False), encoding="utf-8")
     with pytest.raises(ValueError, match="differs"):
-        fa.write(check=True)
+        account.write(check=True)
 
 
 def test_seed_must_end_before_the_epoch_and_telegram_labels_segments(lake_tmp, monkeypatch, capsys):  # noqa: F811
-    import send_telegram_orders as orders
     with pytest.raises(ValueError, match="before the live epoch"):
         seeded(lake_tmp, at("2026-10-19", dt.time(11, 0)))  # backtest ends 2026-10-19 20:30 KST = 11:30 UTC
     seeded(lake_tmp, at("2026-10-20", dt.time(11, 0)))
