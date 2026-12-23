@@ -249,7 +249,7 @@ def _rows(spec: Spec, settings: list[tuple[int, ...]]) -> tuple:
     for setting in settings:
         plan = spec.plan(setting)
         use.append((at("score", plan.score), at("leave", plan.when), at("end", plan.rebalance), at("market", (plan.market, plan.check, plan.rebalance)), at("parked", plan.parked),
-                    at("swing", plan.atr if plan.trail else None), at("raw", plan.weight)))
+                    at("swing", plan.distance if plan.trail else None), at("raw", plan.weight)))
         filters.append([at("test", t) for t in plan.filters])
         numbers.append((plan.hold, plan.size, max(plan.hold, round(plan.hold * plan.keep)), plan.stop, plan.longest, plan.cooldown, plan.trail))
         switches.append((plan.reweight, plan.refill))
@@ -295,7 +295,7 @@ def _fast(universe: str, rows: tuple, month_end: np.ndarray, say) -> tuple[np.nd
     tests = np.stack([np.broadcast_to(f.test(t), shape) for t in tables["test"]]) if tables["test"] else np.ones((1, *shape), bool)
     leaves = np.stack([np.broadcast_to(f.test(t), shape) if t else np.zeros(shape, bool) for t in tables["leave"]])
     parked = np.stack([np.asarray(p.parked[t]) for t in tables["parked"]])
-    swings = np.stack([np.zeros(shape) if n is None else _won(p, f(f"atr({n})")) for n in tables["swing"]])
+    swings = np.stack([np.zeros(shape) if n is None else _won(p, f(n)) for n in tables["swing"]])
     raws = np.stack([np.full(shape, np.nan) if t is None else np.broadcast_to(f(t), shape).astype(np.float64) for t in tables["raw"]])
     park = np.array([0.0 if t == "cash" else costs.BASE.park for t in tables["parked"]])
     done = []

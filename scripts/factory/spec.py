@@ -31,14 +31,14 @@
     [portfolio]
     hold = 20
     size = 0.05                               # money per share; 1 / hold unless given
-    keep = 1.0                                # a held share stays while it ranks within hold x keep
+    keep = 1.0                                # a held share stays while it ranks within hold x keep; "always": until an exit
     weight = "equal"                          # or a formula: money in proportion to it
     parked = "cash"                           # cash, allweather, four, index
 
     [exit]                                    # between rebalances; leave out what is not used
     stop = 0.08
     trail = 5.0                               # ATRs under the highest close since bought
-    atr = 42
+    atr = 42                                  # or the distance as a formula: trail = 0.4 of atr = "max(close, 750)"
     when = "close < mean(close, 50)"
     days = 252
     refill = true                             # an empty place is filled at once
@@ -72,6 +72,7 @@ FOLDER = lake.ROOT / "strategies"
 KNOWN = {"": {"name", "source", "idea", "note", "made", "aim", "universe", "rebalance", "after", "params", "words", "off", "signal", "filters", "market", "portfolio", "exit", "search", "limits"},
          "signal": {"score"}, "market": {"on", "check"}, "portfolio": {"hold", "size", "keep", "weight", "parked", "reweight"},
          "exit": {"stop", "trail", "atr", "when", "days", "refill", "cooldown"}, "limits": {"filters", "invested", "names", "some"}}
+ALWAYS = 1e6  # times `hold`: more places than any list has, so that even a share without a rank stays
 REBALANCE = ("daily", "weekly", "monthly", "quarterly")
 PARKED = ("cash", "allweather", "four", "index")
 
@@ -97,12 +98,18 @@ class Plan:
     reweight: bool
     stop: float
     trail: float
-    atr: int
+    atr: int | str
     when: str | None
     longest: int
     refill: bool
     cooldown: int
     after: tuple[int, ...] = (0,)  # equal parts of the money, each decided this many sessions after the period's end
+
+
+    @property
+    def distance(self) -> str:
+        """The formula `trail` is counted in."""
+        return self.atr if isinstance(self.atr, str) else f"atr({self.atr})"
 
 
 @dataclass(frozen=True)
@@ -222,8 +229,8 @@ def _plan(key: str, doc: dict) -> Plan:
         universe=doc["universe"], score=_fill(signal["score"], params),
         filters=tuple(_fill(text, params) for text in doc.get("filters", {}).values()), rebalance=rebalance,
         market=_fill(market["on"], params) if market.get("on") else None, check=market.get("check", "rebalance"),
-        hold=int(book.get("hold", 20)), size=float(book.get("size", 1 / int(book.get("hold", 20)))), keep=float(book.get("keep", 1.0)), weight=None if weight == "equal" else _fill(weight, params), parked=parked,
-        reweight=bool(book.get("reweight", slow)), stop=float(leave.get("stop", 0)), trail=float(leave.get("trail", 0)), atr=int(leave.get("atr", 42)),
+        hold=int(book.get("hold", 20)), size=float(book.get("size", 1 / int(book.get("hold", 20)))), keep=ALWAYS if book.get("keep") == "always" else float(book.get("keep", 1.0)), weight=None if weight == "equal" else _fill(weight, params), parked=parked,
+        reweight=bool(book.get("reweight", slow)), stop=float(leave.get("stop", 0)), trail=float(leave.get("trail", 0)), atr=_fill(leave["atr"], params) if isinstance(leave.get("atr"), str) else int(leave.get("atr", 42)),
         when=_fill(leave["when"], params) if leave.get("when") else None, longest=int(leave.get("days", 0)),
         refill=bool(leave.get("refill", rebalance == "daily")), cooldown=int(leave.get("cooldown", 0)), after=after)
 

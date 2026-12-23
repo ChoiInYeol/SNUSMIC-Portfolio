@@ -93,7 +93,7 @@ def run(plan: Plan) -> dict:
     score = np.where(ok, score, np.nan)
     shape = score.shape
     leave = np.broadcast_to(f.test(plan.when), shape) if plan.when else np.zeros(shape, bool)
-    atr = _won(p, f(f"atr({plan.atr})")) if plan.trail else np.zeros(shape)
+    atr = _won(p, f(plan.distance)) if plan.trail else np.zeros(shape)
     raw = np.broadcast_to(f(plan.weight), shape) if plan.weight else np.full(shape, np.nan)
     values, count, invested, turnover = _parts([engine()(
         np.asarray(p.trade_open), np.asarray(p.trade_close), score, np.ascontiguousarray(leave), np.asarray(p.dead), np.ascontiguousarray(atr),

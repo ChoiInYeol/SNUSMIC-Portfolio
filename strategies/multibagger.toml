@@ -1,0 +1,32 @@
+name = "새 리포트 매수 후 장기 보유"
+source = "리포트 종목의 멀티배거 조사: 5배 종목은 고르는 단계가 아니라 파는 단계에서 놓쳤다 (2026-12-23)"
+idea = "새 매수 리포트를 고르지 않고 조금씩 사서, 잃는 종목은 일찍 팔고 오르는 종목은 오래 둔다"
+note = "결과를 본 뒤에 18가지 중에서 고른 규칙이다. 과거 성과는 증거가 아니고 2026-12-23 이후의 기록만 증거다. 고점은 산 뒤의 고점이고, 3년 고점보다 낮으면 그만큼 느슨하다"
+made = "2026-12-23"
+universe = "REPORTS"
+rebalance = "daily"
+
+[signal]
+score = "0 - report_age"
+
+[filters]
+new = "report_age <= 5"
+
+[portfolio]
+hold = 40
+keep = "always"
+parked = "cash"
+
+[exit]
+stop = 0.15
+trail = 0.4
+atr = "max(close, 750)"
+days = 1250
+
+[search]
+"exit.stop" = [0.1, 0.15, 0.2, 0.3]
+"exit.trail" = [false, 0.3, 0.4, 0.5]
+"portfolio.hold" = [20, 40, 60]
+
+[limits]
+names = 3
