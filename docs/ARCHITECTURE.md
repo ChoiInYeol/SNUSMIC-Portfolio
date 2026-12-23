@@ -75,7 +75,7 @@ flowchart LR
 - **차트**: 시간에 따른 선과 캔들은 TradingView Lightweight Charts(`components/charts/time-chart.tsx`, 로고는 라이선스 조건이라 지우지 않는다). 나머지 작은 그림은 SVG다.
 - **큰 목록**: 리포트와 종목 표는 `public/data/`의 열 단위 파일로 한 번만 받는다(`lib/download.ts`).
 - **글꼴**: `scripts/font.ts`가 빌드 전에 소스와 데이터에 나오는 글자만 골라 Pretendard를 파일 하나(약 120KB)로 만든다. 새 글자는 다음 빌드에 들어간다.
-- **매수 후보와 자금**: 모델 포트폴리오에 돈이 없으면 엔진은 신호가 나와도 사지 않는다. 화면과 텔레그램도 같은 규칙(`verdict/backtest/parking.py`의 `purchase`)으로 그 신호에 "자금 없음"을 붙인다.
+- **매수 후보와 자금**: 모델 포트폴리오에 돈이 없으면 엔진은 신호가 나와도 사지 않는다. 화면과 텔레그램도 같은 규칙(`verdict/backtest/parking.py`의 `purchase`)으로 그 신호를 매수하지 않는다고 적는다.
 
 ## 되풀이된 문제와 지금의 장치
 
