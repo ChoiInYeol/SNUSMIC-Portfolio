@@ -28,16 +28,15 @@ const PASS = 3 // the t value an idea needs, as verdict/factory/grow.py asks (SU
 const COLUMNS: EffectColumn[] = [{ name: "그 전", look: "tick" }, { name: "고른 기간", look: "hollow" }, { name: "그 뒤", look: "full" }]
 
 export default function GrowthPage() {
-  const d = growthData, most = d.bundles.at(-1)!
+  const d = growthData, most = d.bundle
   const periods: Period[] = [
     { key: "old", role: "그 전", span: `${d.periods.old[0]!.slice(0, 4)}~${d.periods.old[1]!.slice(0, 4)}년` },
     { key: "seen", role: "고른 기간", span: d.periods.seen.map(month).join("~") },
     { key: "later", role: "그 뒤", span: d.periods.later.map(month).join("~") },
   ]
-  const combos = d.nodes.flatMap((n) => ("at" in n ? [{ kind: n.kind, at: n.at, old: n.old, seen: n.seen, later: n.later }] : [])).sort((a, b) => b.later - a.later)
+  const combos = [...d.combos].sort((a, b) => b.later - a.later)
   const choices = combos.map((c) => c.at), far = distances(choices)
   const places = turned(place(far), combos.map((c) => c.later), combos.map((c) => c.seen)).map(([x, y]): Place => [Number(x.toFixed(2)), Number(y.toFixed(2))])
-  const trials = d.nodes.flatMap((n) => ("at" in n ? [] : [n])).sort((a, b) => b.t - a.t)
   // Two choices on a condition mirror each other: the one that helped says both.
   const effects = d.effects.filter((e) => d.effects.filter((other) => other.axis === e.axis).length > 2 || e.chosen).map((e) => ({ group: e.axis, name: e.value, values: [e.old, e.seen, e.later] }))
   effects.push({ group: "도움이 된 신호", name: `${most.signals}개를 함께 봄`, values: [most.old - d.average.old, most.seen - d.average.seen, most.later - d.average.later] })
@@ -135,10 +134,10 @@ export default function GrowthPage() {
 
       <Section id="ideas" title="더해 본 가설" description={`신호 묶음에 가설 ${d.tried}개를 하나씩 더해 봤고 ${d.kept ? `${d.kept}개를 채택했습니다` : "채택한 것은 없습니다"}. 세 기간 모두 나아지고 t값이 ${PASS} 이상이어야 채택합니다.`}>
         <table className="w-full max-w-3xl text-xs tabular-nums">
-          <caption className="sr-only">t값이 높은 가설 {trials.length}개</caption>
-          <thead className="text-muted-foreground"><tr className="border-b [&>th]:pb-1.5 [&>th]:font-normal"><th scope="col" className="text-left">t값이 높은 {trials.length}개</th><td className="relative w-2/5"><span aria-hidden className="absolute bottom-1.5 -translate-x-1/2 whitespace-nowrap" style={{ left: `${(PASS / (PASS + 0.5)) * 100}%` }}>채택 기준 {PASS}</span></td><th scope="col" className="text-right">t값</th></tr></thead>
+          <caption className="sr-only">t값이 높은 가설 {d.trials.length}개</caption>
+          <thead className="text-muted-foreground"><tr className="border-b [&>th]:pb-1.5 [&>th]:font-normal"><th scope="col" className="text-left">t값이 높은 {d.trials.length}개</th><td className="relative w-2/5"><span aria-hidden className="absolute bottom-1.5 -translate-x-1/2 whitespace-nowrap" style={{ left: `${(PASS / (PASS + 0.5)) * 100}%` }}>채택 기준 {PASS}</span></td><th scope="col" className="text-right">t값</th></tr></thead>
           <tbody>
-            {trials.map((n) => (
+            {d.trials.map((n) => (
               <tr key={n.name} className="[&>*]:py-1.5">
                 <th scope="row" className="pe-3 text-left font-normal break-keep">{n.name}</th>
                 <td>

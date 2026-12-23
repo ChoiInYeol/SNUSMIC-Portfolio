@@ -5,7 +5,7 @@
     uv run va factory study [KEY ...]  # search and judge; all files when none is named
     uv run va factory sweep KEY        # every setting of one report strategy, a million or more (about 3 minutes)
     uv run va factory grow KEY         # go on growing strategies/growth/KEY.toml until no idea passes
-    uv run va factory graph            # the sweep and the grown strategy as one graph, for the site
+    uv run va factory graph            # the settings most others climb through, for the map on the site
     uv run va factory try FILE         # one idea as JSON (- reads standard input) in, its trial as JSON out
     uv run va factory list             # the last verdicts, and how many settings have been tried so far
 
@@ -132,12 +132,11 @@ def grow_all(key: str) -> int:
 
 
 def graph_all(key: str) -> int:
-    """The sweep and the grown strategy in one drawing."""
+    """The combinations the site puts on a map."""
     signals, growth = _look("report_signals"), _look("report_growth")
-    drawn = graph.draw(spec.load(key), {"start": growth["rule"], "best": signals["top"]["best"]["setting"]})
-    found = graph.join(drawn, growth["line"], _trials(), growth["rounds"])
+    found = graph.draw(spec.load(key), {"start": growth["rule"], "best": signals["top"]["best"]["setting"]})
     replace_atomic(lake.GOLD_REPORT_GRAPH, lambda fh: json.dump(plain(found), fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
-    print(f"wrote {lake.rel(lake.GOLD_REPORT_GRAPH)}: {len(found['nodes'])} drawn of {found['settings']:,} settings, {found['links']:,} links, {found['families_total']} families")
+    print(f"wrote {lake.rel(lake.GOLD_REPORT_GRAPH)}: {len(found['combos'])} of {found['settings']:,} settings")
     return 0
 
 

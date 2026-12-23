@@ -4,7 +4,7 @@ import type { Growth } from "@/lib/schemas"
 
 export type Period = { key: "old" | "seen" | "later"; role: string; span: string }
 /** One way to combine the signals: its choice on every condition, and its yearly lead over the index in each period. */
-export type Combo = { kind: "setting" | "best" | "start"; at: number[]; old: number; seen: number; later: number }
+export type Combo = Growth["combos"][number]
 export type Axes = Growth["axes"]
 
 /** The combinations come sorted by the last period, so a place in the list is a rank. */

@@ -10,7 +10,7 @@ uv run va factory study                    # 모든 파일
 uv run va factory sweep report-signals     # 리포트 전략 파일 하나의 모든 설정 (100만 개 이상, 약 3분)
 uv run va factory grow report              # 가설을 하나씩 더해 전략을 키움 (멈춘 곳에서 이어감)
 uv run va factory try idea.json            # 가설 JSON 하나를 넣으면 판정 JSON 하나가 나옴
-uv run va factory graph                    # 전수 시험과 키운 전략을 그래프로
+uv run va factory graph                    # 전수 시험에서 지도에 올릴 조합 고르기
 uv run va factory list                     # 지난 판정과 지금까지 시험한 설정 수
 ```
 
@@ -123,7 +123,7 @@ uv run va factory list                     # 지난 판정과 지금까지 시�
 | 시험 `Trial` | 기간별 차이, t값, 낙폭, 기준별 통과 여부, 내용으로 만든 ID | `data/gold/market/report_trials.jsonl` (추가만) |
 | 전략의 역사 `line` | 더한 조건, 부모, 확정한 날, 기간별 성적 | `data/gold/market/report_growth.json` |
 | 목표 `goal` | 지표, 기간, 부등호, 값 | 위와 같음 |
-| 그래프 | 점은 설정, 선은 조건 하나 차이, 부모는 가장 나은 이웃 | `data/gold/market/report_graph.json` |
+| 지도 | 고른 기간의 성적을 높일 때 가장 많은 조합이 거치는 120개 | `data/gold/market/report_graph.json` |
 
 ```json
 { "path": "exit.stop", "values": [0.15, 0.2, 0.25] }

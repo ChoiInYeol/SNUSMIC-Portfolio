@@ -415,19 +415,3 @@ def test_every_setting_climbs_one_choice_at_a_time_to_the_top_of_its_family(tmp_
     near = [k for k, (a, b) in enumerate(grid) if (abs(a - 3) <= 1 and b == 1) or a == 3]
     assert tree["region"][top] == pytest.approx(values[near].mean())
     assert graph.below(tree["parent"], tree["depth"])[top] == len(grid)
-
-
-def test_separate_trees_are_joined_where_they_are_closest():
-    at = [[0, 0, 0], [0, 0, 1], [9, 9, 9], [0, 1, 1], [9, 9, 1]]
-    assert graph.bridges(at, [None, 0, None, None, 2]) == [(1, 3, 1), (1, 4, 2)]  # one line fewer than there are trees
-
-
-def test_a_drawing_keeps_points_apart_and_inside():
-    links = [(k, (k - 1) // 3) for k in range(1, 40)]
-    radius = np.full(40, 8.0)
-    at = graph.layout(links, np.full(39, 16.0), radius, turns=300, tries=3)
-    apart = np.sqrt(((at[:, None] - at[None]) ** 2).sum(axis=2)) + 1e9 * np.eye(40)
-    assert apart.min() > 8 and at.min() > 0 and at[:, 0].max() < 1000 and at[:, 1].max() < 860
-    a, b = np.array(links).T
-    assert graph._crossings(at, a, b) <= 3
-    assert graph._crossings(np.array([[0.0, 0], [2, 2], [0, 2], [2, 0]]), np.array([0, 2]), np.array([1, 3])) == 1
