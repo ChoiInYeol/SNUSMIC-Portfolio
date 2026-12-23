@@ -109,7 +109,8 @@ def boards() -> dict[str, str]:
     return {code: MARKETS[market] for code, market in held.items()}
 
 
-def _stored_recent() -> pd.DataFrame:
+def stored_recent() -> pd.DataFrame:
+    """Every kept row after ARCHIVE_END: sessions first seen after they had closed."""
     path = lake.MARCAP_CACHE / "recent.csv"
     if not path.exists():
         return pd.DataFrame(columns=["Code", "Date", *RAW_COLUMNS])
@@ -122,7 +123,7 @@ def load_recent(codes: list[str], end: dt.date, *, now: dt.datetime | None = Non
     A session is stored as first seen and never replaced: Yahoo restates earlier closes after a rights
     issue without reporting an event, so refetched rows would no longer be the unadjusted ones.
     """
-    stored = _stored_recent()
+    stored = stored_recent()
     _RECENT.update({code: rows.set_index("Date")[RAW_COLUMNS] for code, rows in stored.groupby("Code")})
     if end <= ARCHIVE_END:
         return
@@ -288,7 +289,7 @@ def _held() -> tuple[dict[str, tuple[int, int]], pd.DataFrame]:
 
 @functools.cache
 def _held_recent() -> dict[str, pd.DataFrame]:
-    return {code: rows.set_index("Date")[["Close", "Volume"]].astype(float) for code, rows in _stored_recent().groupby("Code")}
+    return {code: rows.set_index("Date")[["Close", "Volume"]].astype(float) for code, rows in stored_recent().groupby("Code")}
 
 
 def held(code: str) -> pd.DataFrame:

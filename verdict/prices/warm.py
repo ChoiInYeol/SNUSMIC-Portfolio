@@ -9,14 +9,14 @@ from __future__ import annotations
 from verdict import lake
 from verdict.backtest import frames
 from verdict.prices.indices import (
-    load_gld, load_kospi, load_kospi_total_return, load_nasdaq, load_nasdaq_total_return, load_sp500, load_sp500_total_return,
-    load_usdkrw,
+    load_gld, load_kosdaq150_fund, load_kospi, load_kospi_total_return, load_nasdaq, load_nasdaq_total_return, load_sp500,
+    load_sp500_total_return, load_usdkrw,
 )
 from verdict.prices.store import flush_bronze, read_price_csv, save_price_frames
 
 INDEX_LOADERS = (load_kospi, load_sp500, load_nasdaq, load_gld,
                  load_kospi_total_return, load_sp500_total_return,
-                 load_nasdaq_total_return, load_usdkrw)
+                 load_nasdaq_total_return, load_kosdaq150_fund, load_usdkrw)
 
 
 def main() -> int:

@@ -18,7 +18,7 @@ import pandas as pd
 
 from verdict import lake
 from verdict.collect.manifest import SCHOOLS
-from verdict.portfolio.universe import recommended_shares, recorded_shares
+from verdict.portfolio.universe import index_members, recommended_shares, recorded_shares
 from verdict.prices import marcap
 from verdict.prices.clock import closed_bar_end
 from verdict.prices.fetch import fetch_index_cached, fetch_prices_cached, prefetch_us_prices
@@ -172,7 +172,7 @@ def main() -> int:
     for r in company:
         if r.ticker and r.report_date:
             wanted.setdefault((r.market or "", r.ticker), []).append(r)
-    for share in sorted(recorded_shares() | recommended_shares()):
+    for share in sorted(recorded_shares() | recommended_shares() | (index_members() if args.fetch_prices_only else set())):
         wanted.setdefault(share, [])
     since = first_day(company, as_of) - dt.timedelta(days=10)
     if args.fetch_prices_only:  # indices before the Korean batch, whose ~700 requests can use up Yahoo's allowance

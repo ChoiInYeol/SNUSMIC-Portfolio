@@ -160,7 +160,9 @@ def test_no_daily_publish_step_reads_the_private_database():
     package = lake.ROOT / "verdict"
     reads = re.compile(r"^\s*from verdict\.market(\.naver import| import .*\bnaver\b)", re.M)
     users = {p.relative_to(package).as_posix() for p in package.rglob("*.py") if reads.search(p.read_text(encoding="utf-8"))}
-    assert {name for name in users if not name.startswith("market/")} == {"reports/sectors.py"}  # `factory build`, by hand
+    assert {name for name in users if not name.startswith("market/")} == {
+        "reports/sectors.py",  # `factory build`, by hand
+        "portfolio/universe.py"}  # whose prices to fetch: nobody's without the database
     assert not [step.module for step in cli.STEPS if step.module.startswith("verdict.market")]
 
 

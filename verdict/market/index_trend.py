@@ -5,7 +5,8 @@ On the last session of each month, for each index on its own:
   shares only) that have an RS of STRONG or more and trade above their own 50- and 200-day averages, equal weights;
 - otherwise hold backtest/allweather.py, the usual all-weather mix of American funds.
 
-    now()      today's state and shares, from the nightly database alone -> data/gold/market/index_trend.json
+    now()      today's state and shares, from the nightly database and the sessions the evening's price batch has had since
+               -> data/gold/market/index_trend.json
                `dual` is strategies/kospi200-dual.toml decided on the same data, for portfolio/ideas.py to list
     backtest() the rule and what each half of it adds -> data/gold/market/tests.json
 
@@ -26,7 +27,7 @@ from verdict.backtest.allweather import parked
 from verdict.backtest.config import CASH_YIELD_DAILY
 from verdict.factory import live, spec
 from verdict.market import naver, rules
-from verdict.market.members import FUNDS, belongs, level, load, members
+from verdict.market.members import FUNDS, belongs, level, listed, load, members, with_tonight
 from verdict.market.shares import LARGEST, STALE, Market
 from verdict.portfolio import idea_record
 from verdict.prices.calendars import month_end
@@ -148,12 +149,12 @@ def follow(m: Market, index: str, names: pd.Series) -> dict:
 
 
 def now() -> dict:
-    bars = naver.recent_daily("KR")
+    bars, levels = with_tonight(naver.recent_daily("KR"), {index: level(index) for index in FUNDS}, listed())
     wide = {name: bars[name].unstack("ticker") for name in ("open", "high", "low", "close", "volume")}
     names = naver.scores().loc["KR"]["name"]
     out, dual = {}, {}
-    for index in FUNDS:
-        lists, own = members(index), level(index)
+    for index, own in levels.items():
+        lists = members(index)
         days = wide["close"].index
         codes = [c for c in wide["close"].columns if any(c in lists[day] for day in sorted(lists)[-8:])]
         frames = {name: frame[codes] for name, frame in wide.items()}

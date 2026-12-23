@@ -1,4 +1,4 @@
-"""Shares that need prices though no report names them: the funded account's and the recommended ones.
+"""Shares that need prices though no report names them: the funded account's, the recommended ones and the members of the indexes.
 
 A report's ticker can be corrected after an account bought the share it was first read as.
 """
@@ -19,6 +19,12 @@ def recorded_shares() -> set[tuple[str, str]]:
     rows = [row for doc in docs for row in (
         doc, *doc.get("bootstrap", ()), *(doc.get("seed") or {}).get("positions", ()))]
     return {(row["market"], row["ticker"]) for row in rows if "ticker" in row}
+
+
+def index_members() -> set[tuple[str, str]]:
+    """The shares an index list may pick from this evening. Empty without the private database, which names them."""
+    from verdict.market import members, naver
+    return {("KR", code) for code in members.listed()} if naver.DB.exists() and naver.INDEX.exists() else set()
 
 
 def recommended_shares() -> set[tuple[str, str]]:

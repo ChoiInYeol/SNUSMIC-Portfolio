@@ -45,6 +45,49 @@ def test_the_level_goes_on_with_the_funds_moves(stored):
     assert level.tolist() == pytest.approx([400, 410, 451])  # the fund rose 10% after the last level
 
 
+@pytest.fixture
+def evening(tmp_path, monkeypatch):
+    """Two shares through Tuesday from the nightly load, and Wednesday's closes in the evening's price batch."""
+    tuesday, wednesday = pd.Timestamp("2026-12-22"), pd.Timestamp("2026-12-23")
+    bars = pd.DataFrame({name: [100.0, 40.0] for name in ("open", "high", "low", "close")} | {"volume": [10.0, 10.0]},
+                        index=pd.MultiIndex.from_product([[tuesday], ["000001", "000002"]], names=["date", "ticker"]))
+    batch = pd.DataFrame({"Code": ["000001", "000002"], "Date": wednesday, "Open": [51, 40], "High": [56, 44], "Low": [50, 40],
+                          "Close": [55, 42], "Changes": [5, 2], "Volume": [200, 7]})  # the first split two for one: its base price is 50
+    monkeypatch.setattr(marcap, "stored_recent", lambda: batch)
+    monkeypatch.setattr(lake, "SILVER_PRICES", tmp_path)
+    for name in members.STORED.values():
+        pd.DataFrame({"close": [1000.0, 1100.0]}, index=pd.Index([tuesday, wednesday], name="date")).to_csv(tmp_path / f"{name}.csv")
+    return bars, {index: pd.Series([400.0], index=[tuesday]) for index in members.FUNDS}, batch
+
+
+def test_the_evenings_closes_carry_the_nightly_bars_on(evening):
+    bars, levels, _ = evening
+    after, moved = members.with_tonight(bars, levels, {"000001", "000002"})
+    assert after["close"].xs(pd.Timestamp("2026-12-23"), level="date").to_dict() == {"000001": pytest.approx(110), "000002": pytest.approx(42)}
+    assert after.loc[(pd.Timestamp("2026-12-23"), "000001"), ["high", "low", "volume"]].tolist() == pytest.approx([112, 100, 100])
+    assert [level.tolist() for level in moved.values()] == [pytest.approx([400, 440])] * 2
+
+
+def test_a_day_the_batch_holds_in_part_changes_nothing(evening, tmp_path, monkeypatch):
+    bars, levels, batch = evening
+    monkeypatch.setattr(marcap, "stored_recent", lambda: batch[:1])
+    after, moved = members.with_tonight(bars, levels, {"000001", "000002"})
+    assert after.equals(bars) and all(len(level) == 1 for level in moved.values())
+    monkeypatch.setattr(marcap, "stored_recent", lambda: batch)
+    (tmp_path / "IDX_KODEX150.csv").unlink()  # one index without its level: neither moves
+    after, moved = members.with_tonight(bars, levels, {"000001", "000002"})
+    assert after.equals(bars) and all(len(level) == 1 for level in moved.values())
+
+
+def test_a_copy_taken_while_the_day_was_loading_takes_that_day_from_the_batch(evening):
+    bars, levels, _ = evening
+    wednesday = pd.Timestamp("2026-12-23")
+    half = pd.concat([bars, 3 * bars[:1].set_axis(pd.MultiIndex.from_tuples([(wednesday, "000001")], names=bars.index.names))])
+    after, moved = members.with_tonight(half, {index: pd.concat([own, pd.Series({wednesday: 1.0})]) for index, own in levels.items()}, {"000001", "000002"})
+    assert after["close"].xs(wednesday, level="date").tolist() == pytest.approx([110, 42])
+    assert [level.tolist() for level in moved.values()] == [pytest.approx([400, 440])] * 2
+
+
 def test_the_month_end_decides_and_an_unfinished_month_does_not():
     days = pd.bdate_range("2024-01-01", "2025-03-14")
     index = pd.Series(np.linspace(100, 200, len(days)), index=days)

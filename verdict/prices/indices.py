@@ -133,6 +133,10 @@ def load_nasdaq_total_return() -> pd.Series:
     return fetch_yahoo_index("^XCMP", "NASDAQ_TR")
 
 
+def load_kosdaq150_fund() -> pd.Series:
+    return fetch_yahoo_index("229200.KS", "KODEX150")
+
+
 def load_usdkrw() -> pd.Series:
     """USDKRW 일별 환율 로드. KRW=X yfinance 심볼, silver IDX_USDKRW.csv 캐시."""
     return fetch_yahoo_index("KRW=X", "USDKRW")

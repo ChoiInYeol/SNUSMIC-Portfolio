@@ -3,6 +3,7 @@
 import json
 
 from verdict import lake
+from verdict.market import naver
 from verdict.portfolio import universe
 
 
@@ -21,3 +22,8 @@ def test_every_share_an_account_recorded_is_named(tmp_path, monkeypatch):
 def test_no_account_yet_means_no_shares(tmp_path, monkeypatch):
     monkeypatch.setattr(lake, "BRONZE_FUNDED", tmp_path / "none")
     assert universe.recorded_shares() == set()
+
+
+def test_without_the_private_database_no_index_member_is_asked_for(tmp_path, monkeypatch):
+    monkeypatch.setattr(naver, "DB", tmp_path / "missing.sqlite")
+    assert universe.index_members() == set()

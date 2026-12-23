@@ -10,11 +10,15 @@ import functools
 import numpy as np
 import pandas as pd
 
+from verdict import lake
 from verdict.market import naver
 from verdict.market.shares import STALE, Market, joined
+from verdict.prices import marcap
 from verdict.prices.indices import with_dividends
 
 FUNDS = {"KOSPI200": "069500", "KOSDAQ150": "229200"}  # hold every share of the index
+STORED = {"KOSPI200": "IDX_KODEX200", "KOSDAQ150": "IDX_KODEX150"}  # the same funds as the evening's price batch keeps them
+WHOLE = 0.95  # a day counts once this part of the members has a bar
 
 
 def members(index: str) -> dict[pd.Timestamp, set[str]]:
@@ -33,6 +37,47 @@ def level(index: str) -> pd.Series:
         own = pd.concat([own, fund[fund.index > last] / fund[last] * own[last]])
     own.index = pd.to_datetime(own.index)
     return own.sort_index().astype(float)
+
+
+def listed() -> set[str]:
+    """The shares now in either index."""
+    return set().union(*(lists[max(lists)] for lists in map(members, FUNDS)))
+
+
+def with_tonight(bars: pd.DataFrame, levels: dict[str, pd.Series], wanted: set[str]) -> tuple[pd.DataFrame, dict[str, pd.Series]]:
+    """The nightly bars and the index levels, carried on with the sessions the price batch has had since.
+
+    naver-stock loads a day between nine in the evening and two, after that evening's lists are due, and a copy taken
+    meanwhile holds part of the day. The batch has the same closes (all 516 shares that both held on 2026-12-23). Its
+    unadjusted bars go on Naver's basis through the day's KRX base price."""
+    last = bars.index.get_level_values("date").max()
+    if len(wanted & set(bars.loc[last].index)) < WHOLE * len(wanted):
+        bars, levels = bars[bars.index.get_level_values("date") < last], {index: own[own.index < last] for index, own in levels.items()}
+        last = bars.index.get_level_values("date").max()
+    later = marcap.stored_recent()
+    later = later[later["Date"] > last]
+    funds = {index: _stored(STORED[index]) for index in levels}
+    levels, close, parts = dict(levels), bars["close"].groupby(level="ticker").last(), [bars]
+    for day, rows in later.groupby("Date"):
+        rows = rows.set_index("Code")
+        rows = rows.loc[rows.index.intersection(close.index)]
+        moves = {index: fund.get(day, np.nan) / fund.get(levels[index].index[-1], np.nan) for index, fund in funds.items()}
+        if len(wanted & set(rows.index)) < WHOLE * len(wanted) or not np.isfinite(list(moves.values())).all():
+            print(f"::warning::{day.date()} is not complete in the price batch; the index lists stay at {parts[-1].index[-1][0].date()}")
+            break
+        ratio = close[rows.index] / (rows["Close"] - rows["Changes"])
+        new = pd.DataFrame({name: rows[name.title()] * ratio for name in ("open", "high", "low", "close")})
+        new = new.where(new > 0).assign(volume=rows["Volume"] / ratio)
+        close = new["close"].combine_first(close)
+        parts.append(new.set_index(pd.MultiIndex.from_product([[day], new.index], names=["date", "ticker"])))
+        for index, move in moves.items():
+            levels[index] = pd.concat([levels[index], pd.Series({day: levels[index].iloc[-1] * move})])
+    return pd.concat(parts).sort_index(), levels
+
+
+def _stored(name: str) -> pd.Series:
+    path = lake.SILVER_PRICES / f"{name}.csv"
+    return pd.read_csv(path, index_col=0, parse_dates=True)["close"] if path.exists() else pd.Series(dtype=float)
 
 
 def belongs(lists: dict[pd.Timestamp, set[str]], days: pd.DatetimeIndex, codes: pd.Index) -> pd.DataFrame:
