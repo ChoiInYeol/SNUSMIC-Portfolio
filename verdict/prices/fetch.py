@@ -1,7 +1,7 @@
 """Bring one share's or index's stored prices up to a day, asking only for what is missing.
 
-Korea comes from prices/marcap.py, the rest from Yahoo. A share whose adjusted past no longer matches (a split, a dividend) is
-fetched whole again. What a source answers goes to bronze before anything is written to silver (store.py).
+Korea comes from prices/marcap.py, the rest from prices/yahoo.py. A series whose adjusted past no longer matches (a split, a
+dividend) is fetched whole again. What a source answers goes to bronze before anything is written to silver (store.py).
 """
 from __future__ import annotations
 
@@ -10,13 +10,14 @@ import json
 import math
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pandas as pd
 
 from verdict import lake
 from verdict.files import replace_atomic
-from verdict.prices import marcap
+from verdict.prices import marcap, yahoo
 from verdict.prices.clock import closed_bar_end
 from verdict.prices.store import read_price_csv, record_raw_prices, write_silver_prices
 
@@ -66,6 +67,25 @@ def _remember_history(symbol: str, start: dt.date, frame: pd.DataFrame) -> None:
             print(f"WARNING: could not cache price request coverage for {symbol}: {type(exc).__name__}", file=sys.stderr)
 
 
+def topped_up(key: str, stored: pd.DataFrame, start: dt.date, ask: Callable[[dt.date], pd.DataFrame]) -> pd.DataFrame:
+    """`stored` with the sessions `ask(since)` adds to it, written to silver as `key` when there are any.
+
+    Days already held are asked for again. The oldest of them tells whether the past was restated: a new-basis tail behind
+    an old-basis history fakes a jump. The later ones let an official bar replace one built from hours (yahoo.py).
+    """
+    korean = key.startswith("KR_")  # held quotes, in whole won: nothing to replace, and rounding is no restatement
+    again, tolerance = (dt.timedelta(0), 0.001) if korean else (yahoo.OVERLAP, 0.0002)
+    fresh = ask(max(stored.index[0], stored.index[-1] - again).date())
+    if fresh.empty or fresh.index[-1] <= stored.index[-1]:
+        return stored
+    seen = fresh.index.intersection(stored.index)
+    if len(seen) and abs(float(fresh["close"][seen[0]]) / float(stored["close"][seen[0]]) - 1) > tolerance:
+        whole = ask(min(start, stored.index[0].date()))
+        # Empty: keep what is there and ask again tomorrow; splicing would store the jump for good.
+        return stored if whole.empty else write_silver_prices(key, whole.reindex(columns=stored.columns), out_dir=lake.SILVER_PRICES)
+    return write_silver_prices(key, pd.concat([stored, fresh.reindex(columns=stored.columns)]), out_dir=lake.SILVER_PRICES)
+
+
 def fetch_index_cached(name: str, start: dt.date, as_of: dt.date, *, cache_only: bool = False) -> pd.DataFrame:
     as_of = closed_bar_end("US" if name == "US" else "KR", as_of)
     cache_path = lake.SILVER_PRICES / f"IDX_{name}.csv"
@@ -80,14 +100,9 @@ def fetch_index_cached(name: str, start: dt.date, as_of: dt.date, *, cache_only:
         return cached if cached is not None else pd.DataFrame()
     if cached is not None and not cached.empty and (cached.index[0].date() <= start + dt.timedelta(days=12)
                                                     or _history_requested(f"IDX_{name}", start, cached)):
-        last = cached.index[-1].date()
-        if last >= as_of:
+        if cached.index[-1].date() >= as_of:
             return cached
-        tail = fetch_index(name, last + dt.timedelta(days=1), as_of)
-        if not tail.empty:
-            cached = pd.concat([cached, tail[tail.index > cached.index[-1]]])
-            cached = write_silver_prices(f"IDX_{name}", cached, out_dir=lake.SILVER_PRICES)
-        return cached
+        return topped_up(f"IDX_{name}", cached, start, lambda since: fetch_index(name, since, as_of))
     df = fetch_index(name, start, as_of)
     if not df.empty:
         df = write_silver_prices(f"IDX_{name}", df, out_dir=lake.SILVER_PRICES)
@@ -156,28 +171,14 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
 
     if cached is not None and not cached.empty and (cached.index[0].date() <= start + dt.timedelta(days=12)
                                                     or _history_requested(f"{market}_{ticker}", start, cached)):
-        last = cached.index[-1].date()
         if market == "KR" and kr_history_differs(ticker, cached, as_of):
             full = fetch_prices(market, ticker, min(start, cached.index[0].date()), as_of)
             if not full.empty:
                 return write_silver_prices(f"{market}_{ticker}", full, out_dir=lake.SILVER_PRICES)
-        if last >= as_of:
+        if cached.index[-1].date() >= as_of:
             return cached
-        # Refetch the last cached bar too: vendors restate the whole adjusted history after a split or
-        # dividend, so appending a new-basis tail to old-basis history fakes a price jump on that day.
-        tail = fetch_prices(market, ticker, last, as_of)
         time.sleep(sleep)
-        if not tail.empty and tail.index[0] == cached.index[-1] and \
-                abs(float(tail["close"].iloc[0]) / float(cached["close"].iloc[-1]) - 1) > 0.001:
-            full = fetch_prices(market, ticker, min(start, cached.index[0].date()), as_of)
-            time.sleep(sleep)
-            if full.empty:
-                return cached  # retry tomorrow; splicing would store a fake jump for good
-            return write_silver_prices(f"{market}_{ticker}", full, out_dir=lake.SILVER_PRICES)
-        tail = tail[tail.index > cached.index[-1]]
-        if not tail.empty:
-            cached = write_silver_prices(f"{market}_{ticker}", pd.concat([cached, tail]), out_dir=lake.SILVER_PRICES)
-        return cached
+        return topped_up(f"{market}_{ticker}", cached, start, lambda since: fetch_prices(market, ticker, since, as_of))
 
     df = fetch_prices(market, ticker, start, as_of)
     time.sleep(sleep)
@@ -187,7 +188,7 @@ def fetch_prices_cached(market: str, ticker: str, start: dt.date, as_of: dt.date
     return df
 
 
-# US windows downloaded together before the per-ticker loop: {(ticker, start, end): raw vendor frame}.
+# US windows downloaded together before the per-ticker loop: {(ticker, start, end): rows}.
 _US_PREFETCH: dict[tuple[str, dt.date, dt.date], pd.DataFrame] = {}
 
 
@@ -210,54 +211,32 @@ def prefetch_us_prices(starts: dict[str, dt.date], as_of: dt.date) -> None:
     anything not prefetched (a restated history, a failed batch) still downloads on its own.
     """
     end = closed_bar_end("US", as_of)
-    windows: dict[tuple[dt.date, dt.date], list[str]] = {}
+    windows: dict[tuple[dt.date, dt.date | None], list[str]] = {}  # (first day to ask for, last day held)
     for ticker, start in starts.items():
         span = _cached_span(lake.SILVER_PRICES / f"US_{ticker}.csv", end)
-        if span is None:
-            window = (start, end)
-        elif span[0] <= start + dt.timedelta(days=12) or _history_requested(f"US_{ticker}", start, pd.DataFrame(index=pd.to_datetime([span[0]]))):
+        if span and (span[0] <= start + dt.timedelta(days=12)
+                     or _history_requested(f"US_{ticker}", start, pd.DataFrame(index=pd.to_datetime([span[0]])))):
             if span[1] >= end:
                 continue
-            window = (span[1], end)
+            window = (max(span[0], span[1] - yahoo.OVERLAP), span[1])
         else:
-            window = (start, end)
+            window = (start, None)
         windows.setdefault(window, []).append(ticker)
-    for (start, stop), tickers in windows.items():
+    for (start, held), tickers in windows.items():
         try:
-            import yfinance as yf
-            df = yf.download(tickers, start=start.isoformat(), end=(stop + dt.timedelta(days=1)).isoformat(), group_by="ticker",
-                             progress=False, auto_adjust=True, threads=True)
+            bars = yahoo.daily(tickers, start, end, after=held, names={ticker: f"US_{ticker}" for ticker in tickers})
         except Exception as exc:  # noqa: BLE001 - each ticker falls back to its own download
             print(f"US batch download failed ({len(tickers)} tickers from {start}): {exc}", file=sys.stderr)
             continue
-        for ticker in tickers:
-            if isinstance(df.columns, pd.MultiIndex) and ticker in df.columns.get_level_values(0):
-                frame = df[ticker].dropna(how="all")
-                if not frame.empty:
-                    _US_PREFETCH[(ticker, start, stop)] = frame
+        _US_PREFETCH.update({(ticker, start, end): rows for ticker in tickers if len(rows := yahoo.rows(bars, ticker))})
     print(f"US prices: {len(_US_PREFETCH)} windows prefetched in {len(windows)} batches", flush=True)
 
 
 def fetch_us_prices(ticker: str, start: dt.date, end: dt.date, symbol: str | None = None,
                     market: str = "US") -> pd.DataFrame:
     end = closed_bar_end(market, end)
+    if symbol is None and (rows := _US_PREFETCH.pop((ticker, start, end), None)) is not None:
+        return rows
     if start > end:
-        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
-    df = _US_PREFETCH.pop((ticker, start, end), None) if symbol is None and market == "US" else None
-    if df is None:
-        import yfinance as yf
-        # yfinance end is exclusive; add one day at call site if an inclusive as-of is desired.
-        df = yf.download(ticker, start=start.isoformat(), end=(end + dt.timedelta(days=1)).isoformat(), progress=False, auto_adjust=True, threads=False)
-    record_raw_prices("yfinance", symbol or f"US_{ticker}", df, library="yfinance",
-                      request={"ticker": ticker, "start": start.isoformat(), "end": end.isoformat(), "adjusted": True})
-    if df.empty:
-        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
-    if isinstance(df.columns, pd.MultiIndex):
-        df.columns = [c[0].lower() for c in df.columns]
-    else:
-        df.columns = [str(c).lower() for c in df.columns]
-    out = pd.DataFrame(index=pd.to_datetime(df.index))
-    for src, dst in [("open", "open"), ("high", "high"), ("low", "low"), ("close", "close"), ("volume", "volume")]:
-        if src in df.columns:
-            out[dst] = pd.to_numeric(df[src], errors="coerce")
-    return out.dropna(subset=["close"])
+        return yahoo.rows(pd.DataFrame(), ticker)
+    return yahoo.rows(yahoo.daily([ticker], start, end, names={ticker: symbol or f"US_{ticker}"}), ticker)

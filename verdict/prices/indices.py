@@ -10,76 +10,47 @@ import functools
 import pandas as pd
 
 from verdict import lake
+from verdict.prices import yahoo
 from verdict.prices.clock import closed_bar_end
-from verdict.prices.store import record_raw_prices, write_silver_prices
+from verdict.prices.fetch import topped_up
+from verdict.prices.store import read_price_csv, write_silver_prices
+
+FIRST_DAY = dt.date(2007, 1, 1)
 
 
 @functools.cache
 def with_dividends(symbol: str) -> pd.Series:
-    """Closes with dividends reinvested, downloaded whole: appended pieces would not share one basis."""
-    import yfinance as yf
-
-    raw = yf.download(symbol, start="2006-01-01", auto_adjust=True, progress=False, threads=False)
-    if raw.empty:
+    """Closes with dividends reinvested, downloaded whole for the days a research step needs."""
+    end = closed_bar_end(yahoo.market_of(symbol))
+    close = yahoo.rows(yahoo.daily([symbol], dt.date(2006, 1, 1), end, names={symbol: f"IDX_{symbol}"}), symbol)["close"]
+    if close.empty:
         raise RuntimeError(f"Yahoo returned nothing for {symbol}")
-    record_raw_prices("yfinance", f"IDX_{symbol}", raw, library="yfinance", request={"ticker": symbol, "start": "2006-01-01", "adjusted": True})
-    close = raw["Close"]
-    close = (close.iloc[:, 0] if isinstance(close, pd.DataFrame) else close).dropna()
-    close.index = pd.to_datetime(close.index).tz_localize(None)
     return close
 
 
-def _index_close(frame: pd.DataFrame, name: str, end: dt.date) -> pd.Series:
-    if frame.empty or (end - frame.index[-1].date()).days > 10:
-        raise RuntimeError(f"benchmark {name} is stale after refresh (requested through {end})")
-    return frame["close"].sort_index()
-
-
 def fetch_yahoo_index(ticker: str, cache_name: str) -> pd.Series:
-    """yfinance로 지수 종가 다운로드, silver 시세(PRICE_DIR)에 캐시. 원본 응답은 bronze에 기록."""
-    cache_path = lake.SILVER_PRICES / f"IDX_{cache_name}.csv"
-    end = closed_bar_end("KR" if ticker == "^KS11" or ticker.endswith(".KS") else "FX" if cache_name == "USDKRW" else "US")
-    exclusive_end = (end + dt.timedelta(days=1)).isoformat()
-    if cache_path.exists():
-        df = pd.read_csv(cache_path, index_col=0, parse_dates=True)
-        df = df.loc[df.index <= pd.Timestamp(end)]
-        if not df.empty:
-            last_date = df.index[-1].date()
-            if last_date >= end:
-                return _index_close(df, cache_name, end)
-            start_upd = last_date + dt.timedelta(days=1)
-            import yfinance as yf  # only when a download is due (0.4s import)
-            raw = yf.download(ticker, start=start_upd.isoformat(), end=exclusive_end, progress=False, auto_adjust=True, threads=False)
-            record_raw_prices("yfinance", f"IDX_{cache_name}", raw, library="yfinance",
-                              request={"ticker": ticker, "start": start_upd.isoformat(), "end": end.isoformat(), "adjusted": True})
-            if not raw.empty:
-                raw.index = pd.to_datetime(raw.index)
-                if isinstance(raw.columns, pd.MultiIndex):
-                    raw.columns = [c[0].lower() for c in raw.columns]
-                else:
-                    raw.columns = [c.lower() for c in raw.columns]
-                if "close" in raw.columns:
-                    combined = write_silver_prices(f"IDX_{cache_name}", pd.concat([df, raw[["close"]]]), out_dir=lake.SILVER_PRICES)
-                    return _index_close(combined, cache_name, end)
-            return _index_close(df, cache_name, end)
+    """Daily closes of an index, a fund or the dollar, stored as IDX_{cache_name} and brought up to the last finished session."""
+    key, end = f"IDX_{cache_name}", closed_bar_end(yahoo.market_of(ticker))
+    path = lake.SILVER_PRICES / f"{key}.csv"
 
-    import yfinance as yf
-    raw = yf.download(ticker, start="2007-01-01", end=exclusive_end, progress=False, auto_adjust=True, threads=False)
-    record_raw_prices("yfinance", f"IDX_{cache_name}", raw, library="yfinance",
-                      request={"ticker": ticker, "start": "2007-01-01", "end": end.isoformat(), "adjusted": True})
-    if raw.empty:
-        raise RuntimeError(f"yfinance returned empty data for {ticker}")
-    raw.index = pd.to_datetime(raw.index)
-    if isinstance(raw.columns, pd.MultiIndex):
-        raw.columns = [c[0].lower() for c in raw.columns]
-    else:
-        raw.columns = [c.lower() for c in raw.columns]
-    out = write_silver_prices(f"IDX_{cache_name}", raw[["close"]], out_dir=lake.SILVER_PRICES)
-    return _index_close(out, cache_name, end)
+    def ask(since: dt.date) -> pd.DataFrame:
+        return yahoo.rows(yahoo.daily([ticker], since, end, names={ticker: key}), ticker)
+
+    stored = read_price_csv(path) if path.exists() else pd.DataFrame()
+    stored = stored.loc[stored.index <= pd.Timestamp(end)] if len(stored) else stored
+    if stored.empty:
+        whole = ask(FIRST_DAY)
+        if whole.empty:
+            raise RuntimeError(f"Yahoo returned nothing for {ticker}")
+        stored = write_silver_prices(key, whole[["close"]], out_dir=lake.SILVER_PRICES)
+    elif stored.index[-1].date() < end:
+        stored = topped_up(key, stored, FIRST_DAY, ask)
+    if (end - stored.index[-1].date()).days > 10:
+        raise RuntimeError(f"benchmark {cache_name} is stale after refresh (requested through {end})")
+    return stored["close"].sort_index()
 
 
 def load_kospi() -> pd.Series:
-    # CI 콜드스타트(빈 캐시)에서도 동작하도록 파일이 없으면 yfinance로 받아 캐시한다
     return fetch_yahoo_index("^KS11", "KOSPI")
 
 

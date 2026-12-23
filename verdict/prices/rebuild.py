@@ -44,9 +44,9 @@ def normalise(vendor: str, raw: pd.DataFrame) -> pd.DataFrame:
         return raw.iloc[:, [3]].set_axis(["close"], axis=1).dropna(subset=["close"])
     if vendor == "marcap":  # unadjusted rows with the day's change; adjusted within the fetch, as fetch_kr_prices
         return marcap.adjust(raw)
-    if vendor in ("yfinance", LEGACY_VENDOR):
+    if vendor in ("yfinance", "yfinance_hours", LEGACY_VENDOR):  # hours: days yahoo.py built where the daily bar was empty
         out = raw.rename(columns=lambda c: str(c).lower())
-        return out[[c for c in PRICE_COLUMNS if c in out.columns]]
+        return out[[c for c in PRICE_COLUMNS if c in out.columns]].dropna(subset=["close"])
     raise ValueError(f"no replay rule for vendor {vendor!r}")
 
 

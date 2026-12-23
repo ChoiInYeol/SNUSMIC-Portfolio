@@ -32,6 +32,7 @@ import pandas as pd
 
 from verdict import lake
 from verdict.files import replace_atomic
+from verdict.prices import yahoo
 
 ARCHIVE_START = 2006
 ARCHIVE_END = dt.date(2026, 12, 11)  # last session in the held archive
@@ -45,7 +46,6 @@ SCALE_LIMIT = DAILY_LIMIT + 0.005
 MIN_UNCHANGED_BASE = 0.9  # share of base prices equal to the previous close; a misdated listing has about 0.1
 RAW_COLUMNS = ["Open", "High", "Low", "Close", "Changes", "Volume"]
 RETRY_WAITS = (0, 60, 180)  # seconds before each download round; Yahoo rate-limits bursts
-OVERLAP_DAYS = 7  # stored sessions downloaded again, so every new bar has its neighbour
 SETTLED_AT = pd.Timedelta(hours=18)  # KST; a bar seen earlier on its own day is used but not stored
 KST = dt.timezone(dt.timedelta(hours=9))
 MAX_MISSING = 0.05  # share of listed tickers that may come back empty (long halts)
@@ -127,8 +127,6 @@ def load_recent(codes: list[str], end: dt.date, *, now: dt.datetime | None = Non
     _RECENT.update({code: rows.set_index("Date")[RAW_COLUMNS] for code, rows in stored.groupby("Code")})
     if end <= ARCHIVE_END:
         return
-    import yfinance as yf
-
     last = year(ARCHIVE_END.year)
     last = last[last["Date"] == pd.Timestamp(ARCHIVE_END)].set_index("Code")
     markets = last["Market"].astype(str).to_dict()
@@ -137,7 +135,8 @@ def load_recent(codes: list[str], end: dt.date, *, now: dt.datetime | None = Non
     symbols = {code: code + YAHOO_SUFFIX[MARKETS[markets[code]]] for code in codes if code in markets}
     live = set(symbols) & set(last.index if newest is None else newest.index)
     first = ARCHIVE_END + dt.timedelta(days=1)
-    overlap = max(first, stored["Date"].max().date() - dt.timedelta(days=OVERLAP_DAYS)) if len(stored) else first
+    held = stored["Date"].max().date() if len(stored) else ARCHIVE_END
+    overlap = max(first, held - yahoo.OVERLAP)
     known = set(stored["Code"])
     starts = {code: overlap if code in known else first for code in symbols}  # a newly covered code needs every session
 
@@ -147,12 +146,10 @@ def load_recent(codes: list[str], end: dt.date, *, now: dt.datetime | None = Non
         time.sleep(wait)
         for start in sorted({starts[code] for code in missing}):
             wanted = sorted(code for code in missing if starts[code] == start)
-            got = yf.download([symbols[code] for code in wanted], start=start.isoformat(),
-                              end=(end + dt.timedelta(days=1)).isoformat(), auto_adjust=False, actions=True,
-                              progress=False, threads=True).rename(columns={symbols[c]: c for c in wanted}, level=1)
+            got = yahoo.daily([symbols[code] for code in wanted], start, end, after=held if start > first else None,
+                              adjusted=False, actions=True).rename(columns={symbols[c]: c for c in wanted}, level=1)
             if not got.empty:
                 served = got["Close"].dropna(axis=1, how="all").columns
-                got.index = pd.DatetimeIndex(got.index).tz_localize(None)
                 parts.setdefault(start, []).append(got.loc[:, got.columns.get_level_values(1).isin(served)])
                 missing -= set(served)
         if len(missing & live) <= MAX_MISSING * len(live):
@@ -187,19 +184,20 @@ def raw_rows(bars: pd.DataFrame, listings: dict[pd.Timestamp, pd.DataFrame], arc
              stored: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     """Yahoo bars (field x code, split-adjusted) -> unadjusted archive-style rows per code.
 
-    Stored rows override Yahoo's for their sessions. A code with none starts from `archive_close`, its
-    close on the session before the first bar.
+    Stored rows override Yahoo's for their sessions, and stand for one its answer lacks: without that day the next one's
+    base price would follow a close two sessions old and pass for a corporate action. A code with none starts from
+    `archive_close`, its close on the session before the first bar.
     """
     codes = bars["Close"].dropna(axis=1, how="all").columns  # a delisted code comes back without all its fields
-    bars = {field: bars[field].reindex(columns=codes) for field in ("Open", "High", "Low", "Close", "Volume", "Stock Splits")}
+    held = pd.DataFrame({code: stored[code]["Close"] for code in codes if code in stored}, dtype=float)
+    held.index = pd.DatetimeIndex(held.index)
+    days = bars.index.union(held.index[held.index >= bars.index[0]])
+    bars = {field: bars[field].reindex(index=days, columns=codes) for field in ("Open", "High", "Low", "Close", "Volume", "Stock Splits")}
     split = bars["Stock Splits"].fillna(0)
     split = split.where(split > 0, 1.0)
     later = split[::-1].cumprod()[::-1].shift(-1, fill_value=1.0)  # splits after the day: undo Yahoo's adjustment
     raw = {field: (bars[field] * later).round() for field in ("Open", "High", "Low", "Close")}
     raw["Volume"] = (bars["Volume"] / later).round()
-    days = split.index
-    held = pd.DataFrame({code: stored[code]["Close"] for code in codes if code in stored}, dtype=float)
-    held.index = pd.DatetimeIndex(held.index)
     through = pd.Series({code: stored[code].index[-1] for code in codes if code in stored}, dtype="datetime64[ns]").reindex(codes)
     earlier = held[held.index < days[0]].ffill()
     previous = archive_close.reindex(codes).astype(float).where(through.isna())  # the session before; NaN when unknown

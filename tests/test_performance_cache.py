@@ -34,8 +34,8 @@ def test_pre_listing_history_is_requested_once_then_only_the_missing_tail(tmp_pa
     pd.testing.assert_frame_equal(first, load(start, dt.date(2024, 1, 3)), check_freq=False)
     assert len(calls) == 1
     assert load(start, dt.date(2024, 1, 4)).index[-1].date() == dt.date(2024, 1, 4)
-    # stock tails re-read the last cached bar to detect a restated adjustment basis
-    assert calls[-1] == (dt.date(2024, 1, 4 if index else 3), dt.date(2024, 1, 4))
+    # the last week is asked for again: a restated past shows there, and an official bar replaces a built one
+    assert calls[-1] == (dt.date(2023, 12, 27), dt.date(2024, 1, 4))
     earlier = dt.date(1999, 1, 1)
     load(earlier, dt.date(2024, 1, 4))
     assert calls[-1][0] == earlier and len(calls) == 3

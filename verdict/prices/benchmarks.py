@@ -26,10 +26,10 @@ import pandas as pd
 import requests
 
 from verdict import lake
-from verdict.prices import marcap
+from verdict.prices import marcap, yahoo
 from verdict.prices.clock import closed_bar_end
 from verdict.prices.indices import fetch_yahoo_index
-from verdict.prices.store import flush_bronze, record_raw_prices
+from verdict.prices.store import flush_bronze
 
 FIRST_MONTH = "2019-12"  # month-end before the wealth simulation starts (SIM_START 2020-01-01)
 TOP_N = 10
@@ -79,15 +79,14 @@ def kr_members(date: pd.Timestamp) -> list[dict]:
     """KRX market caps of common shares (codes ending in 0; preferred shares end in 5, 7, 9 or K).
 
     The listing's own closes can be intraday, so they only shortlist; Yahoo's close ranks."""
-    import yfinance as yf
     listing = marcap.latest_listing(date.date())
     if listing is None:
         raise RuntimeError(f"no KRX listing near {date.date()}")
     common = listing[listing.index.str.endswith("0")]
     common = common.loc[(common["Close"] * common["Stocks"]).nlargest(3 * KEEP).index]
     rows = [{"ticker": r.Index, "market": marcap.MARKETS[r.Market], "stocks": r.Stocks} for r in common.itertuples()]
-    close = yf.download([symbol(r) for r in rows], start=date.date().isoformat(), auto_adjust=False, progress=False,
-                        end=(date + pd.Timedelta(days=1)).date().isoformat(), threads=False)["Close"].iloc[0]
+    bars = yahoo.daily([symbol(r) for r in rows], date.date() - yahoo.OVERLAP, date.date(), adjusted=False)
+    close = bars["Close"].loc[date]
     if close.notna().sum() < len(rows) - 1:
         raise RuntimeError(f"Yahoo has {close.notna().sum()} of {len(rows)} closes for {date.date()}")
     return top([{"ticker": r["ticker"], "market": r["market"], "mcap": int(r["stocks"] * close[symbol(r)])}
@@ -117,9 +116,7 @@ def us_members(dates: dict[str, pd.Timestamp]) -> dict[str, list[dict]]:
     """Market caps over US_POOL. Share counts: yfinance history, SEC filings before it starts."""
     import yfinance as yf
     first = min(dates.values())
-    raw = yf.download(list(US_POOL), start=(first - pd.Timedelta(days=400)).date().isoformat(),
-                      end=(max(dates.values()) + pd.Timedelta(days=1)).date().isoformat(),
-                      auto_adjust=False, actions=True, progress=False, threads=False)
+    raw = yahoo.daily(list(US_POOL), (first - pd.Timedelta(days=400)).date(), max(dates.values()).date(), adjusted=False, actions=True)
     close, splits = raw["Close"], raw["Stock Splits"].fillna(0)
     shares: dict[str, pd.Series] = {}
     for ticker in US_POOL:
@@ -179,18 +176,6 @@ def equal_weight_nav(snapshots: list[dict], prices: pd.DataFrame, calendar: pd.D
     return pd.concat(parts)
 
 
-def adjusted_closes(symbols: list[str], start: pd.Timestamp, end: dt.date, label: str) -> pd.DataFrame:
-    import yfinance as yf
-    raw = yf.download(symbols, start=start.date().isoformat(), end=(end + dt.timedelta(days=1)).isoformat(),
-                      auto_adjust=True, progress=False, threads=False)
-    for ticker in symbols:  # bronze keeps one frame per ticker, as the vendor returned it
-        record_raw_prices("yfinance", f"BENCH_{ticker}", raw.xs(ticker, axis=1, level=1), library="yfinance",
-                          request={"ticker": ticker, "start": start.date().isoformat(), "end": end.isoformat(), "adjusted": True})
-    close = raw["Close"]
-    close.index = pd.DatetimeIndex(close.index).tz_localize(None)
-    return close
-
-
 def top10(region: str, calendar: pd.DatetimeIndex, end: dt.date) -> pd.Series:
     dates = month_ends(calendar)
     known = load_snapshots(region)
@@ -212,7 +197,8 @@ def top10(region: str, calendar: pd.DatetimeIndex, end: dt.date) -> pd.Series:
     if behind > MAX_MONTHS_BEHIND or [s["month"] for s in snapshots] != sorted(dates)[:len(snapshots)]:
         raise RuntimeError(f"{region} top-10 membership is {behind} month-ends behind or has a gap")
     symbols = sorted({symbol(m) for s in snapshots for m in s["members"][:TOP_N]})
-    prices = adjusted_closes(symbols, pd.Timestamp(snapshots[0]["date"]) - pd.Timedelta(days=10), end, f"{region.upper()}_TOP10")
+    start = pd.Timestamp(snapshots[0]["date"]) - pd.Timedelta(days=10)
+    prices = yahoo.daily(symbols, start.date(), end, names={ticker: f"BENCH_{ticker}" for ticker in symbols})["Close"]
     return equal_weight_nav(snapshots, prices, calendar[calendar >= pd.Timestamp(snapshots[0]["date"])], f"{region.upper()}_TOP10")
 
 

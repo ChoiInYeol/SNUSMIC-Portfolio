@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from verdict import lake
-from verdict.prices import fetch, indices
+from verdict.prices import fetch, indices, yahoo
 from verdict.prices.clock import closed_bar_end
 
 
@@ -29,12 +29,18 @@ def test_historical_as_of_is_preserved_and_future_dates_are_capped():
         closed_bar_end("US", now=instant.replace(tzinfo=None))
 
 
+def answer(symbol, closes):
+    """What yf.download returns for one symbol: (field, symbol) columns."""
+    close = pd.DataFrame({symbol: list(closes.values())}, index=pd.to_datetime(list(closes)))
+    return pd.concat({field: close for field in ("Open", "High", "Low", "Close", "Volume")}, axis=1)
+
+
 @pytest.fixture
 def stale_gld_cache(tmp_path, monkeypatch):
-    """A GLD cache last written 2026-06-09, read when the last closed US bar is 2026-10-18."""
+    """A GLD cache last written 2026-06-09, read when the last closed US bar is 2026-10-16."""
     pd.DataFrame({"close": [100.]}, index=pd.to_datetime(["2026-06-09"])).to_csv(tmp_path / "IDX_GLD.csv")
     monkeypatch.setattr(lake, "SILVER_PRICES", tmp_path)
-    monkeypatch.setattr(indices, "closed_bar_end", lambda market: dt.date(2026, 10, 18))
+    monkeypatch.setattr(indices, "closed_bar_end", lambda market: dt.date(2026, 10, 16))
 
 
 def test_cached_benchmark_is_refreshed_before_it_is_used(stale_gld_cache, monkeypatch):
@@ -42,28 +48,28 @@ def test_cached_benchmark_is_refreshed_before_it_is_used(stale_gld_cache, monkey
 
     calls = []
 
-    def download(ticker, **kwargs):
+    def download(symbols, **kwargs):
         calls.append(kwargs)
-        return pd.DataFrame({"Close": [120.]}, index=pd.to_datetime(["2026-10-16"]))
+        return answer("GLD", {"2026-10-16": 120.})
 
     monkeypatch.setattr(yfinance, "download", download)
-    monkeypatch.setattr(indices, "record_raw_prices", lambda *args, **kwargs: calls.append("bronze"))
+    monkeypatch.setattr(yahoo, "record_raw_prices", lambda *args, **kwargs: calls.append("bronze"))
 
-    def silver(symbol, frame, **kwargs):
+    def silver(key, frame, **kwargs):
         assert calls[-1] == "bronze", "raw response must be recorded before silver is written"
         return frame
 
-    monkeypatch.setattr(indices, "write_silver_prices", silver)
+    monkeypatch.setattr(fetch, "write_silver_prices", silver)
     result = indices.load_gld()
     assert result.index[-1].date() == dt.date(2026, 10, 16) and result.iloc[-1] == 120
-    assert calls[0]["start"] == "2026-06-10" and calls[0]["end"] == "2026-10-19"
+    assert calls[0]["start"] == "2026-06-09" and calls[0]["end"] == "2026-10-17"
 
 
 def test_empty_vendor_response_cannot_publish_a_four_month_stale_benchmark(stale_gld_cache, monkeypatch):
     import yfinance
 
     monkeypatch.setattr(yfinance, "download", lambda *args, **kwargs: pd.DataFrame())
-    monkeypatch.setattr(indices, "record_raw_prices", lambda *args, **kwargs: None)
+    monkeypatch.setattr(yahoo, "record_raw_prices", lambda *args, **kwargs: None)
     with pytest.raises(RuntimeError, match="benchmark GLD is stale"):
         indices.load_gld()
 
@@ -72,13 +78,13 @@ def test_us_producer_bounds_the_vendor_request_before_recording_raw(monkeypatch)
     monkeypatch.setattr(fetch, "closed_bar_end", lambda market, requested: dt.date(2026, 10, 16))
     calls = []
 
-    def download(ticker, **kwargs):
+    def download(symbols, **kwargs):
         calls.append(kwargs)
-        return pd.DataFrame({"Close": [123.]}, index=pd.to_datetime(["2026-10-16"]))
+        return answer("MSFT", {"2026-10-16": 123.})
 
     import yfinance
     monkeypatch.setattr(yfinance, "download", download)
-    monkeypatch.setattr(fetch, "record_raw_prices", lambda *args, **kwargs: calls.append(kwargs["request"]))
+    monkeypatch.setattr(yahoo, "record_raw_prices", lambda *args, **kwargs: calls.append(kwargs["request"]))
     result = fetch.fetch_us_prices("MSFT", dt.date(2026, 10, 1), dt.date(2026, 10, 19))
     assert calls[0]["end"] == "2026-10-17"  # yfinance end is exclusive
     assert calls[1]["end"] == "2026-10-16"  # Bronze records the actual inclusive request

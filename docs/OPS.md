@@ -61,7 +61,8 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
 - 지수 구성종목과 지수 값(`cache/naver/index.sqlite`)은 비공개 `naver-stock`의 릴리스 `index`가 정본이다.
 - `cache/naver/history.parquet`는 `history.sqlite`에서 만든 사본이다. 지워도 된다.
 - 캐시가 모두 없으면 약 900종목을 처음부터 받는다(약 20분). 결과는 같아야 한다.
-- Yahoo는 새벽에 국내 마지막 거래일의 일봉을 빈 값으로 준다(2026-12-24 03:55 확인). 저녁 갱신이 실패했으면 새벽이 아니라 그날 밤이나 다음 저녁에 다시 돌린다.
+- Yahoo는 2026-12-23부터 마지막으로 끝난 거래일의 일봉을 다음 거래일이 끝날 때까지 비워 두곤 한다. 그날은 시간봉으로 만들어 쓰고(`verdict/prices/yahoo.py`),
+  공식 일봉이 나오면 바꾼다. 종가는 Yahoo가 따로 알려 주는 공식 종가이고, 거래량은 마감 동시호가가 빠져 실제보다 적다. 배치 로그에 몇 종목을 그렇게 만들었는지 나온다.
 - Yahoo는 짧은 시간의 많은 요청을 막는다(약 2,000건에서 확인). 지수를 먼저 받고, 국내 종목이 5% 넘게 빠지면 1분과 3분 뒤 다시 받는다. 그래도 안 되면 저장된
   시세를 유지하고 알린다. 일부만 섞지 않는다.
 
@@ -71,7 +72,7 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
 |---|---|---|
 | 기준일이 며칠째 그대로 | `gh run list --workflow refresh-daily.yml` | 실패한 단계의 로그를 보고 고친 뒤 수동 실행 |
 | 텔레그램 "갱신 실패" | 알림의 `실패 단계` | 위와 같다 |
-| "한국 시세 N거래일 지연" | 시세 배치 로그의 `KR prices:`와 `::warning::` | Yahoo 제한이면 나중에 다시. `KRX listing … unavailable`이 이어지면 `fdr_krx_data_cache` 저장소가 살아 있는지 확인 |
+| "한국(미국) 시세 N거래일 지연" | 시세 배치 로그의 `KR prices:`, `US prices:`, `Yahoo left …`와 `::warning::` | Yahoo 제한이면 나중에 다시. `KRX listing … unavailable`이 이어지면 `fdr_krx_data_cache` 저장소가 살아 있는지 확인 |
 | "RS와 업종 자료 N거래일 지연" | 갱신 로그의 `[market]` 줄, naver-stock의 `daily` 실행 | 토큰이 만료됐으면 새로 등록. 적재가 실패했으면 naver-stock에서 다시 실행 |
 | `marcap-…parquet is missing` | Actions 캐시가 지워짐 | 개발 PC에 백업을 복원하고 캐시를 다시 채운다 |
 | "… 감소" | `data/gold/ops/health.json`과 비교 | 중복 제거처럼 의도한 감소면 새 값으로 커밋 |
