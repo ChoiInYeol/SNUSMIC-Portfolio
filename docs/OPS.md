@@ -6,7 +6,7 @@
 
 | 워크플로 | 시작 | 하는 일 |
 |---|---|---|
-| `refresh-daily` | Vercel Schedules 평일 18:30 KST, GitHub 예약(예비), 수동, 텔레그램 `/refresh` | 수집, 시세, 채점, 백테스트, 매수 후보, 계좌, 상태 검사, 빌드, 배포, 커밋 |
+| `refresh-daily` | Vercel Schedules 평일 18:30 KST, GitHub 예약(예비), 수동, 텔레그램 `/refresh` | 수집, 시세, 채점, 백테스트, 매수 후보, 계좌, 상태 검사, 빌드, 커밋, 배포 |
 | `funded-orders` | `refresh-daily`가 성공한 뒤, 수동 | 저녁 알림 |
 | `refresh-market` | Vercel Schedules 매일 21시~2시와 6시(KST), 수동 | naver-stock의 새 적재를 확인하고, 있으면 시장 자료만 다시 계산해 배포 |
 | `stop-watch` | Vercel Schedules 평일 14:00 KST, 수동 | 국내 보유 종목이 손절가 아래면 알림 |
@@ -85,9 +85,9 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
 |---|---|
 | 프로젝트 | `verdict-archive`, 루트 디렉터리 `apps/web` |
 | 배포 | `main` push마다. `apps/web`, `packages`, 루트 패키지 파일이 그대로면 `ignoreCommand`가 건너뛴다 |
-| 데이터 갱신 | CI가 `vercel build`로 만든 결과를 올리고 커밋에 `[prebuilt]`를 붙여 두 번 빌드하지 않는다. 배포에 실패했거나 그사이 `main`이 움직였으면 표시를 빼고 Vercel이 빌드한다 |
+| 데이터 갱신 | CI가 `vercel build`로 만들고, 자료를 `main`에 먼저 올린 뒤 그 결과를 배포한다. 커밋의 `[prebuilt]`는 Vercel이 다시 빌드하지 않게 하는 표시다. 그사이 `main`이 움직였으면 표시 없이 올리고, 배포에 실패하면 빈 커밋을 올려 Vercel이 빌드한다. 올리다 충돌하면 배포하지 않고 실패로 끝난다 |
 | 함수 | `/stocks/[ticker]`의 종목별 부분, `/api/quotes`, `/api/prices/[ticker]`, `/api/cron/[job]`, `/api/telegram/webhook`. 지역은 서울(`icn1`) |
-| 한도(무료) | 한 달 함수 호출 100만, CPU 4시간, 전송 100GB. 넘으면 사이트가 멈춘다. 시세 응답은 CDN이 나눠 주고(장중 현재가 30초, 차트 2분), 배포 하나만 남겨 저장 용량을 줄인다 |
+| 한도(무료) | 한 달 함수 호출 100만, CPU 4시간, 전송 100GB. 넘으면 사이트가 멈춘다. 시세 응답은 CDN이 나눠 주고(장중 현재가 30초, 차트 2분), 함수도 한 종목을 20초에 한 번만 Yahoo에 묻는다. 배포 하나만 남겨 저장 용량을 줄인다. 누가 시세 주소를 일부러 많이 부르면 호출 한도는 줄어든다. 그런 일이 생기면 Vercel 방화벽에 횟수 제한을 건다 |
 
 ## 이력
 

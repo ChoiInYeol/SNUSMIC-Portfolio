@@ -1,5 +1,5 @@
 import {
-  ClubsSchema, FactorySchema, GrowthSchema, IdeasSchema, LabSchema, MarketSchema, NavSchema, OverfitSchema, ReportsSchema, RsHistorySchema, SectorsSchema, StatsSchema,
+  CalendarSchema, ClubsSchema, FactorySchema, GrowthSchema, IdeasSchema, LabSchema, MarketSchema, NavSchema, OverfitSchema, ReportsSchema, RsHistorySchema, SectorsSchema, StatsSchema,
   StocksSchema, StrategyPageSchema, TrendSchema, UniverseSchema,
 } from "./schemas.ts"
 
@@ -8,6 +8,7 @@ import {
  * scripts/check-data.ts parses with it right after the export and fails on a file that is missing here.
  */
 export const CONTRACT = {
+  calendar: CalendarSchema, // read by the browser's own clock (lib/prices/session.ts), not through lib/data.ts
   clubs: ClubsSchema,
   factory: FactorySchema,
   growth: GrowthSchema,

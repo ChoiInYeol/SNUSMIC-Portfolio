@@ -23,7 +23,7 @@ other docs only for the area you touch.
 1. Python writers are the source of truth. Changing a field means updating the writer, `apps/web/lib/schemas.ts` and the pages that
    read it in the same change. A new file is also listed in `apps/web/lib/contract.ts`.
 2. The web reads data only through `apps/web/lib/data.ts` (server-only), which zod-parses every file. Invalid data must fail the
-   build; never `as`-cast JSON.
+   build; never `as`-cast JSON. One exception: the browser's clock (`lib/prices/session.ts`) imports `calendar.json` itself.
 3. Never hand-edit generated files (`data/gold/**`, `apps/web/data/**`). Rerun the writer.
 4. `data/gold/signals/{date}.json`, `data/gold/portfolio/ideas/{date}.json`, `data/gold/market/report_trials.jsonl` and
    `data/bronze/**` are append-only records; never rewrite or delete them.

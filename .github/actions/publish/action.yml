@@ -1,5 +1,5 @@
 name: publish
-description: Build the site on the new data, commit the data, deploy that build and push. Needs the setup action with web = true.
+description: Build the site on the new data, commit and push the data, then deploy that build. Needs the setup action with web = true.
 
 inputs:
   message:
@@ -51,10 +51,10 @@ runs:
           npm run build
         fi
 
-    # Deploy the prebuilt output, then push. The commit is marked [prebuilt] (vercel.json's ignoreCommand
-    # skips building it) only when that deploy succeeded and main gained nothing else meanwhile;
-    # otherwise Vercel builds the pushed commit as before.
-    - name: Commit, deploy and push
+    # Push first, deploy second: what is online is then on main too, and a conflict ends the run before anything has
+    # changed. The commit is marked [prebuilt] (vercel.json's ignoreCommand skips building it) when the build above is
+    # of this very commit; when main gained something meanwhile, or the deploy fails, Vercel builds what was pushed.
+    - name: Commit, push and deploy
       shell: bash
       env:
         MESSAGE: ${{ inputs.message }}
@@ -70,22 +70,24 @@ runs:
         git add data apps/web/data
         git diff --cached --quiet && echo "no changes" && exit 0
         message="$MESSAGE ($(TZ=Asia/Seoul date +%F))"
+        base="$(git rev-parse HEAD)"
         git commit -m "$message"
-        deployed=false
-        if [ "$PREBUILT" = "true" ]; then
-          if npx --yes vercel@69.1.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"; then
-            deployed=true
-          else
-            echo "::warning::prebuilt deploy failed; Vercel will build the pushed commit instead"
-          fi
-        fi
-        base="$(git rev-parse HEAD^)"
-        git pull --rebase --autostash  # main may have moved during the run
-        if [ "$deployed" = true ] && [ "$(git rev-parse HEAD^)" = "$base" ]; then
-          git commit --amend -m "$message [prebuilt]"
-        fi
-        git push
-        # A CLI deploy raises no GitHub deployment event, so prune-deployments.yml would not run.
-        if [ "$deployed" = true ]; then
+        for attempt in 1 2 3; do  # main may move during the run, and once more before the push arrives
+          git pull --rebase --autostash
+          mark=""
+          if [ "$PREBUILT" = true ] && [ "$(git rev-parse HEAD^)" = "$base" ]; then mark=" [prebuilt]"; fi
+          git commit --amend -m "$message$mark"
+          if git push; then break; fi
+          if [ "$attempt" = 3 ]; then echo "::error::main kept moving; nothing was pushed or deployed"; exit 1; fi
+          sleep 5
+        done
+        if [ -z "$mark" ]; then exit 0; fi
+        if npx --yes vercel@69.1.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"; then
+          # A CLI deploy raises no GitHub deployment event, so prune-deployments.yml would not run.
           uv run va prune || echo "::warning::pruning old deployments failed"
+        else
+          echo "::warning::prebuilt deploy failed; an empty commit has Vercel build it instead"
+          git commit --allow-empty -m "chore: build on Vercel"
+          git pull --rebase
+          git push
         fi

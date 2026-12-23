@@ -4,7 +4,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react"
 
 import type { Quote } from "@/lib/prices/contract"
 import { INSTRUMENTS, isInstrument } from "@/lib/prices/instruments"
-import { isMoving } from "@/lib/prices/session"
+import { isMoving, movesAt } from "@/lib/prices/session"
 import { createQuotes } from "@/lib/prices/store"
 
 const marketOf = (key: string) => (isInstrument(key) ? INSTRUMENTS[key].market : /^\d/.test(key) ? "KR" : "US")
@@ -13,7 +13,8 @@ const store = createQuotes({
   fetch: (...args) => fetch(...args),
   now: Date.now,
   visible: () => document.visibilityState === "visible",
-  moving: (keys) => keys.some((key) => isMoving(marketOf(key))),
+  moving: (key, at) => isMoving(marketOf(key), new Date(at)),
+  movesAt: (key, at) => movesAt(marketOf(key), new Date(at)),
   after: (run, ms) => setTimeout(run, ms),
   cancel: (timer) => clearTimeout(timer as number),
 })

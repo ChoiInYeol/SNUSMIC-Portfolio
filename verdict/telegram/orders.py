@@ -169,7 +169,10 @@ def _count(item: dict, ideas: dict) -> int:
 
 def _signal_note(ideas: dict) -> str:
     """The model itself buys a new signal only while it has money left."""
-    funded = affordable(json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8")))
+    book = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
+    if book["as_of"] != ideas["as_of"]:
+        return ""  # the book did not rebuild tonight: it knows neither the signal nor what money is left
+    funded = affordable(book)
     left = [i["name"] for g in ideas["lists"] if not g["trend"] for i in g["items"] if i["ticker"] not in funded]
     return f"모델은 남은 자금이 없어 매수하지 않음: {', '.join(left)}" if left else ""
 

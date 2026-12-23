@@ -7,7 +7,8 @@ import { Stages } from "@/components/live/stages"
 import { StockName } from "@/components/stock/stock-name"
 import { pct } from "@/lib/format"
 import type { Pending } from "@/lib/holdings"
-import { closing, isOver, openingText } from "@/lib/moments"
+import { isOver, openingText } from "@/lib/moments"
+import { closing } from "@/lib/prices/session"
 
 export const SIDE = { buy: "매수", sell: "매도" } as const
 

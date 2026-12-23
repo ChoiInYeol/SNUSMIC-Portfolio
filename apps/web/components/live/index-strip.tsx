@@ -17,7 +17,7 @@ import type { Market } from "@/lib/schemas"
 const SHOWN = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ100", "USDKRW"] as const satisfies InstrumentKey[]
 const PATIENCE = 7_000 // ms: longer than the price service itself waits
 
-function Cell({ name, quote }: { name: string; quote: Quote | undefined }) {
+function Cell({ name, quote, late }: { name: string; quote: Quote | undefined; late: boolean }) {
   const change = quote?.previous ? (quote.price / quote.previous - 1) * 100 : null
   return (
     <div className="flex min-w-0 flex-col gap-0.5 bg-background px-1.5 py-2 min-[390px]:px-2 sm:px-3">
@@ -31,7 +31,7 @@ function Cell({ name, quote }: { name: string; quote: Quote | undefined }) {
             <Tick value={quote.price} className="text-sm font-semibold">{num(quote.price, quote.price >= 5000 ? 0 : 1)}</Tick>
             <Signed value={change} digits={2} className="text-xs" />
           </>
-        ) : <Skeleton className="h-3.5 w-full self-center" />}
+        ) : late ? <span className="text-sm text-muted-foreground">-</span> : <Skeleton className="h-3.5 w-full self-center" />}
       </dd>
     </div>
   )
@@ -57,10 +57,10 @@ export function IndexStrip({ asOf }: { /** The published closes, as "12.23": wha
         <p className="flex min-h-[9.9rem] items-center bg-background text-xs text-muted-foreground min-[360px]:min-h-[6.6rem] lg:min-h-[3.3rem]">지금 시세를 불러오지 못해 {asOf} 종가로 보여 줍니다.</p>
       ) : (
         <dl className="grid grid-cols-2 gap-px min-[360px]:grid-cols-3 lg:grid-cols-6">
-          {SHOWN.map((key) => <Cell key={key} name={INSTRUMENTS[key].name} quote={quotes[key]} />)}
+          {SHOWN.map((key) => <Cell key={key} name={INSTRUMENTS[key].name} quote={quotes[key]} late={late} />)}
           <div className="flex min-w-0 flex-col justify-center bg-background px-1.5 py-2 text-[0.7rem] text-muted-foreground min-[390px]:px-2 sm:px-3">
             <dt className="sr-only">시세 시각</dt>
-            <dd className="flex flex-col"><State of={quotes.KOSPI} market="KR" now={now} /><State of={quotes.SP500} market="US" now={now} /></dd>
+            <dd className="flex flex-col"><State of={quotes.KOSPI ?? quotes.KOSDAQ} market="KR" now={now} /><State of={quotes.SP500 ?? quotes.NASDAQ100} market="US" now={now} /></dd>
           </div>
         </dl>
       )}

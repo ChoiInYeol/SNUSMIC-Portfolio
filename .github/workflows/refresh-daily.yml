@@ -56,7 +56,10 @@ jobs:
     runs-on: ubuntu-24.04  # playwright 1.60 has no chromium build for ubuntu-latest (26.04) — failed daily since 2026-11-17
     timeout-minutes: ${{ inputs.full && 90 || 60 }}
     steps:
+      # main as it is now: a run that waited behind another one was started on an older commit.
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
 
       # Restored before anything can fail: Actions evicts a cache untouched for 7 days, and these are the
       # only copy of the git-ignored price lake (a 4-week outage in 2026-11 lost it).

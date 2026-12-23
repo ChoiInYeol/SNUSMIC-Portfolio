@@ -5,18 +5,41 @@ import type { Report, StrategyPage } from "../lib/schemas.ts"
 
 import { bookNow, byIndustry, crowded, moveOf, returnNow, roomTo, type Holding, type Placed } from "../lib/book.ts"
 import { gapNow, leaning } from "../lib/gap.ts"
-import { closing, dayWord, isLate, isOver, opening, openingText, stampOf, weekdayAfter } from "../lib/moments.ts"
+import { dayWord, isLate, isOver, openingText, stampOf } from "../lib/moments.ts"
+import { closing, isMoving, movesAt, opening, sessionAfter, shelfLife } from "../lib/prices/session.ts"
 import { sized, whyOf } from "../lib/sizing.ts"
 import { closedTrades, matches, summarize } from "../lib/trades.ts"
 
 const seoul = (text: string) => new Date(`${text}:00+09:00`)
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16)
 const seconds = (text: string) => seoul(text).getTime() / 1000
 const near = (a: number, b: number, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`)
 
 test("New York opens at 23:30 in Seoul in winter and at 22:30 in summer", () => {
-  assert.equal(opening("US", "2026-12-23").toISOString(), "2026-12-23T14:30:00.000Z")
-  assert.equal(opening("US", "2027-07-01").toISOString(), "2027-07-01T13:30:00.000Z")
-  assert.equal(opening("KR", "2026-12-24").toISOString(), "2026-12-24T00:00:00.000Z")
+  assert.equal(iso(opening("US", "2026-12-23")), "2026-12-23T14:30")
+  assert.equal(iso(opening("US", "2027-07-01")), "2027-07-01T13:30")
+  assert.equal(iso(opening("KR", "2026-12-24")), "2026-12-24T00:00")
+})
+
+test("holidays and unusual hours are the pipeline's own", () => {
+  assert.equal(iso(closing("US", "2026-12-24")), "2026-12-24T18:00", "New York closes at 13:00 on Christmas Eve")
+  assert.equal(openingText("KR", "2027-01-04", null), "01.04 10:00 국내 시가")
+  assert.deepEqual([sessionAfter("KR", "2026-12-24"), sessionAfter("KR", "2026-12-30"), sessionAfter("US", "2026-12-24")], ["2026-12-28", "2027-01-04", "2026-12-28"])
+})
+
+test("prices move from the first late one to the last, and the next time is known", () => {
+  assert.deepEqual(["2026-12-24T09:14", "2026-12-24T09:15", "2026-12-24T15:54", "2026-12-24T15:55", "2026-12-25T11:00"].map((t) => isMoving("KR", seoul(t))), [false, true, true, false, false])
+  assert.deepEqual(["2026-12-24T23:29", "2026-12-24T23:30", "2026-12-25T03:04", "2026-12-25T03:05"].map((t) => isMoving("US", seoul(t))), [false, true, true, false])
+  assert.equal(iso(movesAt("KR", seoul("2026-12-24T08:00"))), "2026-12-24T00:15")
+  assert.equal(iso(movesAt("KR", seoul("2026-12-24T16:00"))), "2026-12-28T00:15")
+  assert.equal(iso(movesAt("KR", seoul("2026-12-30T16:00"))), "2027-01-04T01:15")
+})
+
+test("an answer kept while the markets rest is gone when one of them opens", () => {
+  assert.deepEqual(shelfLife(["KR"], [30, 10], [900, 3600], seoul("2026-12-24T11:00")), [30, 10])
+  assert.deepEqual(shelfLife(["KR"], [30, 10], [900, 3600], seoul("2026-12-24T17:00")), [900, 3600])
+  assert.deepEqual(shelfLife(["KR", "US"], [30, 10], [900, 3600], seoul("2026-12-24T22:40")), [900, 2100])
+  assert.deepEqual(shelfLife(["US", "KR"], [30, 10], [900, 3600], seoul("2026-12-24T09:10")), [300, 0])
 })
 
 test("a trade is due until the session it was meant for has ended", () => {
@@ -33,12 +56,7 @@ test("the time of an opening is told in Korea's days, whatever day New York has"
   assert.equal(openingText("KR", "2026-12-28", seoul("2026-12-24T19:30")), "12.28 09:00 국내 시가")
   assert.equal(openingText("KR", "2026-12-24", null), "12.24 09:00 국내 시가")
   assert.deepEqual([dayWord("2026-12-30", seoul("2026-12-29T19:30")), dayWord("2026-12-30", seoul("2026-12-30T00:05")), dayWord("2026-12-30", null)], ["내일", "오늘", "12.30"])
-  assert.equal(new Date(closing("US", "2026-12-23")).toISOString(), "2026-12-23T21:00:00.000Z")
-})
-
-test("without word from the pipeline the next day is the next weekday", () => {
-  assert.equal(weekdayAfter("2026-12-23"), "2026-12-24")
-  assert.equal(weekdayAfter("2026-12-25"), "2026-12-28")
+  assert.equal(iso(closing("US", "2026-12-23")), "2026-12-23T21:00")
 })
 
 test("the page is late only after the evening of the session it should show", () => {
@@ -46,12 +64,18 @@ test("the page is late only after the evening of the session it should show", ()
   assert.equal(isLate("2026-12-24", seoul("2026-12-24T21:31")), true)
 })
 
-test("a price is named by what it is: running, a close, waiting for the first one, or a holiday's", () => {
+test("a price is named by what it is: running, a close, or neither", () => {
   const close = seconds("2026-12-23T15:30")
   assert.deepEqual(stampOf("KR", seconds("2026-12-24T14:12"), seoul("2026-12-24T14:32")), { live: true, text: "국내 14:12, 20분 지연", short: "국내 20분 지연" })
   assert.equal(stampOf("KR", close, seoul("2026-12-23T20:00")).text, "국내 12.23 종가")
   assert.equal(stampOf("KR", close, seoul("2026-12-24T09:10")).text, "국내 12.23 종가, 첫 시세 09:20쯤")
-  assert.equal(stampOf("KR", close, seoul("2026-12-24T11:00")).text, "국내 12.23 종가, 휴장")
+  assert.equal(stampOf("KR", close, seoul("2027-01-04T10:10")).text, "국내 12.23 종가, 첫 시세 10:20쯤")
+  assert.equal(stampOf("KR", close, seoul("2026-12-24T11:00")).text, "국내 12.23 종가", "a late price does not make a trading day a holiday")
+  assert.deepEqual(stampOf("KR", seconds("2026-12-24T15:30"), seoul("2026-12-25T11:00")), { live: false, text: "국내 12.24 종가, 휴장", short: "국내 휴장" })
+  // Seen during the session and again after it: not the close until a later answer says so.
+  assert.equal(stampOf("KR", seconds("2026-12-24T13:40"), seoul("2026-12-24T17:00")).text, "국내 12.24 13:40")
+  assert.equal(stampOf("US", seconds("2026-12-24T01:00"), seoul("2026-12-24T08:00")).text, "미국 12.24 01:00")
+  assert.equal(stampOf("US", seconds("2026-12-25T03:00"), seoul("2026-12-25T03:10")).text, "미국 12.24 종가", "an early close")
   // The New York session of the 23rd ends on the 24th in Seoul and is still the close of the 23rd.
   assert.equal(stampOf("US", seconds("2026-12-24T06:00"), seoul("2026-12-24T09:10")).text, "미국 12.23 종가")
   assert.deepEqual(stampOf("US", seconds("2026-12-24T23:50"), seoul("2026-12-24T23:50")), { live: true, text: "미국 23:50", short: "미국 실시간" })

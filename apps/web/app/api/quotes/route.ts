@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 
 import type { Quote } from "@/lib/prices/contract"
 import { INSTRUMENTS, isInstrument, MAX_KEYS } from "@/lib/prices/instruments"
-import { isMoving } from "@/lib/prices/session"
+import { shelfLife } from "@/lib/prices/session"
 import { quotes } from "@/lib/prices/yahoo"
 import { shareOf } from "@/lib/universe"
 
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const found = await quotes(known.map((k) => k.symbol))
     const out: Record<string, Quote> = {}
     for (const { key, symbol } of known) { const quote = found.get(symbol); if (quote) out[key] = quote }
-    return known.some((k) => isMoving(k.market)) ? answer({ quotes: out }, 200, 30, 10) : answer({ quotes: out }, 200, 900, 3600)
+    return answer({ quotes: out }, 200, ...shelfLife(known.map((k) => k.market), [30, 10], [900, 3600]))
   } catch (error) {
     console.error("quotes:", error)
     return answer({ error: "unavailable" }, 503, 20)

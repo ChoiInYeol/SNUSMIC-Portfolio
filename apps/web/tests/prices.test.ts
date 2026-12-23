@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { QuotesSchema, type Quote } from "../lib/prices/contract.ts"
 import { createQuotes, type Deps } from "../lib/prices/store.ts"
-import { daily, joined } from "../lib/prices/yahoo.ts"
+import { daily, joined, quotes } from "../lib/prices/yahoo.ts"
 
 QuotesSchema.parse({ quotes: {} }) // the store loads this module with its first answer; here it is loaded already, so that the clock below can count the steps
 const DAY = 86_400, SEOUL = 9 * 3600
@@ -43,16 +43,17 @@ test("bars belong to the exchange's day, not to the day in UTC", () => {
 
 /** A store on a clock the test moves by hand. */
 function setup(answer: (keys: string[]) => Record<string, Quote> | null) {
-  let now = 0, visible = true, moving = true
+  let now = 0, visible = true, hours: (at: number) => boolean = () => true, opens = Infinity
   const timers = new Map<number, { at: number; run: () => void }>(), calls: string[][] = []
   const deps: Deps = {
-    fetch: (async (url: string) => {
+    fetch: (async (url: string, { signal }: RequestInit) => {
       const keys = new URL(url, "http://x").searchParams.get("of")!.split(",")
       calls.push(keys)
+      assert.ok(signal, "a request that never ends would stop all others")
       const quotes = answer(keys)
       return quotes ? Response.json({ quotes }) : new Response("", { status: 503 })
     }) as unknown as typeof fetch,
-    now: () => now, visible: () => visible, moving: () => moving,
+    now: () => now, visible: () => visible, moving: (_, at) => hours(at), movesAt: () => opens,
     after: (run, ms) => { const id = Math.random(); timers.set(id, { at: now + ms, run }); return id },
     cancel: (id) => timers.delete(id as number),
   }
@@ -66,7 +67,11 @@ function setup(answer: (keys: string[]) => Record<string, Quote> | null) {
     }
     now = end
   }
-  return { store: createQuotes(deps), calls, pass, hide: () => { visible = false }, show: () => { visible = true }, close: () => { moving = false } }
+  return {
+    store: createQuotes(deps), calls, pass, hide: () => { visible = false }, show: () => { visible = true },
+    /** The market is open until `end` and from `next` on. */
+    trade: (end: number, next = Infinity) => { hours = (at) => at < end || at >= next; opens = next },
+  }
 }
 const quote = (price: number, time = 1): Quote => ({ price, previous: 1, at: time, day: [] })
 
@@ -85,16 +90,55 @@ test("the keys on a page go out in one sorted request and are asked for again ev
   assert.equal(store.get("NVDA")?.price, 11)
 })
 
-test("a hidden tab and a closed market ask for nothing more; coming back does", async () => {
-  const page = setup((keys) => Object.fromEntries(keys.map((k) => [k, quote(1)])))
+const HOUR = 3_600_000
+const same = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, quote(1)]))
+
+test("a hidden tab asks for nothing; coming back does", async () => {
+  const page = setup(same)
   page.store.watch("NVDA", () => {})
   await page.pass(100)
-  page.hide(); await page.pass(600_000)
+  page.hide(); await page.pass(HOUR)
   assert.equal(page.calls.length, 1)
   page.show(); page.store.wake(); await page.pass(100)
   assert.equal(page.calls.length, 2)
-  page.close(); await page.pass(600_000)
+})
+
+test("a price from before the close is asked for once more after it, then not until the market opens again", async () => {
+  const page = setup(same)
+  page.trade(HOUR, 10 * HOUR)
+  page.store.watch("NVDA", () => {})
+  await page.pass(100)
+  page.hide(); await page.pass(2 * HOUR)
+  page.show(); page.store.wake(); await page.pass(100)
+  assert.equal(page.calls.length, 2, "seen at noon, looked at again in the evening: this answer is the close")
+  await page.pass(7 * HOUR)
   assert.equal(page.calls.length, 2)
+  await page.pass(1.1 * HOUR)
+  assert.ok(page.calls.length > 3, "the page was left open across the opening")
+})
+
+test("a page with prices opened after one without asks again", async () => {
+  const page = setup(same)
+  page.store.watch("NVDA", () => {})()
+  await page.pass(HOUR)
+  page.store.watch("NVDA", () => {}); await page.pass(100)
+  const before = page.calls.length
+  await page.pass(60_100)
+  assert.equal(page.calls.length, before + 1)
+})
+
+test("however requests are worded, Yahoo is asked for a symbol once in a while", async (t) => {
+  const asked: string[] = []
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    const symbols = new URL(url).searchParams.get("symbols")!.split(",")
+    asked.push(...symbols)
+    return Response.json({ spark: { result: symbols.filter((s) => s !== "GONE").map((symbol) => ({ symbol, response: [{ meta: { symbol, gmtoffset: 0, regularMarketPrice: 5, regularMarketTime: 9 } }] })) } })
+  })
+  assert.deepEqual([...(await quotes(["A", "GONE", "B"], 0)).keys()], ["A", "B"])
+  assert.deepEqual([...(await quotes(["B", "GONE", "C"], 19_000)).keys()], ["B", "C"])
+  assert.deepEqual(asked, ["A", "GONE", "B", "C"])
+  await quotes(["A"], 20_000)
+  assert.deepEqual(asked.slice(4), ["A"])
 })
 
 test("a service that is down is asked ever less often, and the last price stays", async () => {

@@ -6,7 +6,8 @@ import { TrackSection } from "@/components/ideas/track-section"
 import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { bookStrategy, ideasData, strategyData } from "@/lib/data"
-import { nextSession, placeOf, UNFUNDED } from "@/lib/holdings"
+import { nextSession, placeOf, STUCK, UNFUNDED } from "@/lib/holdings"
+import { monthDay } from "@/lib/moments"
 import type { Market } from "@/lib/schemas"
 import { COMPARED_TEXT, EXIT_TEXT, LIST_INDEX, LIST_TEXT, waitingText, whyOf, type IdeaList } from "@/lib/sizing"
 
@@ -48,7 +49,7 @@ function listsOf(): SizerList[] {
   })
   const held = strategyData.portfolio.positions.filter((p) => !p.exit_pending)
   lists.push({
-    key: "follow", label: "모델 포트폴리오", state: `모델 포트폴리오 ${held.length}종목`, changes: [], how: `${bookStrategy.name} 전략의 현재 비중대로 매수합니다.`, exit: EXIT_TEXT.follow,
+    key: "follow", label: "모델 포트폴리오", state: `모델 포트폴리오 ${held.length}종목${STUCK ? `, ${monthDay(STUCK)} 기준` : ""}`, changes: [], how: `${bookStrategy.name} 전략의 현재 비중대로 매수합니다.`, exit: EXIT_TEXT.follow,
     evidence: null, trend: null, day: null, waiting: null,
     items: held.map((p) => {
       const { name, rs, industry, stage } = placeOf(p.market, p.ticker, p.name)

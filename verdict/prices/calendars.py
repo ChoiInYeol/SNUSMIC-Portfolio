@@ -162,6 +162,15 @@ def month_ended(today: dt.date, after: int = 0) -> dt.date:
     return [day for month in _months(today) if (day := _decision(month, after)) <= today][-1]
 
 
+def unusual_days(market: Market, since: int) -> dict:
+    """What a clock cannot guess about the covered years from `since` on: weekdays without trading, and sessions with
+    other hours as [open, close] in minutes of the exchange's day."""
+    days = (dt.date(since, 1, 1) + dt.timedelta(n) for n in range((dt.date(COVERED_YEARS.stop, 1, 1) - dt.date(since, 1, 1)).days))
+    return {"closed": [day.isoformat() for day in days if day.weekday() < 5 and not is_trading_day(day, market)],
+            "hours": {day.isoformat(): [60 * at.hour + at.minute for at in hours]
+                      for (where, day), hours in SPECIAL_HOURS.items() if where == market and day.year >= since}}
+
+
 def skipped_closures(after: dt.date, until: dt.date, market: Market) -> list[str]:
     """Calendar days strictly between two sessions that are weekday exchange holidays."""
     out = []

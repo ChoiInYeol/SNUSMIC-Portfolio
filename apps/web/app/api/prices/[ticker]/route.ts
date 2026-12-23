@@ -1,5 +1,5 @@
 import { INSTRUMENTS, isInstrument } from "@/lib/prices/instruments"
-import { isMoving } from "@/lib/prices/session"
+import { shelfLife } from "@/lib/prices/session"
 import { history, UnknownSymbol } from "@/lib/prices/yahoo"
 import { shareOf } from "@/lib/universe"
 
@@ -15,9 +15,10 @@ export async function GET(_: Request, { params }: RouteContext<"/api/prices/[tic
   const written = share?.since ? Date.parse(share.since) - YEAR : Infinity
   try {
     const body = await history(ticker, known.symbol, new Date(Math.min(Date.now() - YEARS * YEAR, written)))
-    return isMoving(known.market) ? answer(body, 200, 120, 600) : answer(body, 200, 1800, 7200)
+    return answer(body, 200, ...shelfLife([known.market], [120, 600], [1800, 7200]))
   } catch (error) {
-    if (error instanceof UnknownSymbol) return answer({ error: "unknown" }, 404, 86_400)
+    // Yahoo has said "no such symbol" of shares that trade. One that is ranked did so last week: the reader may try again.
+    if (error instanceof UnknownSymbol && share?.rs == null) return answer({ error: "unknown" }, 404, 3600)
     console.error(`prices ${ticker}:`, error)
     return answer({ error: "unavailable" }, 503, 20)
   }

@@ -7,6 +7,10 @@ const maybe = num.nullable()
 const market = z.enum(["KR", "US"])
 const envelope = { as_of: day }
 
+/** Weekdays on which an exchange is closed, and the days with other hours: when it opens and closes, in minutes of its own day. */
+const UnusualDays = z.object({ closed: z.array(day), hours: z.record(day, z.tuple([z.number().int(), z.number().int()])) })
+export const CalendarSchema = z.object({ KR: UnusualDays, US: UnusualDays })
+
 export const BUCKETS = ["Wrecked", "Drawdown", "Positive", "Winner", "Double", "Multibagger", "Tenbagger", "No quote"] as const
 const Bucket = z.enum(BUCKETS)
 export type Bucket = (typeof BUCKETS)[number]

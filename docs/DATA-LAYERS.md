@@ -50,6 +50,7 @@ data/gold/
 apps/web/data/
   universe, stocks, rs-history         화면에 있는 2,272종목, RS가 있는 2,005종목, 그 1년 이력
   market, sectors                      RS와 단계가 있는 업종 116개, 그 3년 이력
+  calendar                             두 거래소의 휴장일과 특별 거래 시간. 브라우저의 시계가 읽는다
   reports, clubs, stats                리포트, 학회, 특징
   strategy, nav, trend                 전략, 일별 값, 지수 추세
   ideas                                매수 후보

@@ -26,7 +26,9 @@ const Series = z.object({
 })
 type Series = z.infer<typeof Series>
 const Chart = z.object({ chart: z.object({ result: z.array(Series).min(1) }) })
-const Spark = z.object({ spark: z.object({ result: z.array(z.object({ symbol: z.string(), response: z.array(Series.partial({ indicators: true })).min(1) })) }) })
+const SparkSeries = Series.partial({ indicators: true })
+type SparkSeries = z.infer<typeof SparkSeries>
+const Spark = z.object({ spark: z.object({ result: z.array(z.object({ symbol: z.string(), response: z.array(SparkSeries).min(1) })) }) })
 
 /** Yahoo has no such symbol: asking again will not help. */
 export class UnknownSymbol extends Error {}
@@ -112,19 +114,30 @@ export async function history(ticker: string, symbol: string, since: Date): Prom
   }
 }
 
-/** The latest price of each symbol. A symbol Yahoo does not know, or has no trade for, is left out. */
-export async function quotes(symbols: string[]): Promise<Map<string, Quote>> {
-  const batches = Array.from({ length: Math.ceil(symbols.length / SPARK_LIMIT) }, (_, i) => symbols.slice(i * SPARK_LIMIT, (i + 1) * SPARK_LIMIT))
-  const answers = await Promise.all(batches.map((batch) => ask("/v7/finance/spark", { symbols: batch.join(","), range: "1d", interval: "15m" })))
-  const out = new Map<string, Quote>()
-  for (const answer of answers) for (const { symbol, response } of Spark.parse(answer).spark.result) {
-    const { meta, indicators } = response[0]!
-    if (!meta.regularMarketPrice || !meta.regularMarketTime) continue
-    const previous = meta.previousClose ?? meta.chartPreviousClose
-    out.set(symbol, {
-      price: clean(meta.regularMarketPrice), previous: previous ? clean(previous) : null, at: meta.regularMarketTime,
-      day: (indicators?.quote[0]?.close ?? []).flatMap((v) => (v ? [clean(v)] : [])),
-    })
+const HOLD = 20_000 // ms
+const held = new Map<string, { quote: Quote | null; at: number }>()
+
+/**
+ * The latest price of each symbol. A symbol Yahoo does not know, or has no trade for, is left out. An answer serves
+ * every request of the next seconds: pages share most of their symbols, and however a request is worded, Yahoo is
+ * asked for a symbol no more often than that.
+ */
+export async function quotes(symbols: string[], now = Date.now()): Promise<Map<string, Quote>> {
+  const wanted = symbols.filter((symbol) => now - (held.get(symbol)?.at ?? -Infinity) >= HOLD)
+  const batches = Array.from({ length: Math.ceil(wanted.length / SPARK_LIMIT) }, (_, i) => wanted.slice(i * SPARK_LIMIT, (i + 1) * SPARK_LIMIT))
+  await Promise.all(batches.map(async (batch) => {
+    const answer = Spark.parse(await ask("/v7/finance/spark", { symbols: batch.join(","), range: "1d", interval: "15m" }))
+    const found = new Map(answer.spark.result.map(({ symbol, response }) => [symbol, quoteOf(response[0]!)]))
+    for (const symbol of batch) held.set(symbol, { quote: found.get(symbol) ?? null, at: now })
+  }))
+  return new Map(symbols.flatMap((symbol) => { const quote = held.get(symbol)?.quote; return quote ? [[symbol, quote]] : [] }))
+}
+
+function quoteOf({ meta, indicators }: SparkSeries): Quote | null {
+  if (!meta.regularMarketPrice || !meta.regularMarketTime) return null
+  const previous = meta.previousClose ?? meta.chartPreviousClose
+  return {
+    price: clean(meta.regularMarketPrice), previous: previous ? clean(previous) : null, at: meta.regularMarketTime,
+    day: (indicators?.quote[0]?.close ?? []).flatMap((v) => (v ? [clean(v)] : [])),
   }
-  return out
 }

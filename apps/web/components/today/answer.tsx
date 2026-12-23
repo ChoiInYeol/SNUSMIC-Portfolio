@@ -12,7 +12,8 @@ import { bookNow, NEAR, roomTo, type Holding } from "@/lib/book"
 import { pct } from "@/lib/format"
 import { gapNow, leaning, type Gap } from "@/lib/gap"
 import type { HeldShare, Pending } from "@/lib/holdings"
-import { closing, dayWord, isLate, isOver, lateAt, monthDay, openingText, weekday } from "@/lib/moments"
+import { dayWord, isLate, isOver, lateAt, monthDay, openingText, weekday } from "@/lib/moments"
+import { closing } from "@/lib/prices/session"
 
 export type Dual = { title: string; decision: string[]; parts: { up: boolean; next: string }[]; index: Gap & { average: number }; funds: Holding[] }
 
@@ -28,10 +29,12 @@ const stateOf = (parts: Dual["parts"]) => {
  * What to do today, first and largest; then for each of the two strategies what it holds, how that is doing, and how far
  * it is from its next decision. The decision is the last evening's and stays; only what is measured against it moves.
  */
-export function Answer({ pending, unfunded, dual, held, book, asOf, next, usdkrw }: {
+export function Answer({ pending, unfunded, stuck, dual, held, book, asOf, next, usdkrw }: {
   pending: Pending[]
   /** Signals the model book has no money left for. */
   unfunded: Pending[]
+  /** The day the model book has not got past: nothing is known about its trades then. */
+  stuck: string | null
   dual: Dual
   held: HeldShare[]
   book: { name: string; nav: number; today: number | null; total: number }
@@ -60,13 +63,14 @@ export function Answer({ pending, unfunded, dual, held, book, asOf, next, usdkrw
           <h1 className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-muted-foreground">오늘 할 일</span>
             <span className="text-4xl font-bold tracking-tight break-keep sm:text-5xl">
-              {headline.length ? headline.map((part, i) => <span key={part} className="inline-block">{part}{i < headline.length - 1 && <>,&nbsp;</>}</span>) : late ? "자료 갱신 지연" : "매매 없음"}
+              {headline.length ? headline.map((part, i) => <span key={part} className="inline-block">{part}{i < headline.length - 1 && <>,&nbsp;</>}</span>) : late || stuck ? "자료 갱신 지연" : "매매 없음"}
             </span>
           </h1>
           <p className="text-xs break-keep text-muted-foreground tabular-nums">{monthDay(asOf)} 종가로 판단했습니다. 평일 저녁 7시쯤 새로 판단합니다.</p>
         </div>
 
         {late && <Notice icon={<IconAlertTriangle aria-hidden />}>{monthDay(next)} 종가로 한 판단이 아직 올라오지 않았습니다. 아래는 {monthDay(asOf)} 기준입니다.</Notice>}
+        {stuck && <Notice icon={<IconAlertTriangle aria-hidden />}>{book.name}의 보유 종목이 {monthDay(stuck)} 이후 갱신되지 않아 오늘 매매를 알 수 없습니다.</Notice>}
         <TradeList due={due} now={now} />
         {switching && (
           <div className="flex flex-col gap-0.5 text-sm/relaxed break-keep">

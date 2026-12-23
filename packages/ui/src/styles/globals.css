@@ -49,8 +49,23 @@
     --font-sans: var(--font-sans);
 }
 
+/* Until Pretendard has come, the system's Hangul stands in at Pretendard's width, so that no line breaks anew when it does:
+   Malgun Gothic (Windows) is 16% wider, Noto Sans KR (Android) 6%. */
+@font-face {
+    font-family: "Hangul on Windows";
+    src: local("Malgun Gothic"), local("맑은 고딕");
+    size-adjust: 86.4%;
+    unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3;
+}
+@font-face {
+    font-family: "Hangul on Android";
+    src: local("Noto Sans CJK KR"), local("Noto Sans KR");
+    size-adjust: 94%;
+    unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3;
+}
+
 :root {
-    --font-sans: var(--font-pretendard), -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    --font-sans: var(--font-pretendard), "Hangul on Windows", "Hangul on Android", -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     /* Paper and ink. Brand: deep teal (actions, the headline strategy), ochre highlight (verdicts). */
     --background: oklch(0.985 0.004 95);
     --foreground: oklch(0.2 0.015 250);
