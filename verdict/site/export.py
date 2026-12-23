@@ -1,7 +1,7 @@
 """Write the website's page models from the gold layer.
 
-The only writer of apps/web/data/. Each file is shaped for one page, carries schema_version,
-and is parsed with zod by the web build (apps/web/lib/schemas.ts), so a bad file fails the build.
+The only writer of apps/web/data/. Each file is shaped for its pages and holds only what they read; the web build parses
+it with zod (apps/web/lib/schemas.ts), so a bad file fails the build. The same gold gives the same files.
 
   reports.json   every report, one compact row each (home archive, club pages)
   clubs.json     club scorecards and yearly results
@@ -19,7 +19,6 @@ Run after the pipeline: uv run python -m verdict.site.export
 """
 from __future__ import annotations
 
-import datetime as dt
 import json
 import sys
 
@@ -27,7 +26,7 @@ from verdict import lake
 from verdict.site.factory import build_factory, build_growth
 from verdict.site.lab import build_lab, build_overfit, build_trend
 from verdict.site.market import build_market, build_rs_history, build_sectors, build_universe
-from verdict.site.page import SCHEMA_VERSION, load, write
+from verdict.site.page import load, write
 from verdict.site.reports import build_reports, build_stats, share_names
 from verdict.site.strategy import build_nav, build_strategy
 
@@ -49,15 +48,12 @@ def main() -> int:
     factory = build_factory(load(lake.GOLD_FACTORY))
     growth = build_growth(load(lake.GOLD_REPORT_GRAPH), load(lake.GOLD_REPORT_GROWTH), load(lake.GOLD_REPORT_SIGNALS), load(lake.GOLD_REPORT_PATTERNS),
                           [json.loads(line) for line in lake.GOLD_REPORT_TRIALS.read_text(encoding="utf-8").splitlines()])
-    ideas = {**load(lake.GOLD_IDEAS), "schema_version": SCHEMA_VERSION}
-    ideas["lists"] = [{"decision": [], **group} for group in ideas["lists"]]
     universe = build_universe(rs, stocks["stocks"], rows, names, load(lake.SILVER_BOARDS))
     sectors = build_sectors(history, market["industries"], universe["shares"], rows)
-    generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy), ("nav.json", build_nav(load(lake.GOLD_NAV), funded)),
                           ("market.json", market), ("stocks.json", stocks), ("universe.json", universe), ("sectors.json", sectors), ("rs-history.json", build_rs_history(history)),
-                          ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas), ("trend.json", trend), ("factory.json", factory), ("growth.json", growth)):
-        write(name, {**payload, "generated_at": generated_at})
+                          ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", load(lake.GOLD_IDEAS)), ("trend.json", trend), ("factory.json", factory), ("growth.json", growth)):
+        write(name, payload)
     return 0
 
 

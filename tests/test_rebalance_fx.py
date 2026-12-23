@@ -57,7 +57,7 @@ def test_monthly_rebalance_holds_us_position_flat(constant_us_world):
         ticker_reports=w["ticker_reports"],
         weight_schedule=w["schedule"],
     )
-    nav = [v for _, v in [(e["date"], e["nav"]) for e in result["equity"]]]
+    nav = list(result["nav_df"])
     start = nav[0]
     final = nav[-1]
 

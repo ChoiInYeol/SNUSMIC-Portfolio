@@ -4,7 +4,6 @@ INITIAL_COST = {
     "initial_capital": 100.0,
     "nav": [("2024-01-01", 90.0), ("2025-01-01", 90.0)],
     "total_return_pct": -10.0,
-    "initial_year_return_pct": -10.0,
     "mdd_pct": -10.0,
 }
 

@@ -111,7 +111,7 @@ def strategy_tests(workers: int) -> dict:
     _load_strategies(as_of)
     days = pd.DatetimeIndex(_STATE["calendar"])
     fx.set_usdkrw(_STATE["fx"])
-    index = returns_of(compare.load_dca_benchmarks(days)[STRATEGY_INDEX].bfill().to_numpy()[:, None])[:, 0]
+    index = returns_of(compare.load_rivals(days)[STRATEGY_INDEX].bfill().to_numpy()[:, None])[:, 0]
     out = {}
     with ProcessPoolExecutor(workers, initializer=_load_strategies, initargs=(as_of,)) as pool:
         for key, axes in STRATEGY_AXES.items():

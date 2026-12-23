@@ -1,4 +1,4 @@
-"""What a strategy is held against: indices with dividends, the saving plans' indices, and the mix W keeps idle money in."""
+"""What a strategy is held against, in won, and the mix W keeps idle money in."""
 from __future__ import annotations
 
 import datetime as dt
@@ -8,10 +8,7 @@ import pandas as pd
 
 from verdict import lake
 from verdict.backtest import fx
-from verdict.prices.indices import (
-    load_gld, load_kospi, load_kospi_total_return, load_nasdaq, load_nasdaq_total_return, load_sp500, load_sp500_total_return,
-    load_usdkrw,
-)
+from verdict.prices.indices import load_gld, load_kospi, load_nasdaq, load_sp500, load_usdkrw
 
 
 def align_causal_quotes(series: pd.Series, index: pd.DatetimeIndex, name: str) -> pd.Series:
@@ -85,8 +82,8 @@ def load_benchmarks() -> tuple[pd.Series, pd.Series, pd.Series, pd.Series, pd.Se
     return tuple(series)
 
 
-def load_dca_benchmarks(index: pd.DatetimeIndex) -> dict[str, pd.Series]:
-    """Monthly-contribution comparisons from prices/benchmarks.py, in KRW on the strategy calendar."""
+def load_rivals(index: pd.DatetimeIndex) -> dict[str, pd.Series]:
+    """The total-return indices and top-10 baskets of prices/benchmarks.py, in won on the strategy's days."""
     frame = pd.read_csv(lake.GOLD_BENCHMARKS, index_col=0, parse_dates=True)
     if fx.usdkrw is None:
         raise ValueError("USDKRW: no quotes to value the US benchmarks in KRW")
@@ -96,16 +93,3 @@ def load_dca_benchmarks(index: pd.DatetimeIndex) -> dict[str, pd.Series]:
         series = align_causal_quotes(frame[name].dropna(), index, name)
         out[name] = series * usdkrw if name in ("NASDAQ100", "SP500", "US_TOP10") else series
     return out
-
-
-def load_total_return_benchmarks() -> tuple[pd.Series, pd.Series, pd.Series]:
-    """Dividend-reinvested KOSPI, S&P500 and NASDAQ for the buy-and-hold comparisons."""
-    series = []
-    for name, loader in (("KOSPI TR", load_kospi_total_return), ("S&P500 TR", load_sp500_total_return),
-                         ("NASDAQ TR", load_nasdaq_total_return)):
-        observed = loader()
-        if observed.empty or not np.isfinite(observed.to_numpy()).all() or (observed <= 0).any():
-            raise ValueError(f"{name} requires finite, positive observed benchmark prices")
-        print(f"  {name}: {observed.index[0].date()} to {observed.index[-1].date()}", flush=True)
-        series.append(observed)
-    return tuple(series)

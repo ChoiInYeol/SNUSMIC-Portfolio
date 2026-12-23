@@ -36,7 +36,7 @@ def _generated_at() -> str:
 def build_latest_signals(data: dict) -> dict:
     """Map the internal signals block to the public API shape."""
     sig = data.get("signals", {})
-    params = data.get("params", {})
+    headline = sig.get("headline_strategy", "")
     regime_raw = sig.get("regime") or {}
 
     # open_positions: map internal fields → public fields
@@ -85,13 +85,13 @@ def build_latest_signals(data: dict) -> dict:
 
     # parking note for regime
     regime_state = regime_raw.get("state", "ON")
-    parking_label = "allweather" if params.get("headline_key", "").startswith("W_") else "kospi"
+    parking_label = "allweather" if headline.startswith("W_") else "kospi"
 
     return {
         "schema_version": SCHEMA_VERSION,
         "as_of": sig.get("as_of", ""),
         "generated_at": _generated_at(),
-        "headline_strategy": sig.get("headline_strategy", params.get("headline_key", "")),
+        "headline_strategy": headline,
         "disclaimer": DISCLAIMER_EN,
         "disclaimer_ko": DISCLAIMER_KO,
         "regime": {

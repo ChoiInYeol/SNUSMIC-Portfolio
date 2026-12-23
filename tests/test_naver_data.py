@@ -151,7 +151,7 @@ def test_published_files_hold_computed_fields_only(gold):
         {"market": "US", "ticker": "NONE", "name": "NONE", "weight_pct": 40, "return_pct": 2}]}
     market, stocks = market_page.build_market(out, book, {("KR", "000001"): "가", ("US", "BRK-B"): "버크셔"})
     assert market["industries"][0]["spread"] == [70] and [s["name"] for s in stocks["stocks"]] == ["가", "버크셔"]
-    assert [(p["name"], p["rs"], p["stage"]) for p in market["book"]["positions"]] == [("가", 70, "둔화"), ("NONE", None, None)]
+    assert [(p["ticker"], p["industry"]) for p in market["book"]["positions"]] == [("000001", market["industries"][0]["name"]), ("NONE", None)]
     lake.GOLD_MARKET_RS.write_text(json.dumps({"stocks": [{"market": "KR"}] * 10}), encoding="utf-8")
     assert publish.ranks() == {}  # one Korean share where ten were rated: the load stopped halfway
 

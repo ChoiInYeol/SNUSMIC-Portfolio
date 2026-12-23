@@ -7,13 +7,12 @@ import pandas as pd
 import pytest
 from financial_oracle_vectors import FX_EXIT, INITIAL_COST
 
-from verdict.backtest import accounting, fx, inputs, metrics, parking, wealth
+from verdict.backtest import accounting, fx, inputs, metrics, parking
 
 
 def test_initial_entry_cost_is_not_erased_from_metrics():
     result = metrics.compute_result(INITIAL_COST["nav"], [], INITIAL_COST["initial_capital"], "cost")
     assert result["metrics"]["total_return_pct"] == INITIAL_COST["total_return_pct"]
-    assert result["yearly"][0]["return_pct"] == INITIAL_COST["initial_year_return_pct"]
     assert result["metrics"]["mdd_pct"] == INITIAL_COST["mdd_pct"]
 
 
@@ -71,29 +70,6 @@ def test_future_school_append_cannot_change_past_consensus():
     key = ("KR_000001", dt.date(2020, 1, 2))
     assert first[key] == second[key] == 1
     assert second[("KR_000001", dt.date(2025, 1, 2))] == 2
-
-
-def test_monthly_contribution_cannot_earn_return_before_it_is_deposited(monkeypatch):
-    monkeypatch.setattr(wealth, "DCA_INITIAL", 100.0)
-    monkeypatch.setattr(wealth, "DCA_BASE_MONTHLY", 10.0)
-    monkeypatch.setattr(wealth, "DCA_STEP", 0.0)
-    dates = pd.to_datetime(["2024-01-31", "2024-02-01"])
-    prices = pd.Series([100.0, 110.0], index=dates)
-    result = wealth.compute_wealth_simulation_multi(
-        prices, {"KOSPI": prices}, dates[0].date(), dates[-1].date(),
-    )
-    # 100 * 1.10 + 10 close deposit; not (100 + 10) * 1.10 = 121.
-    assert result["final_strategy_value"] == 120
-    assert result["final_benchmark_values"]["KOSPI"] == 120
-    assert result["final_contributed"] == 110
-
-
-def test_benchmark_future_first_quote_is_not_backfilled_into_past():
-    dates = pd.to_datetime(["2024-01-31", "2024-02-01"])
-    nav = pd.Series([100.0, 110.0], index=dates)
-    future_only = pd.Series([110.0], index=dates[-1:])
-    with pytest.raises(ValueError, match="point-in-time"):
-        wealth.compute_wealth_simulation_multi(nav, {"KOSPI": future_only}, dates[0].date(), dates[-1].date())
 
 
 def test_parking_regime_gate_does_not_read_same_day_close():

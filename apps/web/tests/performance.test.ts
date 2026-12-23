@@ -7,7 +7,6 @@ import { fallsFrom, measure, periodEnds } from "../lib/ranges.ts"
 
 const read = (file: string) => JSON.parse(readFileSync(new URL(`../data/${file}.json`, import.meta.url), "utf8"))
 const nav = read("nav") as { dates: string[]; lines: { key: string; values: number[] }[] }
-const strategy = read("strategy") as { wealth: { dates: string[]; contributed: number[]; benchmarks: Record<string, { values: number[] }>; strategies: Record<string, number[]> } }
 
 const dates = Array.from({ length: 1462 }, (_, i) => new Date(Date.UTC(2020, 0, 1) + i * 86_400_000).toISOString().slice(0, 10)) // four years, 2020-01-01 to 2024-01-01
 const growing = (rate: number) => dates.map((_, i) => 100 * (1 + rate) ** (i / 365.25))
@@ -55,16 +54,9 @@ test("a chart's table keeps to a few rows and always has the last day", () => {
   assert.equal(periodEnds(dates, 0, dates.length - 1).length, 17) // quarters, and the first day of 2024
 })
 
-test("paying in monthly gives the pipeline's amounts from the daily values", () => {
-  const { wealth } = strategy, from = nav.dates.indexOf(wealth.dates[0]!), paid = payIns(nav.dates, from)
-  assert.equal(from, 1) // nav.json starts at 100 the day before the first trading day
-  assert.equal(paid.reduce((sum, p) => sum + p.amount, 0), wealth.contributed.at(-1))
-  const theirs = { ...Object.fromEntries(Object.entries(wealth.benchmarks).map(([key, b]) => [key, b.values])), ...wealth.strategies }
-  for (const line of nav.lines) {
-    const worth = worthOf(nav.dates, from, line.values)
-    // The last day is left out: nav.json and strategy.json may come from runs a day apart on a developer's machine.
-    wealth.dates.slice(0, -1).forEach((day, i) => near(worth[nav.dates.indexOf(day)]! / theirs[line.key]![i]!, 1, 0.0005))
-  }
+test("money paid in earns nothing before its day", () => {
+  const worth = worthOf(["2024-01-31", "2024-02-01", "2024-02-02"], 0, [100, 110, 121]) // 10M × 1.1 + 1M, not (10M + 1M) × 1.1; then × 1.1
+  ;[10_000_000, 12_000_000, 13_200_000].forEach((amount, i) => near(worth[i]!, amount, 0.01))
 })
 
 test("the rate on money paid in weighs it by the time it was there", () => {

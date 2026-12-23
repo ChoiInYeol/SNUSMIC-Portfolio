@@ -8,7 +8,7 @@ import tomllib
 from verdict import lake
 from verdict.factory import spec
 from verdict.site.catalog import FACTORY_PARTS, GOALS, SIGNAL_AXES
-from verdict.site.page import SCHEMA_VERSION, num
+from verdict.site.page import num
 
 FACTORY_LISTS = {"combo-reports": "REPORTS", "combo-kospi200": "KOSPI200", "combo-kosdaq150": "KOSDAQ150"}
 
@@ -32,11 +32,11 @@ def build_factory(found: dict) -> dict:
                 effects.setdefault((group, name), {})[pool] = {w: num(v, 1) for w, v in gap.items()}
     strategies = [{
         "key": r["key"], "name": spec.load(r["key"]).doc["name"], "source": re.sub(r" ?\([\w/]+\.py\)", "", r["source"]), "idea": r["idea"], "universe": r["universe"], "start": r["start"], "cut": r["cut"], "tried": r["tried"], "made": r["made"],
-        **{f"{w}_{k}": num(r["choice"][w][k], 1) for w in ("all", "later") for k in ("cagr", "index_cagr", "mdd", "gap", "timing", "list", "pick")},
+        "all_mdd": num(r["choice"]["all"]["mdd"], 1), **{f"{w}_{k}": num(r["choice"][w][k], 1) for w in ("all", "later") for k in ("gap", "timing", "list", "pick")},
         "gates": {k: None if g["value"] is None else g["passed"] for k, g in r["gates"].items()},
     } for r in found["strategies"] if (spec.FOLDER / f"{r['key']}.toml").exists()]
     strategies.sort(key=lambda s: (s["made"] is not None, -sum(v is True for v in s["gates"].values()), -s["later_gap"]))
-    return {"schema_version": SCHEMA_VERSION, "as_of": max(r["end"] for r in found["strategies"]), "tried": found["tried"], "space": sum(rows[k]["space"] for k in FACTORY_LISTS),
+    return {"as_of": max(r["end"] for r in found["strategies"]), "tried": found["tried"],
             "effects": [{"group": group, "name": name, "lists": lists} for (group, name), lists in effects.items()], "strategies": strategies}
 
 
@@ -60,8 +60,8 @@ def build_growth(graph: dict, growth: dict, signals: dict, patterns: dict, trial
     trials = [t for t in trials if (t.get("engine", 1), t.get("panel")) == latest]  # what older engines or data said stays on record only
     sure = {called(t): num(t["t"], 1) for t in trials}  # an idea tried again on a later version counts as it did there
     return {
-        "schema_version": SCHEMA_VERSION, "as_of": growth["data"], "since": grown["since"], "settings": graph["settings"],
-        "runs": signals["tests"] + sum(t["settings"] for t in trials), "periods": signals["periods"], "average": lead(graph["average"]), "agree": {k: num(v, 2) for k, v in signals["agree"].items()},
+        "as_of": growth["data"], "since": grown["since"], "settings": graph["settings"],
+        "runs": signals["tests"] + sum(t["settings"] for t in trials), "periods": signals["periods"], "average": lead(graph["average"]), "agree": {"later": num(signals["agree"]["later"], 2)},
         "axes": [{"name": SIGNAL_AXES[a["part"]][0], "values": [SIGNAL_AXES[a["part"]][1][str(v)] for v in a["values"]]} for a in graph["axes"]],
         "combos": [{"kind": c["mark"] or "setting", "at": c["at"], **lead(c)} for c in graph["combos"]],
         "deciles": [lead(d) for d in graph["deciles"]],

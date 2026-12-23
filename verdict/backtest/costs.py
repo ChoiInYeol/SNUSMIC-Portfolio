@@ -1,7 +1,7 @@
 """Trading costs of every backtest engine, in one place.
 
 Selling pays the Korean securities transaction tax. Both directions pay slippage and commission, which nobody
-can know exactly, so every result is computed for each value in FRICTIONS; the published figures use the higher.
+can know exactly: published figures use the higher value in FRICTIONS, and the lab's own screen shows both.
 The tax is charged on US shares too: they have none, but a Korean account pays for the currency exchange.
 Index parking is an ETF trade: no tax. Accounts that froze their costs when they opened pass their own with `using`.
 """

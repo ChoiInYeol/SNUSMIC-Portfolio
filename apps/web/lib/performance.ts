@@ -71,7 +71,7 @@ export function worstFalls(values: number[], most: number): Fall[] {
   return [...falls].sort((a, b) => a.depth - b.depth).slice(0, most)
 }
 
-/** Paying in as the pipeline does (verdict/backtest/wealth.py): 10M won at the start, then 1M on the first day of each month, and 1M more a month every two years. */
+/** Paying in: 10M won at the start, then 1M on the first day of each month, and 1M more a month every two years. */
 const FIRST = 10_000_000, MONTHLY = 1_000_000, STEP_MONTHS = 24
 
 export function payIns(dates: string[], from: number, to = dates.length - 1): { day: number; amount: number }[] {

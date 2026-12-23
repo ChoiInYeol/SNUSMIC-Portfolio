@@ -187,11 +187,11 @@ def dual(key: str, plan: spec.Plan, parts: list[dict], before: dict[int, dict], 
         last = before.get(part["after"])
         if last and last["day"] != part["day"]:
             lines += [f"자금의 {len(parts)}분의 1을 새로 판단했습니다." if len(parts) > 1 else "", *decision(last, part, names, plan.size)]
-    stand = [{"decided": p["day"], "up": p["up"], "next": (month_end(as_of, p["after"]) if p["day"] == month_ended(as_of, p["after"]).isoformat()
-                                                           else month_ended(as_of, p["after"])).isoformat()} for p in parts]  # the second: still to be decided
+    stand = [{"up": p["up"], "next": (month_end(as_of, p["after"]) if p["day"] == month_ended(as_of, p["after"]).isoformat()
+                                      else month_ended(as_of, p["after"])).isoformat()} for p in parts]  # the second: still to be decided
     return {"key": key, "decision": [line for line in lines if line], "items": items + funds(allweather.WEIGHTS, 1 - sum(weights.values()), today),
-            "trend": {"up": any(p["up"] for p in parts), "decided": max(p["decided"] for p in stand), "next": min(p["next"] for p in stand), "gap": round(gap, 1),
-                      "as_of": as_of.isoformat(), "average": live.average(plan), "parts": stand},
+            "trend": {"up": any(p["up"] for p in parts), "next": min(p["next"] for p in stand), "gap": round(gap, 1), "as_of": as_of.isoformat(),
+                      "average": live.average(plan), "parts": stand},
             "waiting": [] if all(p["up"] for p in parts) else report_items(dict.fromkeys(waiting, plan.size), pool, known, today)}
 
 
@@ -216,7 +216,7 @@ def _priced(rows: list[tuple], today: dt.date) -> list[dict]:
 def index_evidence(test: dict) -> dict:
     rows = {r["key"]: r for r in test["rows"]}
     rule, index = rows["rule"], rows["index"]
-    return {"start": test["start"], "end": test["end"], "cagr_pct": round(rule["cagr"], 1), "mdd_pct": round(rule["mdd"], 1),
+    return {"start": test["start"], "cagr_pct": round(rule["cagr"], 1), "mdd_pct": round(rule["mdd"], 1),
             "index_cagr_pct": round(index["cagr"], 1), "index_mdd_pct": round(index["mdd"], 1), "low": round(rule["low"], 1), "high": round(rule["high"], 1), "made": None}
 
 
@@ -227,7 +227,7 @@ def file_evidence(found: dict, key: str) -> dict | None:
         print(f"::warning::{key}.toml has changed since it was tested: no evidence is shown. Run: uv run va factory study {key}")
         return None
     whole = row["base"]["all"]
-    return {"start": row["start"], "end": row["end"], **{f"{k}_pct": round(whole[k], 1) for k in ("cagr", "mdd", "index_cagr", "index_mdd")},
+    return {"start": row["start"], **{f"{k}_pct": round(whole[k], 1) for k in ("cagr", "mdd", "index_cagr", "index_mdd")},
             "low": round(whole["gap"] - whole["error"], 1), "high": round(whole["gap"] + whole["error"], 1), "made": row["made"]}
 
 
@@ -258,7 +258,7 @@ def build(records: list[dict]) -> tuple[dict, dict]:
          "evidence": file_evidence(evidence, STEADY)},
         {**dual("KOSPI200", spec.load(KOSPI200).plan(), other["parts"], idea_record.decided(records, "KOSPI200", since), other["gap"], other["waiting"], {**sold, **members}, known,
                 dt.date.fromisoformat(other["as_of"]), today), "evidence": file_evidence(evidence, KOSPI200)},
-        *({"key": index, "decision": [], "trend": {**{k: state[k] for k in ("up", "decided", "next", "gap", "as_of")}, "average": INDEX_AVERAGE, "parts": []},
+        *({"key": index, "decision": [], "trend": {**{k: state[k] for k in ("up", "next", "gap", "as_of")}, "average": INDEX_AVERAGE, "parts": []},
            "evidence": index_evidence(tests["index_trend"][index]), "waiting": [], "items": index_items(state, trend, industries, today)}
           for index, state in trend["indexes"].items() if index not in trend["dual"]),
         {"key": "signal", "decision": [], "trend": None, "evidence": None, "waiting": [], "items": signals(book, today)},
@@ -273,8 +273,7 @@ def build(records: list[dict]) -> tuple[dict, dict]:
             if row["rs"] is not None and row["quote_date"] == ranks["as_of"][row["market"]]:
                 row["rs"] = published.get(share, row["rs"])  # of the same close: the number the other pages show
             row["traded_krw"] = None if traded is None else round(traded * (float(dollar.iloc[-1]) if row["market"] == "US" else 1), -6)
-    ideas = {"schema_version": "1.0", "as_of": book["as_of"], "strengths_as_of": market["as_of"],
-             "usdkrw": round(float(dollar.iloc[-1]), 2), "stop_pct": STOP * 100, "lists": lists}
+    ideas = {"as_of": book["as_of"], "usdkrw": round(float(dollar.iloc[-1]), 2), "lists": lists}
     decided = {"steady": parts, "KOSPI200": other["parts"]}
     kept = {"reports": before, **{g["key"]: g["items"] for g in lists if g["key"] in trend["indexes"]}}
     for group in lists:

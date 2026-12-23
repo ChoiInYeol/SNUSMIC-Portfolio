@@ -23,12 +23,10 @@ BENCHMARKS: dict[str, str] = {"NASDAQ100": "나스닥 100", "SP500": "S&P 500", 
                               "US_TOP10": "미국 시총 상위 10", "KR_TOP10": "한국 시총 상위 10"}
 
 # key: (name, family, rule summary)
-STRATEGIES: dict[str, tuple[str, str, str]] = {
-    "W_allweather_chandelier": ("추세추종 + 4자산 균등", "추세추종", "매수 리포트가 나오면 다음 거래일 시가에 매수하고, 트레일링 스탑으로 매도합니다. 대기자금은 금, 나스닥, S&P 500, 코스피에 25%씩 투자합니다."),
-    "S_msharpe": ("최대 샤프", "비중 최적화", "리포트 종목을 샤프 비율이 가장 높은 비중으로 매달 리밸런싱합니다. 종목당 최대 15%입니다."),
+STRATEGIES: dict[str, tuple[str, str]] = {
+    "W_allweather_chandelier": ("추세추종 + 4자산 균등", "매수 리포트가 나오면 다음 거래일 시가에 매수하고, 트레일링 스탑으로 매도합니다. 대기자금은 금, 나스닥, S&P 500, 코스피에 25%씩 투자합니다."),
+    "S_msharpe": ("최대 샤프", "리포트 종목을 샤프 비율이 가장 높은 비중으로 매달 리밸런싱합니다. 종목당 최대 15%입니다."),
 }
-
-FAMILIES = ("추세추종", "비중 최적화")
 
 # Monthly relative-strength portfolios (verdict/market/backtest.py RULES): name, what it holds
 RS_RULES: dict[str, tuple[str, str]] = {

@@ -73,4 +73,4 @@ def test_a_days_lists_are_written_once(prices):
     (kept,) = idea_record.logs()
     assert kept["recorded_at"].startswith("2026-12-22") and kept["decided"] == decided
     assert kept["lists"] == {"steady": [], "reports": [{"market": "US", "ticker": "A", "name": "A", "price": 1}]}
-    assert idea_record.score([kept])["reports"] == {"since": "2026-12-21", "scored": 0, "waiting": 0, "avg_return_pct": None, "avg_index_pct": None, "beat": 0, "picks": []}
+    assert idea_record.score([kept])["reports"] == {"since": "2026-12-21", "scored": 0, "avg_return_pct": None, "avg_index_pct": None, "beat": 0, "picks": []}

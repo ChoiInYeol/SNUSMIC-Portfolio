@@ -113,7 +113,6 @@ def score(records: list[dict]) -> dict[str, dict]:
                 picks.append(pick)
         done = [p for p in picks if p["return_pct"] is not None and p["index_pct"] is not None]
         mean = lambda name: round(sum(p[name] for p in done) / len(done), 2) if done else None  # noqa: E731
-        out[key] = {"since": own[0]["as_of"] if own else None, "scored": len(done), "waiting": sum(p["status"] == "waiting" for p in picks),
-                    "avg_return_pct": mean("return_pct"), "avg_index_pct": mean("index_pct"),
+        out[key] = {"since": own[0]["as_of"] if own else None, "scored": len(done), "avg_return_pct": mean("return_pct"), "avg_index_pct": mean("index_pct"),
                     "beat": sum(p["return_pct"] > p["index_pct"] for p in done), "picks": picks[::-1]}
     return out

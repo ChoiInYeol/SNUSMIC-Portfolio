@@ -1,7 +1,6 @@
 """Return, fall and Sharpe ratio of a daily value, by year and period, and what is left of a Sharpe after many tries."""
 from __future__ import annotations
 
-import datetime as dt
 import math
 from statistics import NormalDist
 
@@ -9,7 +8,6 @@ import numpy as np
 import pandas as pd
 
 from verdict.backtest.config import CASH_YIELD_DAILY, IS_END, OOS_START
-from verdict.backtest.frames import asof_col, asof_raw
 
 
 def excess_sharpe_daily(nav: pd.Series) -> float | None:
@@ -91,22 +89,6 @@ def compute_result(
             "mdd_pct": round(_mdd * 100, 2),
         }
 
-    year_last = nav_df.resample("YE").last().dropna()
-    yearly = year_last.pct_change()
-    if len(year_last):
-        # First calendar year's return is measured against initial capital, not first recorded NAV.
-        yearly.iloc[0] = year_last.iloc[0] / start_capital - 1
-    yearly = (yearly * 100).round(2)
-
-    equity_weekly = [
-        {"date": ts.date().isoformat(), "nav": round(v / start_capital, 4)}
-        for ts, v in nav_df.resample("W-FRI").last().dropna().items()
-    ]
-
-    # Max single trade return
-    max_trade = max((t["return_pct"] for t in closed_trades), default=None)
-    max_trade_info = max(closed_trades, key=lambda t: t["return_pct"], default=None)
-
     result: dict = {
         "label": label,
         "metrics": {
@@ -118,19 +100,14 @@ def compute_result(
             "total_return_pct": round(total_return * 100, 2),
             "cagr_pct": round(cagr * 100, 2) if cagr is not None else None,
             "sharpe": round(sharpe, 2) if sharpe is not None else None,
-            "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
             "mdd_pct": round(mdd * 100, 2),
             "trades": len(closed_trades),
             "win_rate_pct": round(len(wins) / len(closed_trades) * 100, 1) if closed_trades else None,
             "avg_hold_days": round(sum(t["days"] for t in closed_trades) / len(closed_trades), 1) if closed_trades else None,
-            "max_single_return_pct": round(max_trade, 2) if max_trade is not None else None,
-            "best_trade_ticker": max_trade_info.get("display_name", max_trade_info.get("ticker")) if max_trade_info else None,
         },
         "in_sample": period_metrics(is_mask),
         "out_of_sample": period_metrics(oos_mask),
         **({"execution": {"fills": fills}} if all(pair for pair, _ in lots) else {}),
-        "yearly": [{"year": ts.year, "return_pct": float(v) if not math.isnan(v) else None} for ts, v in yearly.items()],
-        "equity": equity_weekly,
         "trades": trades,
         "nav_df": nav_df,
     }
@@ -138,10 +115,6 @@ def compute_result(
         result["open_positions"] = open_positions
     return result
 
-
-# ──────────────────────────────────────────────────────────────────────────────
-# v24: Deflated Sharpe Ratio + 워크포워드 일관성
-# ──────────────────────────────────────────────────────────────────────────────
 
 def compute_dsr_stats(all_strategies: dict[str, dict], retired: dict[str, float] | None = None) -> dict[str, dict]:
     """Deflated Sharpe Ratio (Bailey & López de Prado 2014) — 다중검정 보정.
@@ -199,106 +172,3 @@ def compute_dsr_stats(all_strategies: dict[str, dict], retired: dict[str, float]
             "significant_after_deflation": bool(norm.cdf((sr - sr0) * scale) >= 0.95),
         }
     return out
-
-
-WF_WINDOW_MONTHS = 6   # 워크포워드 윈도 길이
-WF_MIN_OBS = 40        # 이보다 짧은 꼬리 윈도는 통계에서 제외
-
-
-def compute_walkforward(
-    all_strategies: dict[str, dict],
-    kospi: pd.Series,
-    window_months: int = WF_WINDOW_MONTHS,
-) -> dict[str, dict]:
-    """롤링 윈도 일관성 — 단일 IS/OOS 분할의 보완.
-
-    NAV를 달력 기준 6개월 윈도로 잘라 윈도별 수익률·샤프·MDD와 같은 구간
-    KOSPI 수익률을 비교한다. 파라미터 재적합은 하지 않는다 — S는
-    문헌 고정 파라미터이고, W의 샹들리에 값은 IS에서 골랐으므로
-    IS 구간 윈도는 참고치, OOS(2024-01 이후) 윈도가 진짜 검증이다.
-    """
-    out: dict[str, dict] = {}
-    for key, r in all_strategies.items():
-        nav = r.get("nav_df")
-        if nav is None or len(nav) < WF_MIN_OBS:
-            continue
-        grp = (nav.index.year * 12 + (nav.index.month - 1)) // window_months
-        windows: list[dict] = []
-        for _, sub in nav.groupby(grp):
-            if len(sub) < WF_MIN_OBS:
-                continue
-            _wf = excess_sharpe(sub)
-            sharpe = round(_wf, 2) if _wf is not None else None
-            w_ret = float(sub.iloc[-1] / sub.iloc[0] - 1)
-            mdd = float((sub / sub.cummax() - 1).min())
-            k0 = asof_raw(kospi, sub.index[0])
-            k1 = asof_raw(kospi, sub.index[-1])
-            k_ret = (k1 / k0 - 1) if (not math.isnan(k0) and not math.isnan(k1) and k0 > 0) else None
-            windows.append({
-                "start": sub.index[0].date().isoformat(),
-                "end": sub.index[-1].date().isoformat(),
-                "return_pct": round(w_ret * 100, 2),
-                "sharpe": sharpe,
-                "mdd_pct": round(mdd * 100, 2),
-                "kospi_return_pct": round(k_ret * 100, 2) if k_ret is not None else None,
-                "beat_kospi": (w_ret > k_ret) if k_ret is not None else None,
-                "oos": sub.index[0].date() >= OOS_START,
-            })
-
-        if not windows:
-            continue
-
-        def _consistency(ws: list[dict]) -> dict | None:
-            if not ws:
-                return None
-            sharpes = sorted(w["sharpe"] for w in ws if w["sharpe"] is not None)
-            beats = [w["beat_kospi"] for w in ws if w["beat_kospi"] is not None]
-            return {
-                "n_windows": len(ws),
-                "positive_pct": round(sum(1 for w in ws if w["return_pct"] > 0) / len(ws) * 100, 1),
-                "beat_kospi_pct": round(sum(beats) / len(beats) * 100, 1) if beats else None,
-                "median_sharpe": (
-                    round(sharpes[len(sharpes) // 2], 2) if len(sharpes) % 2 == 1
-                    else round((sharpes[len(sharpes) // 2 - 1] + sharpes[len(sharpes) // 2]) / 2, 2)
-                ) if sharpes else None,
-                "worst_sharpe": min(sharpes) if sharpes else None,
-                "worst_window_return_pct": min(w["return_pct"] for w in ws),
-            }
-
-        out[key] = {
-            "windows": windows,
-            "consistency": _consistency(windows),
-            "consistency_oos": _consistency([w for w in windows if w["oos"]]),
-        }
-    return out
-
-
-# ──────────────────────────────────────────────────────────────────────────────
-# Extension gauge helper
-# ATR% Multiple from 50-MA (Minervini 커뮤니티 관행, TradingView Fred6724)
-#   A = ATR(14) / price   (ATR%)
-#   B = (price - 50SMA) / 50SMA  (% gain from 50-SMA)
-#   extension = B / A
-# Returns None if insufficient data.
-# ──────────────────────────────────────────────────────────────────────────────
-
-def compute_extension(df: pd.DataFrame, day: dt.date) -> float | None:
-    """
-    과열 게이지: ATR% Multiple from 50-MA.
-    A = ATR(14)/price,  B = (price-50SMA)/50SMA
-    extension = B / A.
-    양수 = 50SMA 위 과열; 음수 = 50SMA 아래.
-    None = 데이터 불충분.
-    """
-    price = asof_col(df, "close", day)
-    if price <= 0:
-        return None
-    atr14 = asof_col(df, "atr14", day)
-    if not atr14 or atr14 <= 0:
-        return None
-    ma50 = asof_col(df, "ma50", day)
-    if not ma50 or ma50 <= 0:
-        return None
-    A = atr14 / price          # ATR%
-    B = (price - ma50) / ma50  # % from 50SMA
-    return round(B / A, 2)

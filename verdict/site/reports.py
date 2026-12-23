@@ -6,9 +6,8 @@ import re
 
 from verdict import lake
 from verdict.site.catalog import CLUBS
-from verdict.site.page import SCHEMA_VERSION, median, num, pct
+from verdict.site.page import median, num, pct
 
-MODERN_START = "2019-07-01"
 SCORE_ONLY = ("return_1y_pct",)
 LEGAL_FORM = re.compile(r"[,\s]+(?:&\s*)?(?:inc|corp|corporation|co|company|ltd|limited|plc|n\.v)\.?$", re.I)
 
@@ -62,7 +61,6 @@ def scorecard(rows: list[dict]) -> dict:
     targeted = [r for r in priced if r["target_hit"] is not None]
     return {
         "reports": len(scored),
-        "priced": len(priced),
         "with_target": len(targeted),
         "target_hits": sum(1 for r in targeted if r["target_hit"]),
         "hit_rate_pct": pct(sum(1 for r in targeted if r["target_hit"]), len(targeted)),
@@ -70,7 +68,6 @@ def scorecard(rows: list[dict]) -> dict:
         "median_return_pct": median(r["return_pct"] for r in priced),
         "median_alpha_pct": median(r["alpha_pct"] for r in priced),
         "median_return_1y_pct": median(r["return_1y_pct"] for r in priced),
-        "matured_1y": sum(1 for r in priced if r["return_1y_pct"] is not None),
     }
 
 
@@ -84,7 +81,7 @@ def build_reports(dataset: dict, names: dict[tuple[str, str], str]) -> tuple[dic
         raise ValueError("report ids collide")
     as_of = max(r["latest_trade_date"] for r in dataset["records"] if r["latest_trade_date"])  # last priced session, not the run date
     shipped = [{k: v for k, v in r.items() if k not in SCORE_ONLY} for r in rows]
-    reports = {"schema_version": SCHEMA_VERSION, "as_of": as_of, "modern_start": MODERN_START, "reports": shipped}
+    reports = {"as_of": as_of, "reports": shipped}
 
     clubs = []
     for key, label in CLUBS.items():
@@ -93,16 +90,23 @@ def build_reports(dataset: dict, names: dict[tuple[str, str], str]) -> tuple[dic
         years = sorted({r["date"][:4] for r in mine if r["date"] and r["modern"]})
         clubs.append({
             "key": key, "label": label,
-            "first_date": dated[0] if dated else None, "last_date": dated[-1] if dated else None,
+            "first_date": dated[0] if dated else None,
             "total_reports": len(mine), "archive_reports": sum(1 for r in mine if not r["modern"]),
             "score": scorecard(mine),
             "yearly": [{"year": int(y), **scorecard([r for r in mine if r["date"] and r["date"][:4] == y])} for y in years],
         })
-    return reports, {"schema_version": SCHEMA_VERSION, "as_of": as_of, "modern_start": MODERN_START,
-                     "all": scorecard(rows), "clubs": clubs}, rows
+    return reports, {"as_of": as_of, "all": scorecard(rows), "clubs": clubs}, rows
 
 
 # ── stats ────────────────────────────────────────────────────────────────────
 
 def build_stats(stats: dict) -> dict:
-    return {"schema_version": SCHEMA_VERSION, **{k: v for k, v in stats.items() if k != "generated_at"}}
+    seen, study = stats["consensus"], stats["event_study"]
+    return {
+        "as_of": stats["as_of"], "universe": {k: stats["universe"][k] for k in ("n_reports", "n_by_tier", "base_rate_pct")},
+        "features": [{k: f[k] for k in ("key", "label", "unit", "desc")} for f in stats["features"]],
+        "lift": {key: {"bins": [{k: b[k] for k in ("lo", "hi", "n", "success")} for b in table["bins"]]} for key, table in stats["lift"].items()},
+        "consensus": {"window_days": seen["window_days"], "groups": [{k: g[k] for k in ("label", "n", "success_pct")} for g in seen["groups"]]},
+        "event_study": {**{k: study[k] for k in ("horizon", "days", "groups", "histogram")},
+                        "year": {k: study["year"][k] for k in ("n", "mean", "median", "beat_pct", "mean_without_top_decile")}},
+    }

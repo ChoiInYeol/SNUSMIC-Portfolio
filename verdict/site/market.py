@@ -4,7 +4,7 @@ from __future__ import annotations
 from verdict.backtest.allweather import SMALLER
 from verdict.prices import marcap
 from verdict.site.catalog import PARKED
-from verdict.site.page import SCHEMA_VERSION, num, pct
+from verdict.site.page import num
 from verdict.site.reports import scorecard
 
 LEADERS = 8
@@ -28,24 +28,16 @@ def build_market(rs: dict, book: dict, names: dict[tuple[str, str], str]) -> tup
         industries.append({
             "market": g["market"], "name": g["industry"], "stage": g["stage"], "stocks": len(own),
             "rs": num(g["rs"], 1), "rs_month_ago": num(g["rs_month_ago"], 1), "return_1m": num(g["return_1m"], 1),
-            "return_3m": num(g["return_3m"], 1), "strong_pct": pct(sum(s["rs"] >= 80 for s in own), len(own)),
+            "return_3m": num(g["return_3m"], 1),
             "spread": [s["rs"] for s in own],
             "leaders": [{"ticker": s["ticker"], "name": s["name"], "rs": s["rs"]} for s in own[:LEADERS]],
         })
-    by_ticker = {(s["market"], s["ticker"]): s for s in stocks}
-    stage = {(g["market"], g["name"]): g["stage"] for g in industries}
-    positions = []
-    for p in sorted(book["positions"], key=lambda p: -p["weight_pct"]):
-        s = by_ticker.get((p["market"], p["ticker"]), {})
-        positions.append({
-            "market": p["market"], "ticker": p["ticker"], "name": names.get((p["market"], p["ticker"]), p["name"]),
-            "weight_pct": num(p["weight_pct"]), "return_pct": num(p["return_pct"]), "rs": s.get("rs"), "rs_month_ago": s.get("rs_month_ago"),
-            "industry": s.get("industry"), "stage": stage.get((p["market"], s.get("industry"))),
-        })
+    industry = {(s["market"], s["ticker"]): s["industry"] for s in stocks}
+    positions = [{"market": p["market"], "ticker": p["ticker"], "industry": industry.get((p["market"], p["ticker"]))}
+                 for p in sorted(book["positions"], key=lambda p: -p["weight_pct"])]
     as_of = max(rs["as_of"].values())
-    market = {"schema_version": SCHEMA_VERSION, "as_of": as_of, "as_of_by_market": rs["as_of"], "industries": industries,
-              "book": {"strategy": book["strategy"], "as_of": book["as_of"], "positions": positions}}
-    return market, {"schema_version": SCHEMA_VERSION, "as_of": as_of, "stocks": stocks}
+    market = {"as_of": as_of, "as_of_by_market": rs["as_of"], "industries": industries, "book": {"as_of": book["as_of"], "positions": positions}}
+    return market, {"as_of": as_of, "stocks": stocks}
 
 
 def build_universe(rs: dict, stocks: list[dict], rows: list[dict], names: dict[tuple[str, str], str], boards: dict[str, str]) -> dict:
@@ -70,7 +62,7 @@ def build_universe(rs: dict, stocks: list[dict], rows: list[dict], names: dict[t
                for t, name in sorted(FUNDS.items()) if t not in known]
     if len({s["ticker"] for s in shares}) != len(shares):
         raise ValueError("a ticker stands for two shares: pages are addressed by ticker alone")
-    return {"schema_version": SCHEMA_VERSION, "as_of": max(rs["as_of"].values()), "shares": shares}
+    return {"as_of": max(rs["as_of"].values()), "shares": shares}
 
 
 def build_sectors(history: dict, industries: list[dict], shares: list[dict], rows: list[dict]) -> dict:
@@ -93,11 +85,11 @@ def build_sectors(history: dict, industries: list[dict], shares: list[dict], row
             continue
         out.append({"market": g["market"], "name": g["name"], "rs": past["rs"], "breadth": past["breadth"], "index": level(past["change"]),
                     "score": scorecard(written.get((g["market"], g["name"]), []))})
-    return {"schema_version": SCHEMA_VERSION, "as_of": max(h["dates"][-1] for h in history.values()),
+    return {"as_of": max(h["dates"][-1] for h in history.values()),
             "weeks": {m: h["dates"] for m, h in history.items()}, "all": {m: level(h["market"]) for m, h in history.items()}, "industries": out}
 
 
 def build_rs_history(history: dict) -> dict:
     """Two digits a week per share, "00" for a week without a rank."""
-    return {"schema_version": SCHEMA_VERSION, "as_of": max(h["dates"][-1] for h in history.values()),
+    return {"as_of": max(h["dates"][-1] for h in history.values()),
             "weeks": {m: h["shares"]["dates"] for m, h in history.items()}, "shares": {t: line for h in history.values() for t, line in h["shares"]["rs"].items()}}

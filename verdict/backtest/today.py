@@ -8,7 +8,6 @@ import pandas as pd
 from verdict.backtest.accounting import round_to_tick
 from verdict.backtest.config import MAX_POSITIONS
 from verdict.backtest.frames import asof_value
-from verdict.backtest.metrics import compute_extension
 from verdict.prices.calendars import next_trading_day
 
 
@@ -39,7 +38,7 @@ def compute_today_signals(
         슬롯 여유(slots.available)와 함께 보고.
       - 매도 임박(approaching_stop): 트레일링 스탑 3% 이내 포지션
         + 현재가가 이미 스탑 아래인 포지션(stop_hit=True → 다음 시가 청산).
-      - 보유 중(open_positions): 현 포지션 + 스탑 레벨 + 과열계수.
+      - 보유 중(open_positions): 현 포지션 + 스탑 레벨.
       - 레짐(regime): T- 헤드라인일 때 KOSPI vs 200MA 상태.
         OFF = 유휴 현금 파킹 수익 0% (현금 보유). 진입 자체는 차단하지 않음 — 정직하게 명시.
       - watching(대기)은 카운트만 — 리포트 흐름이지 전략의 임박 신호가 아님.
@@ -93,7 +92,6 @@ def compute_today_signals(
         entry_price = float(pos.get("entry_price", 0))
         unrealized_pct = round((current_price / entry_price - 1) * 100, 2) if current_price and entry_price else None
         stop_level = pos.get("stop")
-        highest = pos.get("highest", entry_price)
         days_elapsed = (as_of - pos["entry_date"]).days if hasattr(pos.get("entry_date"), "date") else (as_of - dt.date.fromisoformat(str(pos.get("entry_date", as_of)))).days
 
         dist_to_stop_pct = None
@@ -113,9 +111,6 @@ def compute_today_signals(
             for r in sorted(past_tr, key=lambda x: x["report_date"], reverse=True)[:5]
         ]
 
-        # Extension gauge (visible regardless of strategy family)
-        ext_val = compute_extension(df, as_of) if df is not None else None
-
         pos_info: dict = {
             "ticker": ticker,
             "market": pos.get("market", "KR"),
@@ -125,8 +120,6 @@ def compute_today_signals(
             "current_price": round(current_price, 4) if current_price else None,
             "unrealized_pct": unrealized_pct,
             "days_elapsed": days_elapsed,
-            "highest_since_entry": round(float(highest), 4) if highest else None,
-            "extension": ext_val,   # ATR% multiple from 50-MA (과열 게이지)
             "trigger_schools": trigger_schools,
             "trigger_reports": trigger_reports,
             "entry_reason": pos.get("entry_reason", ""),   # v18: 왜 진입했는가
@@ -225,7 +218,6 @@ def compute_today_signals(
     return {
         "as_of": as_of.isoformat(),
         "headline_strategy": headline_label,
-        "disclaimer": "백테스트 규칙의 기계적 적용이며 투자 권유가 아닙니다. 과거 데이터 기반 시뮬레이션으로 미래 수익을 보장하지 않습니다.",
         "regime": regime,
         "slots": {
             "max_positions": max_positions,
@@ -235,7 +227,6 @@ def compute_today_signals(
         "open_positions": open_positions,
         "approaching_stop": approaching_stop,
         "imminent_buys": imminent_buys,
-        "watching_count": watching_count,
         "counts": {
             "open": len(open_positions),
             "approaching_stop": len(approaching_stop),

@@ -1,4 +1,4 @@
-"""What every page file shares: the schema version, how a number is rounded, and how a file is written."""
+"""What every page file shares: how a number is rounded, and how a file is written."""
 from __future__ import annotations
 
 import json
@@ -6,8 +6,6 @@ import statistics
 
 from verdict import lake
 from verdict.files import replace_atomic
-
-SCHEMA_VERSION = "1"
 
 
 def load(path):

@@ -31,7 +31,7 @@ from verdict.prices.clock import closed_bar_end
 from verdict.prices.indices import fetch_yahoo_index
 from verdict.prices.store import flush_bronze
 
-FIRST_MONTH = "2019-12"  # month-end before the wealth simulation starts (SIM_START 2020-01-01)
+FIRST_MONTH = "2019-12"  # month-end before the backtests start (SIM_START 2020-01-01)
 TOP_N = 10
 KEEP = 15                # members stored per snapshot, so the cut-off can be inspected
 MIN_PRICED = 8           # a month with fewer priced members fails instead of shrinking the basket
