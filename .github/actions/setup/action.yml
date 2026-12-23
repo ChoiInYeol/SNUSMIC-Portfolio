@@ -32,13 +32,16 @@ runs:
       with:
         node-version: "24"
 
-    # Kept on the lockfile: npm ci took 46s.
+    # Kept on the lockfile. npm puts a second version of a package in the workspace that asked for it.
     - name: Restore web dependencies
       id: web
       if: inputs.web == 'true'
       uses: actions/cache@v6.1.0
       with:
-        path: node_modules
+        path: |
+          node_modules
+          apps/*/node_modules
+          packages/*/node_modules
         key: web-deps-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
     - if: inputs.web == 'true' && steps.web.outputs.cache-hit != 'true'
       run: npm ci --no-audit --no-fund

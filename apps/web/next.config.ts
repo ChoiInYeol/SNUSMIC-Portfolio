@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   // written to the ISR cache: 2,300 pages after every deployment could use up the plan's monthly writes.
   cacheComponents: true,
   partialPrefetching: true,
+  // Every build starts from nothing. The stored results of one build stopped every build after it ("from_graphs_inner
+  // was canceled", 2026-12-24): a task that was cancelled is stored as failed. They saved about 8 s.
+  experimental: { turbopackFileSystemCacheForBuild: false },
   redirects: async () => [{ source: "/lab/overfit", destination: "/lab#overfit", permanent: true }],
   // The daily refresh commits data only, on code that tests.yml already type-checked when it was pushed;
   // its build sets SKIP_TYPECHECK=1 and keeps the zod parse of apps/web/data as the gate.

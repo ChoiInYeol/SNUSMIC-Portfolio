@@ -24,9 +24,4 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           web: "true"
-      - uses: actions/cache@v6.1.0
-        with:
-          path: apps/web/.next/cache
-          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json', 'apps/web/**/*.ts', 'apps/web/**/*.tsx', 'apps/web/**/*.css', 'packages/ui/src/**') }}
-          restore-keys: next-${{ runner.os }}-
       - run: uv run va check

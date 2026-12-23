@@ -15,14 +15,6 @@ inputs:
 runs:
   using: composite
   steps:
-    # Next's build cache is keyed on the code, not the data: daily runs hit it exactly and skip saving it
-    # (compile 0.5s with it, 8.6s without).
-    - uses: actions/cache@v6.1.0
-      with:
-        path: apps/web/.next/cache
-        key: next-${{ runner.os }}-${{ hashFiles('package-lock.json', 'apps/web/**/*.ts', 'apps/web/**/*.tsx', 'apps/web/**/*.css', 'packages/ui/src/**') }}
-        restore-keys: next-${{ runner.os }}-
-
     # The pinned Vercel CLI, kept instead of fetched by npx on every run (7.6s).
     - uses: actions/cache@v6.1.0
       with:
