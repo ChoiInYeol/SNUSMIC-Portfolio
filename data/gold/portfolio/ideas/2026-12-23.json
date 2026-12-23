@@ -1,0 +1,140 @@
+{
+ "as_of": "2026-12-23",
+ "recorded_at": "2026-12-23T10:06:43+00:00",
+ "decided": {
+  "steady": {
+   "day": "2026-11-30",
+   "up": false,
+   "shares": []
+  }
+ },
+ "lists": {
+  "steady": [],
+  "reports": [
+   {
+    "market": "KR",
+    "ticker": "263860",
+    "name": "지니언스",
+    "price": 65800.0
+   },
+   {
+    "market": "KR",
+    "ticker": "092870",
+    "name": "엑시콘",
+    "price": 62100.0
+   },
+   {
+    "market": "KR",
+    "ticker": "281820",
+    "name": "케이씨텍",
+    "price": 114200.0
+   },
+   {
+    "market": "KR",
+    "ticker": "028050",
+    "name": "삼성E&A",
+    "price": 71700.0
+   },
+   {
+    "market": "US",
+    "ticker": "RBRK",
+    "name": "RBRK",
+    "price": 139.4
+   },
+   {
+    "market": "US",
+    "ticker": "PGNY",
+    "name": "PGNY",
+    "price": 38.32
+   },
+   {
+    "market": "KR",
+    "ticker": "251970",
+    "name": "펌텍코리아",
+    "price": 75100.0
+   },
+   {
+    "market": "KR",
+    "ticker": "236200",
+    "name": "슈프리마",
+    "price": 68200.0
+   },
+   {
+    "market": "KR",
+    "ticker": "282330",
+    "name": "BGF리테일",
+    "price": 141900.0
+   },
+   {
+    "market": "US",
+    "ticker": "SXT",
+    "name": "SXT",
+    "price": 125.11
+   }
+  ],
+  "KOSPI200": [
+   {
+    "market": "US",
+    "ticker": "SPY",
+    "name": "SPY",
+    "price": 731.48
+   },
+   {
+    "market": "US",
+    "ticker": "TLT",
+    "name": "TLT",
+    "price": 79.98
+   },
+   {
+    "market": "US",
+    "ticker": "IEF",
+    "name": "IEF",
+    "price": 90.72
+   },
+   {
+    "market": "US",
+    "ticker": "GLD",
+    "name": "GLD",
+    "price": 331.29
+   },
+   {
+    "market": "US",
+    "ticker": "DBC",
+    "name": "DBC",
+    "price": 28.46
+   }
+  ],
+  "KOSDAQ150": [
+   {
+    "market": "US",
+    "ticker": "SPY",
+    "name": "SPY",
+    "price": 731.48
+   },
+   {
+    "market": "US",
+    "ticker": "TLT",
+    "name": "TLT",
+    "price": 79.98
+   },
+   {
+    "market": "US",
+    "ticker": "IEF",
+    "name": "IEF",
+    "price": 90.72
+   },
+   {
+    "market": "US",
+    "ticker": "GLD",
+    "name": "GLD",
+    "price": 331.29
+   },
+   {
+    "market": "US",
+    "ticker": "DBC",
+    "name": "DBC",
+    "price": 28.46
+   }
+  ]
+ }
+}
