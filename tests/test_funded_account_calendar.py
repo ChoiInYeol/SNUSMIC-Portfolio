@@ -59,7 +59,7 @@ VERIFIED_CLOSURES = {
 def test_weekday_closures_match_the_verified_exchange_calendars(market):
     import pandas as pd
     closed = {d.date().isoformat() for d in pd.bdate_range("2026-01-01", "2027-12-31") if not calendars.is_trading_day(d.date(), market)}
-    assert closed == VERIFIED_CLOSURES[market]
+    assert closed == VERIFIED_CLOSURES[market] == set(calendars.unusual_days(market, 2026)["closed"])  # the last is the browser's list
 
 
 def test_special_hours_cutoffs():
@@ -72,7 +72,8 @@ def test_special_hours_cutoffs():
     assert rules.expected_session("KR", dt.datetime(2026, 11, 19, 7, 0, tzinfo=utc)) == D("2026-11-18")
     assert rules.expected_session("KR", dt.datetime(2026, 11, 19, 7, 50, tzinfo=utc)) == D("2026-11-19")
     # Late 10:00 first-session opens: plans freeze before 09:00, which is earlier, so no rule changes.
-    assert calendars.SPECIAL_HOURS[("KR", D("2027-01-04"))][0] == dt.time(10)
+    assert calendars.unusual_days("KR", 2026)["hours"]["2027-01-04"] == [600, 930]
+    assert calendars.unusual_days("US", 2026)["hours"]["2026-12-24"] == [570, 780]
 
 
 @pytest.mark.parametrize("market, instant, expected", [

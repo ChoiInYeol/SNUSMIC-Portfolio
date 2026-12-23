@@ -83,3 +83,13 @@ def test_indexes_that_hold_the_same_funds_share_one_table(monkeypatch):
     doc["lists"][2] = {"key": "KOSDAQ150", "trend": {**down, "up": True, "next": "2026-11-30"}, "items": [fund], "waiting": []}
     orders.ideas_card(doc)
     assert "코스닥 150 추세장" in drawn[1] and "자료 갱신 대기" in drawn[1]
+
+
+def test_only_tonights_book_says_there_is_no_money_left(tmp_path, monkeypatch):
+    monkeypatch.setattr(orders.lake, "GOLD_SOTA_PORTFOLIO", tmp_path / "sota.json")
+    ideas = {"as_of": "2026-12-24", "lists": [{"trend": None, "items": [{"ticker": "AAA", "name": "가나"}]}]}
+    book = {"as_of": "2026-12-24", "nav_krw": 1e8, "parked_krw": 0, "cash_krw": 0, "positions": [], "buy_candidates": [{"ticker": "AAA", "market": "KR"}]}
+    (tmp_path / "sota.json").write_text(json.dumps(book), encoding="utf-8")
+    assert "가나" in orders._signal_note(ideas)
+    (tmp_path / "sota.json").write_text(json.dumps({**book, "as_of": "2026-12-23"}), encoding="utf-8")
+    assert orders._signal_note(ideas) == ""  # a book that failed to rebuild knows neither the signal nor the money
