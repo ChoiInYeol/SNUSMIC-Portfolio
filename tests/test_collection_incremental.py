@@ -4,7 +4,7 @@ import pytest
 import requests
 
 from verdict import lake
-from verdict.collect import ewha, kuvic, pdfs, star, yig
+from verdict.collect import ewha, kuvic, pdfs, star, voera, yig
 from verdict.collect.manifest import transcription_complete, transcription_version
 
 
@@ -85,3 +85,26 @@ def test_a_list_that_cannot_be_read_fails_its_collector(monkeypatch, collect, an
         monkeypatch.setattr(club, "polite_get", get)
     with pytest.raises((RuntimeError, requests.RequestException)):
         collect()
+
+
+@pytest.mark.parametrize(("answers", "listed"), [
+    ([(200, ""), (502, ""), (200, "/forum/view/9")], True),
+    ([(200, ""), (200, ""), (200, "")], False),
+    ([(403, "")], False),  # refused: not asked again
+])
+def test_an_empty_voera_list_is_asked_for_again_unless_refused(monkeypatch, answers, listed):
+    monkeypatch.setattr(voera.time, "sleep", lambda seconds: None)
+
+    class Page:
+        def goto(self, url, **kwargs):
+            status, self.text = answers.pop(0)
+            return SimpleNamespace(status=status)
+        def content(self): return self.text
+        def title(self): return ""
+
+    if listed:
+        voera.open_list(Page())
+    else:
+        with pytest.raises(RuntimeError):
+            voera.open_list(Page())
+    assert not answers

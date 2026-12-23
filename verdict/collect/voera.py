@@ -13,6 +13,8 @@ from verdict.collect.pdfs import DELAY_SECONDS, USER_AGENT, build_sha_index, dow
 BASE = "https://www.voera.co.kr"
 LIST = BASE + "/Research"
 MAX_PAGES = 20  # safety ceiling; about 13 exist
+AGAIN = (0, 10, 30)  # seconds before each try at the list: 4 of 18 runs in December 2026 got a short page without posts
+REFUSED = (401, 403, 429)  # the site says no: not asked again
 FORUM_ID_RE = re.compile(r"/forum/view/([0-9]+)")
 PDF_RE = re.compile(r'href="((?:https?:)?//storage\.googleapis\.com/cr-resource/forum/[^"]+\.pdf)"')
 DATE_META_RE = re.compile(r'<meta[^>]+name="date"[^>]+content="([^"]+)"', re.IGNORECASE)
@@ -49,10 +51,22 @@ def parse_detail(post_id: str, text: str) -> dict | None:
     }
 
 
+def open_list(page) -> None:
+    for wait in AGAIN:
+        time.sleep(wait)
+        answer = page.goto(LIST, wait_until="networkidle", timeout=60_000)  # the next request waits DELAY_SECONDS
+        if FORUM_ID_RE.search(page.content()):
+            return
+        print(f"  no posts on the list: HTTP {answer.status}, {page.title()!r}", flush=True)
+        if answer.status in REFUSED:
+            break
+    raise RuntimeError("the Voera forum lists no posts: the site is down, has changed or refuses")
+
+
 def list_posts(page, known_ids: set[str], full: bool) -> list[str]:
     """Post ids by pressing the list's page buttons. Unless `full`, stops after a page whose posts are all known."""
     found: dict[str, None] = {}
-    page.goto(LIST, wait_until="networkidle", timeout=60_000)  # the next request waits DELAY_SECONDS
+    open_list(page)
     for number in range(1, MAX_PAGES + 1):
         ids = dict.fromkeys(FORUM_ID_RE.findall(page.content()))
         fresh = [post for post in ids if post not in found]
@@ -73,8 +87,6 @@ def list_posts(page, known_ids: set[str], full: bool) -> list[str]:
         except Exception as exc:  # noqa: BLE001 - what was listed so far is still worth collecting
             print(f"  pagination stop at page {number}: {exc}", flush=True)
             break
-    if not found:
-        raise RuntimeError("the Voera forum lists no posts: the site is down or has changed")
     return list(found)
 
 
