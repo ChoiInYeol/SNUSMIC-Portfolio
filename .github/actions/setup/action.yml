@@ -1,9 +1,12 @@
 name: setup
-description: The Python packages, Node 24 and, when asked for, the site's packages.
+description: The Python packages and, when asked for, the site's packages with Node 24 and a headless browser.
 
 inputs:
   web:
-    description: Restore node_modules too
+    description: Node 24 and node_modules
+    default: "false"
+  browser:
+    description: Playwright's Chromium
     default: "false"
 
 runs:
@@ -39,4 +42,20 @@ runs:
         key: web-deps-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
     - if: inputs.web == 'true' && steps.web.outputs.cache-hit != 'true'
       run: npm ci --no-audit --no-fund
+      shell: bash
+
+    # For the browser collectors (KUVIC, SMIC, VOERA) and the pictures in the evening message, kept per Playwright
+    # version (uv.lock). The runner's own Chrome blocks SMIC's API page (ERR_BLOCKED_BY_CLIENT, 2026-12-14).
+    # GitHub's Ubuntu image already has Chromium's system libraries. Without a browser prices still refresh and
+    # the message goes out as text, so a failed download does not stop the job.
+    - name: Restore Playwright Chromium
+      id: playwright
+      if: inputs.browser == 'true'
+      uses: actions/cache@v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ hashFiles('uv.lock') }}
+    - if: inputs.browser == 'true' && steps.playwright.outputs.cache-hit != 'true'
+      continue-on-error: true
+      run: uv run python -m playwright install --only-shell chromium
       shell: bash

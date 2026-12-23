@@ -16,16 +16,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           ref: main
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --frozen
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup
         with:
-          node-version: "24"
-          cache: npm
-      - run: npm ci
+          web: "true"
       # Before the script changes any secret: a broken build leaves the bot as it is.
       - name: Production build
         env:

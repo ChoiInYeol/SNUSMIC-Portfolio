@@ -1,7 +1,7 @@
 name: funded-orders
 # Next-open order plans for the funded paper account (funded-w50-v2).
 # Gated on data readiness, not a fixed clock: runs only after a refresh workflow on main succeeded
-# (pipeline, publication checks incl. funded_account.py --check, and the artifact commit). Both refresh
+# (pipeline, publication checks incl. `va account --check`, and the artifact commit). Both refresh
 # workflows run the same backtest hook, so plans frozen by the manual full sweep are delivered too;
 # per-revision receipts prevent duplicates. The sender re-checks that each market's plan was
 # frozen from that market's latest completed session and that its open has not started; otherwise it
@@ -33,38 +33,22 @@ jobs:
     timeout-minutes: 10
     steps:
       # refresh-daily pushes its artifacts to main after the run's own head SHA, so read main.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           ref: main
-      - uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-      - run: uv sync --frozen
-      # Pictures: Chromium from the collectors' cache and Pretendard from the site's packages. Without
+      # The message is pictures: the browser draws them, and Pretendard comes with the site's packages. Without
       # either, the sender says so in a warning and sends its text instead.
-      - name: Restore Playwright Chromium
-        id: playwright
-        uses: actions/cache/restore@v4
+      - uses: ./.github/actions/setup
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('uv.lock') }}
-      - if: steps.playwright.outputs.cache-hit != 'true'
-        run: uv run python -m playwright install --only-shell chromium
-      - name: Restore web dependencies (the typeface)
-        id: web-deps
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: web-deps-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
-      - if: steps.web-deps.outputs.cache-hit != 'true'
-        run: npm ci --ignore-scripts --no-audit --no-fund
+          web: "true"
+          browser: "true"
       # The candidates do not depend on the mock account: they go out even when its check fails (the job then fails).
       - name: Artifact replays from Bronze
         id: account
         continue-on-error: true
         run: uv run va account --check
       # restore/save split: receipts written before a failure (partial delivery) are still saved.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6.1.0
         with:
           path: artifacts/telegram
           key: telegram-orders-${{ github.run_id }}
@@ -82,7 +66,7 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
           uv run va orders "${args[@]}"
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6.1.0
         if: always()
         with:
           path: artifacts/telegram

@@ -1,6 +1,6 @@
 name: prune-deployments
 
-# Keep only the live production deployment on Vercel and GitHub (scripts/prune_deployments.py).
+# Keep only the live production deployment on Vercel and GitHub.
 on:
   deployment_status:
   workflow_dispatch:
@@ -19,9 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --frozen
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
       - run: uv run va prune
         env:
           GITHUB_TOKEN: ${{ github.token }}

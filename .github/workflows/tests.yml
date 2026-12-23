@@ -1,6 +1,7 @@
 name: tests
 
-# Unit tests, lint, types and the production build (which zod-parses apps/web/data).
+# `uv run va check`, the command to run before a commit too: unit tests, lint, types and the production build
+# (which zod-parses apps/web/data), side by side.
 on:
   push:
     branches: [main]
@@ -9,34 +10,23 @@ on:
 permissions:
   contents: read
 
+# A newer push makes the older run pointless.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  pytest:
+  check:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
         with:
-          enable-cache: true
-
-      - run: uv python install 3.12
-
-      - run: uv sync --frozen
-
-      - run: uv run pytest
-
-      - uses: actions/setup-node@v4
+          web: "true"
+      - uses: actions/cache@v6.1.0
         with:
-          node-version: "24"
-          cache: npm
-
-      - run: npm ci
-
-      - run: npm test
-
-      - run: npm run lint
-
-      - run: npm run typecheck
-
-      - run: npm run build
+          path: apps/web/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json', 'apps/web/**/*.ts', 'apps/web/**/*.tsx', 'apps/web/**/*.css', 'packages/ui/src/**') }}
+          restore-keys: next-${{ runner.os }}-
+      - run: uv run va check

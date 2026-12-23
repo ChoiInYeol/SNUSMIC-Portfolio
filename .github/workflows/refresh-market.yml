@@ -50,7 +50,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: main
-      - uses: ./.github/actions/setup
+      - name: Set up Python and Node
+        uses: ./.github/actions/setup
         with:
           web: "true"
       - name: Market data and the pages that show it
@@ -59,7 +60,8 @@ jobs:
         run: uv run va market
       - id: changed
         run: '[ -z "$(git status --porcelain data apps/web/data)" ] || echo "yes=true" >> "$GITHUB_OUTPUT"'
-      - if: steps.changed.outputs.yes == 'true'
+      - name: Build, commit and deploy
+        if: steps.changed.outputs.yes == 'true'
         uses: ./.github/actions/publish
         with:
           message: "chore: market data"

@@ -1,8 +1,8 @@
 name: refresh-daily
 run-name: ${{ inputs.telegram_request_id && format('refresh-daily · Telegram {0}', inputs.telegram_request_id) || 'refresh-daily' }}
 
-# Weekdays after KR market close. Vercel Cron (vercel.json → /api/cron/refresh) dispatches this on time;
-# GitHub's own schedule starts hours late and is only a fallback, skipped when a run already happened.
+# Weekdays after the Korean close. A Vercel schedule (apps/web/vercel.json → /api/cron/refresh) dispatches this on
+# time; GitHub's own schedule starts hours late and is only a fallback, skipped when a run already happened.
 # Collectors run incrementally; the downstream rebuild always runs so prices stay fresh on quiet days.
 on:
   schedule:
@@ -20,7 +20,7 @@ on:
 
 permissions:
   contents: write
-  deployments: write  # prune_deployments.py after the prebuilt deploy
+  deployments: write  # `va prune` after the prebuilt deploy
 
 # One refresh at a time (scheduled, manual, Telegram-requested or full sweep).
 concurrency:
@@ -56,14 +56,14 @@ jobs:
     runs-on: ubuntu-24.04  # playwright 1.60 has no chromium build for ubuntu-latest (26.04) — failed daily since 2026-11-17
     timeout-minutes: ${{ inputs.full && 90 || 60 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       # Restored before anything can fail: Actions evicts a cache untouched for 7 days, and these are the
       # only copy of the git-ignored price lake (a 4-week outage in 2026-11 lost it).
       # Price lake (git-ignored): silver clean prices, bronze raw fetches, the derived price frames,
       # and the marcap yearly files (KRX daily quotes through 2026-12-11; their source was deleted).
       - name: "Price batch: restore the price lake"
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6.1.0
         with:
           path: |
             data/silver/prices
@@ -77,7 +77,7 @@ jobs:
 
       # Research caches are independently validated by exact inputs/code before reuse.
       - name: Restore research cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6.1.0
         with:
           path: |
             data/gold/_cache/s_weights_cache.pkl
@@ -87,48 +87,24 @@ jobs:
           restore-keys: |
             research-${{ runner.os }}-${{ hashFiles('uv.lock') }}-
 
-      - uses: astral-sh/setup-uv@v5
+      - name: Set up Python, Node and the browser
+        uses: ./.github/actions/setup
         with:
-          enable-cache: true
+          web: "true"
+          browser: "true"
 
-      - run: uv sync --frozen
-
-      # Playwright's headless Chromium for the browser collectors (KUVIC, SMIC, VOERA), kept per Playwright
-      # version (uv.lock) instead of downloaded every run. The runner's own Chrome blocks SMIC's API page
-      # (ERR_BLOCKED_BY_CLIENT, 2026-12-14). GitHub's Ubuntu image already has Chromium's system libraries.
-      - name: Restore Playwright Chromium
-        id: playwright
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('uv.lock') }}
-      - if: steps.playwright.outputs.cache-hit != 'true'
-        continue-on-error: true  # only the browser collectors need it; prices must still refresh
-        run: uv run python -m playwright install --only-shell chromium
-
-      # One lane per club site, all at once (va.py COLLECT_LANES). A failed lane only means no new reports
-      # from that club today; prices still refresh.
-      - name: Collect new reports (incremental, or every page with full=true)
+      # One lane per source, all at once (`va collect`): the club sites and the private naver-stock database, which
+      # needs a token that reads that repository alone; no other lane sees it. A failed lane means no new reports
+      # from that club, or yesterday's ranks, and is named in the Telegram message; prices still refresh.
+      - name: Collect new reports and market data (every page with full=true)
         env:
           FULL: ${{ inputs.full && '--full' || '' }}
+          GH_TOKEN: ${{ secrets.NAVER_STOCK_TOKEN }}
         run: |
           uv run va collect $FULL --failed-to "$RUNNER_TEMP/failed-collectors"
           failed="$(cat "$RUNNER_TEMP/failed-collectors")"
           for name in $failed; do echo "::warning::collector $name failed"; done
-          echo "FAILED_COLLECTORS=$failed" >> "$GITHUB_ENV"  # reported by the health check, not fatal
-
-      # Node 24 is already in the runner's tool cache; setup-node found it there and then spent 3.4s
-      # printing its environment. setup-node runs only if the cache lacks it.
-      - name: Node 24 from the tool cache
-        id: node
-        continue-on-error: true
-        run: |
-          dir="$(ls -d /opt/hostedtoolcache/node/24.*/x64 2>/dev/null | sort -V | tail -1)"
-          [ -n "$dir" ] && echo "$dir/bin" >> "$GITHUB_PATH"
-      - if: steps.node.outcome == 'failure'
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
+          echo "FAILED_COLLECTORS=$failed" >> "$GITHUB_ENV"
 
       # Transcription is incremental: files with the current kordoc header are skipped. kordoc (PDF→markdown
       # with built-in Korean OCR, pinned in tools/kordoc) is installed only on days with a new PDF.
@@ -141,118 +117,33 @@ jobs:
             uv run va transcribe
           fi
 
-      # The price batch: the only steps that download quotes (va.py STEPS benchmarks..price-frames). Korean quotes
-      # come from the held marcap archive through 2026-12-11 and from Yahoo with KRX base prices after it
-      # (marcap.py), never from KRX directly: KRX's terms forbid automated collection. Month-end top-10
-      # members are ranked once and frozen in bronze.
-      - name: "Price batch: report tickers, indices, DCA benchmarks, derived price frames"
+      # The price batch: the only steps that download quotes. Korean quotes come from the held marcap archive
+      # through 2026-12-11 and from Yahoo with KRX base prices after it (verdict/prices/marcap.py), never from KRX
+      # directly: its terms forbid automated collection. Month-end top-10 members are ranked once and frozen.
+      - name: "Price batch: report tickers, index members, indices, benchmarks"
         run: uv run va refresh --from benchmarks --to price-frames
 
-      # Everything below reads the stored prices only, in one process (va.py STEPS reports..health): score
-      # reports, first-seen dates, strategy research and accounts, robustness, today's signals, forward
-      # record, statistics, website data, then the health check. The health check blocks on invalid
-      # artifacts, shrinking counts and stale prices; warnings (collectors, parse issues) go to Telegram.
-      # RS, industry trends and the lab backtests from the private naver-stock releases, with a fine-grained
-      # token that only reads that repository's contents. Only computed values reach data/gold/market (see
-      # naver_data.py); the export below turns them into page data. Nothing is fetched when the published
-      # copy is current, and a failure here leaves the market pages on their old data, not the refresh.
-      - name: Market data from naver-stock
-        env:
-          GH_TOKEN: ${{ secrets.NAVER_STOCK_TOKEN }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then echo "::warning::NAVER_STOCK_TOKEN not set; market pages keep their data"; exit 0; fi
-          uv run va naver --auto || { git checkout -- data/gold/market; echo "::warning::market data not refreshed"; }
-
+      # Everything below reads stored prices only (`va steps` lists it). The market step publishes computed values
+      # alone and decides the index lists on this evening's closes; when it fails, its last result stands. The health
+      # check blocks on invalid artifacts, shrinking counts and stale prices; the rest it only reports to Telegram.
       - name: Analysis, export and health check
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: uv run va refresh --from reports --to health --send
 
-      # The build zod-parses apps/web/data, so a broken export never reaches main or Vercel.
-      # Installed packages are cached on the lockfile (npm ci took 46s). Next's build cache is keyed on the
-      # code, not the data: daily runs hit it exactly and skip saving it (compile 0.5s with it, 8.6s without).
-      - name: Restore web dependencies
-        id: web-deps
-        uses: actions/cache@v4
+      - name: Build, commit and deploy
+        uses: ./.github/actions/publish
         with:
-          path: node_modules
-          key: web-deps-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
-      - if: steps.web-deps.outputs.cache-hit != 'true'
-        run: npm ci
-      - uses: actions/cache@v4
-        with:
-          path: apps/web/.next/cache
-          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json', 'apps/web/**/*.ts', 'apps/web/**/*.tsx', 'apps/web/**/*.css', 'packages/ui/src/**') }}
-          restore-keys: next-${{ runner.os }}-
-
-      # The pinned Vercel CLI, kept instead of fetched by npx on every run (7.6s).
-      - uses: actions/cache@v4
-        with:
-          path: ~/.npm/_npx
-          key: npx-vercel-69.1.0-${{ runner.os }}
-
-      # The build Vercel would run, done here so the deploy below uploads it instead of Vercel building the
-      # pushed commit again (1.5-2 min). If the Vercel CLI itself fails, a plain build still gates the data
-      # and Vercel builds the pushed commit as before. Types are skipped: this job changes data only.
-      - name: Production build
-        id: build
-        env:
-          SKIP_TYPECHECK: "1"
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: |
-          if [ -n "$VERCEL_TOKEN" ] \
-             && npx --yes vercel@69.1.0 pull --yes --environment=production --token="$VERCEL_TOKEN" \
-             && npx --yes vercel@69.1.0 build --prod --token="$VERCEL_TOKEN"; then
-            echo "prebuilt=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Vercel prebuilt build failed; Vercel will build the pushed commit instead"
-            npm run build
-          fi
-
-      # Deploy the prebuilt output, then push. The commit is marked [prebuilt] (vercel.json's ignoreCommand
-      # skips building it) only when that deploy succeeded and main gained nothing else meanwhile;
-      # otherwise Vercel builds the pushed commit as before.
-      - name: Commit, deploy and push
-        env:
-          PREBUILT: ${{ steps.build.outputs.prebuilt }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "verdict-archive-bot"
-          git config user.email "actions@users.noreply.github.com"
-          # Git-ignored paths (PDFs, prices, caches) are skipped by `git add data`.
-          git add data apps/web/data
-          git diff --cached --quiet && echo "no changes" && exit 0
-          message="chore: daily refresh ($(date -u +%F))"
-          git commit -m "$message"
-          deployed=false
-          if [ "$PREBUILT" = "true" ]; then
-            if npx --yes vercel@69.1.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"; then
-              deployed=true
-            else
-              echo "::warning::prebuilt deploy failed; Vercel will build the pushed commit instead"
-            fi
-          fi
-          base="$(git rev-parse HEAD^)"
-          git pull --rebase --autostash  # main may have moved during the run
-          if [ "$deployed" = true ] && [ "$(git rev-parse HEAD^)" = "$base" ]; then
-            git commit --amend -m "$message [prebuilt]"
-          fi
-          git push
-          # A CLI deploy raises no GitHub deployment event, so prune-deployments.yml would not run.
-          if [ "$deployed" = true ]; then
-            uv run va prune || echo "::warning::pruning old deployments failed"
-          fi
+          message: "chore: daily refresh"
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
 
       # Retain validated price fetches and deterministic work even if a later publication gate fails.
       - name: "Price batch: save the price lake"
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6.1.0
         with:
           path: |
             data/silver/prices
@@ -263,7 +154,7 @@ jobs:
           key: lake-prices-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save research cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6.1.0
         with:
           path: |
             data/gold/_cache/s_weights_cache.pkl
@@ -280,11 +171,10 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           ref: main
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --frozen
+      - uses: ./.github/actions/setup
       - name: Find the failed step
         if: needs.refresh-daily.result == 'failure'
         env:
