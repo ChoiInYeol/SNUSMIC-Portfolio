@@ -8,7 +8,7 @@
   "atr_mult": 5.75,
   "max_positions": 30
  },
- "input_fingerprint": "c3a0b0a3765e7c0fa72c8e29e4ddc3aec161f9aac14e88a04b8cac0f11eb3bb3",
+ "input_fingerprint": "84ab7198a202461befceeb39366438111de2be5c85121256ee39baacc13fe449",
  "reoptimized": false,
  "method": "동일 입력·고정 파라미터로 전 구간 재실행. 최고 수익 종목 제외는 사후 진단이며 실전 종목선택 규칙이 아님. 진입 지연은 기본 익일 시가에 해당 종목 거래일 1/3/5일을 추가. 기존 OOS는 이미 검토된 역사 구간임.",
  "ranking": [
@@ -153,11 +153,6 @@
    "pnl_krw": 5506733.02
   },
   {
-   "ticker": "RBLX",
-   "name": "RBLX",
-   "pnl_krw": 5505923.65
-  },
-  {
    "ticker": "290650",
    "name": "엘앤씨바이오",
    "pnl_krw": 5414244.87
@@ -166,6 +161,11 @@
    "ticker": "039030",
    "name": "이오테크닉스",
    "pnl_krw": 5294838.84
+  },
+  {
+   "ticker": "RBLX",
+   "name": "RBLX",
+   "pnl_krw": 5004758.01
   },
   {
    "ticker": "054450",
@@ -378,11 +378,6 @@
    "pnl_krw": 1130028.25
   },
   {
-   "ticker": "PGNY",
-   "name": "PGNY",
-   "pnl_krw": 1098565.07
-  },
-  {
    "ticker": "052690",
    "name": "한전기술",
    "pnl_krw": 1096009.38
@@ -421,6 +416,11 @@
    "ticker": "091120",
    "name": "이엠텍",
    "pnl_krw": 731743.0
+  },
+  {
+   "ticker": "PGNY",
+   "name": "PGNY",
+   "pnl_krw": 730904.45
   },
   {
    "ticker": "468530",
@@ -548,11 +548,6 @@
    "pnl_krw": 247924.49
   },
   {
-   "ticker": "FIGR",
-   "name": "FIGR",
-   "pnl_krw": 196670.93
-  },
-  {
    "ticker": "307950",
    "name": "현대오토에버",
    "pnl_krw": 190220.72
@@ -571,6 +566,11 @@
    "ticker": "068270",
    "name": "셀트리온",
    "pnl_krw": 155774.34
+  },
+  {
+   "ticker": "FIGR",
+   "name": "FIGR",
+   "pnl_krw": 122479.61
   },
   {
    "ticker": "003410",
@@ -893,11 +893,6 @@
    "pnl_krw": -998158.93
   },
   {
-   "ticker": "RIG",
-   "name": "RIG",
-   "pnl_krw": -998942.8
-  },
-  {
    "ticker": "139480",
    "name": "이마트",
    "pnl_krw": -1000843.54
@@ -1056,6 +1051,11 @@
    "ticker": "MSFT",
    "name": "MSFT",
    "pnl_krw": -1510604.15
+  },
+  {
+   "ticker": "RIG",
+   "name": "RIG",
+   "pnl_krw": -1533044.41
   },
   {
    "ticker": "007210",
@@ -1388,7 +1388,7 @@
    "pnl_krw": -16283125.1
   }
  ],
- "top5_positive_pnl_share_pct": 31.93585203000905,
+ "top5_positive_pnl_share_pct": 31.99227620475021,
  "scenarios": [
   {
    "id": "baseline",
@@ -1399,18 +1399,15 @@
     "start": "2020-01-02",
     "end": "2026-12-23",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 342284831.23,
-    "pnl_krw": 242284831.23,
-    "total_return_pct": 242.28,
-    "cagr_pct": 19.3,
-    "sharpe": 0.65,
-    "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
+    "final_nav_krw": 340807712.04,
+    "pnl_krw": 240807712.04,
+    "total_return_pct": 240.81,
+    "cagr_pct": 19.22,
+    "sharpe": 0.64,
     "mdd_pct": -46.55,
     "trades": 330,
     "win_rate_pct": 40.3,
-    "avg_hold_days": 121.4,
-    "max_single_return_pct": 683.35,
-    "best_trade_ticker": "로보티즈"
+    "avg_hold_days": 121.4
    },
    "in_sample": {
     "start": "2020-01-02",
@@ -1423,9 +1420,9 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-23",
-    "total_return_pct": 60.67,
-    "cagr_pct": 17.29,
-    "sharpe": 0.54,
+    "total_return_pct": 59.97,
+    "cagr_pct": 17.12,
+    "sharpe": 0.53,
     "mdd_pct": -46.55
    },
    "fees_krw": 21270910.994324908
@@ -1441,18 +1438,15 @@
     "start": "2020-01-02",
     "end": "2026-12-23",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 308982434.5,
-    "pnl_krw": 208982434.5,
-    "total_return_pct": 208.98,
-    "cagr_pct": 17.56,
+    "final_nav_krw": 308382248.27,
+    "pnl_krw": 208382248.27,
+    "total_return_pct": 208.38,
+    "cagr_pct": 17.53,
     "sharpe": 0.6,
-    "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
-    "mdd_pct": -42.9,
+    "mdd_pct": -42.85,
     "trades": 328,
     "win_rate_pct": 40.5,
-    "avg_hold_days": 121.8,
-    "max_single_return_pct": 612.43,
-    "best_trade_ticker": "HD현대일렉트릭"
+    "avg_hold_days": 121.8
    },
    "in_sample": {
     "start": "2020-01-02",
@@ -1465,12 +1459,12 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-23",
-    "total_return_pct": 45.04,
-    "cagr_pct": 13.32,
+    "total_return_pct": 44.75,
+    "cagr_pct": 13.25,
     "sharpe": 0.44,
-    "mdd_pct": -42.9
+    "mdd_pct": -42.85
    },
-   "fees_krw": 19880631.60314854
+   "fees_krw": 19886030.899121806
   },
   {
    "id": "exclude_top_3",
@@ -1485,18 +1479,15 @@
     "start": "2020-01-02",
     "end": "2026-12-23",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 253861395.09,
-    "pnl_krw": 153861395.09,
-    "total_return_pct": 153.86,
-    "cagr_pct": 14.29,
+    "final_nav_krw": 253133637.48,
+    "pnl_krw": 153133637.48,
+    "total_return_pct": 153.13,
+    "cagr_pct": 14.25,
     "sharpe": 0.51,
-    "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -40.36,
     "trades": 335,
     "win_rate_pct": 39.7,
-    "avg_hold_days": 120.7,
-    "max_single_return_pct": 418.83,
-    "best_trade_ticker": "에이피알"
+    "avg_hold_days": 120.7
    },
    "in_sample": {
     "start": "2020-01-02",
@@ -1509,8 +1500,8 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-23",
-    "total_return_pct": 25.46,
-    "cagr_pct": 7.93,
+    "total_return_pct": 25.1,
+    "cagr_pct": 7.82,
     "sharpe": 0.3,
     "mdd_pct": -40.36
    },
@@ -1531,18 +1522,15 @@
     "start": "2020-01-02",
     "end": "2026-12-23",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 219733169.53,
-    "pnl_krw": 119733169.53,
-    "total_return_pct": 119.73,
-    "cagr_pct": 11.95,
+    "final_nav_krw": 219110229.57,
+    "pnl_krw": 119110229.57,
+    "total_return_pct": 119.11,
+    "cagr_pct": 11.91,
     "sharpe": 0.43,
-    "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -43.05,
     "trades": 337,
     "win_rate_pct": 38.6,
-    "avg_hold_days": 121.0,
-    "max_single_return_pct": 418.83,
-    "best_trade_ticker": "에이피알"
+    "avg_hold_days": 121.0
    },
    "in_sample": {
     "start": "2020-01-02",
@@ -1555,9 +1543,9 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-23",
-    "total_return_pct": 7.7,
-    "cagr_pct": 2.53,
-    "sharpe": 0.15,
+    "total_return_pct": 7.39,
+    "cagr_pct": 2.43,
+    "sharpe": 0.14,
     "mdd_pct": -43.05
    },
    "fees_krw": 17341881.144856963
@@ -1571,18 +1559,15 @@
     "start": "2020-01-02",
     "end": "2026-12-23",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 376834043.2,
-    "pnl_krw": 276834043.2,
-    "total_return_pct": 276.83,
-    "cagr_pct": 20.95,
+    "final_nav_krw": 375532663.17,
+    "pnl_krw": 275532663.17,
+    "total_return_pct": 275.53,
+    "cagr_pct": 20.89,
     "sharpe": 0.7,
-    "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
-    "mdd_pct": -44.81,
+    "mdd_pct": -44.75,
     "trades": 321,
     "win_rate_pct": 38.9,
-    "avg_hold_days": 124.6,
-    "max_single_return_pct": 630.0,
-    "best_trade_ticker": "로보티즈"
+    "avg_hold_days": 124.6
    },
    "in_sample": {
     "start": "2020-01-02",
@@ -1595,12 +1580,12 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-23",
-    "total_return_pct": 80.07,
-    "cagr_pct": 21.87,
+    "total_return_pct": 79.45,
+    "cagr_pct": 21.73,
     "sharpe": 0.66,
-    "mdd_pct": -44.81
+    "mdd_pct": -44.75
    },
-   "fees_krw": 20861146.0196185
+   "fees_krw": 20869784.696592253
   },
   {
    "id": "delay_3",
@@ -1611,18 +1596,15 @@
     "start": "2020-01-02",
     "end": "2026-12-23",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 303030818.41,
-    "pnl_krw": 203030818.41,
-    "total_return_pct": 203.03,
-    "cagr_pct": 17.23,
+    "final_nav_krw": 302460414.89,
+    "pnl_krw": 202460414.89,
+    "total_return_pct": 202.46,
+    "cagr_pct": 17.2,
     "sharpe": 0.59,
-    "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
     "mdd_pct": -46.8,
     "trades": 328,
     "win_rate_pct": 35.1,
-    "avg_hold_days": 118.5,
-    "max_single_return_pct": 646.17,
-    "best_trade_ticker": "로보티즈"
+    "avg_hold_days": 118.5
    },
    "in_sample": {
     "start": "2020-01-02",
@@ -1635,8 +1617,8 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-23",
-    "total_return_pct": 73.01,
-    "cagr_pct": 20.24,
+    "total_return_pct": 72.68,
+    "cagr_pct": 20.17,
     "sharpe": 0.62,
     "mdd_pct": -46.8
    },
@@ -1651,18 +1633,15 @@
     "start": "2020-01-02",
     "end": "2026-12-23",
     "initial_capital_krw": 100000000.0,
-    "final_nav_krw": 229061279.75,
-    "pnl_krw": 129061279.75,
-    "total_return_pct": 129.06,
-    "cagr_pct": 12.62,
-    "sharpe": 0.45,
-    "sharpe_definition": "daily NAV return in excess of the 3% idle-cash rate, annualized sqrt(252)",
-    "mdd_pct": -51.31,
+    "final_nav_krw": 224758006.98,
+    "pnl_krw": 124758006.98,
+    "total_return_pct": 124.76,
+    "cagr_pct": 12.31,
+    "sharpe": 0.44,
+    "mdd_pct": -52.04,
     "trades": 336,
     "win_rate_pct": 36.9,
-    "avg_hold_days": 117.0,
-    "max_single_return_pct": 605.87,
-    "best_trade_ticker": "HD현대일렉트릭"
+    "avg_hold_days": 116.8
    },
    "in_sample": {
     "start": "2020-01-02",
@@ -1675,12 +1654,12 @@
    "out_of_sample": {
     "start": "2024-01-02",
     "end": "2026-12-23",
-    "total_return_pct": 32.26,
-    "cagr_pct": 9.86,
-    "sharpe": 0.35,
-    "mdd_pct": -51.31
+    "total_return_pct": 29.78,
+    "cagr_pct": 9.16,
+    "sharpe": 0.34,
+    "mdd_pct": -52.04
    },
-   "fees_krw": 18589896.653088994
+   "fees_krw": 18586378.190692414
   }
  ],
  "historical_reference": {
