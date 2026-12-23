@@ -3,5 +3,5 @@
     { "path": "/api/cron/refresh", "schedule": "30 9 * * 1-5" },
     { "path": "/api/cron/stops", "schedule": "0 5 * * 1-5" }
   ],
-  "ignoreCommand": "git log -1 --format=%s | grep -q '\\[prebuilt\\]$' || git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ../../packages ../../package.json ../../package-lock.json ../../turbo.json"
+  "ignoreCommand": "git log -1 --format=%s | grep -q '\\[prebuilt\\]$' || git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ../../packages ../../package.json ../../package-lock.json ../../turbo.json || exit 1"
 }
