@@ -79,6 +79,9 @@ uv run va check                              # pytest, npm test, lint, typecheck
 uv run va refresh --from export --to export  # rewrite the page models from gold and check them against the schemas
 ```
 
+After a change to prices, scoring or accounts, rehearse the whole evening on live data as well (`docs/ARCHITECTURE.md`): a stand-in in a
+test is only as true as its author's idea of the source.
+
 `va refresh [--from STEP] [--to STEP]` runs the publish steps in the order of `refresh-daily.yml`; add a new step to both (enforced by
 `tests/test_va.py`). For UI work also look at the page: 375px, dark mode, keyboard only, and with `/api/**` blocked.
 

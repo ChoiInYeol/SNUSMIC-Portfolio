@@ -27,6 +27,7 @@ flowchart LR
 | 전략, 학회, 업종의 표시 이름 | `verdict/site/catalog.py` | 이름이 없으면 export가 실패한다 |
 | 텔레그램 저녁 알림 | `verdict/telegram/` | `--dry-run`이 그림을 파일로 남긴다 |
 | 텔레그램 봇의 답 | `apps/web/lib/telegram/` | `npm test` |
+| 색, 글자 크기 | `packages/ui/src/styles/globals.css` | 밝은 화면과 어두운 화면 둘 다 본다 |
 | 예약 시각 | `apps/web/vercel.json`의 `schedules` | [OPS.md](OPS.md) |
 | 배치 순서 | `verdict/cli.py`의 `STEPS`와 `refresh-daily.yml` | `tests/test_va.py`가 둘을 대조한다 |
 | 파일 위치 | `verdict/lake.py` 한 곳 | |
@@ -67,11 +68,13 @@ flowchart LR
 - **계약**: `apps/web/data/*.json`은 `verdict/site/`만 쓴다. 파일마다 zod 스키마가 `lib/contract.ts`에 있고, export 직후(0.5초)와 빌드에서 검사한다.
   형식이 틀리면 게시되지 않는다. 서버 코드는 `lib/data.ts`로만 읽는다.
 - **렌더링**: 모든 주소는 미리 만든 껍데기가 CDN에서 바로 나오고, 주소에 따라 달라지는 부분은 `<Suspense>` 안에서 이어서 나온다(Cache Components).
-  종목 2,272개를 배포 때마다 만들지 않고도 첫 바이트가 3ms 안에 나온다. ISR은 쓰지 않는다. 배포 때마다 2천여 쪽을 다시 쓰면 요금제의 쓰기 한도를 넘을 수 있다.
+  종목 2,272개를 배포 때마다 만들지 않아도 된다. ISR은 쓰지 않는다. 배포 때마다 2천여 쪽을 다시 쓰면 요금제의 쓰기 한도를 넘을 수 있다.
 - **현재가**: `/api/quotes`와 `/api/prices/{종목}`이 Yahoo를 CDN 뒤에 둔다. 화면은 게시된 종가를 먼저 보여 주고 현재가가 오면 바꾼다. 실패해도 빈칸이 생기지 않는다.
   미국은 실시간, 국내는 약 20분 늦다. 공식 API가 아니라서 언제든 막힐 수 있다.
 - **차트**: 시간에 따른 선과 캔들은 TradingView Lightweight Charts(`components/charts/time-chart.tsx`, 로고는 라이선스 조건이라 지우지 않는다). 나머지 작은 그림은 SVG다.
 - **큰 목록**: 리포트와 종목 표는 `public/data/`의 열 단위 파일로 한 번만 받는다(`lib/download.ts`).
+- **글꼴**: `scripts/font.ts`가 빌드 전에 소스와 데이터에 나오는 글자만 골라 Pretendard를 파일 하나(약 120KB)로 만든다. 새 글자는 다음 빌드에 들어간다.
+- **매수 후보와 자금**: 모델 포트폴리오에 돈이 없으면 엔진은 신호가 나와도 사지 않는다. 화면과 텔레그램도 같은 규칙(`verdict/backtest/parking.py`의 `purchase`)으로 그 신호에 "자금 없음"을 붙인다.
 
 ## 되풀이된 문제와 지금의 장치
 
@@ -85,7 +88,18 @@ flowchart LR
 | 시장 자료와 코스피 200 판단이 하루 이상 늦었다 | 밤마다 새 적재를 확인한다. 판단에 쓰는 종가는 저녁 시세 배치에서 채운다 |
 | 과거 성적이 가장 좋은 설정을 고르고 싶어진다 | 전략은 파일이고 시험한 설정은 모두 센다. 결과를 보고 만든 규칙은 `made` 날짜 뒤의 기록만 증거다([ALPHA-FACTORY.md](ALPHA-FACTORY.md)) |
 | 검사가 느리고 많아서 갱신이 자주 실패했다 | 게시를 막는 것은 세 가지뿐이다([OPS.md](OPS.md)). `va check`는 다섯 검사를 동시에 돌린다 |
+| 검사가 통과했는데 실제로는 보지 않았다. ESLint 설정에 TypeScript가 빠져 213개 파일을 열지 않고 통과했고, 시세 테스트의 가짜 응답은 Yahoo와 열 이름이 달랐다 | typescript-eslint로 바꾸고 경고도 실패로 본다. 큰 변경 뒤에는 저녁 작업 전체를 실제 자료로 한 번 돌려 본다(아래) |
 | 긴 파일과 문서를 매번 처음부터 읽었다 | 코드는 영역별 패키지, 문서는 주제마다 하나. 끝난 일은 변경 이력에만 둔다 |
+
+## 배포 전에 저녁 작업을 미리 돌리기
+
+시세나 채점을 고친 날은 테스트만으로 부족하다. 저녁과 같은 순서로 한 번 돌리고, 바뀐 값을 본 다음 되돌린다. 아래 명령은 텔레그램으로 보내지 않고 커밋도 하지 않는다.
+
+```bash
+uv run va collect && uv run va refresh --from benchmarks --to health   # 약 2분
+uv run va orders --dry-run                                             # 저녁 그림을 artifacts/telegram/preview에
+git status --short data apps/web/data                                  # 다 봤으면 바뀐 파일은 되돌리고 새로 생긴 파일은 지운다
+```
 
 ## 알려진 한계
 

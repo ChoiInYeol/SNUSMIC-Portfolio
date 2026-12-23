@@ -10,7 +10,7 @@
 | `funded-orders` | `refresh-daily`가 성공한 뒤, 수동 | 저녁 알림 |
 | `refresh-market` | Vercel Schedules 매일 21시~2시와 6시(KST), 수동 | naver-stock의 새 적재를 확인하고, 있으면 시장 자료만 다시 계산해 배포 |
 | `stop-watch` | Vercel Schedules 평일 14:00 KST, 수동 | 국내 보유 종목이 손절가 아래면 알림 |
-| `tests` | `main` push, PR | `uv run va check`와 같은 검사 |
+| `tests` | `main` push, PR | `uv run va check`와 같은 검사: pytest, 웹 테스트, ruff와 ESLint, 타입, 빌드 |
 | `telegram-webhook-setup` | 수동 | 봇 주소와 Vercel 환경변수 등록 |
 | `prune-deployments` | Vercel 배포 성공, 수동 | 라이브 배포 하나만 남김 |
 
@@ -55,7 +55,7 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
 ## 시세와 캐시
 
 - `data/silver/prices`, `data/bronze/prices`, `data/gold/_cache`, `cache/marcap`은 git에 없고 **Actions 캐시에만** 있다. 7일 동안 아무도 읽지 않으면 지워지므로
-  갱신 작업은 캐시부터 복원한다. 캐시 키의 `path` 목록은 순서까지 키의 일부다. 바꾸면 기존 캐시를 찾지 못한다.
+  저녁과 밤의 갱신 작업은 캐시부터 복원한다. 캐시 키의 `path` 목록은 순서까지 키의 일부다. 바꾸면 기존 캐시를 찾지 못한다.
 - `cache/marcap/`(2026-12-11까지의 연도별 파일과 그 뒤를 잇는 `recent.csv`)은 **다시 받을 수 없다**. 비공개 저장소에 백업이 있다.
   `gh release download marcap-2026-12-11 -R ChoiInYeol/marcap-backup -D cache/marcap --clobber`. KRX 자료라 공개하지 않는다.
 - 지수 구성종목과 지수 값(`cache/naver/index.sqlite`)은 비공개 `naver-stock`의 릴리스 `index`가 정본이다.

@@ -19,10 +19,9 @@ __pycache__/
 *.tsbuildinfo
 
 # medallion data lake (verdict/lake.py, docs/DATA-LAYERS.md)
-# bronze: large raw PDFs (재수집 가능, manifest로 관리), raw vendor price rows, CI run status
+# bronze: PDFs (the manifest can fetch them again) and raw price rows
 data/bronze/reports/pdfs/
 data/bronze/prices/
-data/bronze/_runs/
 # silver: clean price warehouse (rebuildable from bronze), rejected rows
 data/silver/prices/
 data/silver/_rejects/
@@ -43,8 +42,6 @@ data/gold/_cache/
 # local toolchains
 .tools/
 
-.vercel
-
 # agent/run logs
 logs/
 
@@ -54,7 +51,7 @@ logs/
 # stray run logs at root
 *.log
 .omx/
-# per-machine agent skill links/copies (restore: see AGENTS.md "Agent tooling setup")
+# per-machine agent skills
 .claude/skills/
 
 # web: copied from apps/web/data at build (scripts/publish-data.ts)
