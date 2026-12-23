@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Suspense } from "react"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "@workspace/ui/globals.css"
@@ -17,10 +17,13 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "Verdict Archive", locale: "ko_KR" },
 }
 
+// A phone's menu lies along the bottom edge and has to know where the home bar is. The body keeps clear of the notch at the sides.
+export const viewport: Viewport = { viewportFit: "cover" }
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" suppressHydrationWarning>
-      <body className="flex min-h-svh flex-col font-sans antialiased">
+      <body className="flex min-h-svh flex-col ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] font-sans antialiased">
         <Suspense><QuerySync /></Suspense>
         <ThemeProvider>
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring">
