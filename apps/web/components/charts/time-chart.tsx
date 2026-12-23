@@ -4,10 +4,11 @@ import { SegmentedControl, SegmentedControlItem } from "@workspace/ui/components
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { cn } from "@workspace/ui/lib/utils"
 import dynamic from "next/dynamic"
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 
 import { Signed } from "@/components/signed"
 import { date, pct } from "@/lib/format"
+import { useNear } from "@/lib/near"
 import { fallsFrom, measure, RANGES, type RangeKey } from "@/lib/ranges"
 
 import { ChartTable, ChartTools, PLOT_HEIGHT } from "./chart-tools"
@@ -111,11 +112,13 @@ export function RangePicker({ timeline: { offered, starts, range, show } }: { ti
   )
 }
 
-const Canvas = dynamic(() => import("./time-chart-canvas"), { ssr: false, loading: () => <Skeleton className="size-full rounded-lg" /> })
+const Waiting = () => <Skeleton className="size-full rounded-lg" />
+const Canvas = dynamic(() => import("./time-chart-canvas"), { ssr: false, loading: Waiting })
 
 /** The drawing alone. It is a slider over days: the arrow keys move the day whose values a readout shows. */
 export function Plot({ label, className, ...drawing }: PlotProps) {
   const { series, format, scale, timeline: { dates, view, at, setPoint, chart } } = drawing
+  const box = useRef<HTMLDivElement>(null), near = useNear(box) // the drawing library is loaded for readers who get to a chart
   const move = (day: number | null) => { setPoint(day); chart.current?.point(day) }
 
   function onKey(event: React.KeyboardEvent) {
@@ -130,11 +133,11 @@ export function Plot({ label, className, ...drawing }: PlotProps) {
   const said = series.map((s) => { const value = valueOn(s, at, view.from, scale); return `${s.label} ${value == null ? "없음" : textOf(s, value, format, scale)}` })
   return (
     <div
-      role="slider" tabIndex={0} onKeyDown={onKey} onBlur={() => move(null)}
+      ref={box} role="slider" tabIndex={0} onKeyDown={onKey} onBlur={() => move(null)}
       aria-label={`${label}, 날짜`} aria-valuemin={view.from} aria-valuemax={view.to} aria-valuenow={at} aria-valuetext={`${date(dates[at])} ${said.join(", ")}`}
       className={cn("w-full rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring", PLOT_HEIGHT, className)}
     >
-      <Canvas {...drawing} />
+      {near ? <Canvas {...drawing} /> : <Waiting />}
     </div>
   )
 }

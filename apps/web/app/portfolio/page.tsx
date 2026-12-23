@@ -1,196 +1,72 @@
 import { IconAlertTriangle } from "@tabler/icons-react"
 import type { Metadata } from "next"
 import { Alert, AlertTitle } from "@workspace/ui/components/alert"
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 
 import { AccountSection } from "@/components/account/account-section"
-import { KpiList } from "@/components/kpi"
+import { BookSummary } from "@/components/account/book-summary"
+import { ClosedTrades } from "@/components/account/closed-trades"
+import { Exposure } from "@/components/account/exposure"
+import { Holdings } from "@/components/account/holdings"
+import { SignalRecord } from "@/components/account/signal-record"
+import { LiveStamps } from "@/components/live/live"
 import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
-import { Signed } from "@/components/signed"
-import { StockName } from "@/components/stock/stock-name"
-import { bookStrategy, clubLabel, strategyData } from "@/lib/data"
-import { date, krw, num, pct, price } from "@/lib/format"
+import { NextTrades } from "@/components/today/trade-list"
+import { bookStrategy, clubLabel, navData, reportsData, shareOf, strategyData } from "@/lib/data"
+import { date, pct } from "@/lib/format"
+import { BOOK_USDKRW, DAY_CHANGE, HELD, PENDING } from "@/lib/holdings"
+import { monthDay } from "@/lib/moments"
+import { amountText } from "@/lib/sizing"
+import { closedTrades, summarize } from "@/lib/trades"
 
 export const metadata: Metadata = {
   title: "보유",
-  description: "대표 전략의 모델 포트폴리오와 모의 계좌, 공개한 신호의 성적.",
+  description: "모델 포트폴리오와 모의 계좌의 보유 종목, 손절가까지의 거리, 업종 비중, 매매 내역.",
 }
 
-const FORWARD_STATUS = { tracking: "보유", pending: "매수 대기", unavailable: "시세 없음" } as const
-const RECENT_SIGNALS = 10
+const FIRST = 10 // closed trades in the page itself; the rest is a file
+
 export default function PortfolioPage() {
-  const d = strategyData
-  const { portfolio: book, account } = d
-  const pending = [
-    ...book.positions.filter((p) => p.exit_pending).map((p) => ({ side: "매도", name: p.name, ticker: p.ticker, note: "손절가 이탈" })),
-    ...book.buy_candidates.map((b) => ({ side: "매수", name: b.name, ticker: b.ticker, note: b.reason })),
-  ]
-  const nearStop = book.positions.filter((p) => !p.exit_pending && p.to_stop_pct != null && p.to_stop_pct <= 3)
-  const accountStrategy = d.strategies.find((s) => s.key === account?.strategy)
-  const forward = d.forward.summary
+  const { portfolio: book, account, strategies, forward } = strategyData
+  const trades = closedTrades(book.fills, reportsData.reports, (ticker) => shareOf(ticker)?.name), summary = summarize(trades)
+  const idle = [book.parked_weight_pct >= 0.05 && `${book.parking_name} ${pct(book.parked_weight_pct, 1, false)}`, book.cash_weight_pct >= 0.05 && `현금 ${pct(book.cash_weight_pct, 1, false)}`].filter(Boolean)
+  const asOf = monthDay(book.as_of), since = book.start.slice(0, 4)
 
   return (
     <>
-      <PageHeader title="보유" description={`대표 전략 ${bookStrategy.name}의 보유 종목과 매매 내역입니다. 실제 계좌가 아닙니다.`} meta={`${date(d.as_of)} 종가 기준`} />
+      <PageHeader title="보유" description="실제 계좌가 아닌 모의 운용입니다." meta={<LiveStamps shares={HELD} asOf={asOf} />} />
 
-      <Section
-        id="portfolio"
-        className="mt-0"
-        title="모델 포트폴리오"
-        description={`${date(book.start)} ${krw(book.initial_krw)}으로 시작한 백테스트 포트폴리오입니다.`}
-      >
+      <Section id="portfolio" className="mt-0" title="모델 포트폴리오" description={`${bookStrategy.name} 전략을 ${since}년 ${amountText(book.initial_krw)}으로 시작한 백테스트입니다.`}>
         {book.stale && (
           <Alert className="mb-4">
             <IconAlertTriangle aria-hidden />
             <AlertTitle>{date(book.as_of)} 이후 갱신되지 않았습니다</AlertTitle>
           </Alert>
         )}
-        <KpiList
-          className="mb-4 lg:grid-cols-3"
-          items={[
-            { label: "평가액", value: krw(book.nav_krw), detail: <>누적 <Signed value={book.return_pct} /></> },
-            { label: "보유 종목", value: `${book.slots.open}종목`, detail: `최대 ${book.slots.max_positions}종목` },
-            {
-              label: "주식 비중", value: pct(book.stocks_weight_pct, 0, false),
-              detail: `${book.parking_name} ${pct(book.parked_weight_pct, 1, false)}, 현금 ${pct(book.cash_weight_pct, 1, false)}`,
-            },
-          ]}
-        />
-        <Tabs defaultValue="positions">
-          <TabsList>
-            <TabsTrigger value="positions">보유 {book.positions.length}</TabsTrigger>
-            <TabsTrigger value="pending">매매 대기 {pending.length}</TabsTrigger>
-            <TabsTrigger value="fills">최근 체결</TabsTrigger>
-          </TabsList>
-          <TabsContent value="positions" className="mt-3">
-            <div className="rounded-xl border">
-              <Table>
-                <TableCaption className="sr-only">보유 종목</TableCaption>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead scope="col">종목</TableHead>
-                    <TableHead scope="col" className="text-right">수익률</TableHead>
-                    <TableHead scope="col" className="text-right">비중</TableHead>
-                    <TableHead scope="col" className="text-right">현재가</TableHead>
-                    <TableHead scope="col" className="text-right">손절가</TableHead>
-                    <TableHead scope="col" className="text-right">매수가</TableHead>
-                    <TableHead scope="col">매수일</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {book.positions.map((p) => (
-                    <TableRow key={`${p.market}-${p.ticker}`}>
-                      <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={p.name} ticker={p.ticker} /></th>
-                      <TableCell className="text-right"><Signed value={p.return_pct} /></TableCell>
-                      <TableCell className="text-right tabular-nums">{pct(p.weight_pct, 1, false)}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap tabular-nums">{price(p.price, p.market)}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap tabular-nums">{p.exit_pending ? "매도 대기" : price(p.stop, p.market)}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap tabular-nums">{price(p.entry_price, p.market)}</TableCell>
-                      <TableCell className="whitespace-nowrap tabular-nums">{date(p.entry_date)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            {nearStop.length > 0 && <p className="mt-2 text-xs text-muted-foreground">손절가까지 3% 이내: {nearStop.map((p) => p.name).join(", ")}</p>}
-          </TabsContent>
-          <TabsContent value="pending" className="mt-3">
-            {pending.length === 0 ? (
-              <p className="rounded-xl border p-4 text-sm text-muted-foreground">다음 거래일 매매가 없습니다.</p>
-            ) : (
-              <ul className="flex flex-col divide-y rounded-xl border">
-                {pending.map((o) => (
-                  <li key={`${o.side}-${o.ticker}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 p-3 text-sm">
-                    <span className={o.side === "매수" ? "font-semibold text-up" : "font-semibold text-down"}>{o.side}</span>
-                    <span className="font-medium"><StockName name={o.name} ticker={o.ticker} /></span>
-                    <span className="text-xs text-muted-foreground">{o.note}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </TabsContent>
-          <TabsContent value="fills" className="mt-3">
-            {!book.fills_available || book.fills.length === 0 ? (
-              <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-                {book.fills_available ? "최근 체결이 없습니다." : "비중을 매달 조정하는 전략이라 체결 내역이 없습니다."}
-              </p>
-            ) : (
-              <div className="rounded-xl border">
-                <Table>
-                  <TableCaption className="sr-only">최근 체결 내역</TableCaption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead scope="col">체결일</TableHead>
-                      <TableHead scope="col">구분</TableHead>
-                      <TableHead scope="col">종목</TableHead>
-                      <TableHead scope="col" className="text-right">체결가</TableHead>
-                      <TableHead scope="col" className="text-right">실현 수익률</TableHead>
-                      <TableHead scope="col">사유</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {book.fills.slice(0, 60).map((f) => (
-                      <TableRow key={`${f.date}-${f.side}-${f.market}-${f.ticker}`}>
-                        <TableCell className="whitespace-nowrap tabular-nums">{date(f.date)}</TableCell>
-                        <TableCell>{f.side === "buy" ? "매수" : "매도"}</TableCell>
-                        <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={f.name} ticker={f.ticker} /></th>
-                        <TableCell className="text-right whitespace-nowrap tabular-nums">{price(f.price, f.market)}</TableCell>
-                        <TableCell className="text-right">{f.side === "sell" ? <Signed value={f.return_pct} /> : <span className="text-muted-foreground">–</span>}</TableCell>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">{f.reason}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
+        <div className="flex flex-col gap-4">
+          <BookSummary held={HELD} nav={book.nav_krw} initial={book.initial_krw} today={DAY_CHANGE} asOf={asOf} since={since} usdkrw={BOOK_USDKRW} mix={[`주식 ${pct(book.stocks_weight_pct, 0, false)}`, ...idle].join(", ")} />
+          <NextTrades pending={PENDING} />
+          <Holdings rows={HELD} usdkrw={BOOK_USDKRW} caption="모델 포트폴리오 보유 종목" param="sort" cards={8} />
+        </div>
       </Section>
 
-      {account && accountStrategy && <AccountSection account={account} strategyName={accountStrategy.name} />}
+      <Section id="exposure" title="업종과 시장 비중">
+        <Exposure held={HELD} parked={{ name: book.parking_name, weight: book.parked_weight_pct }} cash={book.cash_weight_pct} />
+      </Section>
 
-      <Section
-        id="forward"
-        title="공개 신호 성적"
-        description={`${date(forward.first_snapshot)}부터 공개한 매수 신호를 다음 거래일 시가에 매수해 계속 보유한 수익률입니다. 비용, 환율, 손절은 반영하지 않았습니다.`}
-      >
-        <KpiList
-          className="mb-4 lg:grid-cols-3"
-          items={[
-            { label: "매수 신호", value: `${num(forward.n_signals)}건`, detail: `매수 대기 ${num(forward.n_pending)}건, 시세 없음 ${num(forward.n_unavailable)}건` },
-            { label: "평균 수익률", value: <Signed value={forward.avg_return_pct} />, detail: `최고 ${pct(forward.best_pct)}, 최저 ${pct(forward.worst_pct)}` },
-            { label: "승률", value: pct(forward.win_rate_pct, 1, false), detail: `보유 중 ${num(forward.n_tracking)}건 기준` },
-          ]}
-        />
-        <div className="rounded-xl border">
-          <Table>
-            <TableCaption className="sr-only">최근 매수 신호와 이후 수익률</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">최근 신호</TableHead>
-                <TableHead scope="col">종목</TableHead>
-                <TableHead scope="col">학회</TableHead>
-                <TableHead scope="col" className="text-right">매수가</TableHead>
-                <TableHead scope="col" className="text-right">수익률</TableHead>
-                <TableHead scope="col">상태</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {d.forward.entries.slice(0, RECENT_SIGNALS).map((e) => (
-                <TableRow key={`${e.signal_date}-${e.market}-${e.ticker}`}>
-                  <TableCell className="whitespace-nowrap tabular-nums">{date(e.signal_date)}</TableCell>
-                  <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={e.name} ticker={e.ticker} /></th>
-                  <TableCell className="whitespace-nowrap">{e.trigger_schools.map(clubLabel).join(", ")}</TableCell>
-                  <TableCell className="text-right whitespace-nowrap tabular-nums">{price(e.entry_price, e.market)}</TableCell>
-                  <TableCell className="text-right"><Signed value={e.return_pct} /></TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">{FORWARD_STATUS[e.status]}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+      {account && <AccountSection account={account} history={navData.account} strategyName={strategies.find((s) => s.key === account.strategy)?.name ?? bookStrategy.name} usdkrw={BOOK_USDKRW} />}
+
+      {summary && (
+        <Section id="trades" title="매매 내역" description={`모델 포트폴리오가 ${since}년부터 매수해 매도까지 끝낸 종목입니다.`}>
+          <ClosedTrades
+            first={trades.slice(0, FIRST)} summary={summary} years={[...new Set(trades.map((t) => t.sold.slice(0, 4)))]}
+            clubs={[...new Set(trades.map((t) => t.club))].filter(Boolean).map((key) => ({ key, label: clubLabel(key) }))}
+          />
+        </Section>
+      )}
+
+      <Section id="forward" title="공개 신호 성적" description={`${date(forward.summary.first_snapshot)}부터 공개한 매수 신호를 다음 시가에 사서 팔지 않은 수익률입니다. 비용, 환율, 손절은 반영하지 않았습니다.`}>
+        <SignalRecord forward={forward} />
       </Section>
     </>
   )

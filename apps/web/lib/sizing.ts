@@ -1,3 +1,4 @@
+import type { Quotes } from "@/lib/book"
 import type { Ideas } from "@/lib/schemas"
 
 import { date } from "./format.ts"
@@ -43,6 +44,21 @@ export function order<T extends Priced>(item: T, weight_pct: number, capital: nu
   }
 }
 
+export type Basis = "now" | "close"
+export type Sized<T> = Order<T> & { /** The close that chose it. */ close: number; /** The latest price against that close, in %. */ moved: number | null; below: boolean }
+
+/** Orders for a list at the latest prices, or at the closes that chose it. How a share stands now is told either way. */
+export function sized<T extends Priced & { ticker: string; weight_pct: number }>(items: T[], capital: number, usdkrw: number, quotes: Quotes, basis: Basis): Sized<T>[] {
+  const rate = (basis === "now" && quotes.USDKRW?.price) || usdkrw
+  return items.map((i) => {
+    const now = quotes[i.ticker]?.price ?? null
+    return {
+      ...order({ ...i, price: (basis === "now" && now) || i.price }, i.weight_pct, capital, rate),
+      close: i.price, moved: now === null ? null : (now / i.price - 1) * 100, below: i.stop != null && (now ?? i.price) <= i.stop,
+    }
+  })
+}
+
 export type IdeaList = Ideas["lists"][number]
 export const LIST_TEXT: Record<IdeaList["key"], { title: string; how: string }> = {
   signal: { title: "매수 신호", how: "새 매수 리포트가 나온 종목을 다음 거래일 시가에 매수합니다. 종목당 5%." },
@@ -62,6 +78,8 @@ export function nowText(list: IdeaList): string | null {
 }
 
 const INDEX_NAME: Partial<Record<IdeaList["key"], string>> = { steady: "코스피가", KOSPI200: "코스피 200이" }
+/** The index that decides each list, and what carries it at request time: the rules measure the KRX indices, a fund tells how far one has moved since. */
+export const LIST_INDEX = { steady: { name: "코스피", of: "KOSPI" }, KOSPI200: { name: "코스피 200", of: "KODEX200" }, KOSDAQ150: { name: "코스닥 150", of: "KODEX150" } } as const
 
 /** When the shares in `waiting` are bought: "12.30 종가에 코스피가 100일선 위면 매수합니다." */
 export const waitingText = (list: IdeaList) => list.trend && `${date(list.trend.next).slice(5)} 종가에 ${INDEX_NAME[list.key] ?? "지수가"} ${list.trend.average}일선 위면 ${list.trend.parts.length > 1 ? `자금의 ${list.trend.parts.length}분의 1로 ` : ""}매수합니다.`
@@ -70,6 +88,12 @@ const DUAL_EXIT = "손절가는 없습니다. 판단일마다 자금의 4분의 
 const MONTH_EXIT = "손절가 없이, 매월 마지막 거래일 종가로 다시 판단해 교체합니다."
 const STOP_EXIT = "종가가 손절가 아래면 다음 거래일 시가에 매도합니다. 손절가는 주가를 따라 올라갑니다."
 export const EXIT_TEXT: Record<IdeaList["key"] | "follow", string> = { signal: STOP_EXIT, follow: STOP_EXIT, steady: DUAL_EXIT, KOSPI200: DUAL_EXIT, KOSDAQ150: MONTH_EXIT }
+
+/** Why a share is on its list, without what stands beside it anyway: its weight, or an industry given as the reason. */
+export function whyOf({ reason }: { reason: string }, industry: string | null): string | null {
+  const text = reason.replace(/, 비중 [\d.]+%$/, "")
+  return text && text !== industry ? text : null
+}
 
 export const orders = (list: IdeaList, capital: number, usdkrw: number) => list.items.map((i) => order(i, i.weight_pct, capital, usdkrw))
 /** An order this large beside a day's trading moves the price: 1% of the middle day. */

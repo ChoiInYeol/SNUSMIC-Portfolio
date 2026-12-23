@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useSyncExternalStore } from "react"
+import { useCallback, useMemo, useSyncExternalStore } from "react"
 
 import type { Quote } from "@/lib/prices/contract"
 import { INSTRUMENTS, isInstrument } from "@/lib/prices/instruments"
@@ -23,4 +23,24 @@ if (typeof document !== "undefined") document.addEventListener("visibilitychange
 export function useQuote(key: string | null): Quote | undefined {
   const watch = useCallback((notify: () => void) => (key ? store.watch(key, notify) : () => {}), [key])
   return useSyncExternalStore(watch, () => (key ? store.get(key) : undefined), () => undefined)
+}
+
+const NONE: Record<string, Quote> = {}
+
+/** Several at once, for sums and rankings: those that have arrived, by key. The same object until one of them changes. */
+export function useQuotes(keys: string[]): Record<string, Quote> {
+  const list = [...new Set(keys)].sort().join()
+  const [watch, read] = useMemo(() => {
+    const wanted = list.split(",").filter(Boolean)
+    let held = NONE
+    return [
+      (notify: () => void) => { const stops = wanted.map((key) => store.watch(key, notify)); return () => stops.forEach((stop) => stop()) },
+      () => {
+        const now = wanted.map((key) => store.get(key))
+        if (now.some((quote, i) => quote !== held[wanted[i]!])) held = Object.fromEntries(wanted.flatMap((key, i) => (now[i] ? [[key, now[i]]] : [])))
+        return held
+      },
+    ]
+  }, [list])
+  return useSyncExternalStore(watch, read, () => NONE)
 }

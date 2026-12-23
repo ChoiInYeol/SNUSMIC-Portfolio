@@ -1,6 +1,6 @@
 import type { Market } from "@/lib/schemas"
 
-const HOURS = {
+export const HOURS = {
   KR: { zone: "Asia/Seoul", open: 9 * 60, close: 15 * 60 + 30 },
   US: { zone: "America/New_York", open: 9 * 60 + 30, close: 16 * 60 },
 } as const
