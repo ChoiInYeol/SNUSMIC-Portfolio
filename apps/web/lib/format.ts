@@ -2,11 +2,13 @@ import { REPO_URL } from "./repository.ts"
 
 const DASH = "–"
 
+/** The number a reader sees: a loss of 0.04% is written 0.0%, and is then neither up nor down. */
+export const rounded = (value: number, digits: number) => Number(value.toFixed(digits)) || 0 // -0 becomes 0
+
 export function pct(value: number | null | undefined, digits = 1, signed = true): string {
   if (value == null) return DASH
-  const text = Math.abs(value).toFixed(digits)
-  if (!signed) return `${value < 0 ? "-" : ""}${text}%`
-  return `${value > 0 ? "+" : value < 0 ? "-" : ""}${text}%`
+  const seen = rounded(value, digits)
+  return `${seen < 0 ? "-" : seen > 0 && signed ? "+" : ""}${Math.abs(seen).toFixed(digits)}%`
 }
 
 export function num(value: number | null | undefined, digits = 0): string {
