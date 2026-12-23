@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { costOf, tradesOf } from "../components/stock/trade.ts"
+import { tradesOf } from "../components/stock/trade.ts"
 import { onDays, weeklyOnDays } from "../lib/compare.ts"
 
 test("an index closed for a day keeps its last close, and has no value before its first", () => {
@@ -25,10 +25,4 @@ test("fills join into purchases, and the open one has no sale", () => {
     fill({ date: "2024-06-28", side: "buy", price: 153, entry_date: "2024-06-28" }),
   ])
   assert.deepEqual(trades.map((t) => [t.entry_date, t.exit_date, t.return_pct]), [["2026-11-10", null, null], ["2024-06-28", "2024-11-12", -1.5]])
-})
-
-test("the live return of a position starts at the published one, costs and exchange rate included", () => {
-  const held = { price: 4.93, return_pct: -6.35 } // paid 5.20: the price alone says -5.2%
-  assert.ok(Math.abs((held.price / costOf(held) - 1) * 100 - held.return_pct) < 1e-9)
-  assert.ok(Math.abs((held.price * 1.1 / costOf(held) - 1) * 100 - (0.9365 * 1.1 - 1) * 100) < 1e-9)
 })

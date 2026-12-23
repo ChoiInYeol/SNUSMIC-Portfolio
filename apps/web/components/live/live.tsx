@@ -5,7 +5,7 @@ import { useMemo } from "react"
 
 import { useNow } from "@/components/live/use-now"
 import { Signed } from "@/components/signed"
-import { NEAR, roomTo } from "@/lib/book"
+import { NEAR, returnNow, roomTo, type Returned } from "@/lib/book"
 import { pct, price as money } from "@/lib/format"
 import { stampOf } from "@/lib/moments"
 import type { Quote } from "@/lib/prices/contract"
@@ -50,10 +50,9 @@ export function LiveDayChange({ ticker, fallback = null, className }: { ticker: 
   return <Tick value={value}><Signed value={value} className={className} /></Tick>
 }
 
-/** The return since a price paid. `fallback` is the return at the published close. */
-export function LiveReturn({ ticker, entry, fallback, className }: { ticker: string; entry: number; fallback: number | null; className?: string }) {
-  const quote = useFresh(ticker)
-  const value = quote ? (quote.price / entry - 1) * 100 : fallback
+/** The return of a share the model holds. `usdkrw` is the exchange rate its return was published at. */
+export function LiveReturn({ held, usdkrw, className }: { held: Returned; usdkrw: number; className?: string }) {
+  const value = returnNow(held, useFreshQuotes([held.ticker, "USDKRW"]), usdkrw)
   return <Tick value={value}><Signed value={value} className={className} /></Tick>
 }
 

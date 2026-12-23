@@ -19,6 +19,12 @@ export function moveOf(h: Pick<Holding, "market" | "ticker" | "price">, quotes: 
   }
 }
 
+/** A share held, with the return the model book published for it: fees and the exchange rate at purchase are in it. */
+export type Returned = Pick<Holding, "market" | "ticker" | "price"> & { return_pct: number }
+
+/** That return at the latest price. The price paid alone would not do: it leaves out fees, and for a US share the exchange rate. */
+export const returnNow = (h: Returned, quotes: Quotes, usdkrw: number) => ((1 + h.return_pct / 100) * moveOf(h, quotes, usdkrw).since - 1) * 100
+
 export type BookNow = { value: number; since: number; today: number; up: number; down: number }
 
 /** The book at the latest prices. What is not a share (cash, the parked index) stays at its published value. Null until there are prices. */

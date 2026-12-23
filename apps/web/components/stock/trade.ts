@@ -12,12 +12,6 @@ export type Trade = {
 export const buyId = (t: Trade) => `buy-${t.entry_date}`
 export const sellId = (t: Trade) => `sell-${t.exit_date}`
 
-/**
- * What a held share has cost per piece, fees and exchange rate included: measured from here, the latest price gives the return
- * the model book would publish. From the bare price paid, a US position is off by a point or more.
- */
-export const costOf = (held: { price: number; return_pct: number }) => held.price / (1 + held.return_pct / 100)
-
 /** The fills of one share joined into purchases, newest first. */
 export function tradesOf(fills: Fill[]): Trade[] {
   const sold = new Map(fills.filter((f) => f.side === "sell").map((f) => [f.entry_date, f]))

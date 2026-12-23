@@ -6,10 +6,10 @@ import { IndustryLink } from "@/components/market/industry-link"
 import { Signed } from "@/components/signed"
 import { WatchButton } from "@/components/watch/watch-button"
 import { pct, price } from "@/lib/format"
+import { BOOK_USDKRW } from "@/lib/holdings"
 
 import { PriceNow } from "./price-now"
 import type { SharePage } from "./share-page"
-import { costOf } from "./trade"
 
 const ROW = "flex items-baseline gap-x-3 tabular-nums"
 const CHIP = "tap-area shrink-0 rounded-md bg-accent px-2 py-1 font-semibold text-accent-foreground underline-offset-4 hover:underline"
@@ -60,7 +60,7 @@ export function ShareHead({ page }: { page: SharePage }) {
               <Link href="/portfolio" className={CHIP}>모델 보유</Link>
               <span className="flex flex-wrap gap-x-4 gap-y-1">
                 <span>비중 {pct(held.weight_pct, 1, false)}</span>
-                <span>수익률 <LiveReturn ticker={share.ticker} entry={costOf(held)} fallback={held.return_pct} className="font-semibold" /></span>
+                <span>수익률 <LiveReturn held={held} usdkrw={BOOK_USDKRW} className="font-semibold" /></span>
                 {held.exit_pending ? <span className="font-semibold">다음 거래일 매도</span>
                   : held.stop != null && <span>손절가 {price(held.stop, share.market)} (<LiveToStop ticker={share.ticker} stop={held.stop} close={held.price} />)</span>}
               </span>

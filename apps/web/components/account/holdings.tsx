@@ -12,7 +12,7 @@ import { IndustryLink } from "@/components/market/industry-link"
 import { Signed } from "@/components/signed"
 import { SortHead } from "@/components/sort-head"
 import { StockName } from "@/components/stock/stock-name"
-import { moveOf, roomTo } from "@/lib/book"
+import { moveOf, returnNow, roomTo } from "@/lib/book"
 import { date, krw, num, pct, price } from "@/lib/format"
 import type { HeldShare } from "@/lib/holdings"
 import { useQueryState } from "@/lib/query"
@@ -47,7 +47,7 @@ export function Holdings({ rows, usdkrw, caption, param, cards, lines = rows.len
   const live = rows.map((r) => {
     const quote = quotes[r.ticker], { since } = moveOf(r, quotes, usdkrw), now = quote?.price ?? r.price
     return {
-      ...r, now, day: quote?.previous ? (quote.price / quote.previous - 1) * 100 : null, return: ((1 + r.return_pct / 100) * since - 1) * 100,
+      ...r, now, day: quote?.previous ? (quote.price / quote.previous - 1) * 100 : null, return: returnNow(r, quotes, usdkrw),
       weight: r.weight_pct, room: r.stop == null || r.leaving ? null : roomTo(r.stop, now),
       owned: r.owned && { ...r.owned, value: r.owned.value * since, pnl: r.owned.pnl + r.owned.value * (since - 1) },
     }

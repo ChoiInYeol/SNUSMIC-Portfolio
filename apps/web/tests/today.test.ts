@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import type { Report, StrategyPage } from "../lib/schemas.ts"
 
-import { bookNow, byIndustry, crowded, moveOf, roomTo, type Holding, type Placed } from "../lib/book.ts"
+import { bookNow, byIndustry, crowded, moveOf, returnNow, roomTo, type Holding, type Placed } from "../lib/book.ts"
 import { gapNow, leaning } from "../lib/gap.ts"
 import { closing, dayWord, isLate, isOver, opening, openingText, stampOf, weekdayAfter } from "../lib/moments.ts"
 import { sized, whyOf } from "../lib/sizing.ts"
@@ -78,6 +78,12 @@ test("a US holding moves with the won as well", () => {
   const move = moveOf(h, { X: quote(110, 105), USDKRW: quote(1320, 1310) }, 1300)
   near(move.since, 1.1 * (1320 / 1300)); near(move.today!, (110 / 105) * (1320 / 1310) - 1)
   assert.deepEqual(moveOf(h, {}, 1300), { since: 1, today: null })
+})
+
+test("the live return starts at the published one, with the costs and the exchange rate in it", () => {
+  const held = { market: "US" as const, ticker: "RIG", price: 4.93, return_pct: -6.35 } // paid 5.20: the price alone says -5.2%
+  near(returnNow(held, {}, 1300), -6.35); near(returnNow(held, { RIG: quote(4.93, 5) }, 1300), -6.35)
+  near(returnNow(held, { RIG: quote(4.93 * 1.1, 5), USDKRW: quote(1313, 1300) }, 1300), (0.9365 * 1.1 * 1.01 - 1) * 100)
 })
 
 test("the book adds its holdings by value and leaves cash and shares without a price where they were", () => {

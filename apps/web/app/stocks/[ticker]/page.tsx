@@ -122,7 +122,7 @@ async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) 
 
       {trades.length > 0 && (
         <Section id="trades" title="모델 매매" description="모델 포트폴리오가 이 종목을 사고판 기록입니다. 백테스트 결과입니다.">
-          <TradeList ticker={ticker} name={name} market={market} trades={trades} held={held ?? null} />
+          <TradeList name={name} market={market} trades={trades} held={held ?? null} />
         </Section>
       )}
     </>

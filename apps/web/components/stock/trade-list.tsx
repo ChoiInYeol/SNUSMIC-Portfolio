@@ -1,14 +1,16 @@
 import { LiveReturn } from "@/components/live/live"
 import { Signed } from "@/components/signed"
+import type { Returned } from "@/lib/book"
 import { date, num, price } from "@/lib/format"
+import { BOOK_USDKRW } from "@/lib/holdings"
 import type { Market } from "@/lib/schemas"
 
-import { costOf, type Trade } from "./trade"
+import type { Trade } from "./trade"
 
 const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 
 /** The model book's purchases of the share, newest first: the chart's triangles in words. */
-export function TradeList({ ticker, name, market, trades, held }: { ticker: string; name: string; market: Market; trades: Trade[]; held: { price: number; return_pct: number } | null }) {
+export function TradeList({ name, market, trades, held }: { name: string; market: Market; trades: Trade[]; held: Returned | null }) {
   return (
     <ol className="divide-y rounded-xl border text-sm" aria-label={`${name} 모델 매매`}>
       {trades.map((t) => (
@@ -21,7 +23,7 @@ export function TradeList({ ticker, name, market, trades, held }: { ticker: stri
           </span>
           <span className="text-xs text-muted-foreground">
             {t.exit_date && <>{t.reason}, {num(days(t.entry_date, t.exit_date))}일 보유 </>}
-            <span className="ms-2 text-sm font-semibold">{t.exit_date || !held ? <Signed value={t.return_pct} /> : <LiveReturn ticker={ticker} entry={costOf(held)} fallback={held.return_pct} />}</span>
+            <span className="ms-2 text-sm font-semibold">{t.exit_date || !held ? <Signed value={t.return_pct} /> : <LiveReturn held={held} usdkrw={BOOK_USDKRW} />}</span>
           </span>
         </li>
       ))}
