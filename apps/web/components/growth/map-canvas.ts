@@ -36,6 +36,7 @@ export type MapEvents = { over: (node: number | null) => void; pick: (node: numb
 const STEPS = 40 // shades from the index to the full colour
 export const CLOSEST = 6
 const GENERATION = 36, SPROUT = 720 // ms from one generation to the next, and for one to find its place
+const SIDES = [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]] as const // where a name begins (1), ends (-1) or has its middle (0), and whether it is above or below
 const HOLD = 220 // ms a finger rests on a node to pick it up; sooner, a movement up or down scrolls the page
 
 type Rgb = [number, number, number]
@@ -138,15 +139,15 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
   const spotOf = (i: number): Spot => ({ x: px(i), y: py(i), r: dot(i) })
   /** Every node in its own place on the whole map. */
   const atRest = () => home.map(([x, y], i): Spot => ({ x: width / 2 + x * unit, y: height / 2 + y * unit, r: radius[i]! * unit }))
-  /** Above a node, below it, right or left of it. */
+  /** Above a node, below it, right or left of it; then above and below again, towards one side. */
   function beside({ x, y, r }: Spot, wide: number, side: number): { x: number; y: number; align: number; box: Box } {
-    const p = points(), gap = r + 8, align = side < 2 ? 0 : side === 2 ? 1 : -1, tx = x + align * gap, ty = side === 0 ? y - gap : side === 1 ? y + gap + 0.75 * p : y + 0.35 * p
+    const p = points(), gap = r + 8, [align, level] = SIDES[side]!, tx = level ? x : x + align * gap, ty = level < 0 ? y - gap : level > 0 ? y + gap + 0.75 * p : y + 0.35 * p
     return { x: tx, y: ty, align, box: boxOf(wide, tx, ty, align, p) }
   }
   /** The side where a name covers the fewest others, and how many; the one it has unless another is better. */
   function sideOf(own: Spot, wide: number, others: Spot[], taken: Box[], at = 0) {
     const cost = (side: number) => { const { y, box } = beside(own, wide, side); return others.filter((o) => o !== own && covers(box, o)).length + taken.filter((t) => overlap(t, box)).length + (y < 14 || y > height - 4 ? 9 : 0) }
-    const side = [0, 1, 2, 3].reduce((best, side) => (cost(side) < cost(best) ? side : best), at)
+    const side = SIDES.map((_, i) => i).reduce((best, side) => (cost(side) < cost(best) ? side : best), at)
     return { side, covered: cost(side) }
   }
   /** The corners belong to the two scales and the buttons. */
@@ -237,9 +238,15 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
     for (const i of [...close].sort((a, b) => py(a) - py(b))) {
       const said = words.marks.includes(i) ? words.name(i) : width < 480 ? words.link(active, i) : words.change(active, i), pieces = [{ text: `${said} ` }, result(shown[i]!)], wide = widthOf(pieces, p)
       const out = px(i) >= px(active) ? 1 : -1, gap = dot(i) + 7
-      const place = [out, -out].flatMap((side) => [0.35, 1.5, -0.8].map((down) => ({ side, x: px(i) + side * gap, y: py(i) + down * p })))
+      const place = [out, -out].flatMap((side) => [0.35, 1.5, -0.8, 2.6, -1.9].map((down) => ({ side, moved: Math.abs(down) > 1.5, x: px(i) + side * gap, y: py(i) + down * p })))
         .find(({ side, x, y }) => (side > 0 ? x + wide < width - 4 : x - wide > 4) && free(boxOf(wide, x, y, side, p)))
-      if (place) put(pieces, place.x, place.y, place.side, p, 1)
+      if (!place) continue
+      if (place.moved) { // a line back to its node
+        const x = place.x - px(i), y = place.y - 0.35 * p - py(i), edge = (dot(i) + 2) / Math.hypot(x, y)
+        context.globalAlpha = 0.6; context.strokeStyle = inks.muted; context.lineWidth = 1
+        context.beginPath(); context.moveTo(px(i) + x * edge, py(i) + y * edge); context.lineTo(px(i) + x, py(i) + y); context.stroke()
+      }
+      put(pieces, place.x, place.y, place.side, p, 1)
     }
     if (apart > 1) {
       const pieces = [{ text: words.apart(apart), bold: true }], wide = widthOf(pieces, p), on = (t: number) => [px(active) + (px(look!.base) - px(active)) * t, py(active) + (py(look!.base) - py(active)) * t + 4] as const
