@@ -2,7 +2,7 @@ import { endsOf } from "@/components/charts/dots"
 import { pct } from "@/lib/format"
 import type { Growth } from "@/lib/schemas"
 
-import type { Period } from "./periods-chart"
+import type { Period } from "./combos"
 
 /** All combinations ranked on the period they were picked on, in ten equal groups: a staircase there, flat ground before and after. */
 export function Deciles({ groups, periods }: { groups: Growth["deciles"]; periods: Period[] }) {

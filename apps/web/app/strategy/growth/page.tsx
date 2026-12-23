@@ -3,13 +3,15 @@ import type { Metadata } from "next"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 
 import { DotKey, Dots, endsOf, toneOf } from "@/components/charts/dots"
+import { Combinations } from "@/components/growth/combinations"
+import type { Period } from "@/components/growth/combos"
 import { Deciles } from "@/components/growth/deciles"
-import { PeriodsChart, type Period } from "@/components/growth/periods-chart"
 import { EffectKey, EffectTable, type EffectColumn } from "@/components/lab/effect-table"
 import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { StrategyNav } from "@/components/strategy/strategy-nav"
+import { agreement, distances, place, regions, turned, type Place } from "@/lib/closeness"
 import { growthData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 
@@ -32,7 +34,9 @@ export default function GrowthPage() {
     { key: "seen", role: "고른 기간", span: d.periods.seen.map(month).join("~") },
     { key: "later", role: "그 뒤", span: d.periods.later.map(month).join("~") },
   ]
-  const combos = d.nodes.flatMap((n) => ("at" in n ? [{ kind: n.kind, at: n.at, old: n.old, seen: n.seen, later: n.later }] : []))
+  const combos = d.nodes.flatMap((n) => ("at" in n ? [{ kind: n.kind, at: n.at, old: n.old, seen: n.seen, later: n.later }] : [])).sort((a, b) => b.later - a.later)
+  const choices = combos.map((c) => c.at), far = distances(choices)
+  const places = turned(place(far), combos.map((c) => c.later), combos.map((c) => c.seen)).map(([x, y]): Place => [Number(x.toFixed(2)), Number(y.toFixed(2))])
   const trials = d.nodes.flatMap((n) => ("at" in n ? [] : [n])).sort((a, b) => b.t - a.t)
   // Two choices on a condition mirror each other: the one that helped says both.
   const effects = d.effects.filter((e) => d.effects.filter((other) => other.axis === e.axis).length > 2 || e.chosen).map((e) => ({ group: e.axis, name: e.value, values: [e.old, e.seen, e.later] }))
@@ -50,8 +54,8 @@ export default function GrowthPage() {
         meta={`${date(d.as_of)} 종가 기준 백테스트 ${num(d.runs)}회`}
       />
 
-      <Section id="periods" className="mt-0" title="성적이 좋았던 조합의 전과 후" description={`선 하나가 조합 하나이고, 고른 기간에 지수를 연 ${Math.floor(Math.min(...combos.map((c) => c.seen)))}%p 넘게 앞선 조합입니다. 선을 고르면 조건과 비슷한 조합의 성적이 나옵니다.`}>
-        <PeriodsChart combos={combos} axes={d.axes} average={d.average} periods={periods} />
+      <Section id="map" className="mt-0" title="조합 지도" description={`고른 기간에 지수를 연 ${Math.floor(Math.min(...combos.map((c) => c.seen)))}%p 넘게 앞선 조합 ${combos.length}개입니다. 가까울수록 조건이 비슷하고, 선으로 이어진 조합은 조건 하나만 다릅니다.`}>
+        <Combinations combos={combos} axes={d.axes} average={d.average} periods={periods} places={places} parts={regions(choices, places).map(({ axis, value }) => ({ axis, value }))} />
       </Section>
 
       <Section id="ranks" title="전체 조합의 순위별 성적" description={`고른 기간의 성적순으로 10등분한 연 초과수익입니다. 두 기간 성적의 상관은 ${d.agree.later.toFixed(2)}로, 순위가 그 뒤의 성적을 알려 주지 못했습니다.`}>
@@ -193,7 +197,8 @@ export default function GrowthPage() {
       <Section id="notes" title="유의 사항">
         <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed break-keep text-muted-foreground">
           <li>신호 묶음은 {date(d.since)}에 확정했습니다. 실력은 그날 이후의 기록으로만 판단합니다.</li>
-          <li>그림의 조합은 조건을 하나씩 바꿔 고른 기간의 성적을 높일 때 가장 많이 거치는 120개와 신호 묶음, 고른 기간 1위입니다.</li>
+          <li>지도의 조합은 조건을 하나씩 바꿔 고른 기간의 성적을 높일 때 가장 많이 거치는 120개와 신호 묶음, 고른 기간 1위입니다. 점은 이웃이 많을수록 크고, 지도 위 거리와 실제로 다른 조건 수의 순위 상관은 {agreement(far, places).toFixed(2)}입니다.</li>
+          <li>전체 평균은 지도의 조합이 아니라 계산한 {num(d.settings)}가지 모두의 평균입니다.</li>
           <li>연 초과수익은 월 수익률의 차이를 연으로 환산한 값이라 CAGR의 차이와 조금 다릅니다. 코스피는 배당을 포함합니다.</li>
           <li>거래세, 수수료, 슬리피지를 반영했고 개별 종목의 배당은 제외했습니다. 그 전 기간은 국내 종목만 있고, 업종은 지금 분류를 과거에도 썼습니다.</li>
         </ul>
