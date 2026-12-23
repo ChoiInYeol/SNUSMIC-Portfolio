@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 import lake
 from backtest.parking_engine import market_open
 from funded_account import ACCOUNT_ID, MARKETS, _quote, expected_session
+from market_calendars import next_trading_day
 from telegram_delivery import chunk, deliver, delivered, pictures, preview
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -147,17 +148,51 @@ def card(doc: dict, plans: list[dict], missing: list[str] = ()) -> list:
     return [Photo(png, f"{caption}\n{SITE}/portfolio#account") for png in render([body])]
 
 
+def _closes(ideas: dict) -> str:
+    """12월 23일(수) 종가, or each market's own day when a list holds American shares."""
+    us = [i["quote_date"] for g in ideas["lists"] for i in g["items"] if i["market"] == "US"]
+    return f"{_day(ideas['as_of'])} 종가" if not us or max(us) == ideas["as_of"] else f"한국 {_day(ideas['as_of'])}, 미국 {_day(max(us))} 종가"
+
+
+def _decision(ideas: dict) -> list[str]:
+    return next((g.get("decision", []) for g in ideas.get("lists", []) if g["key"] == "steady"), [])
+
+
+def _parked(ideas: dict) -> list[dict]:
+    """Lists whose index does not trend up hold the same funds: one table for all that decide next on the same day."""
+    down = [g for g in ideas["lists"] if g["trend"] and not g["trend"]["up"]]
+    return [g for g in down if g["trend"]["next"] == down[0]["trend"]["next"]]
+
+
+def _count(item: dict, ideas: dict) -> int:
+    return int(UNIT * item["weight_pct"] / 100 / (item["price"] * (ideas["usdkrw"] if item["market"] == "US" else 1) * 1.003))
+
+
+def ideas_text(ideas: dict) -> list[str]:
+    """The candidates as text, for when the picture cannot be drawn."""
+    lines = ["매수 후보", f"{_closes(ideas)}, 목록별 1,000만원 기준"]
+    if words := _decision(ideas):
+        lines += ["", "오늘 판단: 리포트 듀얼 모멘텀", *words]
+    parked = _parked(ideas)
+    for group in [g for g in ideas["lists"] if g not in parked[1:]]:
+        same = parked if group in parked else [group]
+        lines += ["", "매수 신호" if not group["trend"] else ", ".join(TREND_TITLES[g["key"]] for g in same) + (" 추세장" if group["trend"]["up"] else " 하락장")]
+        lines += [f"{i['name']} {_count(i, ideas):,}주" for i in group["items"]] or ["해당 없음"]
+    return chunk([*lines, "", f"{SITE}/ideas"], "매수 후보 (계속)\n")
+
+
 def ideas_card(ideas: dict) -> list:
     """What could be bought at the next open: the signals, then the strongest of each list."""
     from telegram_card import Photo, e, render, table
-    body = f'<h1>매수 후보</h1><p class="sub">{_day(ideas["as_of"])} 종가, 목록별 1,000만원 기준</p>'
-    # Lists whose index does not trend up hold the same funds: one table for all.
-    parked = [g for g in ideas["lists"] if g["trend"] and not g["trend"]["up"]]
+    body = f'<h1>매수 후보</h1><p class="sub">{_closes(ideas)}, 목록별 1,000만원 기준</p>'
+    if lines := _decision(ideas):
+        body += "<h2>오늘 판단: 리포트 듀얼 모멘텀</h2>" + "".join(f"<p>{e(line)}</p>" for line in lines)
+    parked = _parked(ideas)
     for group in [g for g in ideas["lists"] if g not in parked[1:]]:
         same = parked if group in parked else [group]
         rows = []
         for i in group["items"][:IDEA_ROWS if group["key"] in ("KOSPI200", "KOSDAQ150") else None]:
-            shares = int(UNIT * i["weight_pct"] / 100 / (i["price"] * (ideas["usdkrw"] if i["market"] == "US" else 1) * 1.003))
+            shares = _count(i, ideas)
             stop = "" if i["stop"] is None else f"<small class=down>손절가 {_quote(i['stop'], i['market'])}</small>"
             rows.append([f"{e(i['name'])}{' <span class=muted>모델 보유</span>' if i['held'] else ''}<small>{f'RS {i['rs']}, ' if i['rs'] else ''}{e(i['reason'])}</small>",
                          f"<b>{shares:,}주</b>" if shares else "<span class=muted>1주 미만</span>",
@@ -166,6 +201,7 @@ def ideas_card(ideas: dict) -> list:
             title = ", ".join(TREND_TITLES[g["key"]] for g in same) + (" 추세장" if trend["up"] else " 하락장")
             line = "이동평균선" if len({g["trend"]["average"] for g in same}) > 1 else f"{trend['average']}일선"
             note = f"지수가 {line} {'위라 RS 상위 종목' if trend['up'] else '아래라 올웨더'} 보유. "
+            note += "변경 없음. " if group["key"] == "steady" and not _decision(ideas) and trend["next"] > ideas["as_of"] else ""
             note += f"다음 판단 {_day(trend['next'])}" if trend["next"] >= ideas["as_of"] else "판단일이 지나 자료 갱신 대기 중"
         else:
             title, note = "매수 신호", ""
@@ -179,11 +215,15 @@ def ideas_card(ideas: dict) -> list:
 
 
 def todays_ideas(now: dt.datetime) -> dict | None:
-    """The candidate lists on the evening of their own close, never after the opens they are meant for."""
-    if now.astimezone(KST).hour < EVENING or not lake.GOLD_IDEAS.exists():
+    """The candidate lists on the evening of their own close, never after the opens they are meant for. The month's
+    decision may still go out until Seoul opens: the evening's run can fail, and the year ends with days off."""
+    if not lake.GOLD_IDEAS.exists():
         return None
     ideas = json.loads(lake.GOLD_IDEAS.read_text(encoding="utf-8"))
-    return ideas if ideas["as_of"] == now.astimezone(KST).date().isoformat() else None
+    day = dt.date.fromisoformat(ideas["as_of"])
+    if _decision(ideas) and now < market_open(next_trading_day(day, "KR"), "KR"):
+        return ideas
+    return ideas if now.astimezone(KST).hour >= EVENING and day == now.astimezone(KST).date() else None
 
 
 def _now() -> dt.datetime:
@@ -193,6 +233,7 @@ def _now() -> dt.datetime:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dry-run", action="store_true"); p.add_argument("--force", action="store_true")
+    p.add_argument("--ideas-only", action="store_true", help="the mock account did not pass its check: send the candidates alone, and fail")
     p.add_argument("--data", type=Path, default=lake.GOLD_FUNDED_ACCOUNT)
     p.add_argument("--now", help="ISO instant, dry-run only (render a past day's plans)")
     p.add_argument("--receipt", type=Path, default=lake.ROOT / "artifacts" / "telegram" / "orders.json")
@@ -200,11 +241,15 @@ def main(argv=None) -> int:
     if args.now and not args.dry_run:
         p.error("--now is only allowed with --dry-run")
     now = dt.datetime.fromisoformat(args.now) if args.now else _now()
-    if not args.data.exists():
+    doc, plans, problems = None, [], []
+    if args.ideas_only:
+        problems = ["모의 계좌 검사 실패, 주문은 전송하지 않음"]
+    elif not args.data.exists():
         print(f"{ACCOUNT_ID} has not started (no {args.data.name}); nothing to send."); return 0
-    doc = json.loads(args.data.read_text(encoding="utf-8"))
-    validate(doc)
-    plans, problems = todays_plans(doc, now, args.receipt)
+    else:
+        doc = json.loads(args.data.read_text(encoding="utf-8"))
+        validate(doc)
+        plans, problems = todays_plans(doc, now, args.receipt)
     for problem in problems:
         print(problem)
     unsent = [plan for plan in plans if args.force or args.dry_run or not delivered(f"orders:{plan['plan_id']}", args.receipt)]
@@ -224,7 +269,7 @@ def main(argv=None) -> int:
         else:
             status = deliver(chunks, scope=[f"orders:{plan['plan_id']}" for plan in unsent], receipt=args.receipt, force=args.force)
     if ideas:
-        chunks = pictures(lambda: ideas_card(ideas), list)
+        chunks = pictures(lambda: ideas_card(ideas), lambda: ideas_text(ideas))
         if args.dry_run:
             preview(chunks)
         elif chunks:

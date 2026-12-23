@@ -58,7 +58,10 @@ jobs:
           key: web-deps-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
       - if: steps.web-deps.outputs.cache-hit != 'true'
         run: npm ci --ignore-scripts --no-audit --no-fund
+      # The candidates do not depend on the mock account: they go out even when its check fails (the job then fails).
       - name: Artifact replays from Bronze
+        id: account
+        continue-on-error: true
         run: uv run python scripts/funded_account.py --check
       # restore/save split: receipts written before a failure (partial delivery) are still saved.
       - uses: actions/cache/restore@v4
@@ -72,8 +75,10 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DRY_RUN: ${{ inputs.dry_run }}
           FORCE: ${{ inputs.force }}
+          ACCOUNT: ${{ steps.account.outcome }}
         run: |
           args=()
+          if [ "$ACCOUNT" != "success" ]; then args+=(--ideas-only); fi
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
           uv run python scripts/send_telegram_orders.py "${args[@]}"

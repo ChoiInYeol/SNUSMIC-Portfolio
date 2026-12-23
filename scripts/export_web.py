@@ -478,6 +478,7 @@ def main() -> int:
     growth = build_growth(_load(lake.GOLD_REPORT_GRAPH), _load(lake.GOLD_REPORT_GROWTH), _load(lake.GOLD_REPORT_SIGNALS), _load(lake.GOLD_REPORT_PATTERNS),
                           [json.loads(line) for line in lake.GOLD_REPORT_TRIALS.read_text(encoding="utf-8").splitlines()])
     ideas = {**_load(lake.GOLD_IDEAS), "schema_version": SCHEMA_VERSION}
+    ideas["lists"] = [{"decision": [], **group} for group in ideas["lists"]]
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy),
                           ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas), ("trend.json", trend), ("factory.json", factory), ("growth.json", growth)):

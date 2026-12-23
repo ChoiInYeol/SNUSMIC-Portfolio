@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function IdeasPage() {
   const book = strategyData.portfolio
   const lists: SizerList[] = ideasData.lists.map((l) => ({
-    key: l.key, label: LIST_TEXT[l.key].title, how: [LIST_TEXT[l.key].how, nowText(l)].filter(Boolean).join(" "), exit: EXIT_TEXT[l.key], evidence: l.evidence,
+    key: l.key, label: LIST_TEXT[l.key].title, how: [LIST_TEXT[l.key].how, nowText(l), ...l.decision].filter(Boolean).join(" "), exit: EXIT_TEXT[l.key], evidence: l.evidence,
     waiting: l.waiting.length ? { when: waitingText(l) ?? "", items: l.waiting.map((i) => ({ ticker: i.ticker, name: i.name, note: noteOf(i), linked: reportedTickers.has(i.ticker) })) } : null,
     items: l.items.map((i) => ({
       market: i.market, ticker: i.ticker, name: i.name, price: i.price, stop: i.stop, weight_pct: i.weight_pct, held: i.held,

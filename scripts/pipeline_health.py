@@ -171,11 +171,13 @@ def _last_line_date(path: Path) -> str | None:
 
 
 def latest_bars() -> dict[str, str | None]:
-    """Newest bar per market across the stock price lake (None where the lake is absent, e.g. locally)."""
+    """The day that half of each market's traded shares have reached (None where the lake is absent, e.g. locally).
+    The newest bar of any one share said all was well while the rest were a day behind."""
     out: dict[str, str | None] = {}
     for market in ("KR", "US"):
         days = [d for f in lake.SILVER_PRICES.glob(f"{market}_*.csv") if (d := _last_line_date(f))]
-        out[market] = max(days) if days else None
+        traded = sorted(d for d in days if d >= (dt.date.fromisoformat(max(days)) - dt.timedelta(days=14)).isoformat())
+        out[market] = traded[len(traded) // 2] if traded else None
     return out
 
 

@@ -269,6 +269,7 @@ export const IdeasSchema = z.object({
     trend: z.object({ up: z.boolean(), decided: day, next: day, gap: num, as_of: day, average: z.number().int() }).nullable(),
     evidence: z.object({ start: day, end: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num, low: num, high: num, made: day.nullable() }).nullable(),
     record: IdeaRecord.nullable(),
+    decision: z.array(z.string()), // what to sell and buy, on the evening the month is decided and only then
     items: z.array(IdeaItem),
     waiting: z.array(IdeaItem), // what would be bought if the index were up today; empty while it is
   })).length(4),

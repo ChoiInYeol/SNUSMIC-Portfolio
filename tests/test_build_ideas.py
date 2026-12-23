@@ -52,11 +52,26 @@ def test_a_month_is_decided_once_and_the_next_one_goes_on_from_it(monkeypatch):
     monkeypatch.setattr(live, "decide", decide)
     november = {"day": "2026-11-30", "up": True, "shares": ["KR_000001"]}
     records = [{"as_of": "2026-11-30", "decided": {"steady": november}}, {"as_of": "2026-12-01"}]
-    assert ideas.steady(None, TODAY, records) is november and not asked
-    assert ideas.steady(None, dt.date(2026, 12, 30), records) == {"day": "2026-12-30", "up": True, "shares": ["KR_000002"]}
+    pool = [{"market": "KR", "ticker": str(n)} for n in range(5)]
+    monkeypatch.setattr(ideas, "load_kospi", lambda: pd.Series(1.0, index=pd.to_datetime(["2026-12-29", "2026-12-30"])))
+    monkeypatch.setattr(ideas, "quote", lambda market, ticker, today: bars(1.0, "2026-12-29"))
+    assert ideas.steady(None, TODAY, records, pool) is november and not asked
+    assert ideas.steady(None, dt.date(2026, 12, 30), records, pool) is november and not asked  # the shares' closes are a day old
+    monkeypatch.setattr(ideas, "quote", lambda market, ticker, today: bars(1.0, "2026-12-30"))
+    assert ideas.steady(None, dt.date(2026, 12, 30), records, pool) == {"day": "2026-12-30", "up": True, "shares": ["KR_000002"]}
     assert asked == [(pd.Timestamp("2026-12-30"), {"KR_000001"})]
-    ideas.steady(None, dt.date(2026, 11, 27), records)  # an earlier day never reads a later decision
+    ideas.steady(None, dt.date(2026, 11, 27), records, pool)  # an earlier day never reads a later decision
     assert asked[-1] == (pd.Timestamp("2026-10-30"), set())
+
+
+def test_the_decision_says_what_to_sell_and_buy():
+    names = {"KR_1": "가", "KR_2": "나", "KR_3": "다"}
+    funds, two = {"shares": []}, {"shares": ["KR_1", "KR_2"]}
+    assert ideas.decision(None, two, names, 0.05) == []
+    assert ideas.decision(funds, funds, names, 0.05) == ["변경 없음. 올웨더를 계속 보유합니다."]
+    assert ideas.decision(funds, two, names, 0.05) == ["올웨더를 90%로 줄이고 주식 2종목을 삽니다.", "새로 살 종목: 가, 나"]
+    assert ideas.decision(two, funds, names, 0.05) == ["주식을 모두 팔고 올웨더로 옮깁니다. 팔 종목: 가, 나"]
+    assert ideas.decision(two, {"shares": ["KR_2", "KR_3"]}, names, 0.05) == ["팔 종목: 가", "새로 살 종목: 다", "계속 보유하는 1종목은 5%로 다시 맞춥니다."]
 
 
 def quotes(rise: list[float], index: float = 1.0, days: int = 300) -> live.Quotes:

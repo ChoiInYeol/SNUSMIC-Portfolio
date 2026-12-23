@@ -85,7 +85,7 @@ const waiting = (list: IdeaList) => list.waiting.length ? `상승장이 되면 �
 function ideaSheet(list: IdeaList, capital: number, usdkrw: number): Sheet {
   const rows = orders(list, capital, usdkrw).map((o) => row(o, noteOf(o), o.held))
   const text = LIST_TEXT[list.key]
-  return { title: text.title, how: nowText(list) ?? text.how, exit: EXIT_TEXT[list.key], rows, empty: "해당 종목 없음", total: total(rows, capital), proof: proof(list), record: record(list), waiting: waiting(list) }
+  return { title: text.title, how: [nowText(list) ?? text.how, ...list.decision].join(" "), exit: EXIT_TEXT[list.key], rows, empty: "해당 종목 없음", total: total(rows, capital), proof: proof(list), record: record(list), waiting: waiting(list) }
 }
 
 export function orderSheets(command: OrderCommand, capital: number, ideas: Ideas, book: Book): Sheet[] {
@@ -98,11 +98,11 @@ export function orderSheets(command: OrderCommand, capital: number, ideas: Ideas
       how: [book.strategy, book.parked_weight_pct >= 1 && `${book.parking_name} ${pct(book.parked_weight_pct, 0, false)}는 현금으로 유지`, leaving && `매도 대기 ${leaving}종목 제외`].filter(Boolean).join(", "),
     }]
   }
-  // Lists whose index does not trend up hold the same funds: one picture for all.
-  const parked = ideas.lists.filter((l) => l.trend && !l.trend.up)
+  // Lists whose index does not trend up hold the same funds: one picture for all that decide next on the same day.
+  const down = ideas.lists.filter((l) => l.trend && !l.trend.up), parked = down.filter((l) => l.trend!.next === down[0]!.trend!.next)
   return ideas.lists.filter((l) => !parked.slice(1).includes(l)).map((l) => {
     const sheet = ideaSheet(l, capital, ideas.usdkrw)
-    return parked.length > 1 && l === parked[0] ? { ...sheet, title: "하락장: 올웨더", how: parked.map((p) => LIST_TEXT[p.key].title).join(", "), proof: null, waiting: parked.map(waiting).find(Boolean) ?? null } : sheet
+    return parked.length > 1 && l === parked[0] ? { ...sheet, title: "하락장: 올웨더", how: [parked.map((p) => LIST_TEXT[p.key].title).join(", "), ...l.decision].join(". "), proof: null, waiting: parked.map(waiting).find(Boolean) ?? null } : sheet
   })
 }
 
