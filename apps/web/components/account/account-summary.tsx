@@ -22,7 +22,7 @@ export function AccountSummary({ rows, account, usdkrw }: {
   const paper = grown(live.twr_pct)
   return (
     <KpiList items={[
-      { label: "평가액", value: <Tick value={value}>{krw(value)}</Tick>, detail: <span className="break-keep">원금 {krw(principal_krw)}, 현금 {krw(account.cash_krw)}</span> },
+      { label: "평가액", value: <Tick value={value}>{krw(value)}</Tick>, detail: <span>원금 {krw(principal_krw)}, 현금 {krw(account.cash_krw)}</span> },
       { label: `${date(account.live_since).slice(5)} 모의투자 시작 후`, value: <Tick value={paper}><Signed value={paper} digits={2} /></Tick>, detail: <>손익 {won(live.pnl_krw + value - nav_krw)}</> },
       { label: "누적 손익, 백테스트 포함", value: won(account.pnl_krw + value - nav_krw), detail: `시간가중 수익률 ${pct(grown(account.twr_pct))}` },
       { label: "다음 납입", value: next ? krw(next.amount_krw) : "–", detail: next ? `${date(next.date)}, ${next.installment}회차` : "예정 없음" },

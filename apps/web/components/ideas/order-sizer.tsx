@@ -97,14 +97,14 @@ export function OrderSizer({ lists, usdkrw, asOf, next }: { lists: SizerList[]; 
         <header className="flex flex-col gap-3 border-b px-4 py-3.5">
           <div className="flex flex-col gap-1">
             <div className="flex flex-col justify-between gap-x-4 gap-y-1 sm:flex-row sm:items-baseline">
-              <h2 id="orders-title" className="text-lg font-semibold tracking-tight break-keep">{list.state}</h2>
+              <h2 id="orders-title" className="text-lg font-semibold tracking-tight">{list.state}</h2>
               <LiveStamps shares={list.items} asOf={monthDay(asOf)} />
             </div>
-            {list.changes.map((line) => <p key={line} className="text-sm break-keep">{line}</p>)}
+            {list.changes.map((line) => <p key={line} className="text-sm">{line}</p>)}
             {list.trend && (
               <p className="text-xs text-muted-foreground tabular-nums">다음 판단 {monthDay(list.trend.next)}({weekday(list.trend.next)}), {list.trend.name} {list.trend.average}일선 대비 <LiveGap of={list.trend.of} published={list.trend} next={next} /></p>
             )}
-            {markets.length > 0 && <p className="text-xs break-keep text-muted-foreground tabular-nums">{markets.map((market) => openingText(market, list.day![market], now)).join(", ")}{past ? "가 지난 신호입니다. 새 신호는 평일 저녁 7시쯤 나옵니다." : "에 매수합니다."}</p>}
+            {markets.length > 0 && <p className="text-xs text-muted-foreground tabular-nums">{markets.map((market) => openingText(market, list.day![market], now)).join(", ")}{past ? "가 지난 신호입니다. 새 신호는 평일 저녁 7시쯤 나옵니다." : "에 매수합니다."}</p>}
           </div>
           {rows.length > 0 && (
             <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm tabular-nums" aria-live="polite">
@@ -117,7 +117,7 @@ export function OrderSizer({ lists, usdkrw, asOf, next }: { lists: SizerList[]; 
           <CrowdedNote slices={byIndustry(list.items)} of="투자금" />
         </header>
         {rows.length > 0 && <OrderTable rows={rows} basis={at} caption={`${list.label}, ${amountText(capital)} 기준 매수 종목과 수량`} />}
-        <footer className="flex flex-col gap-1.5 border-t px-4 py-3 text-xs/relaxed break-keep text-muted-foreground">
+        <footer className="flex flex-col gap-1.5 border-t px-4 py-3 text-xs/relaxed text-muted-foreground">
           <p>{list.exit}</p>
           {list.evidence && <p>{list.evidence.start.slice(0, 4)}년 이후 백테스트 CAGR {pct(list.evidence.cagr_pct)}(지수 {pct(list.evidence.index_cagr_pct)}), MDD {pct(list.evidence.mdd_pct)}(지수 {pct(list.evidence.index_mdd_pct)}).{list.evidence.low <= 0 && " 지수를 이긴다고 입증된 것은 아닙니다."}</p>}
           <details className="group">

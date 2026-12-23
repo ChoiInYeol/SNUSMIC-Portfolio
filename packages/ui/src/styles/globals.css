@@ -173,8 +173,10 @@
   * {
     @apply border-border outline-ring/50;
     }
+  /* Korean breaks between words, not inside them. */
   body {
     @apply bg-background text-foreground;
+    word-break: keep-all;
     }
   :where(td, th, data, .num) {
     font-variant-numeric: tabular-nums;

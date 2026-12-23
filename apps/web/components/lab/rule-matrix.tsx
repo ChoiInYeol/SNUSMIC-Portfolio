@@ -29,7 +29,7 @@ export function RuleMatrix({ caption, markets, groups }: { caption: string; mark
           <TableRow>
             <TableHead scope="col">규칙</TableHead>
             {markets.map((m, i) => (
-              <SortHead key={m.key} label={m.name} desc={by === i ? !turned : null} onSort={() => (by === i && turned ? pick("none") : press(m.key))} className="px-1.5 break-keep whitespace-normal sm:px-2 md:w-[14%]">
+              <SortHead key={m.key} label={m.name} desc={by === i ? !turned : null} onSort={() => (by === i && turned ? pick("none") : press(m.key))} className="px-1.5 whitespace-normal sm:px-2 md:w-[14%]">
                 {m.warning && <span className="block pb-1 text-[0.7rem] font-normal text-muted-foreground">{m.warning}</span>}
               </SortHead>
             ))}
@@ -40,12 +40,12 @@ export function RuleMatrix({ caption, markets, groups }: { caption: string; mark
             <Fragment key={group.name}>
               {group.name && (
                 <TableRow className="hover:bg-transparent">
-                  <th scope="colgroup" colSpan={markets.length + 1} className="px-2 pt-4 pb-2 text-left text-xs font-semibold break-keep">{group.name} <span className="font-normal text-muted-foreground">{group.note}</span></th>
+                  <th scope="colgroup" colSpan={markets.length + 1} className="px-2 pt-4 pb-2 text-left text-xs font-semibold">{group.name} <span className="font-normal text-muted-foreground">{group.note}</span></th>
                 </TableRow>
               )}
               {group.rows.map((row) => (
                 <TableRow key={row.name} className="hover:bg-transparent">
-                  <th scope="row" className="p-2 text-left align-top font-medium break-keep">
+                  <th scope="row" className="p-2 text-left align-top font-medium">
                     {row.name}
                     {row.note && <span className="hidden max-w-80 text-[0.7rem] font-normal text-muted-foreground md:block">{row.note}</span>}
                   </th>
@@ -72,12 +72,12 @@ export function RuleMatrix({ caption, markets, groups }: { caption: string; mark
               <TableCell key={m.key} className="px-1.5 text-right align-top sm:px-2">
                 <span className="block text-sm"><span className="sr-only">CAGR </span>{pct(m.result.cagr_pct)}</span>
                 <span className="block text-[0.7rem] text-muted-foreground"><span className="sr-only">MDD </span>{pct(m.result.mdd_pct)}</span>
-                <span className="block text-[0.7rem] break-keep whitespace-normal text-muted-foreground">{m.index}</span>
+                <span className="block text-[0.7rem] whitespace-normal text-muted-foreground">{m.index}</span>
               </TableCell>
             ))}
           </TableRow>
           <TableRow className="border-t hover:bg-transparent">
-            <th scope="row" className="p-2 text-left align-top font-medium break-keep">지수를 넘은 교체 설정</th>
+            <th scope="row" className="p-2 text-left align-top font-medium">지수를 넘은 교체 설정</th>
             {markets.map((m) => (
               <TableCell key={m.key} className="px-1.5 text-right align-top sm:px-2">
                 {m.beat}<span className="text-muted-foreground">/{m.tried}</span>

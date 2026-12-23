@@ -75,7 +75,7 @@ export default function StatsPage() {
           rows={factors.map((f) => [f.desc ? `${f.label} (${f.desc})` : f.label, ...f.thirds.map((g) => `${pct(g.odds.mid, 0, false)} (${g.label})`)])}
         >
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{panels.map((p) => <OddsPanel key={p.title} {...p} base={base} domain={domain} />)}</div>
-          <p className="mt-3 text-xs/relaxed break-keep text-muted-foreground">{rest.map((f) => f.label).join(", ")}은 낮은 쪽과 높은 쪽의 차이가 오차 범위 안입니다.</p>
+          <p className="mt-3 text-xs/relaxed text-muted-foreground">{rest.map((f) => f.label).join(", ")}은 낮은 쪽과 높은 쪽의 차이가 오차 범위 안입니다.</p>
         </ChartTabs>
       </Section>
 

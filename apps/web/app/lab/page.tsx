@@ -56,7 +56,7 @@ export default function LabPage() {
             { name: "월간 RS", note: "매월 말 조건에 맞는 종목을 동일 비중으로 교체합니다.", rows: kept.map((r) => ({ name: r.name, note: r.rule, results: monthly(r.key) })) },
           ]}
         />
-        <p className="mt-2 text-xs/relaxed break-keep text-muted-foreground">
+        <p className="mt-2 text-xs/relaxed text-muted-foreground">
           교체 설정은 종목 수, 비중, 교체 기준을 바꾼 조합입니다.{retired.length > 0 && ` 모든 시장에서 지수에 못 미친 ${retired.join(", ")} 규칙은 제외했습니다.`}
         </p>
       </Section>
@@ -66,7 +66,7 @@ export default function LabPage() {
       </Section>
 
       <Section id="notes" title="유의 사항">
-        <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed break-keep text-muted-foreground">
+        <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed text-muted-foreground">
           <li>국내는 당시 구성종목과 상장폐지된 종목까지 넣어 계산했습니다. 미국은 당시 시가총액 자료가 없어 현재 대형주만으로 계산했고, 실제보다 높은 수치입니다(생존 편향).</li>
           <li>지수에는 분배금 재투자를 반영했고, 월간 RS 전략의 종목 배당과 환율은 제외했습니다. 시작 시점은 학회 리포트가 {slots.REPORTS.start.slice(0, 4)}년, 코스피 200이 {rules.KOSPI200.start.slice(0, 4)}년, 코스닥 150이 {rules.KOSDAQ150.start.slice(0, 4)}년, 미국이 {rules.US.start.slice(0, 4)}년입니다.</li>
           <li>매도 시 거래세 {pct(costs.sell_tax_pct, 2, false)}, 매매 시 수수료와 슬리피지 {pct(costs.friction_pct, 2, false)}를 반영했습니다.</li>

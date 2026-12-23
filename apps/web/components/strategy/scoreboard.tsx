@@ -79,7 +79,7 @@ export function Scoreboard() {
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs/relaxed break-keep text-muted-foreground">
+      <p className="mt-2 text-xs/relaxed text-muted-foreground">
         {proven === 0 ? "95% 구간이 모두 0을 포함해, 지수를 이긴다고 입증된 전략은 아직 없습니다." : `95% 구간이 0보다 큰 전략은 ${all.length}개 중 ${proven}개입니다.`} 초과수익은 연 %p이고, 기간과 비교 지수는 전략마다 다릅니다.
       </p>
     </>

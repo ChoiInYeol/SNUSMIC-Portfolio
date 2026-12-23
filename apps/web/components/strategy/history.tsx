@@ -37,7 +37,7 @@ export const HeldTable = memo(function HeldTable({ held, name, index }: { held: 
           </TableBody>
         </Table>
       </div>
-      <p className="mt-2 text-xs/relaxed break-keep text-muted-foreground">막대는 가운데 80%, 점은 중앙값입니다. 하루 차이로 시작한 구간은 거의 같은 결과라, 서로 겹치지 않는 독립 구간의 수만큼만 근거가 됩니다.</p>
+      <p className="mt-2 text-xs/relaxed text-muted-foreground">막대는 가운데 80%, 점은 중앙값입니다. 하루 차이로 시작한 구간은 거의 같은 결과라, 서로 겹치지 않는 독립 구간의 수만큼만 근거가 됩니다.</p>
     </Section>
   )
 })

@@ -65,7 +65,7 @@ export default function GrowthPage() {
         <ul className="divide-y overflow-hidden rounded-xl border sm:hidden">
           {d.strategies.map((s) => (
             <li key={s.key} className="px-3 py-3 text-xs">
-              <h3 className="mb-2 text-sm font-medium break-keep">{s.name}</h3>
+              <h3 className="mb-2 text-sm font-medium">{s.name}</h3>
               <dl className="grid grid-cols-3 gap-2 tabular-nums">
                 {periods.map((p) => (
                   <div key={p.key}>
@@ -90,7 +90,7 @@ export default function GrowthPage() {
             <TableBody>
               {d.strategies.map((s) => (
                 <TableRow key={s.key}>
-                  <th scope="row" className="p-2 text-left font-medium break-keep">{s.name}</th>
+                  <th scope="row" className="p-2 text-left font-medium">{s.name}</th>
                   {periods.map((p) => (
                     <TableCell key={p.key} className="text-right">
                       <span className="text-sm font-semibold"><Signed value={s[p.key].gap} />p</span>
@@ -113,7 +113,7 @@ export default function GrowthPage() {
             return (
               <li key={g.name} className="grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b py-2">
                 <Icon aria-hidden className={g.reached ? "size-4" : "size-4 text-muted-foreground/60"} />
-                <span className="break-keep">{g.name} <span className="text-muted-foreground">목표 {pct(g.need)}{fall ? " 이내" : "p"}</span></span>
+                <span>{g.name} <span className="text-muted-foreground">목표 {pct(g.need)}{fall ? " 이내" : "p"}</span></span>
                 <span className="text-right font-medium whitespace-nowrap tabular-nums">{g.now != null && `${pct(g.now)}${fall ? "" : "p"} `}<span className="font-normal text-muted-foreground">{text}</span></span>
               </li>
             )
@@ -139,7 +139,7 @@ export default function GrowthPage() {
           <tbody>
             {d.trials.map((n) => (
               <tr key={n.name} className="[&>*]:py-1.5">
-                <th scope="row" className="pe-3 text-left font-normal break-keep">{n.name}</th>
+                <th scope="row" className="pe-3 text-left font-normal">{n.name}</th>
                 <td>
                   <span aria-hidden className="relative block h-2.5">
                     <span className="absolute inset-y-0 left-0 rounded-r-[3px] bg-muted-foreground/45" style={{ width: `${(Math.max(0, n.t) / (PASS + 0.5)) * 100}%` }} />
@@ -175,7 +175,7 @@ export default function GrowthPage() {
                 const row = g[e.key], best = Math.max(...WAYS.map((w) => row[w.key]))
                 return (
                   <TableRow key={`${g.key}-${e.key}`} className={i ? undefined : "border-b-0"}>
-                    {i === 0 && <th scope="rowgroup" rowSpan={2} className="p-2 text-left align-top font-medium break-keep">{g.name}</th>}
+                    {i === 0 && <th scope="rowgroup" rowSpan={2} className="p-2 text-left align-top font-medium">{g.name}</th>}
                     <TableCell className="text-muted-foreground">{e.name}</TableCell>
                     <TableCell>
                       <Dots ends={after} dots={[...WAYS].reverse().map((w) => ({ value: row[w.key], look: w.look }))} />
@@ -194,7 +194,7 @@ export default function GrowthPage() {
       </Section>
 
       <Section id="notes" title="유의 사항">
-        <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed break-keep text-muted-foreground">
+        <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed text-muted-foreground">
           <li>신호 묶음은 {date(d.since)}에 확정했습니다. 실력은 그날 이후의 기록으로만 판단합니다.</li>
           <li>지도의 조합은 조건을 하나씩 바꿔 고른 기간의 성적을 높일 때 가장 많이 거치는 120개와 신호 묶음, 고른 기간 1위입니다. 점은 이웃이 많을수록 크고, 지도 위 거리와 실제로 다른 조건 수의 순위 상관은 {agreement(far, places).toFixed(2)}입니다.</li>
           <li>전체 평균은 지도의 조합이 아니라 계산한 {num(d.settings)}가지 모두의 평균입니다.</li>

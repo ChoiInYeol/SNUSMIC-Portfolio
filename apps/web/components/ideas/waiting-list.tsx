@@ -29,7 +29,7 @@ export function WaitingList({ title, note, items, wide = false }: { title: strin
           </li>
         ))}
       </ol>
-      {note && <p className="mt-auto border-t px-4 py-2.5 text-xs/relaxed break-keep text-muted-foreground">{note}</p>}
+      {note && <p className="mt-auto border-t px-4 py-2.5 text-xs/relaxed text-muted-foreground">{note}</p>}
     </section>
   )
 }

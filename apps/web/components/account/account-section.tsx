@@ -54,7 +54,7 @@ export function AccountSection({ account, history, strategyName, usdkrw }: { acc
         <section aria-labelledby="orders" className="flex flex-col gap-2">
           <h3 id="orders" className="text-sm font-semibold">다음 거래일 주문</h3>
           {orders.length === 0 ? (
-            <p className="rounded-xl border bg-card p-4 text-sm/relaxed break-keep text-muted-foreground">
+            <p className="rounded-xl border bg-card p-4 text-sm/relaxed text-muted-foreground">
               {account.waiting.length > 0 ? `매수 신호 ${account.waiting.map((name) => shareOf(name)?.name ?? name).join(", ")}. 주문은 저녁 7시 이후 확정됩니다.` : "예정된 주문이 없습니다."}
             </p>
           ) : orders.map((plan) => (

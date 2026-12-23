@@ -80,7 +80,7 @@ export default function StrategyPage() {
       </Section>
 
       <Section id="method" title="규칙과 비용">
-        <dl className="grid max-w-4xl gap-x-8 gap-y-3 text-sm/relaxed break-keep sm:grid-cols-[12rem_1fr] [&_dd]:text-muted-foreground [&_dt]:font-medium">
+        <dl className="grid max-w-4xl gap-x-8 gap-y-3 text-sm/relaxed sm:grid-cols-[12rem_1fr] [&_dd]:text-muted-foreground [&_dt]:font-medium">
           {inOrder(strategies.map((s) => ({ ...s, kind: "strategy" as const })), headline).map((s) => <div key={s.key} className="contents"><dt>{s.name}</dt><dd className="max-sm:-mt-2">{s.rule} 거래 {num(s.full.trades)}회, 승률 {pct(s.full.win_rate_pct, 0, false)}, 평균 보유 {num(s.full.avg_hold_days)}일입니다.</dd></div>)}
           <dt>적립식</dt><dd className="max-sm:-mt-2">1,000만원으로 시작해 매월 첫 거래일에 100만원을 넣고, 2년마다 월 납입액을 100만원씩 늘립니다.</dd>
           <dt>지수</dt><dd className="max-sm:-mt-2">배당을 재투자한 QQQ, SPY, KODEX 200입니다. 시총 상위 10은 매월 말 시가총액 상위 10종목을 같은 비중으로 보유합니다.</dd>

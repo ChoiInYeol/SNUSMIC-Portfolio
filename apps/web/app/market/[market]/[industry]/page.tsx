@@ -120,7 +120,7 @@ function Neighbours({ title, items }: { title: string; items: (Industry & { rank
           <li key={i.name}>
             <Link href={industryPath(i.market, i.name)} prefetch={false} className="flex h-full flex-col gap-2 rounded-xl border bg-card p-3 outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring sm:p-4">
               <span className="text-xs text-muted-foreground tabular-nums">{i.rank}위</span>
-              <span className="text-sm font-medium break-keep">{i.name}</span>
+              <span className="text-sm font-medium">{i.name}</span>
               <span className="mt-auto flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5"><StageDot stage={i.stage} />{i.stage}</span>
                 <span>RS <span className="text-base font-semibold text-foreground tabular-nums">{num(i.rs)}</span></span>

@@ -39,7 +39,7 @@ export function DualStatus() {
               ))}
             </ol>
           </section>
-          <p className="text-xs/relaxed break-keep text-muted-foreground">
+          <p className="text-xs/relaxed text-muted-foreground">
             {track && `공개 후 ${num(track.dates.length)}거래일 수익률 ${pct(track.rule.at(-1)!)}(코스피 ${pct(track.index.at(-1)!)}). `}
             {evidence && `${evidence.start.slice(0, 4)}년 이후 백테스트 CAGR ${pct(evidence.cagr_pct)}(코스피 ${pct(evidence.index_cagr_pct)}), MDD ${pct(evidence.mdd_pct)}.${evidence.low > 0 ? "" : " 지수를 이긴다고 입증된 것은 아닙니다."}`}
           </p>

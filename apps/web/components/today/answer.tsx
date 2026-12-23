@@ -62,18 +62,18 @@ export function Answer({ pending, unfunded, stuck, dual, held, book, asOf, next,
         <div className="flex flex-col gap-1">
           <h1 className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-muted-foreground">오늘 할 일</span>
-            <span className="text-4xl font-bold tracking-tight break-keep sm:text-5xl">
+            <span className="text-4xl font-bold tracking-tight sm:text-5xl">
               {headline.length ? headline.map((part, i) => <span key={part} className="inline-block">{part}{i < headline.length - 1 && <>,&nbsp;</>}</span>) : late || stuck ? "자료 갱신 지연" : "매매 없음"}
             </span>
           </h1>
-          <p className="text-xs break-keep text-muted-foreground tabular-nums">{monthDay(asOf)} 종가로 판단했습니다. 평일 저녁 7시쯤 새로 판단합니다.</p>
+          <p className="text-xs text-muted-foreground tabular-nums">{monthDay(asOf)} 종가로 판단했습니다. 평일 저녁 7시쯤 새로 판단합니다.</p>
         </div>
 
         {late && <Notice icon={<IconAlertTriangle aria-hidden />}>{monthDay(next)} 종가로 한 판단이 아직 올라오지 않았습니다. 아래는 {monthDay(asOf)} 기준입니다.</Notice>}
         {stuck && <Notice icon={<IconAlertTriangle aria-hidden />}>{book.name}의 보유 종목이 {monthDay(stuck)} 이후 갱신되지 않아 오늘 매매를 알 수 없습니다.</Notice>}
         <TradeList due={due} now={now} />
         {switching && (
-          <div className="flex flex-col gap-0.5 text-sm/relaxed break-keep">
+          <div className="flex flex-col gap-0.5 text-sm/relaxed">
             <p className="font-semibold">{dual.title}</p>
             {switched.map((line) => <p key={line}>{line}</p>)}
           </div>
@@ -95,7 +95,7 @@ export function Answer({ pending, unfunded, stuck, dual, held, book, asOf, next,
             {dayWord(next, now)} 종가로 {dual.title} 자금의 {dual.parts.length}분의 {deciding}을 다시 판단합니다. {side ? `지금 가격이면 ${side === "up" ? "주식" : "올웨더"}입니다.` : "코스피가 기준선 근처라 종가에 달렸습니다."}
           </Notice>
         )}
-        {pending.filter((t) => isPast(t, at)).map((t) => <p key={`${t.side}-${t.ticker}`} className="text-xs break-keep text-muted-foreground tabular-nums">{openingText(t.market, t.day, now)}에 {SIDE[t.side]}한 종목: {t.name}</p>)}
+        {pending.filter((t) => isPast(t, at)).map((t) => <p key={`${t.side}-${t.ticker}`} className="text-xs text-muted-foreground tabular-nums">{openingText(t.market, t.day, now)}에 {SIDE[t.side]}한 종목: {t.name}</p>)}
       </>
     )
   }
@@ -121,7 +121,7 @@ export function Answer({ pending, unfunded, stuck, dual, held, book, asOf, next,
 }
 
 function Notice({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return <p className="flex gap-2 text-sm/relaxed break-keep [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">{icon}<span>{children}</span></p>
+  return <p className="flex gap-2 text-sm/relaxed [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">{icon}<span>{children}</span></p>
 }
 
 function Tile({ href, name, state, rows }: { href: string; name: string; state: string; rows: { label: string; value: React.ReactNode }[] }) {

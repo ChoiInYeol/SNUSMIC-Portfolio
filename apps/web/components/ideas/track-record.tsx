@@ -21,7 +21,7 @@ export function TrackRecord({ lists }: { lists: { key: string; label: string; re
           <section key={key} aria-labelledby={`record-${key}`} className="flex min-w-0 flex-col gap-3">
             <div className="flex flex-col gap-0.5">
               <h3 id={`record-${key}`} className="text-sm font-semibold">{label}</h3>
-              <p className="text-sm break-keep text-muted-foreground tabular-nums">
+              <p className="text-sm text-muted-foreground tabular-nums">
                 {date(r.since)} 이후 {num(r.scored)}종목 평균 <Signed value={r.avg_return_pct} className="font-semibold" />, 지수 <Signed value={r.avg_index_pct} />, 지수 상회 {num(r.beat)}종목
               </p>
             </div>

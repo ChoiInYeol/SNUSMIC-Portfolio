@@ -86,7 +86,7 @@ export function ClosedTrades({ first, summary, years, clubs }: { first: Trade[];
         <>
           <KpiList items={[
             { label: "승률", value: pct((stats.wins / stats.n) * 100, 1, false), detail: `이익 ${num(stats.wins)}건, 손실 ${num(stats.n - stats.wins)}건` },
-            { label: "평균 수익률", value: <Signed value={stats.average} />, detail: <span className="break-keep">이익 <Signed value={stats.win} />, 손실 <Signed value={stats.loss} /></span> },
+            { label: "평균 수익률", value: <Signed value={stats.average} />, detail: <span>이익 <Signed value={stats.win} />, 손실 <Signed value={stats.loss} /></span> },
             { label: `이익 중 상위 ${stats.best}건의 몫`, value: pct(stats.bestShare, 0, false), detail: `최고 ${pct(stats.returns[0], 0)}, 최저 ${pct(stats.returns.at(-1), 0)}` },
             { label: "평균 보유", value: `${num(stats.days)}일`, detail: `매매 ${num(stats.n)}건` },
           ]} />

@@ -74,7 +74,7 @@ async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) 
         <h2 id="chart-title" className="sr-only">주가 차트</h2>
         {share.symbol
           ? <ChartPanel ticker={ticker} name={name} market={market} reports={reports} trades={trades} stop={held?.stop ?? null} long={page.long} index={page.index} sector={sector} />
-          : <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-balance break-keep text-muted-foreground">상장폐지나 합병으로 거래가 끝나 시세를 제공하지 않습니다.</p>}
+          : <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-balance text-muted-foreground">상장폐지나 합병으로 거래가 끝나 시세를 제공하지 않습니다.</p>}
         {share.symbol && !stock && !page.fund && <p className="mt-6 text-sm text-muted-foreground">RS와 순위는 시가총액 상위 종목만 계산합니다.</p>}
       </section>
 

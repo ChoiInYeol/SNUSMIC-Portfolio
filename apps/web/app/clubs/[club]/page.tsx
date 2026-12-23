@@ -75,10 +75,10 @@ async function ClubReport({ params }: Pick<Props, "params">) {
       <Section title="다른 학회와 비교">
         <KpiList
           items={[
-            { label: "목표가 도달률", value: pct(score.hit?.mid, 1, false), detail: <span className="break-keep">같은 해 평균 대비 <span className="whitespace-nowrap"><Signed value={lead} />p</span>, {worth}</span> },
+            { label: "목표가 도달률", value: pct(score.hit?.mid, 1, false), detail: <span>같은 해 평균 대비 <span className="whitespace-nowrap"><Signed value={lead} />p</span>, {worth}</span> },
             { label: "지수보다 많이 오른 리포트", value: pct(score.beat?.mid, 1, false), detail: `전체 학회 ${pct(beatShare(everyone), 1, false)}` },
             { label: "1년 수익률 중앙값", value: <Signed value={club.score.median_return_1y_pct} />, detail: `전체 학회 ${pct(clubsData.all.median_return_1y_pct)}` },
-            { label: "평균 수익률", value: <Signed value={score.mean} />, detail: <span className="break-keep">가장 많이 오른 {num(score.left)}건을 빼면 <Signed value={score.rest} /></span> },
+            { label: "평균 수익률", value: <Signed value={score.mean} />, detail: <span>가장 많이 오른 {num(score.left)}건을 빼면 <Signed value={score.rest} /></span> },
           ]}
         />
         <div className="mt-6">

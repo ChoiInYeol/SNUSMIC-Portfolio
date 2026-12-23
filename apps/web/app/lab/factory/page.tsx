@@ -66,7 +66,7 @@ export default function FactoryPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col">조건</TableHead>
-                  {LISTS.map((l) => <TableHead key={l.key} scope="col" className="text-right break-keep whitespace-normal">{l.name}</TableHead>)}
+                  {LISTS.map((l) => <TableHead key={l.key} scope="col" className="text-right whitespace-normal">{l.name}</TableHead>)}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -75,7 +75,7 @@ export default function FactoryPage() {
                     <TableRow className="hover:bg-transparent"><th scope="colgroup" colSpan={LISTS.length + 1} className="px-2 pt-4 pb-1 text-left text-xs font-semibold">{group}</th></TableRow>
                     {effects.filter((e) => e.group === group).map((e) => (
                       <TableRow key={e.name}>
-                        <th scope="row" className="p-2 text-left font-normal break-keep">{e.name}</th>
+                        <th scope="row" className="p-2 text-left font-normal">{e.name}</th>
                         {LISTS.map((l) => {
                           const v = e.lists[l.key], same = v && v.seen * v.later > 0
                           return (
@@ -91,12 +91,12 @@ export default function FactoryPage() {
               </TableBody>
             </Table>
           </div>
-          <p className="mt-2 text-xs/relaxed break-keep text-muted-foreground">앞이 고른 기간, 뒤가 그 뒤입니다. 색이 있는 칸은 두 기간의 방향이 같습니다. 종목 조건은 껐을 때와, 나머지는 같은 묶음의 평균과 비교했습니다.</p>
+          <p className="mt-2 text-xs/relaxed text-muted-foreground">앞이 고른 기간, 뒤가 그 뒤입니다. 색이 있는 칸은 두 기간의 방향이 같습니다. 종목 조건은 껐을 때와, 나머지는 같은 묶음의 평균과 비교했습니다.</p>
         </details>
       </Section>
 
       <Section id="notes" title="유의 사항">
-        <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed break-keep text-muted-foreground">
+        <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed text-muted-foreground">
           <li>그 뒤 기간도 연구하며 이미 본 기간이라 완전히 새로운 시험은 아닙니다.</li>
           <li>리포트 신호 조합은 고른 기간의 성적으로 뽑은 설정입니다. <Link href="/strategy/growth" className="tap-area underline underline-offset-4">신호 조합</Link> 화면의 신호 묶음은 조건별 평균으로 정한 다른 설정입니다.</li>
           <li>거래세, 수수료, 슬리피지를 반영했고 개별 종목의 배당은 제외했습니다. 상장폐지된 종목도 포함합니다.</li>

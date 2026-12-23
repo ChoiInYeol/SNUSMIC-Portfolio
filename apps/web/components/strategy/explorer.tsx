@@ -235,7 +235,7 @@ function Verdict({ span: [from, to], last, monthly, index, ahead, own, other, wo
     <div className="flex flex-col gap-1" role="status">
       <p className="text-xs text-muted-foreground">{index} 대비 {worth ? "평가액 차이" : yearly ? "연 초과수익" : "수익률 차이"}</p>
       <p className={cn("text-4xl font-bold tracking-tight tabular-nums", direction(lead) === "up" ? "text-up" : "text-down")}>{worth ? `${lead > 0 ? "+" : ""}${krw(lead)}` : `${pct(lead)}p`}</p>
-      <p className="text-xs/relaxed break-keep text-muted-foreground">
+      <p className="text-xs/relaxed text-muted-foreground">
         {date(from)}부터 {years < 1 ? `${Math.round(years * 12)}개월` : `${years.toFixed(1)}년`} {monthly ? "적립" : "보유"}한 결과입니다. {date(last)}까지 {monthly ? "적립" : "보유"}했다면 시작일 {num(ahead.starts)}개 중 <span className="font-medium text-foreground">{num(ahead.share)}%</span>에서 앞섰습니다.
       </p>
     </div>

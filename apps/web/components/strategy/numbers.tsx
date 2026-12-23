@@ -39,7 +39,7 @@ export function Numbers({ on, caption, columns, rows, strategies, shown, onShow,
                 <label className={cn("flex items-center gap-2", onShow && "cursor-pointer")}>
                   <Checkbox checked={drawn} disabled={!onShow} onCheckedChange={(next) => onShow?.(row.key, next === true)} className="size-3.5 disabled:cursor-default disabled:opacity-100" />
                   <Swatch {...lookOf(row, strategies)} />
-                  <span className={cn("break-keep", row.key === strategies[0] && "font-semibold")}>{row.name}</span>
+                  <span className={cn(row.key === strategies[0] && "font-semibold")}>{row.name}</span>
                 </label>
               </th>
               {row.cells.map((value, j) => <td key={j} className={cell}>{value}</td>)}

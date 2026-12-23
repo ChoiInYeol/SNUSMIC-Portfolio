@@ -83,7 +83,7 @@ export function BookToday({ name, rule, held, nav, today, total, parked, since, 
         <Column title={moved.length ? "하루 상승률 하위" : "수익률 하위"}>{worst.map((h) => <Line key={h.ticker} share={h}><Signed value={h.by} className="font-semibold" /></Line>)}</Column>
         <Column title="손절가에 가까운 종목">{closest.map((h) => <Line key={h.ticker} share={h}><LiveStopScale ticker={h.ticker} stop={h.stop} close={h.price} className="text-xs font-medium" /></Line>)}</Column>
       </div>
-      <p className="border-t px-4 py-3 text-xs/relaxed break-keep text-muted-foreground sm:px-5">{rule}{parked && ` ${parked}는 종가 그대로 계산합니다.`}</p>
+      <p className="border-t px-4 py-3 text-xs/relaxed text-muted-foreground sm:px-5">{rule}{parked && ` ${parked}는 종가 그대로 계산합니다.`}</p>
     </article>
   )
 }

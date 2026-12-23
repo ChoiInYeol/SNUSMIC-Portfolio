@@ -26,7 +26,7 @@ export function IndustryPanel({ market, row, overall, onClose }: { market: Marke
     <div className="flex h-full flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
         <div aria-live="polite" className="flex flex-col gap-1">
-          <h3 className="text-base font-semibold tracking-tight text-balance break-keep">{row.name}</h3>
+          <h3 className="text-base font-semibold tracking-tight text-balance">{row.name}</h3>
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"><StageMark stage={row.stage} className="font-medium text-foreground" />{STAGE_TEXT[row.stage]}</p>
         </div>
         <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="업종 선택 해제"><IconX /></Button>

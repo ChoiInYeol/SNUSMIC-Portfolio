@@ -48,7 +48,7 @@ function Story({ s, source }: { s: Strategy; source: string }) {
   const parts = [["시장 조건과 대기 자산", s.later_timing, s.all_timing], ["목록 자체", s.later_list, s.all_list], ["종목 선택", s.later_pick, s.all_pick], ["합계", s.later_gap, s.all_gap]] as const
   return (
     <div className="grid gap-x-10 gap-y-4 py-2 text-xs/relaxed whitespace-normal md:grid-cols-[1fr_1.2fr]">
-      <div className="flex flex-col gap-2 break-keep">
+      <div className="flex flex-col gap-2">
         <p className="text-sm/relaxed">{s.idea}.</p>
         <p className="text-muted-foreground">{s.source}</p>
         <p className="text-muted-foreground">시험한 설정 {num(s.tried)}가지. {date(s.start)}부터이고, 그 뒤 기간은 {date(s.cut)}부터입니다.</p>
@@ -60,7 +60,7 @@ function Story({ s, source }: { s: Strategy; source: string }) {
         <tbody>
           {parts.map(([name, later, all], i) => (
             <tr key={name} className={i === 3 ? "border-t font-semibold" : undefined}>
-              <th scope="row" className={cn("pe-3 text-left break-keep", i === 3 && "font-semibold!")}>{name}</th>
+              <th scope="row" className={cn("pe-3 text-left", i === 3 && "font-semibold!")}>{name}</th>
               <td className="w-2/5"><GapBar value={later} reach={REACH} hollow={!!s.made} /></td>
               <td className="ps-3 text-right">{pct(later).replace("%", "")}</td>
               <td className="ps-3 text-right text-muted-foreground">{pct(all).replace("%", "")}</td>
@@ -86,7 +86,7 @@ export function StrategyFiles({ strategies, source }: { strategies: Strategy[]; 
   const head = (key: string, label: string, className?: string) => <SortHead label={label} desc={sort === key ? !turned : null} onSort={() => press(key)} className={className} />
   const toggle = (s: Strategy) => setOpen(open === s.key ? null : s.key)
   const Name = ({ s }: { s: Strategy }) => (
-    <button type="button" aria-expanded={open === s.key} onClick={() => toggle(s)} className="tap-area flex w-full items-start gap-1.5 rounded-sm py-1 text-left font-medium break-keep outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <button type="button" aria-expanded={open === s.key} onClick={() => toggle(s)} className="tap-area flex w-full items-start gap-1.5 rounded-sm py-1 text-left font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <IconChevronDown aria-hidden className={cn("mt-px size-3.5 shrink-0 text-muted-foreground transition-transform", open !== s.key && "-rotate-90")} />
       <span>{s.name} <span className="text-[0.7rem] font-normal whitespace-nowrap text-muted-foreground">{LIST_NAME[s.universe]}</span></span>
     </button>
@@ -113,13 +113,13 @@ export function StrategyFiles({ strategies, source }: { strategies: Strategy[]; 
             <TableRow>
               <TableHead scope="col">전략</TableHead>
               {head("later", "그 뒤 초과수익", "w-52")}{head("whole", "전체 초과수익")}{head("fall", "MDD")}{head("passed", "통과", "border-l ps-3 text-center")}
-              {GATES.map((g) => <TableHead key={g.key} scope="col" className="w-16 px-1 text-center text-[0.7rem] leading-tight font-normal break-keep whitespace-normal text-muted-foreground" title={g.what}>{g.name}</TableHead>)}
+              {GATES.map((g) => <TableHead key={g.key} scope="col" className="w-16 px-1 text-center text-[0.7rem] leading-tight font-normal whitespace-normal text-muted-foreground" title={g.what}>{g.name}</TableHead>)}
             </TableRow>
           </TableHeader>
           <TableBody>
             {groups.map((group) => (
               <Fragment key={group.key}>
-                {group.note && <TableRow className="hover:bg-transparent"><th scope="colgroup" colSpan={5 + GATES.length} className="px-2 pt-5 pb-2 text-left font-semibold break-keep">{group.name} <span className="font-normal text-muted-foreground">{group.note}</span></th></TableRow>}
+                {group.note && <TableRow className="hover:bg-transparent"><th scope="colgroup" colSpan={5 + GATES.length} className="px-2 pt-5 pb-2 text-left font-semibold">{group.name} <span className="font-normal text-muted-foreground">{group.note}</span></th></TableRow>}
                 {group.rows.map((s) => (
                   <Fragment key={s.key}>
                     <TableRow className={cn(open === s.key && "border-b-0")}>
@@ -152,7 +152,7 @@ export function StrategyFiles({ strategies, source }: { strategies: Strategy[]; 
 
       {groups.map((group) => (
         <div key={group.key} className="md:hidden">
-          {group.note && <h3 className="mt-3 mb-2 text-xs font-semibold break-keep">{group.name} <span className="font-normal text-muted-foreground">{group.note}</span></h3>}
+          {group.note && <h3 className="mt-3 mb-2 text-xs font-semibold">{group.name} <span className="font-normal text-muted-foreground">{group.note}</span></h3>}
           <ul className="divide-y overflow-hidden rounded-xl border">
             {group.rows.map((s) => (
               <li key={s.key} className="flex flex-col gap-1.5 px-3 py-2.5 text-xs tabular-nums">
@@ -173,7 +173,7 @@ export function StrategyFiles({ strategies, source }: { strategies: Strategy[]; 
 
       <details className="text-xs/relaxed text-muted-foreground">
         <summary className="tap-area w-fit cursor-pointer underline-offset-4 hover:text-foreground hover:underline">판정 기준</summary>
-        <dl className="mt-2 grid gap-x-8 gap-y-1.5 break-keep sm:grid-cols-2">
+        <dl className="mt-2 grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
           {GATES.map((g) => <div key={g.key}><dt className="me-1.5 inline font-medium text-foreground">{g.name}</dt><dd className="inline">{g.what}</dd></div>)}
         </dl>
       </details>

@@ -26,7 +26,7 @@ export function RateBars({ title, caption, head, rows, lines }: { title?: string
         <tbody>
           {rows.map((r) => (
             <tr key={r.key} className={cn("[&>*]:py-1.5", r.apart && "[&>*]:pt-4")}>
-              <th scope="row" className={cn("w-px pe-3 text-left break-keep", r.strong ? "font-semibold" : "font-normal")}><span className="block w-max max-w-28 sm:max-w-none">{r.name}</span></th>
+              <th scope="row" className={cn("w-px pe-3 text-left", r.strong ? "font-semibold" : "font-normal")}><span className="block w-max max-w-28 sm:max-w-none">{r.name}</span></th>
               <td>
                 <span aria-hidden className="relative block h-2.5 min-w-12">
                   <span className={cn("absolute inset-y-0", r.cagr < 0 ? "rounded-l-[3px]" : "rounded-r-[3px]", r.strong ? "bg-chart-1" : "bg-chart-1/45")} style={{ left: `${x(Math.min(0, r.cagr))}%`, right: `${100 - x(Math.max(0, r.cagr))}%` }} />

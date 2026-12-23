@@ -42,7 +42,7 @@ function IndexSection({ index: i }: { index: TrendIndex }) {
               <p className="text-xs text-muted-foreground">{i.name} 대비 연 초과수익</p>
               <p className={lead > 0 ? "text-4xl font-bold tracking-tight text-up tabular-nums" : "text-4xl font-bold tracking-tight text-down tabular-nums"}>{pct(lead)}p</p>
               <Spread low={rule.low} mid={rule.gap} high={rule.high} reach={reach} className="mt-1" />
-              <p className="text-xs/relaxed break-keep text-muted-foreground">95% 구간 {pct(rule.low, 0)}p ~ {pct(rule.high, 0)}p. {rule.low > 0 ? "0보다 커서 우연으로 보기 어렵습니다." : "0을 포함해 지수를 이긴다고 입증되지 않았습니다."}</p>
+              <p className="text-xs/relaxed text-muted-foreground">95% 구간 {pct(rule.low, 0)}p ~ {pct(rule.high, 0)}p. {rule.low > 0 ? "0보다 커서 우연으로 보기 어렵습니다." : "0을 포함해 지수를 이긴다고 입증되지 않았습니다."}</p>
             </div>
             <table className="w-full text-xs tabular-nums [&_td]:py-1.5 [&_td]:text-right [&_th]:py-1.5 [&_th]:font-normal [&_tr]:border-b">
               <caption className="sr-only">{i.name} 추세 전략과 지수의 성과</caption>
@@ -116,7 +116,7 @@ export default function TrendPage() {
       </Section>
       {indexes.map((i) => <IndexSection key={i.key} index={i} />)}
       <Section id="notes" title="유의 사항">
-        <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed break-keep text-muted-foreground">
+        <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed text-muted-foreground">
           <li>장중의 200일선 대비 값은 지수를 따르는 ETF(KODEX 200, KODEX 코스닥150)의 현재가를 전일 200일선과 비교한 것입니다.</li>
           <li>당시 지수 구성종목으로 계산했고 상장폐지된 종목도 포함합니다. 구성종목은 분기 말 기준입니다.</li>
           <li>개별 종목의 배당은 제외했고, 지수와 올웨더에는 분배금 재투자를 반영했습니다. 전략 수익률이 조금 낮게 나옵니다.</li>

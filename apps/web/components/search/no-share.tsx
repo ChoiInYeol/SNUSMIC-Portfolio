@@ -27,7 +27,7 @@ export function NoShare() {
     <Empty className="border py-16">
       <EmptyHeader>
         <EmptyTitle><h1>없는 종목입니다</h1></EmptyTitle>
-        <EmptyDescription className="break-keep">{near?.code && <><span className="font-medium text-foreground">{near.code.slice(0, 20)}</span> 코드로 찾은 종목이 없습니다. </>}이름이나 초성으로 찾아보세요.</EmptyDescription>
+        <EmptyDescription>{near?.code && <><span className="font-medium text-foreground">{near.code.slice(0, 20)}</span> 코드로 찾은 종목이 없습니다. </>}이름이나 초성으로 찾아보세요.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button size="lg" onClick={() => openSearch()}><IconSearch data-icon="inline-start" />종목 검색</Button>

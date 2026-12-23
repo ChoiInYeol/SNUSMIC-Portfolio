@@ -68,7 +68,7 @@ export function OverfitChecks({ rules, pass, warnings = {} }: { rules: OverfitRu
           <TableBody>
             {rules.map((r) => (
               <TableRow key={r.key} className="hover:bg-transparent">
-                <th scope="row" className="p-2 text-left font-medium break-keep">{r.name}{warnings[r.key] && <Badge variant="outline" className="ms-2">{warnings[r.key]}</Badge>}</th>
+                <th scope="row" className="p-2 text-left font-medium">{r.name}{warnings[r.key] && <Badge variant="outline" className="ms-2">{warnings[r.key]}</Badge>}</th>
                 <TableCell className="text-right whitespace-nowrap">{pct(r.cagr)}<span className="block text-[0.7rem] text-muted-foreground">{r.index} {pct(r.index_cagr)}</span></TableCell>
                 {CHECKS.map((c) => <TableCell key={c.key} className="ps-5 align-middle"><Check rule={r} check={c.key} {...shared} /></TableCell>)}
                 <TableCell className={cn("text-right text-sm", passes(r) === CHECKS.length ? "font-semibold" : "text-muted-foreground")}>{passes(r)}/{CHECKS.length}</TableCell>
@@ -81,7 +81,7 @@ export function OverfitChecks({ rules, pass, warnings = {} }: { rules: OverfitRu
         {rules.map((r) => (
           <li key={r.key} className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-xs">
             <div className="flex items-start justify-between gap-3">
-              <h3 className="text-sm font-semibold break-keep">{r.name}{warnings[r.key] && <Badge variant="outline" className="ms-2">{warnings[r.key]}</Badge>}</h3>
+              <h3 className="text-sm font-semibold">{r.name}{warnings[r.key] && <Badge variant="outline" className="ms-2">{warnings[r.key]}</Badge>}</h3>
               <span className="shrink-0 text-right tabular-nums">{pct(r.cagr)}<span className="block text-muted-foreground">{r.index} {pct(r.index_cagr)}</span></span>
             </div>
             <dl className="grid grid-cols-2 gap-x-5 gap-y-3 border-t pt-3">
@@ -92,7 +92,7 @@ export function OverfitChecks({ rules, pass, warnings = {} }: { rules: OverfitRu
       </ul>
       <details className="mt-3 text-xs/relaxed text-muted-foreground">
         <summary className="tap-area w-fit cursor-pointer underline-offset-4 hover:text-foreground hover:underline">검사 방법</summary>
-        <dl className="mt-2 grid gap-x-8 gap-y-1.5 break-keep sm:grid-cols-2">
+        <dl className="mt-2 grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
           {CHECKS.map((c) => <div key={c.key}><dt className="me-1.5 inline font-medium text-foreground">{c.name}</dt><dd className="inline">{c.ask(pass)}</dd></div>)}
         </dl>
       </details>

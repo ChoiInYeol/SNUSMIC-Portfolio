@@ -28,7 +28,7 @@ export function EffectTable({ caption, columns, rows, ends }: { caption: string;
         <TableBody>
           {rows.map((r) => (
             <TableRow key={`${r.group}-${r.name}`}>
-              <th scope="row" className="p-2 text-left font-normal break-keep">
+              <th scope="row" className="p-2 text-left font-normal">
                 <span className="text-muted-foreground">{r.group}</span> <span className="font-medium">{r.name}</span>
                 <span aria-hidden className="block text-[0.7rem] text-muted-foreground tabular-nums sm:hidden">{r.values.map(bare).join(" / ")}</span>
               </th>

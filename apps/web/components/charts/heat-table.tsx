@@ -45,7 +45,7 @@ export function HeatTable({ caption, head, columns, lines, gap, digits = 1 }: {
               </TableRow>
             ))}
             <TableRow className="border-t-2 hover:bg-transparent">
-              <th scope="row" className="p-2 text-left font-medium break-keep">{gap.name} <span className="font-normal text-muted-foreground">(%p)</span></th>
+              <th scope="row" className="p-2 text-left font-medium">{gap.name} <span className="font-normal text-muted-foreground">(%p)</span></th>
               {columns.map((c, i) => <TableCell key={c.key} className={cn("px-1.5 text-right", edge(i) && "border-l")}><Gap value={gap.values[i] ?? null} /></TableCell>)}
             </TableRow>
           </TableBody>
@@ -57,7 +57,7 @@ export function HeatTable({ caption, head, columns, lines, gap, digits = 1 }: {
           <TableHeader>
             <TableRow>
               <TableHead scope="col">{head}</TableHead>
-              {lines.map((l) => <TableHead key={l.key} scope="col" className={cn("px-1.5 text-right break-keep whitespace-normal", narrow(l))}>{l.name}</TableHead>)}
+              {lines.map((l) => <TableHead key={l.key} scope="col" className={cn("px-1.5 text-right whitespace-normal", narrow(l))}>{l.name}</TableHead>)}
               <TableHead scope="col" className="text-right">차이</TableHead>
             </TableRow>
           </TableHeader>

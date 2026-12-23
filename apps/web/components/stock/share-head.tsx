@@ -30,7 +30,7 @@ export function ShareHead({ page }: { page: SharePage }) {
     <header className="mb-6 flex flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="text-2xl font-bold tracking-tight text-balance break-keep sm:text-3xl">{page.title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{page.title}</h1>
           <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
             <span className="tabular-nums">{[page.fund ? (page.named ? `${share.name} ETF` : "ETF") : page.named && share.ticker, venue].filter(Boolean).join(" · ")}</span>
             {!share.symbol && <Badge variant="secondary">거래 종료</Badge>}
