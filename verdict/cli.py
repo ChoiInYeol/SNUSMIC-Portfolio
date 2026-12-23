@@ -190,12 +190,16 @@ def collect(
         typer.secho(f"collectors failed: {', '.join(failed)}", fg="yellow", err=True)
 
 
-def npm(*args: str, cwd: Path = ROOT) -> int:
+def npm_command(*args: str) -> list[str]:
     exe = shutil.which("npm")
     if exe is None:
         typer.secho("npm not found", fg="red", err=True)
         raise typer.Exit(1)
-    return subprocess.run([exe, *args], cwd=cwd).returncode
+    return [exe, *args]
+
+
+def npm(*args: str, cwd: Path = ROOT) -> int:
+    return subprocess.run(npm_command(*args), cwd=cwd).returncode
 
 
 def web_contract() -> int:
@@ -214,16 +218,38 @@ def web(port: int = typer.Option(3000, help="dev server port")) -> None:
     raise typer.Exit(npm("run", "dev", "--", "--port", str(port), cwd=ROOT / "apps" / "web"))
 
 
+# What `check` runs, all lanes at once. The build empties apps/web/.next, which the type check reads, so those two take turns.
+CHECK_LANES = (("pytest",), ("test",), ("lint",), ("typecheck", "build"))
+
+
 @app.command()
 def check() -> None:
-    """Run what CI runs: pytest, web tests, lint, types, production build."""
-    pytest = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=ROOT).returncode
-    results = {"pytest": pytest}
-    for name in ("test", "lint", "typecheck", "build"):
-        results[name] = npm("run", name)
-    for name, code in results.items():
-        typer.secho(f"{'✔' if code == 0 else '✖'} {name}", fg="green" if code == 0 else "red")
-    if any(results.values()):
+    """Run what CI runs, side by side: pytest, web tests, lint, types, production build. Each prints when it is done."""
+    commands = {name: npm_command("run", name) for lane in CHECK_LANES for name in lane if name != "pytest"}
+    # More than eight processes take longer to start than they save.
+    commands["pytest"] = [sys.executable, "-m", "pytest", "-n", "auto", "--maxprocesses", "8", "--dist", "worksteal"]
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "SKIP_TYPECHECK": "1"}  # the build need not check the types a second time
+    out = threading.Lock()
+    began = time.monotonic()
+    failed: list[str] = []
+
+    def run_lane(lane: tuple[str, ...]) -> None:
+        for name in lane:
+            start = time.monotonic()
+            done = subprocess.run(commands[name], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  text=True, encoding="utf-8", errors="replace")
+            with out:
+                typer.echo(done.stdout.strip("\n"))
+                typer.secho(f"{'✖' if done.returncode else '✔'} {name} in {time.monotonic() - start:.0f}s\n",
+                            fg="red" if done.returncode else "green")
+            if done.returncode:
+                failed.append(name)
+
+    with ThreadPoolExecutor(len(CHECK_LANES)) as pool:
+        list(pool.map(run_lane, CHECK_LANES))
+    typer.secho(f"✖ failed: {', '.join(failed)}" if failed else f"✔ all passed in {time.monotonic() - began:.0f}s",
+                fg="red" if failed else "green")
+    if failed:
         raise typer.Exit(1)
 
 

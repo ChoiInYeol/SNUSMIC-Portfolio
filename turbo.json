@@ -10,6 +10,9 @@
         "$TURBO_DEFAULT$",
         ".env*"
       ],
+      "env": [
+        "SKIP_TYPECHECK"
+      ],
       "outputs": [
         ".next/**",
         "!.next/cache/**",
