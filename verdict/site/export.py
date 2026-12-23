@@ -24,7 +24,6 @@ import json
 import sys
 
 from verdict import lake
-from verdict.prices import marcap
 from verdict.site.factory import build_factory, build_growth
 from verdict.site.lab import build_lab, build_overfit, build_trend
 from verdict.site.market import build_market, build_rs_history, build_sectors, build_universe
@@ -52,7 +51,7 @@ def main() -> int:
     ideas = {**load(lake.GOLD_IDEAS), "schema_version": SCHEMA_VERSION}
     ideas["lists"] = [{"decision": [], **group} for group in ideas["lists"]]
     funds = [*trend["parked"], *(i for group in ideas["lists"] for i in (*group["items"], *group["waiting"]) if i["market"] == "US")]
-    universe = build_universe(rs, stocks["stocks"], rows, marcap.boards(), funds)
+    universe = build_universe(rs, stocks["stocks"], rows, load(lake.SILVER_BOARDS), funds)
     sectors = build_sectors(history, market["industries"], universe["shares"], rows)
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy), ("nav.json", build_nav(load(lake.GOLD_NAV), funded)),

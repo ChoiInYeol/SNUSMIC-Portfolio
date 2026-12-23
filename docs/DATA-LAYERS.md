@@ -36,6 +36,7 @@ data/
     reports/parsed.csv, parse_issues.csv    리포트 1건당 1행 / 파싱 이슈
     reference/kr_name_ticker.json           이름→티커 (네이버 자동완성 캐시)
     reference/corrections.json              사람이 검증한 교정값
+    reference/kr_boards.json                종목코드의 시장(코스피·코스닥). Yahoo 기호를 만드는 데 쓴다 (verdict/prices/warm.py)
     prices/{KR|US|IDX}_{symbol}.csv         정제 OHLCV (git 제외, bronze로 재생성 가능)
     _rejects/{symbol}.jsonl                 검증에 걸린 시세 행 + 사유 (git 제외)
     reports/first_seen.json                 리포트를 처음 확보한 날 (point-in-time 기준)
@@ -68,6 +69,7 @@ apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,idea
 | silver markdown | `verdict/collect/transcribe.py` | `verdict/reports/build.py`, `verdict/reports/evaluate.py`, 웹의 전사본 링크(GitHub) |
 | silver parsed · issues | `verdict/reports/build.py` | `verdict/ops/health.py` |
 | silver reference | `verdict/reports/tickers.py`(name_ticker), 사람(corrections) | `verdict/reports/tickers.py`, `verdict/reports/corrections.py` |
+| silver kr_boards | `verdict/prices/warm.py` | `verdict/site/export.py` |
 | silver 시세 | `prices.store.write_silver_prices` (← 위 두 수집 경로, `verdict/prices/rebuild.py`) | `verdict/reports/build.py`, 백테스트, `verdict/reports/stats.py`, `verdict/portfolio/forward.py` |
 | gold performance | `verdict/reports/build.py` | `verdict/backtest/run.py`, `verdict/reports/stats.py`, `verdict/reports/first_seen.py`, `verdict/site/export.py` |
 | gold backtest · trades | `verdict/backtest/run.py` | `verdict/portfolio/signals.py`, `verdict/backtest/robustness.py`, `verdict/portfolio/book.py`, `verdict/portfolio/account/`, Telegram 메시지, `verdict/site/export.py` |

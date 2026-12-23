@@ -40,6 +40,7 @@ SILVER_REPORT_ISSUES = SILVER_REPORTS / "parse_issues.csv"
 SILVER_REFERENCE = SILVER / "reference"
 SILVER_NAME_TICKER = SILVER_REFERENCE / "kr_name_ticker.json"
 SILVER_CORRECTIONS = SILVER_REFERENCE / "corrections.json"  # curated manual corrections
+SILVER_BOARDS = SILVER_REFERENCE / "kr_boards.json"         # KOSPI or KOSDAQ per code (prices/warm.py), for Yahoo's symbols
 SILVER_PRICES = SILVER / "prices"                        # {MARKET}_{ticker}.csv, IDX_{name}.csv (git-ignored)
 
 # ── Gold: purpose-built outputs of the pipeline (everything the web, Telegram and accounts read) ──

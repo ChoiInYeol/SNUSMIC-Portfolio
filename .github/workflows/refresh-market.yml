@@ -50,6 +50,19 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: main
+      # Read only: this evening's closes for the index lists, and the archive with delisted shares for the lab's tests.
+      - name: Restore the price lake
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            data/silver/prices
+            data/bronze/prices
+            data/gold/_cache/price_frames
+            data/gold/_cache/report_price_frames.pkl
+            cache/marcap
+          key: lake-prices-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            lake-prices-${{ runner.os }}-
       - name: Set up Python and Node
         uses: ./.github/actions/setup
         with:

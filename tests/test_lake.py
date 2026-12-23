@@ -17,6 +17,7 @@ from verdict import files, lake
 from verdict.files import publish_new, replace_atomic
 from verdict.prices import rebuild, store
 from verdict.prices.store import BronzePriceRecorder, SilverValidationError, validate_prices, write_silver_prices
+from verdict.site import export
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -333,3 +334,14 @@ def test_only_the_path_module_finds_the_repository_from_its_own_place():
     package = ROOT / "verdict"
     counting = [p.relative_to(package).as_posix() for p in package.rglob("*.py") if re.search(r"__file__\).*(\.parents\[|\.parent\b)", p.read_text(encoding="utf-8"))]
     assert counting == ["lake.py"]
+
+
+def test_the_page_models_need_only_files_that_git_tracks(tmp_path, monkeypatch):
+    """A clean clone and a job without the price lake can write them."""
+    published = {path.name for path in lake.WEB_DATA.glob("*.json")}
+    for name in ("MARCAP_CACHE", "NAVER_CACHE", "SILVER_PRICES", "BRONZE_PRICES", "GOLD_CACHE"):
+        monkeypatch.setattr(lake, name, tmp_path / "none")
+    monkeypatch.setattr(lake, "WEB_DATA", tmp_path)
+    monkeypatch.setattr(lake, "rel", str)
+    assert export.main() == 0
+    assert {path.name for path in tmp_path.glob("*.json")} == published
