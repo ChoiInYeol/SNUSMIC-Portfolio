@@ -15,12 +15,23 @@ export const STAGE_FILL: Record<Stage, string> = {
   개선: "bg-chart-4",
   부진: "bg-chart-muted",
 }
+/** The same colours as values, for what the map paints itself. */
+export const STAGE_COLOR: Record<Stage, string> = {
+  주도: "var(--primary)",
+  둔화: "color-mix(in oklch, var(--primary) 45%, var(--card))",
+  개선: "var(--chart-4)",
+  부진: "var(--chart-muted)",
+}
+
+export function StageDot({ stage }: { stage: Stage }) {
+  return <span aria-hidden className={cn("size-2 shrink-0 rounded-full", STAGE_FILL[stage])} />
+}
 
 export function StageMark({ stage, className }: { stage: Stage | null; className?: string }) {
   if (!stage) return <span className="text-muted-foreground">–</span>
   return (
     <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", className)} title={STAGE_TEXT[stage]}>
-      <span aria-hidden className={cn("size-2 rounded-full", STAGE_FILL[stage])} />
+      <StageDot stage={stage} />
       {stage}
     </span>
   )

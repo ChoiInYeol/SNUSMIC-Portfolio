@@ -24,17 +24,25 @@ export function QuerySync() {
   return null
 }
 
+/** Sets several values of the address at once; null takes one out. */
+export function setQuery(patch: Record<string, string | null>) {
+  const params = new URLSearchParams(window.location.search)
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) params.delete(key)
+    else params.set(key, value)
+  }
+  const query = params.toString()
+  window.history.replaceState(null, "", `${window.location.pathname}${query && `?${query}`}${window.location.hash}`)
+  publish(query && `?${query}`)
+}
+
+/** The whole query, for a view made of many values. Empty in the server's HTML. */
+export const useQueryText = (): string => useSyncExternalStore(subscribe, () => search, () => "")
+
 /** One value of the address's query. Setting the fallback, or null, removes it from the address. */
 export function useQueryState(key: string, fallback: string): [string, (next: string | null) => void] {
   const read = () => new URLSearchParams(search).get(key) ?? fallback
   const value = useSyncExternalStore(subscribe, read, () => fallback)
-  const set = useCallback((next: string | null) => {
-    const params = new URLSearchParams(window.location.search)
-    if (next === null || next === fallback) params.delete(key)
-    else params.set(key, next)
-    const query = params.toString()
-    window.history.replaceState(null, "", `${window.location.pathname}${query && `?${query}`}${window.location.hash}`)
-    publish(query && `?${query}`)
-  }, [key, fallback])
+  const set = useCallback((next: string | null) => setQuery({ [key]: next === fallback ? null : next }), [key, fallback])
   return [value, set]
 }

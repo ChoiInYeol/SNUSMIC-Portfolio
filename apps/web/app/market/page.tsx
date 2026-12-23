@@ -4,30 +4,34 @@ import { Alert, AlertTitle } from "@workspace/ui/components/alert"
 
 import { MarketBoard } from "@/components/market/market-board"
 import { PageHeader } from "@/components/page-header"
-import { marketData, stocksData } from "@/lib/data"
-import { date, num } from "@/lib/format"
+import { clubsData, marketData, sectorsData, stocksData } from "@/lib/data"
+import { date } from "@/lib/format"
+import { marks } from "@/lib/marks"
+import { rotationOf } from "@/lib/rotation"
 import type { Market } from "@/lib/schemas"
 import { STOCK_PAGE } from "@/lib/stock-rows"
 
 export const metadata: Metadata = {
   title: "시장",
-  description: "국내와 미국 시가총액 상위 종목의 RS 순위와 업종 추세.",
+  description: "국내와 미국 업종의 강약과 방향, 조건에 맞는 종목 찾기.",
 }
 
 const STALE_DAYS = 5 // a long weekend apart is normal; more means the data stopped arriving
 const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000
 
+function yearOf(market: Market) {
+  const mine = <T extends { market: Market }>(rows: T[]) => rows.filter((r) => r.market === market)
+  return rotationOf(market, marketData.as_of_by_market[market], mine(marketData.industries), { weeks: sectorsData.weeks[market], all: sectorsData.all[market], industries: mine(sectorsData.industries) })
+}
+
 export default function MarketPage() {
   const m = marketData
-  const of = (market: Market) => stocksData.stocks.filter((s) => s.market === market)
-  const stocks = { KR: of("KR"), US: of("US") }
-  const positions = m.book.positions
-
+  const both = <T,>(of: (market: Market) => T): Record<Market, T> => ({ KR: of("KR"), US: of("US") })
   return (
     <>
       <PageHeader
-        title="RS 상위 업종과 종목"
-        description={`시가총액 상위 국내 ${num(stocks.KR.length)}종목, 미국 ${num(stocks.US.length)}종목의 RS(상대강도) 순위입니다. 최근 1년 수익률을 같은 시장 종목과 비교하며, 99가 가장 강합니다.`}
+        title="시장"
+        description="RS는 최근 1년 수익률을 같은 시장 종목과 비교한 순위로, 99가 가장 강합니다. 업종의 RS는 종목들의 중앙값입니다."
         meta={`국내 ${date(m.as_of_by_market.KR)}, 미국 ${date(m.as_of_by_market.US)} 종가 기준`}
       />
       {daysBetween(m.as_of, m.book.as_of) > STALE_DAYS && (
@@ -37,10 +41,12 @@ export default function MarketPage() {
         </Alert>
       )}
       <MarketBoard
-        industries={m.industries}
-        positions={positions}
-        initial={{ KR: stocks.KR.slice(0, STOCK_PAGE), US: stocks.US.slice(0, STOCK_PAGE) }}
-        totals={{ KR: stocks.KR.length, US: stocks.US.length }}
+        years={both(yearOf)}
+        heldIndustries={both((market) => [...new Set(m.book.positions.flatMap((p) => (p.market === market && p.industry ? [p.industry] : [])))])}
+        overall={clubsData.all.hit_rate_pct}
+        initial={both((market) => stocksData.stocks.filter((s) => s.market === market).slice(0, STOCK_PAGE))}
+        totals={both((market) => stocksData.stocks.filter((s) => s.market === market).length)}
+        marks={marks}
       />
       <p className="mt-8 max-w-3xl text-xs/relaxed text-muted-foreground">
         수익률은 배당 제외입니다. 업종 분류와 일봉 출처: 네이버 증권

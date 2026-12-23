@@ -1,65 +1,85 @@
 "use client"
 
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
-import { cn } from "@workspace/ui/lib/utils"
+import { useRef, useState } from "react"
 
-import { RsSpread } from "@/components/market/rs-track"
+import { Sparkline } from "@/components/charts/sparkline"
+import { IndustryLink } from "@/components/market/industry-link"
+import { ShowAll } from "@/components/market/show-all"
+import { SortHead, SortPick } from "@/components/market/sort-controls"
 import { StageMark } from "@/components/market/stage"
 import { Signed } from "@/components/signed"
-import { num } from "@/lib/format"
-import type { Industry } from "@/lib/schemas"
+import { num, pct } from "@/lib/format"
+import { useQueryState } from "@/lib/query"
+import { decode, type Rotation, type RotationRow } from "@/lib/rotation"
 
-/** The same industries as rows: the map's table view, plus how widely each one's shares are spread. */
-export function IndustryList({ industries, selected, onSelect }: { industries: Industry[]; selected: string; onSelect: (name: string) => void }) {
-  const name = (i: Industry) => (
-    <button type="button" aria-pressed={i.name === selected} onClick={() => onSelect(i.name)}
-      className="rounded-sm text-left font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-      {i.name}
-    </button>
-  )
+const FIRST = 15
+const hitRate = ({ calls }: RotationRow) => (calls.targets ? (calls.hits / calls.targets) * 100 : null)
+const COLUMNS = [
+  { key: "rs", label: "RS", of: (r: RotationRow) => r.rs }, { key: "change", label: "한 달 변화", of: (r: RotationRow) => r.rs - r.before },
+  { key: "return_1m", label: "1개월", of: (r: RotationRow) => r.return_1m }, { key: "return_3m", label: "3개월", of: (r: RotationRow) => r.return_3m },
+  { key: "breadth", label: "50일선 위", of: (r: RotationRow) => r.breadth }, { key: "calls", label: "리포트 도달률", of: hitRate },
+] as const
+type Key = (typeof COLUMNS)[number]["key"]
+
+function Value({ row, of }: { row: RotationRow; of: Key }) {
+  const value = COLUMNS.find((c) => c.key === of)!.of(row)
+  if (value == null) return <span className="text-muted-foreground">–</span>
+  if (of === "rs") return <span className="font-semibold">{num(value)}</span>
+  if (of === "change") return <span className={value > 0 ? "text-up" : value < 0 ? "text-down" : "text-muted-foreground"}>{value > 0 ? "+" : value < 0 ? "-" : ""}{num(Math.abs(value))}</span>
+  if (of === "breadth") return <>{pct(value, 0, false)}</>
+  return of === "calls" ? <>{pct(value, 0, false)} <span className="text-muted-foreground">{row.calls.hits}/{row.calls.targets}</span></> : <Signed value={value} />
+}
+
+/** The map as a table: the same industries with everything the dots cannot say. */
+export function IndustryList({ year }: { year: Rotation }) {
+  const [by, setBy] = useQueryState("by", "rs") // a minus in front turns it round
+  const { key: sort, of } = COLUMNS.find((c) => c.key === by.replace("-", "")) ?? COLUMNS[0], desc = !by.startsWith("-")
+  const [all, setAll] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
+  const rows = [...year.rows].sort((a, b) => {
+    const x = of(a), y = of(b)
+    return x == null ? (y == null ? 0 : 1) : y == null ? -1 : (desc ? y - x : x - y) || b.rs - a.rs
+  }).slice(0, all ? undefined : FIRST)
+  const line = (r: RotationRow) => <span className="text-primary"><Sparkline values={[...decode(r.path).slice(-52).flatMap((v) => v ?? []), r.rs]} base={50} className="w-24" /></span>
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <div className="hidden max-h-[29.5rem] overflow-y-auto rounded-xl border bg-card md:block">
+    <div ref={list} className="flex flex-col items-start gap-3">
+      <SortPick value={sort} items={COLUMNS.map((c) => ({ value: c.key, label: c.label }))} onSort={setBy} />
+      <div className="hidden w-full rounded-xl border bg-card md:block">
         <Table>
-          <TableCaption className="sr-only">업종별 RS, 높은 순</TableCaption>
+          <TableCaption className="sr-only">업종별 RS와 수익률</TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead scope="col">업종</TableHead>
-              <TableHead scope="col">상태</TableHead>
-              <TableHead scope="col" className="w-2/5">종목별 RS 분포</TableHead>
-              <TableHead scope="col" className="text-right">RS</TableHead>
-              <TableHead scope="col" className="text-right">한 달 전</TableHead>
-              <TableHead scope="col" className="text-right">1개월</TableHead>
-              <TableHead scope="col" className="text-right">3개월</TableHead>
+              <TableHead scope="col">업종</TableHead><TableHead scope="col">상태</TableHead><TableHead scope="col">1년 RS</TableHead>
+              {COLUMNS.map((c) => <SortHead key={c.key} label={c.label} desc={sort === c.key ? desc : null} onSort={() => setBy(sort === c.key && desc ? `-${c.key}` : c.key)} />)}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {industries.map((i) => (
-              <TableRow key={i.name} className={cn(i.name === selected && "bg-accent/50")}>
-                <th scope="row" className="max-w-48 p-2 text-left">{name(i)} <span className="text-[0.7rem] font-normal text-muted-foreground">{i.stocks}</span></th>
-                <TableCell><StageMark stage={i.stage} /></TableCell>
-                <TableCell><RsSpread values={i.spread} median={i.rs} /></TableCell>
-                <TableCell className="text-right font-semibold">{num(i.rs)}</TableCell>
-                <TableCell className="text-right text-muted-foreground">{num(i.rs_month_ago)}</TableCell>
-                <TableCell className="text-right"><Signed value={i.return_1m} /></TableCell>
-                <TableCell className="text-right"><Signed value={i.return_3m} /></TableCell>
+            {rows.map((r) => (
+              <TableRow key={r.name}>
+                <th scope="row" className="p-2 text-start font-medium"><IndustryLink market={year.market} name={r.name} /> <span className="text-[0.7rem] font-normal text-muted-foreground tabular-nums">{r.stocks}종목</span></th>
+                <TableCell><StageMark stage={r.stage} /></TableCell>
+                <TableCell>{line(r)}</TableCell>
+                {COLUMNS.map((c) => <TableCell key={c.key} className="text-end"><Value row={r} of={c.key} /></TableCell>)}
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
-      <ul className="flex max-h-[32rem] flex-col divide-y overflow-y-auto rounded-xl border bg-card md:hidden" aria-label="업종별 RS, 높은 순">
-        {industries.map((i) => (
-          <li key={i.name} className={cn("flex flex-col gap-2 p-3 text-sm", i.name === selected && "bg-accent/50")}>
-            <div className="flex items-baseline justify-between gap-2">{name(i)}<span className="font-semibold tabular-nums">{num(i.rs)}</span></div>
-            <RsSpread values={i.spread} median={i.rs} />
-            <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-              <StageMark stage={i.stage} /><span className="tabular-nums">한 달 전 {num(i.rs_month_ago)}</span><span>1개월 <Signed value={i.return_1m} /></span><span>{i.stocks}종목</span>
+      <ul className="flex w-full flex-col divide-y rounded-xl border bg-card md:hidden" aria-label="업종별 RS와 수익률">
+        {rows.map((r) => (
+          <li key={r.name} className="flex flex-col gap-2 p-3">
+            <div className="flex items-baseline justify-between gap-2 text-sm font-medium"><IndustryLink market={year.market} name={r.name} /><StageMark stage={r.stage} className="text-xs font-normal" /></div>
+            <div className="flex items-center gap-3">
+              {line(r)}
+              <dl className="grid flex-1 grid-cols-3 gap-x-2 gap-y-1.5 text-xs">
+                {COLUMNS.map((c) => <div key={c.key} className="flex flex-col gap-0.5"><dt className="text-[0.65rem] text-muted-foreground">{c.label}</dt><dd className="tabular-nums"><Value row={r} of={c.key} /></dd></div>)}
+              </dl>
             </div>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted-foreground">가는 선은 종목, 굵은 선은 업종 중앙값입니다.</p>
+      {year.rows.length > FIRST && <ShowAll list={list} first={FIRST} label={`업종 ${year.rows.length}개 모두 보기`} all={all} onAll={setAll} />}
     </div>
   )
 }
