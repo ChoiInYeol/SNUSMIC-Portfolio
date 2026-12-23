@@ -8,8 +8,6 @@ import type { LedgerImage } from "@/lib/telegram/image";
 
 const book: Book = { ...strategyData.portfolio, strategy: bookStrategy.name };
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const headers = { "Cache-Control": "no-store" };
 

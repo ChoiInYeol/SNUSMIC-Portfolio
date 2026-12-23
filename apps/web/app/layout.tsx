@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "@workspace/ui/globals.css"
 
@@ -6,6 +7,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
 import { SITE } from "@/lib/account-text"
+import { QuerySync } from "@/lib/query"
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
@@ -19,6 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" suppressHydrationWarning>
       <body className="flex min-h-svh flex-col font-sans antialiased">
+        <Suspense><QuerySync /></Suspense>
         <ThemeProvider>
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring">
             본문으로 건너뛰기

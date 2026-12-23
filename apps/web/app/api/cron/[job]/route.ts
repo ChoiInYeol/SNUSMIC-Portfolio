@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { dispatchScheduled, secretMatches } from "@/lib/telegram/bot";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 
 const WORKFLOWS = new Map([["refresh", "refresh-daily.yml"], ["stops", "stop-watch.yml"]]);

@@ -297,16 +297,65 @@ def screen(book: dict) -> Path:
 
 
 RS_FIELDS = ("market", "ticker", "name", "industry", "rs", "rs_month_ago", "rs_weighted", "rs_12m", "rs_6m", "rs_3m", "rs_1m",
-             "return_1m", "return_3m", "return_12m", "from_high")
+             "return_1m", "return_3m", "return_12m", "from_high", "size", "earnings", "book", "roe", "growth", "foreign", "dividend")
 INDUSTRY_FIELDS = ("market", "industry", "stage", "rs", "rs_month_ago", "return_1m", "return_3m")
+
+
+def standings() -> pd.DataFrame:
+    """Where each share stands in its market, indexed by (market, ticker): its rank by market value (`size`, 1 is the
+    largest) and percentiles from 1 to 99, high being cheap (`earnings`, `book`: profit and net worth per won paid),
+    profitable (`roe`), growing (`growth`: operating profit), held by foreigners (`foreign`) or paying out (`dividend`).
+
+    Ranks only: the figures themselves are Naver's. A share that lost money has no `earnings` rank. US shares have the
+    size and dividend ranks, the only two their list allows.
+    """
+    korea = _read("SELECT * FROM market_ranking_latest WHERE exchange = 'KRX'").assign(market="KR")
+    america = _read("SELECT * FROM us_list_latest").assign(market="US")
+    korea["ticker"], america["ticker"] = korea["code"].map(ticker), america["symbol"].map(ticker)
+    out = []
+    for listed in (korea, america):
+        listed = listed.drop_duplicates("ticker").set_index(["market", "ticker"])
+        column = lambda name: pd.to_numeric(listed[name], errors="coerce") if name in listed else pd.Series(float("nan"), listed.index)  # noqa: E731
+        per, pbr = column("per"), column("pbr")
+        out.append(pd.DataFrame({
+            "size": column("market_cap").rank(ascending=False, method="first"),
+            **{name: _percentile(values) for name, values in {
+                "earnings": 1 / per.where(per > 0), "book": 1 / pbr.where(pbr > 0), "roe": column("roe"), "growth": column("operating_profit_growth"),
+                "foreign": column("foreign_ratio"), "dividend": column("dividend_yield")}.items()},
+        }))
+    return pd.concat(out)
+
+
+def _percentile(values: pd.Series) -> pd.Series:
+    """1 (lowest) to 99 (highest) among the shares that have a value."""
+    return (1 + 98 * (values.rank(method="min") - 1) / max(values.notna().sum() - 1, 1)).round()
+
+
+def unranked() -> list[dict]:
+    """Name and industry of the Korean shares clubs wrote about that are too small to be ranked."""
+    dataset = json.loads(lake.GOLD_REPORT_DATASET.read_text(encoding="utf-8"))
+    wanted = {r["ticker"] for r in dataset["records"] if r["market"] == "KR"} - set(scores().loc["KR"].index)
+    listed = _read("""SELECT m.code AS ticker, min(m.name) AS name, min(g.name) AS industry FROM market_group_members_latest m
+                      JOIN market_groups_latest g ON g.kind = m.kind AND g.group_code = m."group" WHERE m.kind = 'industry' GROUP BY m.code""")
+    rows = listed[listed["ticker"].isin(wanted)].sort_values("ticker").assign(market="KR")
+    return json.loads(rows[["market", "ticker", "name", "industry"]].to_json(orient="records", force_ascii=False))
+
+
+def history(backfill: bool = False) -> dict:
+    """The weekly history of both markets: the published weeks and those the newest bars add."""
+    import market_history
+    published = json.loads(lake.GOLD_MARKET_HISTORY.read_text(encoding="utf-8")) if lake.GOLD_MARKET_HISTORY.exists() and not backfill else {}
+    industry = scores()["industry"].replace("", None)
+    return {market: market_history.extended(published.get(market), market_history.weekly(long_daily(market) if backfill else recent_daily(market), industry.loc[market]))
+            for market in ("KR", "US")}
 
 
 COMPLETE = 0.8  # publish only when at least this part of the shares rated last time is rated again
 
 
-def publish() -> None:
+def publish(backfill: bool = False) -> None:
     """Write the computed results the website shows: no price, volume or bar leaves cache/naver."""
-    ranked, groups = scores().reset_index(), industries().reset_index()
+    ranked, groups = scores().join(standings()).reset_index(), industries().reset_index()
     ranked["name"] = ranked["name"].where(ranked["name"].fillna("") != "", ranked["ticker"])  # Naver leaves a few US names empty
     ranked = ranked.dropna(subset=["rs"]).sort_values(["market", "rs", "ticker"], ascending=[True, False, True])
     if lake.GOLD_MARKET_RS.exists():
@@ -320,8 +369,9 @@ def publish() -> None:
             for name, frame, fields in (("stocks", ranked, RS_FIELDS), ("industries", groups, INDUSTRY_FIELDS))}
     source = DB.with_suffix(".version")
     _write_gold(lake.GOLD_MARKET_RS, {"as_of": ranked.groupby("market")["date"].max().to_dict(),
-                                      "db": source.read_text(encoding="utf-8") if source.exists() else None, **rows})
+                                      "db": source.read_text(encoding="utf-8") if source.exists() else None, **rows, "unranked": unranked()})
     _write_gold(lake.GOLD_MARKET_STRENGTHS, strengths())
+    _write_gold(lake.GOLD_MARKET_HISTORY, history(backfill))
     if INDEX.exists():
         import index_trend
         _write_gold(lake.GOLD_INDEX_TREND, index_trend.now())
@@ -371,6 +421,7 @@ def main() -> int:
     parser.add_argument("--offline", action="store_true", help="use the copies already in cache/naver")
     parser.add_argument("--backtest", action="store_true", help="rerun the RS and industry backtests")
     parser.add_argument("--publish", action="store_true", help="write data/gold/market for the website")
+    parser.add_argument("--backfill", action="store_true", help="with --publish: rebuild the weekly history from the long daily one")
     parser.add_argument("--no-open", action="store_true", help="write the screen without opening it")
     parser.add_argument("--auto", action="store_true", help="publish only what a newer release changes (refresh-daily)")
     args = parser.parse_args()
@@ -391,7 +442,7 @@ def main() -> int:
         print(costs.groupby(["market", "side"])["cost_pct"].describe()[["count", "mean", "50%", "min", "max"]].round(2).to_string())
         print("양수는 시가 체결보다 불리했다는 뜻이다(%).")
     if args.publish:
-        publish()
+        publish(args.backfill)
     page = screen(book)
     print(f"\n화면: {page}")
     if not args.no_open:

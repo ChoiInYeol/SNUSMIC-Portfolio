@@ -1,4 +1,5 @@
-import { StocksSchema, type Stock } from "@/lib/schemas"
+import { download } from "@/lib/download"
+import type { Stock } from "@/lib/schemas"
 
 /** Like the report list (lib/report-rows.ts): pages render the first rows, the browser fetches the rest once. */
 export const STOCK_PAGE = 20
@@ -13,18 +14,4 @@ export function compareStocks(a: Stock, b: Stock, key: StockKey, desc: boolean):
   return (desc ? y - x : x - y) || b.rs - a.rs
 }
 
-let loading: Promise<Stock[]> | null = null
-
-export function loadStocks(): Promise<Stock[]> {
-  loading ??= fetch("/data/stocks.json")
-    .then((response) => {
-      if (!response.ok) throw new Error(`share list: HTTP ${response.status}`)
-      return response.json()
-    })
-    .then((json: unknown) => StocksSchema.parse(json).stocks)
-    .catch((error: unknown) => {
-      loading = null // let the next mount retry
-      throw error
-    })
-  return loading
-}
+export const loadStocks = (): Promise<Stock[]> => download("stocks").then((doc) => doc.stocks)

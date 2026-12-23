@@ -13,12 +13,11 @@ import type { BookPosition, Industry, Market, Stock } from "@/lib/schemas"
 const NAME: Record<Market, string> = { KR: "국내", US: "미국" }
 
 /** Map, selected industry and share ranking share one market and one selection. */
-export function MarketBoard({ industries, positions, initial, totals, reported }: {
+export function MarketBoard({ industries, positions, initial, totals }: {
   industries: Industry[]
   positions: BookPosition[]
   initial: Record<Market, Stock[]>
   totals: Record<Market, number>
-  reported: string[]
 }) {
   const [market, setMarket] = useState<Market>("KR")
   const [look, setLook] = useState<"map" | "list">("map")
@@ -30,7 +29,6 @@ export function MarketBoard({ industries, positions, initial, totals, reported }
   const book = useMemo(() => positions.filter((p) => p.market === market), [positions, market])
   const heldIndustries = useMemo(() => new Set(book.flatMap((p) => p.industry ?? [])), [book])
   const held = useMemo(() => new Set(book.map((p) => p.ticker)), [book])
-  const linked = useMemo(() => new Set(reported), [reported])
   const names = useMemo(() => own.map((i) => i.name).sort((a, b) => a.localeCompare(b, "ko")), [own])
   const industry = own.find((i) => i.name === picked[market]) ?? own[0]!
   const select = (name: string) => setPicked((p) => ({ ...p, [market]: name }))
@@ -77,7 +75,7 @@ export function MarketBoard({ industries, positions, initial, totals, reported }
           title={`${NAME[market]} 종목 순위`}
           description="기간별 RS는 왼쪽부터 12, 6, 3, 1개월이며 점선은 70입니다. 가중 RS는 최근 3개월의 비중을 높인 값입니다."
         >
-          <StockRanking market={market} industries={names} industry={filter} onIndustry={setFilter} initial={initial[market]} total={totals[market]} held={held} linked={linked} />
+          <StockRanking market={market} industries={names} industry={filter} onIndustry={setFilter} initial={initial[market]} total={totals[market]} held={held} />
         </Section>
       </div>
     </>

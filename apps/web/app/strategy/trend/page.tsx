@@ -8,7 +8,7 @@ import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
 import { GrowthChart } from "@/components/trend/growth-chart"
-import { reportedTickers, trendData } from "@/lib/data"
+import { trendData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 import type { TrendIndex } from "@/lib/schemas"
 import { monthDay, stateWord } from "@/lib/trend"
@@ -95,7 +95,7 @@ function IndexSection({ index: i }: { index: TrendIndex }) {
           <ul className="grid grid-cols-2 gap-x-6 border-t text-sm sm:grid-cols-3 lg:grid-cols-4">
             {i.shares.map((s) => (
               <li key={s.ticker} className="flex items-baseline justify-between gap-2 border-b py-1.5">
-                <span className="min-w-0 truncate"><StockName name={s.name} ticker={s.ticker} linked={reportedTickers.has(s.ticker)} /></span>
+                <span className="min-w-0 truncate"><StockName name={s.name} ticker={s.ticker} /></span>
                 <span className="font-semibold tabular-nums">{s.rs}</span>
               </li>
             ))}

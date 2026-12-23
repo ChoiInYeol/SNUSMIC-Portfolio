@@ -4,7 +4,7 @@ import { Alert, AlertTitle } from "@workspace/ui/components/alert"
 
 import { MarketBoard } from "@/components/market/market-board"
 import { PageHeader } from "@/components/page-header"
-import { marketData, reportedTickers, stocksData } from "@/lib/data"
+import { marketData, stocksData } from "@/lib/data"
 import { date, num } from "@/lib/format"
 import type { Market } from "@/lib/schemas"
 import { STOCK_PAGE } from "@/lib/stock-rows"
@@ -41,7 +41,6 @@ export default function MarketPage() {
         positions={positions}
         initial={{ KR: stocks.KR.slice(0, STOCK_PAGE), US: stocks.US.slice(0, STOCK_PAGE) }}
         totals={{ KR: stocks.KR.length, US: stocks.US.length }}
-        reported={stocksData.stocks.map((s) => s.ticker).filter((t) => reportedTickers.has(t))}
       />
       <p className="mt-8 max-w-3xl text-xs/relaxed text-muted-foreground">
         수익률은 배당 제외입니다. 업종 분류와 일봉 출처: 네이버 증권

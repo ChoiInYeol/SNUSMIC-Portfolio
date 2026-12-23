@@ -156,7 +156,7 @@ export function ReportTable({ initial, total, clubs, caption, onlyClub }: {
                   <TableRow key={r.id}>
                     <TableCell className="whitespace-nowrap tabular-nums">{date(r.date)}</TableCell>
                     <th scope="row" className="p-2 text-left font-medium">
-                      <StockName name={r.name} ticker={r.ticker} linked />
+                      <StockName name={r.name} ticker={r.ticker} />
                     </th>
                     {showClubFilter && <TableCell className="whitespace-nowrap">{labels.get(r.club) ?? r.club}</TableCell>}
                     <TableCell>{STANCE[r.stance]}</TableCell>
@@ -175,7 +175,7 @@ export function ReportTable({ initial, total, clubs, caption, onlyClub }: {
             {visible.map((r) => (
               <li key={r.id} className="flex flex-col gap-1.5 p-3 text-sm">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-medium"><StockName name={r.name} ticker={r.ticker} linked /></span>
+                  <span className="font-medium"><StockName name={r.name} ticker={r.ticker} /></span>
                   {r.issue ? <span className="text-xs text-muted-foreground">{ISSUE[r.issue] ?? r.issue}</span> : <Signed value={r.return_pct} className="font-medium" />}
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">

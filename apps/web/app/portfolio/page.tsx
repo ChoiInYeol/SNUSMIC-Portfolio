@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
-import { bookStrategy, clubLabel, reportedTickers, strategyData } from "@/lib/data"
+import { bookStrategy, clubLabel, strategyData } from "@/lib/data"
 import { date, krw, num, pct, price } from "@/lib/format"
 
 export const metadata: Metadata = {
@@ -82,7 +82,7 @@ export default function PortfolioPage() {
                 <TableBody>
                   {book.positions.map((p) => (
                     <TableRow key={`${p.market}-${p.ticker}`}>
-                      <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={p.name} ticker={p.ticker} linked={reportedTickers.has(p.ticker)} /></th>
+                      <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={p.name} ticker={p.ticker} /></th>
                       <TableCell className="text-right"><Signed value={p.return_pct} /></TableCell>
                       <TableCell className="text-right tabular-nums">{pct(p.weight_pct, 1, false)}</TableCell>
                       <TableCell className="text-right whitespace-nowrap tabular-nums">{price(p.price, p.market)}</TableCell>
@@ -104,7 +104,7 @@ export default function PortfolioPage() {
                 {pending.map((o) => (
                   <li key={`${o.side}-${o.ticker}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 p-3 text-sm">
                     <span className={o.side === "매수" ? "font-semibold text-up" : "font-semibold text-down"}>{o.side}</span>
-                    <span className="font-medium"><StockName name={o.name} ticker={o.ticker} linked={reportedTickers.has(o.ticker)} /></span>
+                    <span className="font-medium"><StockName name={o.name} ticker={o.ticker} /></span>
                     <span className="text-xs text-muted-foreground">{o.note}</span>
                   </li>
                 ))}
@@ -131,11 +131,11 @@ export default function PortfolioPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {book.fills.map((f) => (
+                    {book.fills.slice(0, 60).map((f) => (
                       <TableRow key={`${f.date}-${f.side}-${f.market}-${f.ticker}`}>
                         <TableCell className="whitespace-nowrap tabular-nums">{date(f.date)}</TableCell>
                         <TableCell>{f.side === "buy" ? "매수" : "매도"}</TableCell>
-                        <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={f.name} ticker={f.ticker} linked={reportedTickers.has(f.ticker)} /></th>
+                        <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={f.name} ticker={f.ticker} /></th>
                         <TableCell className="text-right whitespace-nowrap tabular-nums">{price(f.price, f.market)}</TableCell>
                         <TableCell className="text-right">{f.side === "sell" ? <Signed value={f.return_pct} /> : <span className="text-muted-foreground">–</span>}</TableCell>
                         <TableCell className="whitespace-nowrap text-muted-foreground">{f.reason}</TableCell>
@@ -181,7 +181,7 @@ export default function PortfolioPage() {
               {d.forward.entries.slice(0, RECENT_SIGNALS).map((e) => (
                 <TableRow key={`${e.signal_date}-${e.market}-${e.ticker}`}>
                   <TableCell className="whitespace-nowrap tabular-nums">{date(e.signal_date)}</TableCell>
-                  <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={e.name} ticker={e.ticker} linked={reportedTickers.has(e.ticker)} /></th>
+                  <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={e.name} ticker={e.ticker} /></th>
                   <TableCell className="whitespace-nowrap">{e.trigger_schools.map(clubLabel).join(", ")}</TableCell>
                   <TableCell className="text-right whitespace-nowrap tabular-nums">{price(e.entry_price, e.market)}</TableCell>
                   <TableCell className="text-right"><Signed value={e.return_pct} /></TableCell>

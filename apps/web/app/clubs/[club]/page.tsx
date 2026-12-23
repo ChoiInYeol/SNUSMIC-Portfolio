@@ -12,8 +12,6 @@ import { VerdictWall } from "@/components/verdict-wall"
 import { clubsData, reportPreview, reportsData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 
-export const dynamicParams = false
-
 export function generateStaticParams() {
   return clubsData.clubs.map((c) => ({ club: c.key }))
 }

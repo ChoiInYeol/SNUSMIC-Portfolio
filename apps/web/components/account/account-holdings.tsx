@@ -13,7 +13,7 @@ import type { Account } from "@/lib/schemas"
 const FIRST = 6
 
 /** Holdings by value: the largest few first, the rest one press away. A table from md, a card list below. */
-export function AccountHoldings({ positions, asOf, linked }: { positions: Account["positions"]; asOf: string; linked: string[] }) {
+export function AccountHoldings({ positions, asOf }: { positions: Account["positions"]; asOf: string }) {
   const [all, setAll] = useState(false)
   const shown = all ? positions : positions.slice(0, FIRST)
   const rest = positions.length - FIRST
@@ -37,7 +37,7 @@ export function AccountHoldings({ positions, asOf, linked }: { positions: Accoun
           {shown.map((p) => (
             <TableRow key={`${p.market}:${p.ticker}`}>
               <TableHead scope="row" className="font-medium">
-                <StockName name={p.name} ticker={p.ticker} linked={linked.includes(p.ticker)} />
+                <StockName name={p.name} ticker={p.ticker} />
                 {p.exit_pending && <Badge variant="outline" className="ms-1.5">매도 대기</Badge>}
               </TableHead>
               <TableCell className="text-right">{num(p.shares)}주</TableCell>
@@ -57,7 +57,7 @@ export function AccountHoldings({ positions, asOf, linked }: { positions: Accoun
         {shown.map((p) => (
           <li key={`${p.market}:${p.ticker}`} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate font-medium"><StockName name={p.name} ticker={p.ticker} linked={linked.includes(p.ticker)} /></span>
+              <span className="truncate font-medium"><StockName name={p.name} ticker={p.ticker} /></span>
               <span className="text-xs text-muted-foreground tabular-nums">
                 {num(p.shares)}주 · 비중 {pct(p.weight_pct, 1, false)}{p.stop != null && ` · 손절가 ${price(p.stop, p.market)}`}
               </span>

@@ -100,6 +100,17 @@ def latest_listing(on_or_before: dt.date) -> pd.DataFrame | None:
     return next((df for day in days if day.weekday() < 5 and (df := listing(day)) is not None), None)
 
 
+def boards() -> dict[str, str]:
+    """KOSPI or KOSDAQ per listed code, from the newest stored listing and, for shares gone since, the archive's last day."""
+    last = year(ARCHIVE_END.year)
+    last = last[last["Date"] == pd.Timestamp(ARCHIVE_END)]
+    held = dict(zip(last["Code"], last["Market"].astype(str)))
+    stored = max((lake.MARCAP_CACHE / "listing").glob("*.csv"), default=None)
+    if stored:
+        held |= pd.read_csv(stored, dtype={"Code": str}).set_index("Code")["Market"].to_dict()
+    return {code: MARKETS[market] for code, market in held.items()}
+
+
 def _stored_recent() -> pd.DataFrame:
     path = lake.MARCAP_CACHE / "recent.csv"
     if not path.exists():

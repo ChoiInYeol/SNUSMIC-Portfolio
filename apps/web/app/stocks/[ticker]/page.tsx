@@ -1,7 +1,9 @@
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
+import { Skeleton } from "@workspace/ui/components/skeleton"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { Suspense } from "react"
 
 import { KpiList } from "@/components/kpi"
 import { RsTrack } from "@/components/market/rs-track"
@@ -12,16 +14,9 @@ import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { CallLegend, callScale, CallTrack } from "@/components/stock/call-track"
 import { StockName } from "@/components/stock/stock-name"
-import { bookStrategy, clubLabel, marketData, reportedTickers, reportsData, stocksData } from "@/lib/data"
+import { bookStrategy, clubLabel, marketData, reportsData, stocksData } from "@/lib/data"
 import { date, num, pct, price } from "@/lib/format"
 import { compareReports, DEFAULT_SORT } from "@/lib/report-rows"
-
-// Rendered on the first visit after a deploy and kept: 800 pages built ahead are 130 MB to upload every day.
-export const dynamic = "force-static"
-
-export function generateStaticParams() {
-  return []
-}
 
 const PERIODS = [
   { label: "12개월", rs: "rs_12m", change: "return_12m" },
@@ -51,7 +46,11 @@ export async function generateMetadata({ params }: PageProps<"/stocks/[ticker]">
   return { title: s.name, description: `${s.name} 학회 리포트 ${s.reports.length}건의 목표가와 실제 주가, RS.` }
 }
 
-export default async function StockPage({ params }: PageProps<"/stocks/[ticker]">) {
+export default function StockPage({ params }: PageProps<"/stocks/[ticker]">) {
+  return <Suspense fallback={<Skeleton className="h-96 w-full" />}><Stock params={params} /></Suspense>
+}
+
+async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) {
   const { ticker } = await params
   const s = load(ticker)
   if (!s) notFound()
@@ -168,7 +167,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[ticker]"
                       <h4 className="mt-4 mb-1.5 text-xs text-muted-foreground">업종 내 RS 상위</h4>
                       <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
                         {peers.slice(0, 6).map((p) => (
-                          <li key={p.ticker}><StockName name={p.name} ticker={p.ticker} linked={reportedTickers.has(p.ticker)} /> <span className="text-xs font-semibold tabular-nums">{p.rs}</span></li>
+                          <li key={p.ticker}><StockName name={p.name} ticker={p.ticker} /> <span className="text-xs font-semibold tabular-nums">{p.rs}</span></li>
                         ))}
                       </ul>
                     </>

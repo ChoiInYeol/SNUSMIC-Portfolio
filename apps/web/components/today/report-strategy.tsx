@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
-import { bookStrategy, ideasData, reportedTickers, strategyData } from "@/lib/data"
+import { bookStrategy, ideasData, strategyData } from "@/lib/data"
 import { krw, num, pct, price } from "@/lib/format"
 import { waitingText } from "@/lib/sizing"
 
@@ -63,7 +63,7 @@ export function ReportStrategy() {
               {trades.map((t) => (
                 <li key={`${t.side}-${t.ticker}`} className="flex flex-wrap items-baseline gap-x-2.5 text-sm">
                   <span className={t.side === "매수" ? "font-semibold text-up" : "font-semibold text-down"}>{t.side}</span>
-                  <span className="font-medium"><StockName name={t.name} ticker={t.ticker} linked={reportedTickers.has(t.ticker)} /></span>
+                  <span className="font-medium"><StockName name={t.name} ticker={t.ticker} /></span>
                   <span className="text-xs text-muted-foreground">{t.note}</span>
                 </li>
               ))}
@@ -79,7 +79,7 @@ export function ReportStrategy() {
             {strong.slice(0, SHOWN).map((s) => (
               <li key={s.ticker} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-medium"><StockName name={s.name} ticker={s.ticker} linked={reportedTickers.has(s.ticker)} /></span>
+                  <span className="truncate font-medium"><StockName name={s.name} ticker={s.ticker} /></span>
                   <span className="truncate text-xs text-muted-foreground">{s.reason}</span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end tabular-nums">
@@ -96,7 +96,7 @@ export function ReportStrategy() {
             {best.map((p) => (
               <li key={p.ticker} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-medium"><StockName name={p.name} ticker={p.ticker} linked={reportedTickers.has(p.ticker)} /></span>
+                  <span className="truncate font-medium"><StockName name={p.name} ticker={p.ticker} /></span>
                   <span className="text-xs text-muted-foreground tabular-nums">손절가 {price(p.stop, p.market)}</span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end tabular-nums">

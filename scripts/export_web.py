@@ -8,8 +8,12 @@ and is parsed with zod by the web build (apps/web/lib/schemas.ts), so a bad file
   clubs.json     club scorecards and yearly results
   stats.json     what the reports looked like before they doubled
   strategy.json  headline strategy, all variants, model portfolio, the owner's funded account, forward record, robustness
+  nav.json       daily value of every strategy and index, and of the funded account beside what was paid in
   market.json    industries by relative strength, where the model book sits among them
   stocks.json    every ranked share, one compact row each
+  sectors.json   three years of weeks per industry, and how the clubs' calls on its shares did
+  universe.json  every share with a page, ranked or reported: what the search looks through and prices are asked for
+  rs-history.json  a year of weekly ranks per share
   lab.json       backtests of relative-strength rules and slot rotation (not the published strategies)
 
 Run after the pipeline: uv run python scripts/export_web.py
@@ -24,13 +28,13 @@ import statistics
 import sys
 
 import lake
+import marcap
 from factory import spec
 from lake_prices import replace_atomic
 from strategy_catalog import BENCHMARKS, CLUBS, FACTORY_PARTS, FAMILIES, GOALS, INDEXES, PARKED, RETIRED, RS_RULES, SIGNAL_AXES, SIGNAL_TAGS, STRATEGIES
 
 SCHEMA_VERSION = "1"
 MODERN_START = "2019-07-01"
-RECENT_FILLS = 60
 
 
 def _load(path):
@@ -106,7 +110,7 @@ def scorecard(rows: list[dict]) -> dict:
     }
 
 
-def build_reports(dataset: dict) -> tuple[dict, dict]:
+def build_reports(dataset: dict) -> tuple[dict, dict, list[dict]]:
     unknown = {r["school"] for r in dataset["records"]} - CLUBS.keys()
     if unknown:
         raise ValueError(f"clubs missing from strategy_catalog.CLUBS: {sorted(unknown)}")
@@ -131,7 +135,7 @@ def build_reports(dataset: dict) -> tuple[dict, dict]:
             "yearly": [{"year": int(y), **scorecard([r for r in mine if r["date"] and r["date"][:4] == y])} for y in years],
         })
     return reports, {"schema_version": SCHEMA_VERSION, "as_of": as_of, "modern_start": MODERN_START,
-                     "all": scorecard(rows), "clubs": clubs}
+                     "all": scorecard(rows), "clubs": clubs}, rows
 
 
 # ── stats ────────────────────────────────────────────────────────────────────
@@ -240,7 +244,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
             "price": f["price"], "entry_date": f["entry_date"], "entry_price": f["entry_price"],
             "return_pct": _r(f["return_pct"]), "pnl_krw": None if f["pnl_krw"] is None else round(f["pnl_krw"]),
             "reason": "매수 리포트" if f["side"] == "buy" else FILL_REASON.get(f["reason"], "매도"),
-        } for f in book["fills"][-RECENT_FILLS:][::-1]],
+        } for f in book["fills"][::-1]],
         "fills_available": book["fills_available"],
     }
 
@@ -279,16 +283,36 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
     }
 
 
+def build_nav(nav: dict, funded: dict | None) -> dict:
+    """Daily lines for the charts. Strategies and indices stand at 100 the day before the first session; the account is in won,
+    one value per session date: the last close of that date, which is New York's when both markets were open."""
+    unknown = nav["strategies"].keys() - STRATEGIES.keys() | nav["benchmarks"].keys() - BENCHMARKS.keys()
+    if unknown:
+        raise ValueError(f"lines without a name in strategy_catalog: {sorted(unknown)}")
+    account = None
+    if funded:
+        days = {h["session"]: h for h in sorted(funded["history"], key=lambda h: dt.datetime.fromisoformat(h["at"])) if h["session"]}
+        dates = sorted(days)
+        account = {"dates": dates, "value": [round(days[d]["nav_krw"]) for d in dates], "principal": [round(days[d]["principal_krw"]) for d in dates],
+                   "live_since": funded["epoch_kst_date"]}
+    return {"schema_version": SCHEMA_VERSION, "as_of": nav["dates"][-1], "dates": nav["dates"],
+            "lines": [{"key": key, "name": names[key], "kind": kind, "values": values}
+                      for kind, names, group in (("strategy", {k: v[0] for k, v in STRATEGIES.items()}, nav["strategies"]), ("index", BENCHMARKS, nav["benchmarks"]))
+                      for key, values in group.items()],
+            "account": account}
+
+
 # ── market and lab ───────────────────────────────────────────────────────────
 
 LEADERS = 8
+STANDINGS = ("size", "earnings", "book", "roe", "growth", "foreign", "dividend")  # naver_data.standings()
 
 
 def build_market(rs: dict, book: dict) -> tuple[dict, dict]:
     """Industries with the RS of every share in them, the model book's place among them, and the share list."""
     stocks = [{
         "market": r["market"], "ticker": r["ticker"], "name": r["name"], "industry": r["industry"] or None, "rs": round(r["rs"]),
-        **{k: None if r[k] is None else round(r[k]) for k in ("rs_month_ago", "rs_weighted", "rs_12m", "rs_6m", "rs_3m", "rs_1m")},
+        **{k: None if r[k] is None else round(r[k]) for k in ("rs_month_ago", "rs_weighted", "rs_12m", "rs_6m", "rs_3m", "rs_1m", *STANDINGS)},
         **{k: _r(r[k], 1) for k in ("return_1m", "return_3m", "return_12m", "from_high")},
     } for r in rs["stocks"]]
     members: dict[tuple, list[dict]] = {}
@@ -318,6 +342,61 @@ def build_market(rs: dict, book: dict) -> tuple[dict, dict]:
     market = {"schema_version": SCHEMA_VERSION, "as_of": as_of, "as_of_by_market": rs["as_of"], "industries": industries,
               "book": {"strategy": book["strategy"], "as_of": book["as_of"], "positions": positions}}
     return market, {"schema_version": SCHEMA_VERSION, "as_of": as_of, "stocks": stocks}
+
+
+def build_universe(rs: dict, stocks: list[dict], rows: list[dict], boards: dict[str, str], funds: list[dict]) -> dict:
+    """Every share with a page, and the funds the site recommends. `symbol` is what Yahoo calls it; a Korean share
+    without one is no longer listed."""
+    written: dict[tuple, list[dict]] = {}
+    for r in rows:
+        written.setdefault((r["market"], r["ticker"]), []).append(r)
+    ranked = {(s["market"], s["ticker"]): s for s in stocks}
+    small = {(s["market"], s["ticker"]): s for s in rs["unranked"]}
+    shares = []
+    for market, ticker in [*ranked, *sorted(written.keys() - ranked.keys())]:
+        calls = written.get((market, ticker), [])
+        known = ranked.get((market, ticker)) or small.get((market, ticker)) or {"name": calls[0]["name"], "industry": None}
+        suffix = marcap.YAHOO_SUFFIX.get(boards.get(ticker, ""), None) if market == "KR" else ""
+        shares.append({
+            "market": market, "ticker": ticker, "name": known["name"], "industry": known["industry"], "symbol": None if suffix is None else ticker + suffix,
+            "rs": known.get("rs"), "reports": len(calls), "since": min((c["date"] for c in calls if c["date"]), default=None),
+        })
+    known = {s["ticker"] for s in shares}
+    shares += [{"market": "US", "ticker": t, "name": name, "industry": None, "symbol": t, "rs": None, "reports": 0, "since": None}
+               for t, name in sorted({f["ticker"]: f["name"] for f in funds}.items()) if t not in known]
+    if len({s["ticker"] for s in shares}) != len(shares):
+        raise ValueError("a ticker stands for two shares: pages are addressed by ticker alone")
+    return {"schema_version": SCHEMA_VERSION, "as_of": max(rs["as_of"].values()), "shares": shares}
+
+
+def build_sectors(history: dict, industries: list[dict], shares: list[dict], rows: list[dict]) -> dict:
+    """Index levels start at 100 and grow by the mean weekly return of the members, equally weighted."""
+    def level(changes: list) -> list:
+        out, at = [], None
+        for change in changes:
+            at = at * (1 + change / 100) if at is not None and change is not None else 100.0 if at is None and change is not None else at
+            out.append(_r(at, 1))
+        return out
+
+    place = {s["ticker"]: (s["market"], s["industry"]) for s in shares}
+    written: dict[tuple, list[dict]] = {}
+    for r in rows:
+        written.setdefault(place[r["ticker"]], []).append(r)
+    out = []
+    for g in industries:
+        past = history[g["market"]]["industries"].get(g["name"])
+        if past is None:
+            continue
+        out.append({"market": g["market"], "name": g["name"], "rs": past["rs"], "breadth": past["breadth"], "index": level(past["change"]),
+                    "score": scorecard(written.get((g["market"], g["name"]), []))})
+    return {"schema_version": SCHEMA_VERSION, "as_of": max(h["dates"][-1] for h in history.values()),
+            "weeks": {m: h["dates"] for m, h in history.items()}, "all": {m: level(h["market"]) for m, h in history.items()}, "industries": out}
+
+
+def build_rs_history(history: dict) -> dict:
+    """Two digits a week per share, "00" for a week without a rank."""
+    return {"schema_version": SCHEMA_VERSION, "as_of": max(h["dates"][-1] for h in history.values()),
+            "weeks": {m: h["shares"]["dates"] for m, h in history.items()}, "shares": {t: line for h in history.values() for t, line in h["shares"]["rs"].items()}}
 
 
 def build_lab(tests: dict) -> dict:
@@ -464,13 +543,14 @@ def build_growth(graph: dict, growth: dict, signals: dict, patterns: dict, trial
 
 def main() -> int:
     dataset = _load(lake.GOLD_REPORT_DATASET)
-    reports, clubs = build_reports(dataset)
+    reports, clubs, rows = build_reports(dataset)
     model = _load(lake.GOLD_BACKTEST)
     funded = _load(lake.GOLD_FUNDED_ACCOUNT) if lake.GOLD_FUNDED_ACCOUNT.exists() else None
     book = _load(lake.GOLD_SOTA_PORTFOLIO)
     strategy = build_strategy(model, book, _load(lake.GOLD_FORWARD_RECORD), _load(lake.GOLD_ROBUSTNESS), funded)
     stats = build_stats(_load(lake.GOLD_REPORT_STATS))
-    market, stocks = build_market(_load(lake.GOLD_MARKET_RS), book)
+    rs, history = _load(lake.GOLD_MARKET_RS), _load(lake.GOLD_MARKET_HISTORY)
+    market, stocks = build_market(rs, book)
     lab = build_lab(_load(lake.GOLD_MARKET_TESTS))
     overfit = build_overfit(_load(lake.GOLD_PARAMETERS))
     trend = build_trend(_load(lake.GOLD_INDEX_TREND), _load(lake.GOLD_MARKET_TESTS))
@@ -479,9 +559,13 @@ def main() -> int:
                           [json.loads(line) for line in lake.GOLD_REPORT_TRIALS.read_text(encoding="utf-8").splitlines()])
     ideas = {**_load(lake.GOLD_IDEAS), "schema_version": SCHEMA_VERSION}
     ideas["lists"] = [{"decision": [], **group} for group in ideas["lists"]]
+    funds = [*trend["parked"], *(i for group in ideas["lists"] for i in (*group["items"], *group["waiting"]) if i["market"] == "US")]
+    universe = build_universe(rs, stocks["stocks"], rows, marcap.boards(), funds)
+    sectors = build_sectors(history, market["industries"], universe["shares"], rows)
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy),
-                          ("market.json", market), ("stocks.json", stocks), ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas), ("trend.json", trend), ("factory.json", factory), ("growth.json", growth)):
+    for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy), ("nav.json", build_nav(_load(lake.GOLD_NAV), funded)),
+                          ("market.json", market), ("stocks.json", stocks), ("universe.json", universe), ("sectors.json", sectors), ("rs-history.json", build_rs_history(history)),
+                          ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", ideas), ("trend.json", trend), ("factory.json", factory), ("growth.json", growth)):
         _write(name, {**payload, "generated_at": generated_at})
     return 0
 

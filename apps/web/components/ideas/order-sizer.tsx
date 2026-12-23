@@ -18,8 +18,8 @@ export type SizerList = {
   how: string
   exit: string
   evidence: Ideas["lists"][number]["evidence"]
-  waiting: { when: string; items: { ticker: string; name: string; note: string; linked: boolean }[] } | null
-  items: { market: "KR" | "US"; ticker: string; name: string; price: number; stop: number | null; weight_pct: number; note: string; held: boolean; linked: boolean; traded_krw: number | null }[]
+  waiting: { when: string; items: { ticker: string; name: string; note: string }[] } | null
+  items: { market: "KR" | "US"; ticker: string; name: string; price: number; stop: number | null; weight_pct: number; note: string; held: boolean; traded_krw: number | null }[]
 }
 
 // "/ideas?list=steady" opens that list; the page itself stays static.
@@ -85,7 +85,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
               <TableBody>
                 {rows.map((r) => (
                   <TableRow key={`${r.market}-${r.ticker}`}>
-                    <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={r.name} ticker={r.ticker} linked={r.linked} /> {r.held && <Held />}</th>
+                    <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={r.name} ticker={r.ticker} /> {r.held && <Held />}</th>
                     <TableCell className="text-muted-foreground">{r.note}{thin(r) && ", 거래가 적어 나눠 매수"}</TableCell>
                     <TableCell className="text-right text-base font-semibold whitespace-nowrap">{r.shares ? `${num(r.shares)}주` : <span className="text-xs font-normal text-muted-foreground">1주 미만</span>}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">{r.shares ? `${num(r.cost_krw)}원` : "–"}</TableCell>
@@ -101,7 +101,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
             {rows.map((r) => (
               <li key={`${r.market}-${r.ticker}`} className="flex items-start justify-between gap-3 p-3 text-sm">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-medium"><StockName name={r.name} ticker={r.ticker} linked={r.linked} /> {r.held && <Held />}</span>
+                  <span className="font-medium"><StockName name={r.name} ticker={r.ticker} /> {r.held && <Held />}</span>
                   <span className="text-xs text-muted-foreground">{r.note}{thin(r) && ", 거래가 적어 나눠 매수"}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">현재가 {price(r.price, r.market)}{stops && `, 손절가 ${price(r.stop, r.market)}`}</span>
                 </div>
@@ -122,7 +122,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
           <ol className="grid gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-2">
             {list.waiting.items.map((i) => (
               <li key={i.ticker} className="flex flex-wrap items-baseline justify-between gap-x-3 bg-card px-4 py-2 text-sm">
-                <span className="font-medium"><StockName name={i.name} ticker={i.ticker} linked={i.linked} /></span>
+                <span className="font-medium"><StockName name={i.name} ticker={i.ticker} /></span>
                 <span className="text-xs text-muted-foreground tabular-nums">{i.note}</span>
               </li>
             ))}

@@ -1,5 +1,6 @@
 """scripts/naver_data.py on a small database shaped like naver-stock's."""
 import json
+import re
 import sqlite3
 from contextlib import closing
 
@@ -38,6 +39,15 @@ def database(tmp_path, monkeypatch):
                         ("2026-12-16", "KR", "000001", "반도체", 70, 80)])
         db.execute("CREATE TABLE industry_trends (date, market, industry, stage, rs, rs_month_ago, stocks, strong, return_1m, return_3m)")
         db.execute("INSERT INTO industry_trends VALUES ('2026-12-16', 'KR', '반도체', '둔화', 57, 60, 1, 0, 1, 3)")
+        db.execute("CREATE TABLE market_ranking_latest (exchange, code, market_cap, per, pbr, roe, operating_profit_growth, foreign_ratio, dividend_yield)")
+        db.executemany("INSERT INTO market_ranking_latest VALUES ('KRX',?,?,?,?,?,?,?,?)",
+                       [("000001", 777001, 8.88, 0.5, 20, 30, 40, 1), ("000002", 777002, -3.21, 1.5, -5, -9, 10, None), ("000003", 777003, 16.66, 1.0, 10, 5, 20, 2)])
+        db.execute("CREATE TABLE us_list_latest (symbol, market_cap, dividend_yield)")
+        db.executemany("INSERT INTO us_list_latest VALUES (?,?,?)", [("AAPL.O", 777009, 0.4), ("BRKb", 777008, None)])
+        db.execute("CREATE TABLE market_groups_latest (kind, group_code, name)")
+        db.execute('CREATE TABLE market_group_members_latest (kind, "group", code, name)')
+        db.execute("INSERT INTO market_groups_latest VALUES ('industry', '1', '제약')")
+        db.executemany("INSERT INTO market_group_members_latest VALUES ('industry', '1', ?, ?)", [("000009", "작은제약"), ("000008", "안 쓴 회사")])
     monkeypatch.setattr(nd, "DB", path)
     nd._codes.cache_clear()
     yield path
@@ -103,7 +113,20 @@ def test_fill_costs_are_signed_by_side_and_skip_days_without_bars():
     assert out["cost_pct"].tolist() == pytest.approx([average - 100, 100 - average])
 
 
+def test_a_share_is_placed_in_its_market_by_rank_only():
+    out = nd.standings()
+    assert out.loc["KR"]["size"].to_dict() == {"000001": 3, "000002": 2, "000003": 1}
+    earnings = out.loc["KR"]["earnings"]
+    assert earnings["000001"] == 99 and earnings["000003"] == 1 and pd.isna(earnings["000002"])  # a loss has no price for its earnings
+    assert out.loc["KR"]["book"].to_dict() == {"000001": 99, "000002": 1, "000003": 50}
+    assert out.loc[("US", "BRK-B"), "size"] == 2 and out.loc["US"]["roe"].isna().all()
+
+
 def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(lake, "GOLD_MARKET_HISTORY", tmp_path / "history.json")
+    monkeypatch.setattr(lake, "GOLD_REPORT_DATASET", tmp_path / "reports.json")
+    monkeypatch.setattr(nd, "recent_daily", lambda market: pd.DataFrame({"close": []}, index=pd.MultiIndex.from_arrays([pd.DatetimeIndex([]), []], names=["date", "ticker"])))
+    (tmp_path / "reports.json").write_text(json.dumps({"records": [{"market": "KR", "ticker": t} for t in ("000001", "000009", "999999")]}), encoding="utf-8")
     monkeypatch.setattr(lake, "GOLD_MARKET_RS", tmp_path / "rs.json")
     monkeypatch.setattr(lake, "GOLD_MARKET_STRENGTHS", tmp_path / "strengths.json")
     monkeypatch.setattr(lake, "rel", str)
@@ -112,10 +135,13 @@ def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
     nd.publish()
     text = (tmp_path / "rs.json").read_text(encoding="utf-8")
     strengths = (tmp_path / "strengths.json").read_text(encoding="utf-8")
-    assert "123.45" not in text + strengths and "close" not in text + strengths
+    history = (tmp_path / "history.json").read_text(encoding="utf-8")
+    for private in ("123.45", "close", "7770", "8.88", "16.66"):
+        assert private not in text + strengths + history
     out = json.loads(text)
     assert out["as_of"] == {"KR": "2026-12-16", "US": "2026-12-15"}
     assert {s["ticker"]: s["name"] for s in out["stocks"]} == {"000001": "000001", "BRK-B": "BRK-B"}  # an empty name becomes the ticker
+    assert out["unranked"] == [{"market": "KR", "ticker": "000009", "name": "작은제약", "industry": "제약"}]  # written about, too small to be ranked
     book = {"strategy": "S", "as_of": "2026-12-16", "positions": [
         {"market": "KR", "ticker": "000001", "name": "가", "weight_pct": 60, "return_pct": 1},
         {"market": "US", "ticker": "NONE", "name": "NONE", "weight_pct": 40, "return_pct": 2}]}
@@ -129,8 +155,8 @@ def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
 
 
 def test_no_daily_publish_step_reads_the_private_database():
-    users = {p.name for p in (lake.ROOT / "scripts").rglob("*.py") if "naver_data" in p.read_text(encoding="utf-8")}
-    assert users == {"naver_data.py", "naver_backtest.py", "index_trend.py", "report_sectors.py", "lake.py", "va.py"}  # lake: the path; va: the `naver` command; report_sectors: `factory build`, by hand
+    users = {p.name for p in (lake.ROOT / "scripts").rglob("*.py") if re.search(r"^\s*(import|from) naver_data", p.read_text(encoding="utf-8"), re.M) and p.name != "naver_data.py"}
+    assert users == {"naver_backtest.py", "index_trend.py", "report_sectors.py"}  # report_sectors: `factory build`, by hand
     assert "naver" not in {step.name for step in __import__("va").STEPS}
 
 

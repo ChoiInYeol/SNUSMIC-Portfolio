@@ -1,12 +1,11 @@
-import { ReportsSchema, type Report } from "@/lib/schemas"
+import { download } from "@/lib/download"
+import type { Report } from "@/lib/schemas"
 
 /**
  * The report list is too large to inline in every page (≈750 KB). Pages render the first page of the default
- * view on the server; the browser then fetches every row once from /data/reports.json, a static copy of
- * data/reports.json (scripts/publish-reports.mjs). The client parses it again: JSON is never cast.
+ * view on the server; the browser then downloads every row once (lib/download.ts).
  */
 export const REPORT_PAGE = 10
-export const REPORTS_URL = "/data/reports.json"
 
 export type SortKey = "date" | "upside_pct" | "return_pct" | "peak_pct"
 export type Sort = { key: SortKey; desc: boolean }
@@ -26,18 +25,4 @@ export function defaultView(rows: Report[]): Report[] {
   return rows.filter((r) => r.modern).sort((a, b) => compareReports(a, b, DEFAULT_SORT))
 }
 
-let loading: Promise<Report[]> | null = null
-
-export function loadReports(): Promise<Report[]> {
-  loading ??= fetch(REPORTS_URL)
-    .then((response) => {
-      if (!response.ok) throw new Error(`report list: HTTP ${response.status}`)
-      return response.json()
-    })
-    .then((json: unknown) => ReportsSchema.parse(json).reports)
-    .catch((error: unknown) => {
-      loading = null // let the next mount retry
-      throw error
-    })
-  return loading
-}
+export const loadReports = (): Promise<Report[]> => download("reports").then((doc) => doc.reports)

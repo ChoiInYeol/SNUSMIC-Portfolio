@@ -7,7 +7,6 @@ import { KpiList } from "@/components/kpi"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { accountText } from "@/lib/account-text"
-import { reportedTickers } from "@/lib/data"
 import { date, krw, num, pct, price } from "@/lib/format"
 import type { Account } from "@/lib/schemas"
 
@@ -47,7 +46,7 @@ export function AccountSection({ account, strategyName }: { account: Account; st
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem] [&>*]:min-w-0">
         <div className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold">보유 {account.positions.length}종목</h3>
-          <AccountHoldings positions={account.positions} asOf={date(account.as_of)} linked={account.positions.map((p) => p.ticker).filter((t) => reportedTickers.has(t))} />
+          <AccountHoldings positions={account.positions} asOf={date(account.as_of)} />
         </div>
 
         <div className="flex flex-col gap-2">

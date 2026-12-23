@@ -162,6 +162,23 @@ def compute_all_weather(
 
 
 
+START_CAPITAL = 100_000_000  # what every engine in backtest/ starts with
+
+
+def daily_values(navs: dict[str, pd.Series], benchmarks: dict[str, pd.Series]) -> dict:
+    """Every strategy and index as a daily line for the strategy page. All stand at 100 the day before the first session:
+    a strategy pays its first costs that day, and an index is bought at that day's close."""
+    days = next(iter(navs.values())).index
+
+    def line(series: pd.Series, base: float) -> list[float]:
+        aligned = series.reindex(series.index.union(days)).ffill().reindex(days)
+        return [100.0, *(round(float(v) / base * 100, 2) for v in aligned)]
+
+    return {"dates": [f"{d:%Y-%m-%d}" for d in (days[0] - pd.Timedelta(days=1), *days)],
+            "strategies": {key: line(nav, START_CAPITAL) for key, nav in navs.items()},
+            "benchmarks": {key: line(series, float(series.loc[:days[0]].iloc[-1])) for key, series in benchmarks.items()}}
+
+
 def compute_wealth_simulation_multi(
     strategy_nav_df: pd.Series,
     benchmarks: dict[str, pd.Series],
@@ -786,6 +803,8 @@ def main() -> int:
         ws = wealth_sim if key == headline_key else compute_wealth_simulation_multi(
             r["nav_df"], benchmarks_for_sim, strat_start, strat_end)
         strat_wealth_sims[key] = {"series": ws["series"]}
+
+    lake.GOLD_NAV.write_text(json.dumps(daily_values({k: r["nav_df"] for k, r in all_strategies.items()}, benchmarks_for_sim)), encoding="utf-8")
 
     # ── Today's signals — keyed off the headline strategy (single source of truth)
     print(f"\nComputing today's signals (headline: {headline_key})...", flush=True)

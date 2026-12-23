@@ -135,6 +135,8 @@ def refresh(
         typer.secho(f"▶ {s.name}: {s.about}", bold=True)
         began = time.monotonic()
         code = (run if separate else run_here)(s.script, *args)
+        if s.name == "export" and not code:
+            code = web_contract()
         if code:
             typer.secho(f"✖ {s.name} failed (exit {code}). Resume with: va refresh --from {s.name}", fg="red", err=True)
             raise typer.Exit(code)
@@ -193,6 +195,14 @@ def npm(*args: str, cwd: Path = ROOT) -> int:
     return subprocess.run([exe, *args], cwd=cwd).returncode
 
 
+def web_contract() -> int:
+    """The new page files against the site's own schemas, in half a second; the build would find out a minute later."""
+    if not (ROOT / "node_modules" / "zod").exists():
+        typer.echo("  web packages are not installed (npm ci): the build will check the page files")
+        return 0
+    return npm("run", "--silent", "check:data", "-w", "web")
+
+
 @app.command()
 def web(port: int = typer.Option(3000, help="dev server port")) -> None:
     """Export the page models, then start the local dev server."""
@@ -205,9 +215,10 @@ def web(port: int = typer.Option(3000, help="dev server port")) -> None:
 def naver(offline: bool = typer.Option(False, help="use the copies already in cache/naver"),
           backtest: bool = typer.Option(False, help="rerun the RS and industry backtests"),
           publish: bool = typer.Option(False, help="write data/gold/market for the website (then run the export step)"),
+          backfill: bool = typer.Option(False, help="with --publish: rebuild the weekly history from the long daily one"),
           no_open: bool = typer.Option(False, help="write the screen without opening it")) -> None:
     """Fetch the private naver-stock database and open the private screen: RS, industries, minute bars, backtests."""
-    flags = {"--offline": offline, "--backtest": backtest, "--publish": publish, "--no-open": no_open}
+    flags = {"--offline": offline, "--backtest": backtest, "--publish": publish, "--backfill": backfill, "--no-open": no_open}
     raise typer.Exit(run("naver_data.py", *(flag for flag, on in flags.items() if on)))
 
 

@@ -210,6 +210,17 @@ export const StrategyPageSchema = z.object({
 })
 export type StrategyPage = z.infer<typeof StrategyPageSchema>
 
+export const NavSchema = z.object({
+  ...envelope,
+  dates: z.array(day).min(2),
+  lines: z.array(z.object({ key: z.string(), name: z.string(), kind: z.enum(["strategy", "index"]), values: z.array(num) })).min(1),
+  account: z.object({ dates: z.array(day), value: z.array(num), principal: z.array(num), live_since: day }).nullable(),
+}).superRefine((doc, ctx) => {
+  for (const line of doc.lines) if (line.values.length !== doc.dates.length) ctx.addIssue({ code: "custom", message: `${line.key}: one value per date` })
+  if (doc.account && [doc.account.value, doc.account.principal].some((v) => v.length !== doc.account!.dates.length)) ctx.addIssue({ code: "custom", message: "account: one value per date" })
+})
+export type Nav = z.infer<typeof NavSchema>
+
 export const STAGES = ["주도", "둔화", "개선", "부진"] as const
 const Stage = z.enum(STAGES)
 export type Stage = (typeof STAGES)[number]
@@ -238,15 +249,45 @@ export const MarketSchema = z.object({
 })
 export type BookPosition = z.infer<typeof MarketSchema>["book"]["positions"][number]
 
-export const StocksSchema = z.object({
-  ...envelope,
-  stocks: z.array(z.object({
-    market, ticker: z.string(), name: z.string(), industry: z.string().nullable(), rs, rs_month_ago: rs.nullable(),
-    rs_weighted: rs.nullable(), rs_12m: rs.nullable(), rs_6m: rs.nullable(), rs_3m: rs.nullable(), rs_1m: rs.nullable(),
-    return_1m: maybe, return_3m: maybe, return_12m: maybe, from_high: maybe,
-  })),
+const rank = z.number().int().min(1).max(99).nullable() // percentile in the market: 99 is cheapest, most profitable, fastest growing…
+const StockSchema = z.object({
+  market, ticker: z.string(), name: z.string(), industry: z.string().nullable(), rs, rs_month_ago: rs.nullable(),
+  rs_weighted: rs.nullable(), rs_12m: rs.nullable(), rs_6m: rs.nullable(), rs_3m: rs.nullable(), rs_1m: rs.nullable(),
+  size: z.number().int().positive().nullable(), // rank by market value, 1 is the largest
+  earnings: rank, book: rank, roe: rank, growth: rank, foreign: rank, dividend: rank,
+  return_1m: maybe, return_3m: maybe, return_12m: maybe, from_high: maybe,
 })
-export type Stock = z.infer<typeof StocksSchema>["stocks"][number]
+export const StocksSchema = z.object({ ...envelope, stocks: z.array(StockSchema) })
+export type Stock = z.infer<typeof StockSchema>
+
+/** Every share with a page at /stocks/[ticker]. `symbol` is its name at Yahoo; null when it is no longer listed. */
+const ShareSchema = z.object({
+  market, ticker: z.string(), name: z.string(), industry: z.string().nullable(), symbol: z.string().nullable(), rs: rs.nullable(),
+  reports: z.number().int().nonnegative(), since: day.nullable(), // the clubs' reports on it, and the date of the first
+})
+export const UniverseSchema = z.object({ ...envelope, shares: z.array(ShareSchema).min(1) })
+export type Share = z.infer<typeof ShareSchema>
+
+const weekly = z.array(maybe)
+export const SectorsSchema = z.object({
+  ...envelope,
+  weeks: z.object({ KR: z.array(day), US: z.array(day) }), // the last session of every finished week
+  all: z.object({ KR: weekly, US: weekly }), // index of every ranked share, equally weighted, 100 at the start
+  industries: z.array(z.object({
+    market, name: z.string(), rs: weekly, breadth: weekly, index: weekly, // median RS, % above the 50-day average, index
+    score: ScoreSchema, // the clubs' buy reports on its shares
+  })).min(1),
+}).superRefine((doc, ctx) => {
+  for (const g of doc.industries) for (const series of [g.rs, g.breadth, g.index]) {
+    if (series.length !== doc.weeks[g.market].length) ctx.addIssue({ code: "custom", message: `${g.market} ${g.name}: series length differs from weeks` })
+  }
+})
+export type Sector = z.infer<typeof SectorsSchema>["industries"][number]
+
+/** Weekly RS per share: two digits a week, "00" for a week without a rank. */
+export const RsHistorySchema = z.object({
+  ...envelope, weeks: z.object({ KR: z.array(day), US: z.array(day) }), shares: z.record(z.string(), z.string().regex(/^(\d\d)+$/)),
+})
 
 const IdeaRecord = z.object({
   since: day.nullable(), scored: z.number().int(), waiting: z.number().int(), avg_return_pct: maybe, avg_index_pct: maybe, beat: z.number().int(),

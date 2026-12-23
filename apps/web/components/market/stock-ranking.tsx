@@ -29,7 +29,7 @@ function Change({ s }: { s: Stock }) {
 }
 
 /** Every ranked share of one market. `initial` is the server-rendered first page; the rest loads after mount. */
-export function StockRanking({ market, industries, industry, onIndustry, initial, total, held, linked }: {
+export function StockRanking({ market, industries, industry, onIndustry, initial, total, held }: {
   market: Market
   industries: string[]
   industry: string | null
@@ -37,7 +37,6 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
   initial: Stock[]
   total: number
   held: Set<string>
-  linked: Set<string>
 }) {
   const [all, setAll] = useState<Stock[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -129,7 +128,7 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
                 {visible.map((s) => (
                   <TableRow key={s.ticker}>
                     <th scope="row" className="max-w-64 truncate p-2 text-left font-medium" title={s.name}>
-                      <StockName name={s.name} ticker={s.ticker} linked={linked.has(s.ticker)} /> {held.has(s.ticker) && <Held />}
+                      <StockName name={s.name} ticker={s.ticker} /> {held.has(s.ticker) && <Held />}
                     </th>
                     <TableCell className="max-w-40 truncate text-muted-foreground" title={s.industry ?? undefined}>{s.industry ?? "분류 없음"}</TableCell>
                     <TableCell className="text-right text-sm font-semibold">{s.rs}</TableCell>
@@ -147,7 +146,7 @@ export function StockRanking({ market, industries, industry, onIndustry, initial
             {visible.map((s) => (
               <li key={s.ticker} className="flex flex-col gap-1.5 p-3 text-sm">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="min-w-0 font-medium"><StockName name={s.name} ticker={s.ticker} linked={linked.has(s.ticker)} /> {held.has(s.ticker) && <Held />}</span>
+                  <span className="min-w-0 font-medium"><StockName name={s.name} ticker={s.ticker} /> {held.has(s.ticker) && <Held />}</span>
                   <span className="font-semibold tabular-nums">{s.rs}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">

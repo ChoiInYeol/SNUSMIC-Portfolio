@@ -2,7 +2,6 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 
 import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
-import { reportedTickers } from "@/lib/data"
 import { date, num } from "@/lib/format"
 import type { IdeaRecord } from "@/lib/schemas"
 
@@ -37,7 +36,7 @@ export function TrackRecord({ lists }: { lists: { key: string; label: string; re
                 <TableBody>
                   {r.picks.slice(0, SHOWN).map((p) => (
                     <TableRow key={`${p.market}-${p.ticker}-${p.listed}`}>
-                      <th scope="row" className="max-w-40 truncate p-2 text-left font-medium"><StockName name={p.name} ticker={p.ticker} linked={reportedTickers.has(p.ticker)} /></th>
+                      <th scope="row" className="max-w-40 truncate p-2 text-left font-medium"><StockName name={p.name} ticker={p.ticker} /></th>
                       <TableCell className="whitespace-nowrap tabular-nums">{date(p.entry_date)}</TableCell>
                       <TableCell className="whitespace-nowrap text-muted-foreground">{STATUS[p.status]}</TableCell>
                       <TableCell className="text-right"><Signed value={p.return_pct} /></TableCell>

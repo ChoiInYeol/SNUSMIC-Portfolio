@@ -4,7 +4,7 @@ import { OrderSizer, type SizerList } from "@/components/ideas/order-sizer"
 import { TrackRecord } from "@/components/ideas/track-record"
 import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
-import { bookStrategy, ideasData, reportedTickers, strategyData } from "@/lib/data"
+import { bookStrategy, ideasData, strategyData } from "@/lib/data"
 import { Signed } from "@/components/signed"
 import { date, num, pct } from "@/lib/format"
 import { COMPARED_TEXT, DEFAULT_CAPITAL, EXIT_TEXT, LIST_TEXT, noteOf, nowText, waitingText } from "@/lib/sizing"
@@ -23,17 +23,17 @@ export default function IdeasPage() {
   const book = strategyData.portfolio
   const lists: SizerList[] = ideasData.lists.map((l) => ({
     key: l.key, label: LIST_TEXT[l.key].title, how: [LIST_TEXT[l.key].how, nowText(l), ...l.decision].filter(Boolean).join(" "), exit: EXIT_TEXT[l.key], evidence: l.evidence,
-    waiting: l.waiting.length ? { when: waitingText(l) ?? "", items: l.waiting.map((i) => ({ ticker: i.ticker, name: i.name, note: noteOf(i), linked: reportedTickers.has(i.ticker) })) } : null,
+    waiting: l.waiting.length ? { when: waitingText(l) ?? "", items: l.waiting.map((i) => ({ ticker: i.ticker, name: i.name, note: noteOf(i) })) } : null,
     items: l.items.map((i) => ({
       market: i.market, ticker: i.ticker, name: i.name, price: i.price, stop: i.stop, weight_pct: i.weight_pct, held: i.held, traded_krw: i.traded_krw,
-      note: noteOf(i), linked: reportedTickers.has(i.ticker),
+      note: noteOf(i),
     })),
   }))
   lists.push({
     key: "follow", label: "모델 포트폴리오", how: `${bookStrategy.name} 전략의 현재 비중대로 매수합니다.`, exit: EXIT_TEXT.follow, evidence: null, waiting: null,
     items: book.positions.filter((p) => !p.exit_pending).map((p) => ({
       market: p.market, ticker: p.ticker, name: p.name, price: p.price, stop: p.stop, weight_pct: p.weight_pct, held: false, traded_krw: null,
-      note: `비중 ${pct(p.weight_pct, 1, false)}, 수익률 ${pct(p.return_pct)}`, linked: reportedTickers.has(p.ticker),
+      note: `비중 ${pct(p.weight_pct, 1, false)}, 수익률 ${pct(p.return_pct)}`,
     })),
   })
 

@@ -21,6 +21,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8.3",
+    "pytest-xdist>=3.9.0",
 ]
 
 [tool.pytest.ini_options]
