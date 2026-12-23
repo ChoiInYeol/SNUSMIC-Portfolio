@@ -11,6 +11,7 @@ Telegram으로 운영 알림을 보낸다. "조용한 데이터 부패" 방지�
   * 파싱 이슈 급증 (경고, 비차단) — data/silver/reports/parse_issues.csv +15행 이상이면 소스 포맷 변경 의심.
   * 백테스트 신선도 — 시장별 완료 거래일 기준으로 2세션 넘게 누락되면 갱신 실패.
   * 전략 수 변동 (경고, 비차단) — multi_strategy.strategies 수가 바뀌면 의도 여부 확인 필요.
+  * 시장 자료 (경고, 비차단) — RS와 업종 자료가 2세션 이상 밀리면 토큰 만료나 적재 실패.
   * 수집기 실패 (경고, 비차단) — 워크플로가 FAILED_COLLECTORS 로 넘긴 학회 이름.
 
 Behavior contract: quality failures return nonzero and block publication; Telegram notification is best-effort and independent. Dry-run is strictly read-only.
@@ -48,6 +49,7 @@ REPORT_PERFORMANCE_PATH = lake.GOLD_REPORT_DATASET
 PARSE_ISSUE_SPIKE = 15   # 직전 대비 이 행수 이상 증가하면 경고
 RECENT_REPORT_DAYS = 14   # how long a new report with a doubtful price stays in the message
 MAX_MISSED_SESSIONS = 2  # distinct completed KR/US trading dates, excluding holidays
+MARKET_LATE = 2  # sessions the market data may not lag; it lags one every evening, as naver-stock loads later
 
 
 def _csv_rows(path: Path) -> int | None:
@@ -258,6 +260,10 @@ def collect_metrics() -> dict:
                                                      for path in (lake.GOLD_FUNDED_ACCOUNT, lake.GOLD_SOTA_PORTFOLIO)))
     except Exception:
         pass
+    try:
+        metrics["market_as_of"] = json.loads(lake.GOLD_MARKET_RS.read_text(encoding="utf-8"))["as_of"]
+    except Exception:
+        metrics["market_as_of"] = None
     try:  # the month end the index rule decides on
         metrics["trend_due"] = min(i["next"] for i in json.loads(lake.GOLD_INDEX_TREND.read_text(encoding="utf-8"))["indexes"].values())
     except Exception:
@@ -359,8 +365,11 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
     for market, last in (metrics.get("latest_bar") or {}).items():
         if last and (behind := missed_sessions(last, (market,), instant)) and behind <= MAX_MISSED_SESSIONS:
             notes.append(f"{'한국' if market == 'KR' else '미국'} 시세 {behind}거래일 지연 (마지막 {last})")
-    if metrics.get("trend_due") and missed_sessions(metrics["trend_due"], ("KR",), instant) >= 1:
-        notes.append(f"지수 추세 판단일({metrics['trend_due']})이 지났는데 시장 자료 미갱신 (va naver --publish)")
+    for market, last in (metrics.get("market_as_of") or {}).items():
+        if (behind := missed_sessions(last, (market,), instant)) >= MARKET_LATE:
+            notes.append(f"{'한국' if market == 'KR' else '미국'} RS와 업종 자료 {behind}거래일 지연 (마지막 {last}), NAVER_STOCK_TOKEN과 naver-stock 실행 확인")
+    if metrics.get("trend_due") and dt.date.fromisoformat(metrics["trend_due"]) <= closed_bar_end("KR", now=instant):
+        notes.append(f"지수 추세 판단일({metrics['trend_due']})의 종가가 판단에 들어가지 않음 (price batch 로그 확인)")
     if metrics.get("book_stale"):
         notes.append("모델 포트폴리오 미갱신, 이전 자료 게시 (backtest 로그 확인)")
     if metrics.get("accounts_stale"):

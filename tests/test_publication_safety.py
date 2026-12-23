@@ -165,3 +165,17 @@ def test_an_account_is_stale_only_when_it_missed_a_close():
 def test_a_stopped_account_is_named_in_the_message():
     notes = health.warnings_for({"accounts_stale": True}, None)
     assert len(notes) == 1 and "모의 계좌" in notes[0]
+
+
+def test_market_data_is_reported_from_the_second_missing_session():
+    # naver-stock loads a day after the evening's check has run, so one session behind is every normal evening.
+    metrics = {"market_as_of": {"KR": "2026-12-22", "US": "2026-12-21"}}
+    assert health.warnings_for(metrics, None, now=dt.datetime.fromisoformat("2026-12-23T09:40:00+00:00")) == []
+    late = health.warnings_for(metrics, None, now=dt.datetime.fromisoformat("2026-12-24T09:40:00+00:00"))
+    assert len(late) == 2 and all("NAVER_STOCK_TOKEN" in note for note in late)
+
+
+def test_a_month_end_that_was_not_decided_is_reported_the_same_evening():
+    due = {"trend_due": "2026-12-30"}
+    assert health.warnings_for(due, None, now=dt.datetime.fromisoformat("2026-12-29T09:40:00+00:00")) == []
+    assert len(health.warnings_for(due, None, now=dt.datetime.fromisoformat("2026-12-30T09:40:00+00:00"))) == 1
