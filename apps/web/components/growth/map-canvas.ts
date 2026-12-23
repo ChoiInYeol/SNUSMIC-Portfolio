@@ -152,11 +152,11 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
   }
   /** The corners belong to the two scales and the buttons. */
   const corners = (): Box[] => [{ left: 0, right: 220, top: 0, bottom: 34 }, { left: 0, right: 140, top: height - 36, bottom: height }, { left: width - 106, right: width, top: height - 46, bottom: height }]
-  /** Puts the landmarks' names where they cover the least, and says where that is. All but the root's wait until they cover none. */
-  function nameMarks(at: Spot[]) {
+  /** Puts the landmarks' names where they cover the least, and says where that is. All but the root's wait until they cover none. `anew`: on the whole map, where a name stands must not depend on where it stood before. */
+  function nameMarks(at: Spot[], anew: boolean) {
     waiting.clear()
     return words.marks.flatMap((i) => {
-      const wide = widthOf([{ text: `${words.name(i)} ${SAMPLE}`, bold: true }], points()), { side, covered } = sideOf(at[i]!, wide, at, corners(), sides.get(i))
+      const wide = widthOf([{ text: `${words.name(i)} ${SAMPLE}`, bold: true }], points()), { side, covered } = sideOf(at[i]!, wide, at, corners(), anew ? 0 : sides.get(i))
       sides.set(i, side)
       if (covered && tree[i]!.parent !== null) { waiting.add(i); return [] }
       return [beside(at[i]!, wide, side).box]
@@ -166,7 +166,7 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
   function nameParts() {
     spots = []
     if (!look || !unit) return
-    const rest = atRest(), taken = [...corners(), ...nameMarks(rest)]
+    const rest = atRest(), taken = [...corners(), ...nameMarks(rest, true)]
     for (const sign of look.signs) {
       if (spots.length === (width < 480 ? 3 : 6)) break
       const over = widthOf([{ text: sign.over }], points() - 1), title = widthOf([{ text: `${sign.title} ${SAMPLE}`, bold: true }], points() + 1), wide = Math.max(over, title), high = 2.7 * points()
@@ -219,7 +219,7 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
       c.globalAlpha = 1; c.strokeStyle = inks.text; c.lineWidth = i === active ? 2 : 1.5
       c.beginPath(); c.arc(x, y, r + (grip?.kind === "node" && grip.ready && i === focus ? 5 : 3), 0, 7); c.stroke()
     }
-    if (named !== zoom && !pulling && opening === null) { named = zoom; nameMarks(places.map((_, i) => spotOf(i))) }
+    if (named !== zoom && !pulling && opening === null) { named = zoom; nameMarks(places.map((_, i) => spotOf(i)), zoom === 1) }
     label(close, active, apart)
     c.globalAlpha = 1
   }
