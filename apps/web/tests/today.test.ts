@@ -5,7 +5,7 @@ import type { Report, StrategyPage } from "../lib/schemas.ts"
 
 import { bookNow, byIndustry, crowded, moveOf, returnNow, roomTo, type Holding, type Placed } from "../lib/book.ts"
 import { gapNow, leaning } from "../lib/gap.ts"
-import { dayWord, isLate, isOver, openingText, stampOf } from "../lib/moments.ts"
+import { closeBefore, dayWord, isLate, isOver, openingText, stampOf } from "../lib/moments.ts"
 import { closing, isMoving, movesAt, opening, sessionAfter, shelfLife } from "../lib/prices/session.ts"
 import { sized, whyOf } from "../lib/sizing.ts"
 import { closedTrades, matches, summarize } from "../lib/trades.ts"
@@ -25,6 +25,14 @@ test("holidays and unusual hours are the pipeline's own", () => {
   assert.equal(iso(closing("US", "2026-12-24")), "2026-12-24T18:00", "New York closes at 13:00 on Christmas Eve")
   assert.equal(openingText("KR", "2027-01-04", null), "01.04 10:00 국내 시가")
   assert.deepEqual([sessionAfter("KR", "2026-12-24"), sessionAfter("KR", "2026-12-30"), sessionAfter("US", "2026-12-24")], ["2026-12-28", "2027-01-04", "2026-12-28"])
+})
+
+test("a price is measured against our own close of the session before it, and against Yahoo's only when we lack that one", () => {
+  const kosdaq = [{ day: "2026-12-22", close: 744.27 }, { day: "2026-12-23", close: 740.53 }]
+  const at = (text: string) => closeBefore("KR", { at: seconds(text), previous: 746.92 }, kosdaq) // Yahoo's: the close of the 18th
+  assert.equal(at("2026-12-23T18:05"), 744.27)
+  assert.equal(at("2026-12-24T09:20"), 740.53)
+  assert.equal(at("2026-12-28T09:20"), 746.92, "a session on the 24th that this page has not seen lies between")
 })
 
 test("prices move from the first late one to the last, and the next time is known", () => {

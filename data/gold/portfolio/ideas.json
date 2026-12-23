@@ -112,19 +112,6 @@
      "traded_krw": 6783000000.0
     },
     {
-     "market": "KR",
-     "ticker": "028050",
-     "name": "삼성E&A",
-     "price": 71700.0,
-     "quote_date": "2026-12-23",
-     "stop": null,
-     "reason": "KUVIC 매수 리포트 2026.11.06",
-     "weight_pct": 5.0,
-     "rs": 96,
-     "held": true,
-     "traded_krw": 99740000000.0
-    },
-    {
      "market": "US",
      "ticker": "RBRK",
      "name": "RBRK",
@@ -149,6 +136,19 @@
      "rs": 97,
      "held": false,
      "traded_krw": 21332000000.0
+    },
+    {
+     "market": "KR",
+     "ticker": "028050",
+     "name": "삼성E&A",
+     "price": 71700.0,
+     "quote_date": "2026-12-23",
+     "stop": null,
+     "reason": "KUVIC 매수 리포트 2026.11.06",
+     "weight_pct": 5.0,
+     "rs": 96,
+     "held": true,
+     "traded_krw": 99740000000.0
     },
     {
      "market": "US",
@@ -407,7 +407,7 @@
      "weight_pct": 5.0,
      "rs": 84,
      "held": false,
-     "traded_krw": 22034000000.0
+     "traded_krw": 21680000000.0
     },
     {
      "market": "KR",
@@ -734,5 +734,57 @@
     ]
    }
   }
- ]
+ ],
+ "indices": {
+  "KOSPI": [
+   {
+    "day": "2026-12-22",
+    "close": 5173.41
+   },
+   {
+    "day": "2026-12-23",
+    "close": 5223.44
+   }
+  ],
+  "KOSDAQ": [
+   {
+    "day": "2026-12-22",
+    "close": 744.27
+   },
+   {
+    "day": "2026-12-23",
+    "close": 740.53
+   }
+  ],
+  "SP500": [
+   {
+    "day": "2026-12-22",
+    "close": 7318.07
+   },
+   {
+    "day": "2026-12-23",
+    "close": 7378.44
+   }
+  ],
+  "NASDAQ100": [
+   {
+    "day": "2026-12-22",
+    "close": 27528.26
+   },
+   {
+    "day": "2026-12-23",
+    "close": 27865.04
+   }
+  ],
+  "USDKRW": [
+   {
+    "day": "2026-12-21",
+    "close": 1342.4
+   },
+   {
+    "day": "2026-12-22",
+    "close": 1331.51
+   }
+  ]
+ }
 }

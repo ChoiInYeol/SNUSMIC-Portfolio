@@ -43,13 +43,14 @@ from verdict.factory import live, spec, track
 from verdict.files import replace_atomic
 from verdict.portfolio import idea_record
 from verdict.prices.calendars import month_end, month_ended, previous_trading_day
-from verdict.prices.indices import load_kospi
+from verdict.prices.indices import load_kosdaq, load_kospi, load_nasdaq100, load_sp500, load_usdkrw
 from verdict.site.catalog import CLUBS, PARKED
 
 SLOTS = 10
 STALE_DAYS = 7  # a share whose last bar is older is halted or delisted
 STEADY, KOSPI200 = "steady-reports", "kospi200-dual"  # the strategy files the lists `steady` and `KOSPI200` follow
 WAITING = 10
+INDICES = {"KOSPI": load_kospi, "KOSDAQ": load_kosdaq, "SP500": load_sp500, "NASDAQ100": load_nasdaq100, "USDKRW": load_usdkrw}
 PRICED = 0.8  # a month is decided once this part of the Korean report shares has that day's bar
 INDEX_AVERAGE = 200  # market.index_trend.AVERAGE, which reads the private database
 SCHOOLS = {key: name.split()[-1] for key, name in CLUBS.items()}  # 성균관대 STAR -> STAR
@@ -279,6 +280,7 @@ def build(records: list[dict]) -> tuple[dict, dict]:
             if row["rs"] is not None and row["quote_date"] == ranks["as_of"][row["market"]]:
                 row["rs"] = published.get(share, row["rs"])  # of the same close: the number the other pages show
             row["traded_krw"] = None if traded is None else round(traded * (float(dollar.iloc[-1]) if row["market"] == "US" else 1), -6)
+        group["waiting"].sort(key=lambda row: -(row["rs"] or 0))  # chosen by strength across both markets; the RS shown is of the share's own
     ideas = {"as_of": book["as_of"], "usdkrw": round(float(dollar.iloc[-1]), 2), "lists": lists}
     decided = {"steady": parts, "KOSPI200": other["parts"]}
     kept = {"reports": before, **{g["key"]: g["items"] for g in lists if g["key"] in trend["indexes"]}}
@@ -297,6 +299,8 @@ def main() -> int:
         group["record"] = record.get(group["key"])
     ideas["track"] = track.follow(spec.load(STEADY).plan(), "steady", idea_record.logs(), dt.date.fromisoformat(ideas["as_of"]))
     ideas["compared"] = [{"key": "reports", "record": record["reports"]}]
+    # The last two closes: what the first page shows until a price arrives, and what it measures that price against.
+    ideas["indices"] = {key: [{"day": f"{day:%Y-%m-%d}", "close": round(float(close), 2)} for day, close in load().tail(2).items()] for key, load in INDICES.items()}
     replace_atomic(lake.GOLD_IDEAS, lambda fh: json.dump(ideas, fh, ensure_ascii=False, indent=1, allow_nan=False))
     print(f"ideas as of {ideas['as_of']}: " + ", ".join(f"{g['key']} {len(g['items'])}" for g in ideas["lists"]))
     return 0

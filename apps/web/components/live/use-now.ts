@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useSyncExternalStore } from "react"
 
 const STEP = 30_000
 const listeners = new Set<() => void>()
@@ -26,11 +26,4 @@ function subscribe(listener: () => void) {
 export function useNow(): Date | null {
   const step = useSyncExternalStore(subscribe, () => Math.floor(Date.now() / STEP), () => null)
   return step === null ? null : new Date(step * STEP)
-}
-
-/** True once the component has been on the page this long: whoever still waits for prices then stops waiting. */
-export function useLate(ms: number): boolean {
-  const [late, setLate] = useState(false)
-  useEffect(() => { const wait = setTimeout(() => setLate(true), ms); return () => clearTimeout(wait) }, [ms])
-  return late
 }

@@ -38,7 +38,7 @@ export default function Home() {
           funds: steady.items.map((i) => ({ market: i.market, ticker: i.ticker, price: i.price, weight_pct: i.weight_pct, stop: null })),
         }}
       />
-      <IndexStrip asOf={monthDay(ideasData.as_of)} />
+      <IndexStrip closes={ideasData.indices} />
 
       <Section id="report-strategy" title="리포트 전략" description={`대학 투자학회 ${clubsData.clubs.length}곳의 매수 리포트 ${num(clubsData.all.reports)}건을 따라가는 두 전략입니다.`}>
         <div className="flex flex-col gap-4">

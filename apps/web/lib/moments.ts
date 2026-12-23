@@ -1,6 +1,7 @@
-import type { Market } from "@/lib/schemas"
+import type { Quote } from "@/lib/prices/contract"
+import type { Close, Market } from "@/lib/schemas"
 
-import { closing, hoursOf, isMoving, isWeekend, localTime, opening } from "./prices/session.ts"
+import { closing, hoursOf, isMoving, isWeekend, localTime, opening, sessionAfter } from "./prices/session.ts"
 
 /** The hours around a decision: made on a close, traded at the next open, read at any time of day. All text is in Korea's clock. */
 const DAY = 86_400_000
@@ -13,6 +14,15 @@ export const monthDay = (day: string) => day.slice(5).replace("-", ".")
 export const weekday = (day: string) => "일월화수목금토"[new Date(day).getUTCDay()]!
 /** The market's own calendar day at a moment, given in seconds as quotes have it. */
 export const dayOf = (market: Market, seconds: number) => localTime(market, new Date(seconds * 1000)).day
+
+/**
+ * The close before the session a quote is from: ours when that session follows it, for the one Yahoo states can be of an
+ * older day (the KOSDAQ's on 2026-12-24 was two sessions late).
+ */
+export function closeBefore(market: Market, quote: Pick<Quote, "at" | "previous">, closes: readonly Close[]): number | null {
+  const day = dayOf(market, quote.at), before = closes.filter((c) => c.day < day).at(-1)
+  return before && sessionAfter(market, before.day) === day ? before.close : quote.previous
+}
 
 /** Whether the session of `day` is behind us, and with it a trade meant for its open. */
 export const isOver = (market: Market, day: string, now: Date) => now.getTime() >= closing(market, day)

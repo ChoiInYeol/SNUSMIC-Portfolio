@@ -278,6 +278,10 @@ const IdeaItem = z.object({
   traded_krw: num.nullable(), // the middle day's trading value over 20 sessions
 })
 
+const Close = z.object({ day, close: num.positive() })
+export type Close = z.infer<typeof Close>
+const TwoCloses = z.tuple([Close, Close]) // the last one second
+
 export const IdeasSchema = z.object({
   ...envelope,
   usdkrw: num.positive(),
@@ -293,6 +297,7 @@ export const IdeasSchema = z.object({
   })).length(4),
   track: z.object({ since: day, dates: z.array(day), rule: z.array(num), basket: z.array(num), switch: z.array(num), index: z.array(num) }).nullable(), // % since the first published decision
   compared: z.array(z.object({ key: z.literal("reports"), record: IdeaRecord })), // rules no longer recommended from, still scored
+  indices: z.object({ KOSPI: TwoCloses, KOSDAQ: TwoCloses, SP500: TwoCloses, NASDAQ100: TwoCloses, USDKRW: TwoCloses }),
 })
 export type Ideas = z.infer<typeof IdeasSchema>
 
