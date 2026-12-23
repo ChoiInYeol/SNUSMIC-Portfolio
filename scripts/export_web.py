@@ -24,6 +24,7 @@ import statistics
 import sys
 
 import lake
+from factory import spec
 from lake_prices import replace_atomic
 from strategy_catalog import BENCHMARKS, CLUBS, FACTORY_PARTS, FAMILIES, GOALS, INDEXES, PARKED, RETIRED, RS_RULES, SIGNAL_AXES, SIGNAL_TAGS, STRATEGIES
 
@@ -404,7 +405,7 @@ def build_factory(found: dict) -> dict:
                 gap = {w: p[w] - (off[w] if off else sum(q[w] for q in own) / len(own)) for w in ("seen", "later")}
                 effects.setdefault((group, name), {})[pool] = {w: _r(v, 1) for w, v in gap.items()}
     strategies = [{
-        "key": r["key"], "name": r["name"], "source": re.sub(r" ?\(scripts/[^)]*\)", "", r["source"]), "idea": r["idea"], "universe": r["universe"], "start": r["start"], "cut": r["cut"], "tried": r["tried"], "made": r["made"],
+        "key": r["key"], "name": spec.load(r["key"]).doc["name"], "source": re.sub(r" ?\(scripts/[^)]*\)", "", r["source"]), "idea": r["idea"], "universe": r["universe"], "start": r["start"], "cut": r["cut"], "tried": r["tried"], "made": r["made"],
         **{f"{w}_{k}": _r(r["choice"][w][k], 1) for w in ("all", "later") for k in ("cagr", "index_cagr", "mdd", "gap", "timing", "list", "pick")},
         "gates": {k: None if g["value"] is None else g["passed"] for k, g in r["gates"].items()},
     } for r in found["strategies"]]
@@ -456,7 +457,7 @@ def build_growth(graph: dict, growth: dict, signals: dict, patterns: dict, trial
         "effects": [{"axis": SIGNAL_AXES[p["part"]][0], "value": SIGNAL_AXES[p["part"]][1][str(p["value"])], "chosen": p["chosen"], **{w: _r(p[w], 1) for w in windows}} for p in signals["parts"]],
         "bundles": [{"signals": b["signals"], **{w: _r(b[w], 1) for w in windows}} for b in signals["good"]],
         "top": {w: _r(signals["top"][w], 1) for w in windows},
-        "strategies": [row("리포트 신호 묶음", grown["standing"], growth["key"]), *(row(p["name"], p["standing"], p["key"]) for p in growth["peers"])],
+        "strategies": [row("리포트 신호 묶음", grown["standing"], growth["key"]), *(row(spec.load(p["key"]).doc["name"], p["standing"], p["key"]) for p in growth["peers"])],
         "groups": [{"key": g, "name": "전체" if g == "all" else patterns["names"][g], **{era: {k: _r(patterns["eras"][era]["groups"][g][k], 0) for k in ("reports", "hit", "peak", "after", "hold", "target", "trend")} for era in ("old", "new")}} for g in ("all", *patterns["names"])],
     }
 

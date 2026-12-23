@@ -46,7 +46,7 @@ export function order<T extends Priced>(item: T, weight_pct: number, capital: nu
 export type IdeaList = Ideas["lists"][number]
 export const LIST_TEXT: Record<IdeaList["key"], { title: string; how: string }> = {
   signal: { title: "매수 신호", how: "새 매수 리포트가 나온 종목을 다음 거래일 시가에 매수합니다. 종목당 5%." },
-  steady: { title: "리포트 종목 추세", how: "코스피가 100일선 위면 최근 18개월 매수 리포트 종목 중 RS 상위 20종목을 5%씩, 아래면 올웨더를 보유합니다." },
+  steady: { title: "리포트 듀얼 모멘텀", how: "코스피가 100일선 위면 최근 18개월 매수 리포트 종목 중 RS 상위 20종목을 5%씩, 아래면 올웨더를 보유합니다. 조건에 맞는 종목이 20개보다 적으면 남는 돈도 올웨더에 둡니다." },
   KOSPI200: { title: "코스피 200 추세", how: "코스피 200이 200일선 위면 구성종목 중 RS 상위 20종목을 5%씩, 아래면 올웨더를 보유합니다." },
   KOSDAQ150: { title: "코스닥 150 추세", how: "코스닥 150이 200일선 위면 구성종목 중 RS 상위 20종목을 5%씩, 아래면 올웨더를 보유합니다." },
 }
