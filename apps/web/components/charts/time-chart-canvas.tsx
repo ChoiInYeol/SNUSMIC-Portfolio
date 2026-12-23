@@ -9,7 +9,7 @@ import { pct } from "@/lib/format"
 import { fallsFrom } from "@/lib/ranges"
 
 import { Bands, stretchesOf } from "./bands"
-import { baseOptions, ink, useThemeClass } from "./canvas"
+import { baseOptions, ink, useThemeClass, written } from "./canvas"
 import { markOn, paneName, startLine } from "./marks"
 import { formatOf, type TimeSeries } from "./series"
 import type { PlotProps } from "./time-chart"
@@ -23,10 +23,9 @@ const PLACE = 0.01 // The library takes the bar at or left of the edge as 0%: a 
 const style = (s: TimeSeries, width = s.width ?? 2) => ({
   lineWidth: width as LineWidth, lineStyle: s.dash ? STYLES[s.dash] : LineStyle.Solid, priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 4,
 })
-const written = (formatter: (value: number) => string) => ({ priceFormat: { type: "custom" as const, formatter, minMove: 0.01 } })
 
 function add(chart: IChartApi, s: TimeSeries, formatter: (value: number) => string): ISeriesApi<SeriesType> {
-  const { range } = s, line = { ...style(s), ...written(formatter), ...(range && { autoscaleInfoProvider: () => ({ priceRange: { minValue: range[0], maxValue: range[1] } }) }) }
+  const { range } = s, line = { ...style(s), priceFormat: written(formatter), ...(range && { autoscaleInfoProvider: () => ({ priceRange: { minValue: range[0], maxValue: range[1] } }) }) }
   if (s.base != null) {
     const [up, down] = [ink("--up"), ink("--down")]
     return chart.addSeries(BaselineSeries, {
@@ -42,7 +41,7 @@ function add(chart: IChartApi, s: TimeSeries, formatter: (value: number) => stri
 function addFall(chart: IChartApi, s: TimeSeries, pane: number, main: boolean): ISeriesApi<SeriesType> {
   const color = ink(s.color), fill = main ? 1 : 0
   return chart.addSeries(BaselineSeries, {
-    ...style(s, 1), ...written((value) => pct(value, 0)), baseValue: { type: "price", price: 0 },
+    ...style(s, 1), priceFormat: written((value) => pct(value, 0)), baseValue: { type: "price", price: 0 },
     topLineColor: color, topFillColor1: ink(s.color, 0), topFillColor2: ink(s.color, 0), bottomLineColor: color, bottomFillColor1: ink(s.color, 0.05 * fill), bottomFillColor2: ink(s.color, 0.22 * fill),
   }, pane)
 }
@@ -86,7 +85,7 @@ export default function TimeChartCanvas({ timeline, series, format, scale = "lin
     chart.panes().forEach((pane, i) => {
       const [first] = pane.getSeries()
       pane.setStretchFactor(i ? 1 : 3)
-      first?.priceScale().applyOptions(i ? { mode: PriceScaleMode.Normal, scaleMargins: { top: 0.28, bottom: 0.1 }, entireTextOnly: true } : { mode: MODES[scale] })
+      first?.priceScale().applyOptions(i ? { mode: PriceScaleMode.Normal, scaleMargins: { top: 0.28, bottom: 0.1 } } : { mode: MODES[scale] })
       if (i) first?.attachPrimitive(paneName(i === under ? "고점 대비" : series.find((s) => s.pane === i)?.label ?? "", font))
       if (shade) first?.attachPrimitive(new Bands(stretchesOf(shade), ink(tint, 0.1)))
       if (marked >= 0) first?.attachPrimitive(markOn(marked, mark!.label, ink("--muted-foreground", 0.7), i ? undefined : font))

@@ -89,7 +89,7 @@ export function StockTable({ stocks, columns, marks, sort, onSort, label, indust
               <span className="shrink-0 tabular-nums"><LivePrice ticker={s.ticker} market={s.market} close={null} /> <LiveDayChange ticker={s.ticker} className="text-xs" /></span>
             </div>
             {s.rs != null && (
-              <dl className="grid grid-cols-4 gap-x-2 gap-y-1.5 text-xs">
+              <dl className={cn("grid gap-x-2 gap-y-1.5 text-xs", shape ? "grid-cols-4" : "grid-cols-3")}>
                 {columns.map((key) => (
                   <div key={key} className="flex flex-col gap-0.5"><dt className={cn("truncate text-[0.65rem] text-muted-foreground", key === sort.key && "font-semibold text-foreground")}>{measure(key).short}{place(key) && ` ${place(key)}`}</dt><dd className="tabular-nums"><Figure s={s} of={key} /></dd></div>
                 ))}

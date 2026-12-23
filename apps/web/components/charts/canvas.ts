@@ -18,8 +18,14 @@ export function isoDay(time: Time): string {
 
 function tick(time: Time, type: TickMarkType): string {
   const [year, month, day] = isoDay(time).split("-")
-  return type === TickMarkType.Year ? year! : type === TickMarkType.Month ? `${Number(month)}월` : `${Number(month)}/${Number(day)}`
+  return type === TickMarkType.Year ? year! : type === TickMarkType.Month ? `${Number(month)}월` : `${Number(month)}.${Number(day)}`
 }
+
+/** How a scale writes its values, and its ticks without the zeros after the point: 25배 and 2.5배, not 25.0배 and 2.50배. */
+export const written = (formatter: (value: number) => string, minMove = 0.01) => ({
+  type: "custom" as const, formatter, minMove,
+  tickmarksFormatter: (values: readonly number[]) => values.map((value) => formatter(value).replace(/(\.\d*[1-9])0+(?=\D*$)|\.0+(?=\D*$)/, "$1")),
+})
 
 /** Dragging sideways moves the chart; the wheel and an upward swipe keep scrolling the page. */
 export function baseOptions(): DeepPartial<ChartOptions> {
@@ -30,7 +36,7 @@ export function baseOptions(): DeepPartial<ChartOptions> {
       fontFamily: getComputedStyle(document.body).fontFamily, panes: { separatorColor: ink("--border"), separatorHoverColor: ink("--border"), enableResize: false },
     },
     grid: { vertLines: { visible: false }, horzLines: { color: ink("--border", 0.7) } },
-    rightPriceScale: { borderVisible: false },
+    rightPriceScale: { borderVisible: false, entireTextOnly: true },
     timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 0.05, tickMarkFormatter: tick },
     crosshair: { mode: CrosshairMode.Magnet, vertLine: { color: ink("--muted-foreground", 0.6), labelBackgroundColor: ink("--muted-foreground") }, horzLine: { visible: false, labelVisible: false } },
     localization: { locale: "ko-KR", timeFormatter: (time: Time) => isoDay(time).replaceAll("-", ".") },

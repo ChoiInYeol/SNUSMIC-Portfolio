@@ -3,7 +3,7 @@
 import { CandlestickSeries, createChart, HistogramSeries, LineSeries, LineStyle, TickMarkType, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts"
 import { useEffect, useRef } from "react"
 
-import { baseOptions, ink, isoDay, useThemeClass } from "@/components/charts/canvas"
+import { baseOptions, ink, isoDay, useThemeClass, written } from "@/components/charts/canvas"
 import type { Bars } from "@/lib/bars"
 import { num } from "@/lib/format"
 import type { Market } from "@/lib/schemas"
@@ -53,7 +53,7 @@ export default function PriceCanvas(props: Props) {
   // Another theme means other colours, which the library takes only once: the chart is built again where the reader was.
   useEffect(() => {
     const element = box.current!, base = baseOptions(), digits = market === "US" ? 2 : 0
-    const priceFormat = { type: "custom", minMove: digits ? 0.01 : 1, formatter: (value: number) => num(value, digits) } as const
+    const priceFormat = written((value) => num(value, digits), digits ? 0.01 : 1)
     const quiet = { priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false } as const
     const chart = createChart(element, {
       ...base, rightPriceScale: { ...base.rightPriceScale, scaleMargins: { top: 0.05, bottom: 0.05 } },

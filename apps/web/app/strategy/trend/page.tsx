@@ -96,7 +96,7 @@ export default function TrendPage() {
       <StrategyNav current="/strategy/trend" />
       <PageHeader
         title="지수 추세"
-        description="매월 마지막 거래일에 지수가 200일선 위면 구성종목 중 RS 80 이상이고 50일선과 200일선 위에 있는 상위 20종목을 5%씩, 아래면 올웨더를 보유합니다."
+        description="매월 마지막 거래일에 지수가 200일선 위면 구성종목 중 RS 80 이상이고 50일선과 200일선 위에 있는 상위 20종목을 각 5%, 아래면 올웨더를 보유합니다."
         meta={`${date(as_of)} 종가 기준`}
       />
       <Section id="now" className="mt-0" title="현재 상태">

@@ -115,7 +115,7 @@ async function ClubReport({ params }: Pick<Props, "params">) {
 
 function Calls({ label, rows }: { label: string; rows: Report[] }) {
   return (
-    <ol aria-label={label} className="flex flex-col divide-y rounded-xl border text-sm">
+    <ol aria-label={label} className="flex min-w-0 flex-col divide-y rounded-xl border text-sm">
       {rows.map((r) => (
         <li key={r.id} className="flex items-center gap-2.5 px-3 py-2">
           <Swatch look={resultOf(r, "now")} />
