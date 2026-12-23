@@ -14,7 +14,7 @@ export function monthDay(day: string): string {
 /** The last month end has passed without a decision: the market data stopped arriving. */
 export const overdue = (index: Pick<TrendIndex, "next">, asOf: string) => index.next < asOf
 
-/** The fund whose price the rule's own series follows (scripts/index_trend.py FUNDS), by the key it is quoted under. The KOSPI itself is another index. */
+/** The fund whose price the rule's own series follows (verdict/market/index_trend.py FUNDS), by the key it is quoted under. The KOSPI itself is another index. */
 export const FUND_OF = { KOSPI200: "KODEX200", KOSDAQ150: "KODEX150" } as const
 
 const DAY = 86_400_000

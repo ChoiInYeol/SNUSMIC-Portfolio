@@ -49,13 +49,14 @@ export function MarketBoard({ years, heldIndustries, overall, initial, totals, m
       >
         {look === "list" ? <IndustryList key={market} year={year} /> : <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
           <RotationMap key={market} year={year} moves={moves} since={changes.since} held={owned} selected={row?.name ?? null} onSelect={setPicked} />
-          <aside aria-label={row ? "선택한 업종" : "달라진 업종"} className="relative rounded-xl border bg-card">
-            <div className="p-4 lg:absolute lg:inset-0 lg:overflow-y-auto">
+          {/* Beside the map the card is as tall as what it says, and never taller than the map. */}
+          <div className="relative">
+            <aside aria-label={row ? "선택한 업종" : "달라진 업종"} className="rounded-xl border bg-card p-4 lg:absolute lg:inset-x-0 lg:top-0 lg:max-h-full lg:overflow-y-auto">
               {row
                 ? <IndustryPanel market={market} row={row} overall={overall} onClose={() => setPicked(null)} />
                 : <IndustryChanges changes={changes} since={year.dates[changes.since]!} weeks={weeks} onWeeks={setSince} onSelect={setPicked} />}
-            </div>
-          </aside>
+            </aside>
+          </div>
         </div>}
       </Section>
       <Section id="screener" title="종목 찾기" description={market === "KR" ? "저PER, ROE처럼 상위로 표시한 값은 국내 종목 안의 순위입니다." : "배당수익률은 미국 종목 안의 순위이며, PER와 ROE는 국내 종목만 제공합니다."}>

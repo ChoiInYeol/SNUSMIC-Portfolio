@@ -4,7 +4,7 @@ import type { Market } from "@/lib/schemas"
 import { dayOf } from "./moments.ts"
 
 /**
- * An index against its moving average, now. The pipeline publishes the gap at a close (factory/live.py: the close over
+ * An index against its moving average, now. The pipeline publishes the gap at a close (verdict/factory/live.py: the close over
  * the mean of the last days, that day included); the close and the gap give the level of the average, and the latest
  * price is measured against that. Of the average's own move since then only the day's step is missing: over 1,128 days
  * the figure was off by 0.1%p at the median, and on the wrong side of the line only within 0.1%p of it.

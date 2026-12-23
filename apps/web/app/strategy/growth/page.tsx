@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 const month = (value: string) => value.replace("-", ".")
 const ERAS = [{ key: "old", name: "2007~2018년" }, { key: "new", name: "2019년 이후" }] as const
 const WAYS = [{ key: "hold", name: "1년 보유", look: "full" }, { key: "target", name: "목표가 매도", look: "hollow" }, { key: "trend", name: "추세추종", look: "tick" }] as const
-const PASS = 3 // the t value an idea needs, as scripts/factory/grow.py asks
+const PASS = 3 // the t value an idea needs, as verdict/factory/grow.py asks (SURE)
 
 const COLUMNS: EffectColumn[] = [{ name: "그 전", look: "tick" }, { name: "고른 기간", look: "hollow" }, { name: "그 뒤", look: "full" }]
 
