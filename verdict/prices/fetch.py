@@ -73,9 +73,8 @@ def topped_up(key: str, stored: pd.DataFrame, start: dt.date, ask: Callable[[dt.
     Days already held are asked for again. The oldest of them tells whether the past was restated: a new-basis tail behind
     an old-basis history fakes a jump. The later ones let an official bar replace one built from hours (yahoo.py).
     """
-    korean = key.startswith("KR_")  # held quotes, in whole won: nothing to replace, and rounding is no restatement
-    again, tolerance = (dt.timedelta(0), 0.001) if korean else (yahoo.OVERLAP, 0.0002)
-    fresh = ask(max(stored.index[0], stored.index[-1] - again).date())
+    tolerance = 0.001 if key.startswith("KR_") else 0.0002  # Korean prices are kept in whole won: rounding is no restatement
+    fresh = ask(max(stored.index[0], stored.index[-1] - yahoo.OVERLAP).date())
     if fresh.empty or fresh.index[-1] <= stored.index[-1]:
         return stored
     seen = fresh.index.intersection(stored.index)
@@ -116,19 +115,20 @@ KR_RECHECK_DAYS = 400
 def kr_history_differs(ticker: str, cached: pd.DataFrame, as_of: dt.date) -> bool:
     """Whether the cached rows disagree with what marcap.adjust makes of the held quotes today.
 
-    Those rows are already in memory, so this costs no request. The prices of the last ~year catch a corporate
-    action since the last bar, an official bar that took the place of one built from hours, and closes stored before
-    the switch to the archive: pykrx served something other than the regular-session close from 2026-09-14 (AUDIT D-17).
-    Over the whole history price times volume must be the value traded: until 2026-12-23 volumes before a split were
-    stored unadjusted beside adjusted prices.
+    Those rows are already in memory, so this costs no request. The closes of the last ~year catch a corporate
+    action since the last bar, and closes stored before the switch to the archive: pykrx served something other
+    than the regular-session close from 2026-09-14 (AUDIT D-17). Over the whole history price times volume must be the
+    value traded: until 2026-12-23 volumes before a split were stored unadjusted beside adjusted prices. The last week
+    is left out: topped_up() takes it anew with every session.
     """
     since = max(cached.index[0].date(), as_of - dt.timedelta(days=KR_RECHECK_DAYS))
-    fresh = marcap.adjust(marcap.quotes(ticker, since, closed_bar_end("KR", as_of)))[["open", "high", "low", "close"]]
+    fresh = marcap.adjust(marcap.quotes(ticker, since, closed_bar_end("KR", as_of)))["close"]
     if cached.index[-1] > (pd.Timestamp(marcap.ARCHIVE_END) if fresh.empty else fresh.index[-1]):
         return False  # sessions after the archive were not served this run; replacing the cache would lose them
-    old = cached[fresh.columns].apply(pd.to_numeric, errors="coerce")
+    cached = cached.loc[: cached.index[-1] - yahoo.OVERLAP]
+    old = pd.to_numeric(cached["close"], errors="coerce")
     common = fresh.index.intersection(old.index)
-    if (fresh.loc[common] - old.loc[common]).abs().gt(0.001 * old.loc[common, "close"], axis=0).any(axis=None):
+    if ((fresh[common] / old[common] - 1).abs() > 0.001).any():
         return True
     held = marcap.held(ticker)
     traded = (cached["close"] * cached["volume"] / (held["Close"] * held["Volume"])).dropna()
