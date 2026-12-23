@@ -30,17 +30,13 @@ def smart_unquote(value: str) -> str:
 
 
 def new_posts(known_ids: set[str] | None) -> list[int]:
-    """Posts not in `known_ids`. The board is newest first, so a page with none ends an incremental run's walk."""
+    """Posts not in `known_ids`. The board is newest first, so a page with none ends an incremental run's walk. A page that
+    cannot be read fails the run: stopping there would pass for the end of the board."""
     posts: list[int] = []
     seen: set[int] = set()
     for page in range(1, MAX_PAGES + 1):
-        url = f"{BASE}/board/board_list?code=research&per_page={page}"  # CodeIgniter calls the page number per_page
-        try:
-            resp = polite_get(url)
-        except requests.RequestException as exc:
-            print(f"  ! {url}: {exc}", flush=True)
-            break
-        ids = [int(n) for n in VIEW_RE.findall(resp.text)]
+        listing = polite_get(f"{BASE}/board/board_list?code=research&per_page={page}")  # CodeIgniter calls the page number per_page
+        ids = [int(n) for n in VIEW_RE.findall(listing.text)]
         fresh = [n for n in ids if n not in seen]
         if not fresh:
             break
@@ -49,6 +45,8 @@ def new_posts(known_ids: set[str] | None) -> list[int]:
         print(f"  star list page {page}: +{len(fresh)} posts", flush=True)
         if known_ids and all(f"star-{n}" in known_ids for n in ids):
             break
+    if not seen:
+        raise RuntimeError("the STAR board lists no posts: the site is down or has changed")
     return posts
 
 

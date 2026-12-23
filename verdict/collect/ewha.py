@@ -34,14 +34,13 @@ def parse_date_hint(title: str) -> str | None:
 
 
 def fetch_listing_page(page: int) -> list[str]:
-    url = LIST if page == 1 else f"{LIST}?page={page}"
-    try:
-        resp = polite_get(url)
-        resp.raise_for_status()
-    except requests.RequestException as exc:
-        print(f"  ! listing page {page} failed: {exc}", flush=True)
-        return []
-    return list(dict.fromkeys(POST_ID_RE.findall(html.unescape(resp.text))))
+    """A page that cannot be read fails the run: an empty one would pass for the end of the board."""
+    resp = polite_get(LIST if page == 1 else f"{LIST}?page={page}")
+    resp.raise_for_status()
+    posts = list(dict.fromkeys(POST_ID_RE.findall(html.unescape(resp.text))))
+    if page == 1 and not posts:
+        raise RuntimeError("the EIA board lists no posts: the site is down or has changed")
+    return posts
 
 
 def fetch_detail(post_id: str) -> dict | None:

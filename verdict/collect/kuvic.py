@@ -8,8 +8,6 @@ from __future__ import annotations
 import json
 import re
 
-import requests
-
 from verdict import lake
 from verdict.collect.pdfs import finished, options, polite_get, run
 
@@ -58,19 +56,17 @@ def parse_item(item, page_url: str) -> dict | None:
 
 def collect_kuvic(limit: int | None, known_urls: set[str] | None = None) -> list[dict]:
     """known_urls: PDFs already collected and transcribed. The listing is newest first, so an incremental
-    run stops after a page that holds nothing else (the next page cost a 2.5s pause every day)."""
+    run stops after a page that holds nothing else (the next page cost a 2.5s pause every day). A page that cannot be
+    read fails the run: stopping there would pass for the end of the list."""
     entries: list[dict] = []
     seen: set[str] = set()
     for page in range(1, MAX_PAGES + 1):
         if limit and len(entries) >= limit:
             break
         url = f"https://www.kuvic.com/research?page={page}"
-        try:
-            resp = polite_get(url)
-        except requests.RequestException as exc:
-            print(f"  ! {url}: {exc}", flush=True)
-            break
-        on_page = parse_page(resp.text, url)
+        on_page = parse_page(polite_get(url).text, url)
+        if page == 1 and not on_page:
+            raise RuntimeError("the KUVIC page lists no reports: the site is down or has changed")
         fresh = 0
         for entry in on_page:
             if entry["pdf_url"] not in seen:

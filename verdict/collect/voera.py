@@ -73,6 +73,8 @@ def list_posts(page, known_ids: set[str], full: bool) -> list[str]:
         except Exception as exc:  # noqa: BLE001 - what was listed so far is still worth collecting
             print(f"  pagination stop at page {number}: {exc}", flush=True)
             break
+    if not found:
+        raise RuntimeError("the Voera forum lists no posts: the site is down or has changed")
     return list(found)
 
 

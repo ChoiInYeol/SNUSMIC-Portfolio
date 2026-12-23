@@ -1,7 +1,10 @@
+from types import SimpleNamespace
+
 import pytest
+import requests
 
 from verdict import lake
-from verdict.collect import kuvic, pdfs, yig
+from verdict.collect import ewha, kuvic, pdfs, star, yig
 from verdict.collect.manifest import transcription_complete, transcription_version
 
 
@@ -66,3 +69,16 @@ def test_incremental_kuvic_listing_stops_after_a_fully_known_page(monkeypatch):
     asked.clear()
     kuvic.collect_kuvic(None, set())  # nothing known: the next page is read
     assert len(asked) > 1
+
+
+@pytest.mark.parametrize("answer", ["<html>under maintenance</html>", requests.ConnectionError("down")], ids=["nothing listed", "no answer"])
+@pytest.mark.parametrize("collect", [lambda: star.collect_star(None), lambda: kuvic.collect_kuvic(None), lambda: ewha.collect_ewha(None, False)], ids=["star", "kuvic", "ewha"])
+def test_a_list_that_cannot_be_read_fails_its_collector(monkeypatch, collect, answer):
+    def get(url, **kwargs):
+        if isinstance(answer, Exception):
+            raise answer
+        return SimpleNamespace(text=answer, raise_for_status=lambda: None)
+    for club in (star, kuvic, ewha):
+        monkeypatch.setattr(club, "polite_get", get)
+    with pytest.raises((RuntimeError, requests.RequestException)):
+        collect()
