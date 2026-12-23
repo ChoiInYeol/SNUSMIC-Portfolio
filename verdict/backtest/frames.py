@@ -18,7 +18,7 @@ from verdict.backtest.config import ATR_PERIOD
 # float64 bit-exactly, so cached frames are identical to freshly computed ones.
 _PRICE_CACHE_DIR = lake.GOLD_CACHE / "price_frames"
 # Bump when load_prices indicator logic changes (invalidates all cached frames)
-_PRICE_CACHE_VERSION = "v3"
+_PRICE_CACHE_VERSION = "v4"
 
 
 def _load_prices_uncached(path: Path) -> pd.DataFrame | None:
@@ -36,17 +36,22 @@ def _load_prices_uncached(path: Path) -> pd.DataFrame | None:
         if col not in df.columns:
             return None
 
+    # Averaged over the sessions a share traded on. A halted one is stored with 0 for its open, high and low: read as a range
+    # from the last close to 0, it put the stop of a share bought in the two months after below nothing.
     prev_close = df["close"].shift(1)
     tr = pd.concat(
         [df["high"] - df["low"], (df["high"] - prev_close).abs(), (df["low"] - prev_close).abs()],
         axis=1,
-    ).max(axis=1)
-    df["atr"] = tr.rolling(ATR_PERIOD, min_periods=ATR_PERIOD // 2).mean()
+    ).max(axis=1)[df["low"] != 0]
+
+    def average(sessions: int, least: int) -> pd.Series:
+        return tr.rolling(sessions, min_periods=least).mean().reindex(df.index).ffill()
+
+    df["atr"] = average(ATR_PERIOD, ATR_PERIOD // 2)
     # ATR(20)/ATR(63) for W's chandelier search space and the paper accounts
-    df["atr20"] = tr.rolling(20, min_periods=10).mean()
-    df["atr63"] = tr.rolling(63, min_periods=63).mean()
+    df["atr20"], df["atr63"] = average(20, 10), average(63, 63)
     # ATR(14) and the 50-day average for the extension gauge on open positions
-    df["atr14"] = tr.rolling(14, min_periods=7).mean()
+    df["atr14"] = average(14, 7)
     df["ma50"] = df["close"].rolling(50, min_periods=25).mean()
     df["ma200"] = df["close"].rolling(200, min_periods=100).mean()
     return df

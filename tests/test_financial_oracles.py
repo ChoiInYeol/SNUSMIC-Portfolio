@@ -46,6 +46,14 @@ def test_atr63_is_a_distinct_real_window(tmp_path):
     assert frame["atr"].iloc[-1] == pytest.approx(20.0)
 
 
+def test_a_halted_day_has_no_range(tmp_path):
+    from conftest import flat_ohlcv, load_via_pipeline
+    raw = flat_ohlcv(120, price=100.0, band=1.0)
+    raw.loc[raw.index[-30:-5], ["open", "high", "low"]] = 0.0  # 25 sessions without trading, stored as KRX does
+    frame = load_via_pipeline(raw, tmp_path, "HALTED")
+    assert frame[["atr", "atr14", "atr20", "atr63"]].iloc[-40:].stack().tolist() == pytest.approx([2.0] * 160)
+
+
 def test_market_fill_queue_survives_other_market_holiday():
     dates = pd.to_datetime(["2024-01-02", "2024-01-04"])
     frame = pd.DataFrame({"open": [100.0, 100.0], "close": [100.0, 100.0]}, index=dates)
