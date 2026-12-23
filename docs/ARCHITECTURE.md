@@ -1,87 +1,94 @@
-# 아키텍처와 데이터 계보
+# 구조
 
-2026-12 재구축 이후의 구조다. 런타임 데이터베이스는 없다. 데이터는 `data/`(bronze·silver·gold) 아래 버전 관리되는 파일이고,
-웹사이트는 그중 `export_web.py`가 만든 페이지 모델만 읽는다.
-
-## 1. 전체 구조
+데이터베이스 서버는 없다. GitHub Actions가 파이썬 패키지 `verdict`로 파일을 만들어 저장소에 커밋하고, Next.js가 그 파일로 사이트를 만든다.
+요청할 때 새로 받는 것은 현재가와 종목 차트의 시세뿐이다.
 
 ```mermaid
 flowchart LR
-    subgraph ext[외부 소스]
-        clubs[6개 학회 사이트]
-        naver[fdr_krx_data_cache<br/>KR 기준가·종목명·주식수]
-        yf[yfinance<br/>KR·US·환율·지수]
-    end
-    subgraph gha[GitHub Actions · refresh-daily]
-        collect[수집기 5개] --> transcribe[kordoc 전사]
-        transcribe --> perf[build_report_performance.py<br/>파싱 · 시세 결합 · 채점]
-        perf --> bt[backtest_momentum.py<br/>채택 전략 · 선정 · 모델 장부]
-        bt --> gold[snapshot_signals · forward_record<br/>robustness · stats]
-        gold --> export[export_web.py<br/>apps/web/data]
-        export --> health[pipeline_health.py]
-        health --> build[npm run build<br/>zod 검증]
-        build --> commit[봇 커밋 → main]
-    end
-    clubs --> collect
-    naver --> perf
-    yf --> perf
-    yf --> bt
-    commit --> vercel[Vercel · apps/web]
-    commit -.성공 시.-> orders[funded-orders → Telegram]
+    clubs[6개 학회 사이트] --> collect[수집 · 전사]
+    yahoo[Yahoo 시세<br/>KRX 기준가] --> prices[시세 배치]
+    ns[비공개 naver-stock<br/>RS · 업종 · 지수 구성] --> market[시장 자료]
+    collect --> reports[파싱 · 채점]
+    prices --> reports --> backtest[백테스트 · 매수 후보 · 계좌]
+    prices --> market
+    market --> backtest --> site[페이지 모델<br/>apps/web/data] --> web[사이트 · 텔레그램]
+    yahoo -. 요청할 때 .-> web
 ```
 
-## 2. 데이터 계보
+## 무엇을 바꾸려면 어디를 고치나
 
-```mermaid
-flowchart TD
-    pdf[bronze/reports/pdfs · manifest.json] -->|transcribe_pdfs.py| md[silver/reports/markdown]
-    md -->|build_report_performance.py| parsed[silver/reports/parsed.csv]
-    corr[silver/reference/corrections.json] --> parsed
-    px[silver/prices/*.csv<br/>git 제외 · Actions 캐시] --> perf
-    parsed --> perf[gold/reports/performance.json · .csv]
-    perf -->|backtest_momentum.py| bt[gold/strategy/backtest.json · trades/*.csv]
-    px --> bt
-    bt -->|sota_portfolio.py| sota[gold/portfolio/sota.json]
-    bt -->|funded_account.py| acct[bronze/portfolio 관측 → gold/portfolio/funded.json]
-    bt -->|snapshot_signals.py| sig[gold/signals/날짜.json · latest.json]
-    sig -->|build_forward_record.py| fwd[gold/strategy/forward-record.json]
-    bt -->|build_strategy_robustness.py| rob[gold/strategy/robustness.json]
-    perf -->|build_stats.py| stats[gold/reports/stats.json]
-    perf & bt & sota & fwd & rob & stats -->|export_web.py| web[apps/web/data/*.json]
-    ns[비공개 naver-stock 릴리스<br/>db · history · index] -->|naver_data.py| mk[gold/market/*.json]
-    mk -->|build_ideas.py| ideas[gold/portfolio/ideas.json]
-    toml[strategies/*.toml] -->|factory/live.py, track.py| ideas
-    toml -->|index_trend.follow| mk
-    mk & ideas --> web
-```
-
-| 파일 | 정본 여부 | 복구 |
+| 하려는 일 | 고치는 곳 | 확인 |
 |---|---|---|
-| `data/bronze/reports/manifest.json` | 정본(수집 이력) | `refresh-daily`를 `full=true`로 실행 |
-| `data/silver/reports/markdown/**` | 정본(전사) | PDF에서 재전사 |
-| `data/silver/reference/corrections.json` | 정본(사람이 검증한 교정) | git 이력 |
-| `data/silver/prices/*.csv` | **캐시**(벤더가 정본) | 캐시 삭제 후 재실행(전량 재조회 약 20분) |
-| `data/bronze/portfolio/**` | **정본**(전진 관측, 재현 불가) | 없음. 삭제 금지 |
-| `data/gold/signals/{날짜}.json` | 정본(그날 공개한 신호) | 없음. 삭제 금지, 다시 쓰지 않음 |
-| 그 밖의 gold, `apps/web/data` | 파생 | 스크립트 재실행 |
+| 리포트의 종목, 날짜, 목표가가 틀렸다 | 원문을 보고 `data/silver/reference/corrections.json` | `uv run va refresh --from reports` |
+| 같은 종류의 오독이 반복된다 | `verdict/reports/` | 정답셋: `uv run va evaluate` |
+| 학회 사이트가 바뀌었다 | `verdict/collect/` | `uv run va collect` |
+| 새 전략을 시험한다 | `strategies/*.toml` (코드가 아니라 파일) | [ALPHA-FACTORY.md](ALPHA-FACTORY.md) |
+| 화면에 값을 하나 더한다 | `verdict/site/` → `apps/web/lib/schemas.ts` → 화면, 한 번에 | `uv run va refresh --from export --to export` |
+| 전략, 학회, 업종의 표시 이름 | `verdict/site/catalog.py` | 이름이 없으면 export가 실패한다 |
+| 텔레그램 저녁 알림 | `verdict/telegram/` | `--dry-run`이 그림을 파일로 남긴다 |
+| 텔레그램 봇의 답 | `apps/web/lib/telegram/` | `npm test` |
+| 예약 시각 | `apps/web/vercel.json`의 `schedules` | [OPS.md](OPS.md) |
+| 배치 순서 | `verdict/cli.py`의 `STEPS`와 `refresh-daily.yml` | `tests/test_va.py`가 둘을 대조한다 |
+| 파일 위치 | `verdict/lake.py` 한 곳 | |
 
-## 3. 일일 배치 순서
+## 하루의 흐름
 
-`refresh-daily.yml`의 스텝 순서가 의존 순서다.
+| 시각 (KST) | 작업 | 하는 일 |
+|---|---|---|
+| 평일 14:00 | `stop-watch` | 모의 계좌의 국내 보유 종목이 손절가 아래면 텔레그램으로 알린다 |
+| 평일 18:30 | `refresh-daily` | 새 리포트, 시세, 채점, 백테스트, 매수 후보, 계좌, 사이트 배포. 약 3분 |
+| 이어서 | `funded-orders` | 저녁 알림: 매수 후보와 다음 시가 주문 |
+| 밤 21시~2시와 6시 | `refresh-market` | naver-stock이 그날 자료를 적재했으면 RS와 업종을 새로 싣는다. 없으면 바로 끝난다 |
 
-1. 캐시 복원(시세, 연구, Playwright Chromium) → uv
-2. 수집 6갈래 동시(실패는 경고) → `transcribe_pdfs.py`(새 PDF가 있는 날만 kordoc 설치)
-3. **시세 배치**(`va.py refresh --from benchmarks --to price-frames`): 시세를 받는 단계는 여기뿐이다. `build_benchmarks.py`(적립식 비교 지수, 월말 상위 10 구성)
-   → `build_report_performance.py --fetch-prices-only`(지수·리포트 종목) → `warm_prices.py`(백테스트 지수 최신화, 파생 가격 프레임 준비)
-4. 분석(`va.py refresh --from reports --to health --send`, 한 프로세스): 저장된 시세만 읽는다. `build_report_performance.py --cached-prices-only`(채점) → `build_report_first_seen.py`
-   → `backtest_momentum.py`: `backtest.json`을 먼저 쓰고 `sota_portfolio.write`(모델 장부) → `funded_account.capture`(납입식 계좌 관측)를 부른다.
-   장부나 계좌가 실패하면 어제 파일이 남고 `export_web`이 장부를 stale로 표시하며 헬스가 경고한다. 게시는 멈추지 않는다.
-5. `build_strategy_robustness.py` → `snapshot_signals.py` → `build_forward_record.py` → `build_stats.py` → `export_web.py`
-6. `pipeline_health.py`(차단) → 빌드(차단) → 커밋·배포·푸시 → 캐시 저장(`if: always()`)
+`refresh-daily`의 순서는 `uv run va steps`가 보여 준다. 시세를 받는 것은 앞의 시세 배치뿐이고, 그 뒤는 저장된 시세만 읽어서 몇 번을 돌려도 결과가 같다.
 
-## 4. 웹
+## 데이터
 
-- 모노레포: npm workspaces + turbo. `apps/web`(Next.js 16 App Router), `packages/ui`(shadcn, ui-sdk 기반 컴포넌트와 테마 토큰).
-- 페이지: `/` 오늘(대표 리포트 전략의 매매와 보유, 새 리포트, 전략 성과, 지수 추세), `/ideas` 매수 후보, `/portfolio` 보유(모델 포트폴리오, 모의 계좌, 공개 신호 성적), `/strategy` 전략 비교, `/strategy/trend` 지수 추세 전략, `/strategy/growth` 리포트 전략 가계도, `/lab` 실험, `/lab/factory` 알파 팩토리, `/market` 업종과 종목 RS, `/reports` 리포트 성적표, `/clubs`, `/clubs/[club]`, `/stats`. 메뉴는 앞의 넷과 시장, 리포트이고 `/strategy/trend`, `/strategy/growth`, `/lab`은 전략, `/clubs`와 `/stats`는 리포트에서 들어간다. 모두 정적이다.
-- 데이터 경계: `apps/web/lib/data.ts`(server-only)가 `apps/web/data/*.json`을 `lib/schemas.ts`의 zod로 파싱한다. 형식이 틀리면 빌드가 실패한다.
-- 요청 핸들러: `/api/cron/[job]`(Vercel Cron → `refresh`는 `refresh-daily`, `stops`는 `stop-watch` dispatch), `/api/telegram/webhook`(조회 명령, 표 이미지).
+자세한 배치는 [DATA-LAYERS.md](DATA-LAYERS.md). 잃으면 다시 만들 수 없는 것만 적는다.
+
+| 파일 | 왜 |
+|---|---|
+| `data/bronze/**` | 수집 이력, 계좌의 관측. 추가만 한다 |
+| `data/gold/signals/{날짜}.json`, `data/gold/portfolio/ideas/{날짜}.json` | 그날 공개한 신호와 판단. 다시 쓰지 않는다 |
+| `data/gold/market/report_trials.jsonl` | 시험한 가설의 기록. 추가만 한다 |
+| `data/silver/reference/corrections.json` | 사람이 원문과 대조한 교정 |
+| `cache/marcap/` (git 밖) | 2026-12-11까지의 국내 시세. 원본이 삭제됐다. 비공개 백업이 있다([OPS.md](OPS.md)) |
+
+나머지 gold와 `apps/web/data`는 언제든 다시 만든다.
+
+**공개하지 않는 것**: 네이버의 가격, 거래량, 재무 수치. 저장소와 사이트에는 계산한 순위와 백분위, 5종목 이상의 평균과 중앙값만 싣는다.
+종목 차트의 시세는 저장하지 않고 요청할 때 Yahoo에서 받는다.
+
+## 웹
+
+- **계약**: `apps/web/data/*.json`은 `verdict/site/`만 쓴다. 파일마다 zod 스키마가 `lib/contract.ts`에 있고, export 직후(0.5초)와 빌드에서 검사한다.
+  형식이 틀리면 게시되지 않는다. 서버 코드는 `lib/data.ts`로만 읽는다.
+- **렌더링**: 모든 주소는 미리 만든 껍데기가 CDN에서 바로 나오고, 주소에 따라 달라지는 부분은 `<Suspense>` 안에서 이어서 나온다(Cache Components).
+  종목 2,272개를 배포 때마다 만들지 않고도 첫 바이트가 3ms 안에 나온다. ISR은 쓰지 않는다. 배포 때마다 2천여 쪽을 다시 쓰면 요금제의 쓰기 한도를 넘을 수 있다.
+- **현재가**: `/api/quotes`와 `/api/prices/{종목}`이 Yahoo를 CDN 뒤에 둔다. 화면은 게시된 종가를 먼저 보여 주고 현재가가 오면 바꾼다. 실패해도 빈칸이 생기지 않는다.
+  미국은 실시간, 국내는 약 20분 늦다. 공식 API가 아니라서 언제든 막힐 수 있다.
+- **차트**: 시간에 따른 선과 캔들은 TradingView Lightweight Charts(`components/charts/time-chart.tsx`, 로고는 라이선스 조건이라 지우지 않는다). 나머지 작은 그림은 SVG다.
+- **큰 목록**: 리포트와 종목 표는 `public/data/`의 열 단위 파일로 한 번만 받는다(`lib/download.ts`).
+
+## 되풀이된 문제와 지금의 장치
+
+변경 이력과 지난 작업 기록에서 세 번 이상 나온 것들이다.
+
+| 문제 | 장치 |
+|---|---|
+| 실패가 조용히 넘어가 오래된 숫자를 게시했다(2026-11에 4주, 2026-12에 국내 시세 원본 삭제) | 상태 검사가 시장마다 마지막 거래일을 보고, 2거래일을 넘으면 게시를 막고 하루만 늦어도 텔레그램으로 알린다. 시장 자료의 날짜도 본다 |
+| 리포트의 종목, 날짜, 목표가를 잘못 읽었다 | 2,421줄짜리 파일 하나를 단계별 파일로 나눴다. 교정은 `corrections.json` 한 곳이고 새 리포트는 시세와 어긋나면 알린다 |
+| 값 하나를 바꾸면 작성기, 스키마, 화면이 어긋났다 | 스키마 목록이 한 곳이고 export 직후 검사한다 |
+| 시장 자료와 코스피 200 판단이 하루 이상 늦었다 | 밤마다 새 적재를 확인한다. 판단에 쓰는 종가는 저녁 시세 배치에서 채운다 |
+| 과거 성적이 가장 좋은 설정을 고르고 싶어진다 | 전략은 파일이고 시험한 설정은 모두 센다. 결과를 보고 만든 규칙은 `made` 날짜 뒤의 기록만 증거다([ALPHA-FACTORY.md](ALPHA-FACTORY.md)) |
+| 검사가 느리고 많아서 갱신이 자주 실패했다 | 게시를 막는 것은 세 가지뿐이다([OPS.md](OPS.md)). `va check`는 다섯 검사를 동시에 돌린다 |
+| 긴 파일과 문서를 매번 처음부터 읽었다 | 코드는 영역별 패키지, 문서는 주제마다 하나. 끝난 일은 변경 이력에만 둔다 |
+
+## 알려진 한계
+
+- **채점 기준**: 국내는 배당을 뺀 수익률, 미국은 배당을 포함한 수익률이고 비교 지수는 가격지수다. 두 시장의 숫자를 나란히 비교할 수 없다. 전략 비교는 모두 배당을 재투자한 값이다.
+- **발간일**: 표지 날짜와 업로드 날짜 중 늦은 쪽이다. 실제로 처음 공개된 시각은 알 수 없다. 2026-12부터는 처음 받은 날을 따로 적는다(`first_seen.json`).
+- **체결 가정**: 두 백테스트 엔진이 환율을 당일과 전일로 다르게 쓴다. 두 전략의 샤프 차이가 0.05를 넘을 때만 대표 전략을 바꾸므로 순위가 이것으로 뒤집히지 않는다.
+- **최대 샤프 전략의 표본**: 84개월 중 6개월은 공통 거래일이 60일보다 적다(중간값 129일). 공분산은 수축 추정한다.
+- **모의 계좌와 분할**: 계좌는 관측한 날의 시세를 그대로 보관한다. 보유 중 분할이 나면 주식 수와 가격의 기준을 확인해야 한다.
+- **생존 편향**: 미국은 지금 큰 회사만 있어 과거 성적이 실제보다 좋다. 업종 분류도 지금 것을 과거에 쓴다.

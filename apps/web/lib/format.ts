@@ -1,3 +1,5 @@
+import { REPO_URL } from "./repository.ts"
+
 const DASH = "–"
 
 export function pct(value: number | null | undefined, digits = 1, signed = true): string {
@@ -40,5 +42,5 @@ export function direction(value: number | null | undefined): Direction {
   return value > 0 ? "up" : "down"
 }
 
-export const REPO_URL = "https://github.com/ChoiInYeol/SNUSMIC-Portfolio"
+export { REPO_URL }
 export const textUrl = (path: string) => `${REPO_URL}/blob/main/${path.split("/").map(encodeURIComponent).join("/")}`

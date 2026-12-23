@@ -1,7 +1,10 @@
 {
-  "crons": [
-    { "path": "/api/cron/refresh", "schedule": "30 9 * * 1-5" },
-    { "path": "/api/cron/stops", "schedule": "0 5 * * 1-5" }
-  ],
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["icn1"],
+  "schedules": {
+    "refresh": { "schedule": "30 18 * * 1-5", "timezone": "Asia/Seoul", "path": "/api/cron/refresh", "requestMethod": "GET" },
+    "market": { "schedule": "0 0-2,6,21-23 * * *", "timezone": "Asia/Seoul", "path": "/api/cron/market", "requestMethod": "GET" },
+    "stops": { "schedule": "0 14 * * 1-5", "timezone": "Asia/Seoul", "path": "/api/cron/stops", "requestMethod": "GET" }
+  },
   "ignoreCommand": "git log -1 --format=%s | grep -q '\\[prebuilt\\]$' || git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ../../packages ../../package.json ../../package-lock.json ../../turbo.json || exit 1"
 }

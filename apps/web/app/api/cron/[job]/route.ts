@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { REPOSITORY, workflowUrl } from "@/lib/repository";
 import { dispatchScheduled, secretMatches } from "@/lib/telegram/bot";
 
 const headers = { "Cache-Control": "no-store" };
 
-const WORKFLOWS = new Map([["refresh", "refresh-daily.yml"], ["stops", "stop-watch.yml"]]);
+const WORKFLOWS = new Map([["refresh", "refresh-daily.yml"], ["market", "refresh-market.yml"], ["stops", "stop-watch.yml"]]);
 
 /** A job that never starts leaves no run to report on itself: the token has expired, or GitHub is down. */
 async function warn(workflow: string) {
@@ -11,7 +12,7 @@ async function warn(workflow: string) {
   if (!token || !chat) return;
   await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(8000),
-    body: JSON.stringify({ chat_id: chat, text: `예약 작업 ${workflow}을 시작하지 못했습니다. GitHub 토큰 만료 여부를 확인해 주세요.\nhttps://github.com/ChoiInYeol/SNUSMIC-Portfolio/actions` }),
+    body: JSON.stringify({ chat_id: chat, text: `예약 작업 ${workflow}을 시작하지 못했습니다. GitHub 토큰 만료 여부를 확인해 주세요.\n${workflowUrl(workflow)}` }),
   }).catch(() => undefined);
 }
 
@@ -28,7 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ job:
   try {
     const result = await dispatchScheduled(workflow, {
       githubToken: process.env.TELEGRAM_REFRESH_ENABLED === "true" ? process.env.TELEGRAM_ACTIONS_TOKEN : undefined,
-      repository: process.env.TELEGRAM_GITHUB_REPOSITORY ?? "ChoiInYeol/SNUSMIC-Portfolio" });
+      repository: REPOSITORY });
     if (result === "unconfigured") await warn(workflow);
     return NextResponse.json({ result }, { status: result === "unconfigured" ? 503 : 200, headers });
   } catch {

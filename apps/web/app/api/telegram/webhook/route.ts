@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { bookStrategy, clubLabel, ideasData, reportsData, stocksData, strategyData } from "@/lib/data";
+import { REPOSITORY, workflowUrl } from "@/lib/repository";
 import { DEFAULT_CAPITAL } from "@/lib/sizing";
 import { keyboard, ORDER_COMMANDS, orderCaption, orderSheets, readMessage, sheetsText, stockCard, type OrderCommand } from "@/lib/telegram/orders";
 import { help, roleFor, renderCommand, requestRefresh, secretMatches, splitTelegram, TelegramUpdateSchema } from "@/lib/telegram/bot";
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
     userId: process.env.TELEGRAM_ALLOWED_USER_ID ?? "",
     allowedChatIds: (process.env.TELEGRAM_ALLOWED_CHAT_IDS ?? "").split(",").map((id) => id.trim()).filter((id) => /^-?\d+$/.test(id)),
     githubToken: process.env.TELEGRAM_REFRESH_ENABLED === "true" ? process.env.TELEGRAM_ACTIONS_TOKEN : undefined,
-    repository: process.env.TELEGRAM_GITHUB_REPOSITORY ?? "ChoiInYeol/SNUSMIC-Portfolio" };
+    repository: REPOSITORY };
   if (!config.secret || !config.chatId || !process.env.TELEGRAM_BOT_TOKEN) return NextResponse.json({ error: "Bot unavailable" }, { status: 503, headers });
   if (!secretMatches(config.secret, request.headers.get("x-telegram-bot-api-secret-token"))) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers });
   // Telegram text updates are small. Reject oversized/untrusted payloads before parsing them.
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
     }
   } catch {
     // A dispatch timeout is ambiguous: it may have reached GitHub. Do not automatically dispatch again.
-    text = "⚠️ 처리 여부를 확인하지 못했습니다. 실행 목록을 확인해 주세요.\nhttps://github.com/ChoiInYeol/SNUSMIC-Portfolio/actions/workflows/refresh-daily.yml";
+    text = `⚠️ 처리 여부를 확인하지 못했습니다. 실행 목록을 확인해 주세요.\n${workflowUrl("refresh-daily.yml")}`;
   }
   try {
     const send = async (method: string, body: FormData | string) => {

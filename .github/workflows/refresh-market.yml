@@ -1,0 +1,66 @@
+name: refresh-market
+
+# Strengths, industries and the lab's tests, once the private naver-stock has loaded the day. It loads between
+# 20:50 and 02:00 in Seoul, whenever GitHub starts it, so Vercel asks here every hour of the night (vercel.json
+# → /api/cron/market). A run that finds nothing new ends after the first job.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  deployments: write
+
+# The same queue as refresh-daily: both write data/gold/market and push to main.
+concurrency:
+  group: verdict-archive-refresh
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      newer: ${{ steps.look.outputs.newer }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          sparse-checkout: data/gold/market/rs.json
+          sparse-checkout-cone-mode: false
+      - id: look
+        name: Is there a newer database than the published one?
+        env:
+          GH_TOKEN: ${{ secrets.NAVER_STOCK_TOKEN }}
+        run: |
+          newest="$(gh release view db -R ChoiInYeol/naver-stock --json assets --jq '[.assets[].name | select(startswith("tables-"))] | max')"
+          published="$(jq -r .db data/gold/market/rs.json)"
+          echo "newest $newest, published $published"
+          [ "$newest" = "$published" ] || echo "newer=true" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: look
+    if: needs.look.outputs.newer == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+      - uses: ./.github/actions/setup
+        with:
+          web: "true"
+      - name: Market data and the pages that show it
+        env:
+          GH_TOKEN: ${{ secrets.NAVER_STOCK_TOKEN }}
+        run: uv run va market
+      - id: changed
+        run: '[ -z "$(git status --porcelain data apps/web/data)" ] || echo "yes=true" >> "$GITHUB_OUTPUT"'
+      - if: steps.changed.outputs.yes == 'true'
+        uses: ./.github/actions/publish
+        with:
+          message: "chore: market data"
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}

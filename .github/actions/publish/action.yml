@@ -1,0 +1,91 @@
+name: publish
+description: Build the site on the new data, commit the data, deploy that build and push. Needs the setup action with web = true.
+
+inputs:
+  message:
+    description: Commit message, without the date
+    required: true
+  vercel-token:
+    required: true
+  vercel-org-id:
+    required: true
+  vercel-project-id:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Next's build cache is keyed on the code, not the data: daily runs hit it exactly and skip saving it
+    # (compile 0.5s with it, 8.6s without).
+    - uses: actions/cache@v6.1.0
+      with:
+        path: apps/web/.next/cache
+        key: next-${{ runner.os }}-${{ hashFiles('package-lock.json', 'apps/web/**/*.ts', 'apps/web/**/*.tsx', 'apps/web/**/*.css', 'packages/ui/src/**') }}
+        restore-keys: next-${{ runner.os }}-
+
+    # The pinned Vercel CLI, kept instead of fetched by npx on every run (7.6s).
+    - uses: actions/cache@v6.1.0
+      with:
+        path: ~/.npm/_npx
+        key: npx-vercel-69.1.0-${{ runner.os }}
+
+    # The build Vercel would run, done here so the deploy below uploads it instead of Vercel building the
+    # pushed commit again (1.5-2 min). It zod-parses apps/web/data, so a broken export never reaches main.
+    # If the Vercel CLI itself fails, a plain build still gates the data and Vercel builds the pushed commit.
+    # Types are skipped: these jobs change data only.
+    - name: Production build
+      id: build
+      shell: bash
+      env:
+        SKIP_TYPECHECK: "1"
+        VERCEL_TOKEN: ${{ inputs.vercel-token }}
+        VERCEL_ORG_ID: ${{ inputs.vercel-org-id }}
+        VERCEL_PROJECT_ID: ${{ inputs.vercel-project-id }}
+      run: |
+        if [ -n "$VERCEL_TOKEN" ] \
+           && npx --yes vercel@69.1.0 pull --yes --environment=production --token="$VERCEL_TOKEN" \
+           && npx --yes vercel@69.1.0 build --prod --token="$VERCEL_TOKEN"; then
+          echo "prebuilt=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::Vercel prebuilt build failed; Vercel will build the pushed commit instead"
+          npm run build
+        fi
+
+    # Deploy the prebuilt output, then push. The commit is marked [prebuilt] (vercel.json's ignoreCommand
+    # skips building it) only when that deploy succeeded and main gained nothing else meanwhile;
+    # otherwise Vercel builds the pushed commit as before.
+    - name: Commit, deploy and push
+      shell: bash
+      env:
+        MESSAGE: ${{ inputs.message }}
+        PREBUILT: ${{ steps.build.outputs.prebuilt }}
+        VERCEL_TOKEN: ${{ inputs.vercel-token }}
+        VERCEL_ORG_ID: ${{ inputs.vercel-org-id }}
+        VERCEL_PROJECT_ID: ${{ inputs.vercel-project-id }}
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        git config user.name "verdict-archive-bot"
+        git config user.email "actions@users.noreply.github.com"
+        # Git-ignored paths (PDFs, prices, caches) are skipped by `git add data`.
+        git add data apps/web/data
+        git diff --cached --quiet && echo "no changes" && exit 0
+        message="$MESSAGE ($(TZ=Asia/Seoul date +%F))"
+        git commit -m "$message"
+        deployed=false
+        if [ "$PREBUILT" = "true" ]; then
+          if npx --yes vercel@69.1.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"; then
+            deployed=true
+          else
+            echo "::warning::prebuilt deploy failed; Vercel will build the pushed commit instead"
+          fi
+        fi
+        base="$(git rev-parse HEAD^)"
+        git pull --rebase --autostash  # main may have moved during the run
+        if [ "$deployed" = true ] && [ "$(git rev-parse HEAD^)" = "$base" ]; then
+          git commit --amend -m "$message [prebuilt]"
+        fi
+        git push
+        # A CLI deploy raises no GitHub deployment event, so prune-deployments.yml would not run.
+        if [ "$deployed" = true ]; then
+          uv run va prune || echo "::warning::pruning old deployments failed"
+        fi
