@@ -287,7 +287,7 @@ export const IdeasSchema = z.object({
       parts: z.array(z.object({ up: z.boolean(), next: day })) }).nullable(), // equal parts of the money, each decided on its own day
     evidence: z.object({ start: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num, low: num, high: num, made: day.nullable() }).nullable(),
     record: IdeaRecord.nullable(),
-    decision: z.array(z.string()), // what to sell and buy, on the evening the month is decided and only then
+    decision: z.array(z.string()), // what to sell and buy, from the evening it is decided until Seoul has opened on it
     items: z.array(IdeaItem),
     waiting: z.array(IdeaItem), // what would be bought if the index were up today; empty while it is
   })).length(4),

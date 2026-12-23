@@ -15,6 +15,7 @@ BASE = "https://yig.yonsei.ac.kr"
 # Since 2026-06 the site serves each report at /research/{id}/{slug}.pdf; /research/{id} redirects to the slug.
 # Older posts also carried a Google Storage link, which is still accepted.
 POST_RE = re.compile(r"/research/(\d+)/([a-z0-9][a-z0-9-]*)")
+AGAIN = 10  # among this many of the newest known posts, one without a file is asked for again
 STORAGE_RE = re.compile(r"https://storage\.googleapis\.com/yighub/research-report-files/[^\"\\]+?\.pdf")
 SLUG_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})$")
 
@@ -36,13 +37,14 @@ def page_title(text: str) -> str | None:
 
 def collect_yig(limit: int | None, known_ids: set[str] | None = None) -> list[dict]:
     """known_ids: source_ids whose file is already in the manifest. Posts get rising ids, so an incremental
-    run walks down only to the newest known post: the ids below it that never had a file (deleted posts that
-    answer 404) were asked for again every day at the polite pace, 15s a run. --full passes None and walks
-    every post."""
+    run walks down only through the AGAIN newest known posts, where a page that failed once is asked for again:
+    all the ids that never had a file (deleted posts that answer 404) took 15s a run at the polite pace. --full
+    passes None and walks every post."""
     entries: list[dict] = []
-    known_numbers = [int(s[4:]) for s in known_ids or () if s.startswith("yig-") and s[4:].isdigit()]
-    floor = max(known_numbers, default=0)
-    for rid in range(yig_latest_id(), floor, -1):
+    known = sorted((int(s[4:]) for s in known_ids or () if s.startswith("yig-") and s[4:].isdigit()), reverse=True)
+    for rid in range(yig_latest_id(), known[:AGAIN][-1] if known else 0, -1):
+        if rid in known:
+            continue
         if limit and len(entries) >= limit:
             break
         url = f"{BASE}/research/{rid}"
@@ -52,6 +54,7 @@ def collect_yig(limit: int | None, known_ids: set[str] | None = None) -> list[di
             print(f"  ! {url}: {exc}", flush=True)
             continue
         if resp.status_code != 200:
+            print(f"  ! {url}: HTTP {resp.status_code}", flush=True)
             continue
         page = resp.url.split("?", 1)[0].rstrip("/")
         slug = POST_RE.search(page)

@@ -10,6 +10,7 @@ import copy
 import datetime as dt
 import json
 import math
+from fractions import Fraction
 
 from verdict import lake
 from verdict.files import replace_atomic
@@ -44,6 +45,12 @@ def _signals(bronze: dict) -> dict[str, dict]:
     return out
 
 
+def _split(ratio: float) -> Fraction | float:
+    """New shares for an old one as the small whole numbers of a split, 3 for 1 or 1 for 10: the prices it is read from are rounded."""
+    small = Fraction(ratio).limit_denominator(10) if ratio > 1 else 1 / Fraction(1 / ratio).limit_denominator(10)
+    return small if abs(float(small) / ratio - 1) < 0.003 else ratio
+
+
 def _restate(pos: dict, ratio: float) -> float:
     """The position on restated prices, worth the same. Returns the won that shares cannot hold: a fraction of one after a
     split, the whole of a dividend or of rights."""
@@ -51,7 +58,7 @@ def _restate(pos: dict, ratio: float) -> float:
     for key in ("entry_price", "highest", "stop", "last_close"):
         pos[key] /= ratio
     if not 1 < ratio < MORE_SHARES:
-        pos["shares"] = math.floor(pos["shares"] * ratio + 1e-6)
+        pos["shares"] = math.floor(pos["shares"] * _split(ratio))
     paid = worth - pos["shares"] * pos["last_close"] * pos["fx"]
     pos["cost_krw"] -= paid
     return paid

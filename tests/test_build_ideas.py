@@ -66,6 +66,12 @@ def test_each_part_is_decided_once_on_its_own_day(monkeypatch):
     assert idea_record.decided([{"as_of": "2026-12-30", "decided": {"steady": again}}], "steady", "2026-12-29") == {}
 
 
+def test_a_decision_stays_on_the_page_until_seoul_has_opened_on_it():
+    # Decided on December 30, the last session of the year; Seoul opens again on January 4 while New York trades.
+    days = {day: ideas._untraded_since(dt.date.fromisoformat(day)) for day in ("2026-12-30", "2026-12-31", "2027-01-04")}
+    assert days["2026-12-30"] == days["2026-12-31"] == "2026-12-29" and days["2027-01-04"] >= "2026-12-30"
+
+
 def test_a_month_is_not_decided_before_its_closes_are_in(monkeypatch):
     pool, day = [{"market": "KR", "ticker": str(n)} for n in range(5)], dt.date(2026, 12, 30)
     monkeypatch.setattr(ideas, "load_kospi", lambda: pd.Series(1.0, index=pd.to_datetime(["2026-12-29", "2026-12-30"])))

@@ -281,6 +281,16 @@ def test_a_split_changes_the_share_count_and_not_the_value(lake_tmp):
     replay.write(check=True)
 
 
+@pytest.mark.parametrize("before, after, shares", [
+    (234.24, 78.0800018310547, 459),  # three for one, read from prices kept in single precision
+    (1_505, 502, 459),                # and from prices in whole won
+    (10.0, 100.0003, 15), (100.0, 81.0, 188)])
+def test_a_split_counts_in_whole_numbers_and_rights_as_they_come(before, after, shares):
+    pos = {"shares": 153, "last_close": before, "fx": 1.0, "entry_price": before, "highest": before, "stop": before, "cost_krw": 0.0}
+    replay._restate(pos, before / after)
+    assert pos["shares"] == shares
+
+
 def test_a_reverse_split_pays_the_fraction_in_cash(lake_tmp):
     before, after, of = held_through("2026-10-26", restated_kr=100_000.0)  # ten shares became one
     old, new = of(before, "005930"), of(after, "005930")

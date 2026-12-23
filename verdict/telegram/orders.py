@@ -181,7 +181,7 @@ def ideas_text(ideas: dict) -> list[str]:
     """The candidates as text, for when the picture cannot be drawn."""
     lines = ["매수 후보", f"{_closes(ideas)}, 목록별 1,000만원 기준"]
     if words := _decision(ideas):
-        lines += ["", "오늘 판단", *words]
+        lines += ["", "새 판단", *words]
     parked = _parked(ideas)
     for group in [g for g in ideas["lists"] if g not in parked[1:]]:
         same = parked if group in parked else [group]
@@ -196,7 +196,7 @@ def ideas_card(ideas: dict) -> list:
     from verdict.telegram.card import Photo, e, render, table
     body = f'<h1>매수 후보</h1><p class="sub">{_closes(ideas)}, 목록별 1,000만원 기준</p>'
     if lines := _decision(ideas):
-        body += "<h2>오늘 판단</h2>" + "".join(f"<p>{e(line)}</p>" for line in lines)
+        body += "<h2>새 판단</h2>" + "".join(f"<p>{e(line)}</p>" for line in lines)
     parked = _parked(ideas)
     for group in [g for g in ideas["lists"] if g not in parked[1:]]:
         same = parked if group in parked else [group]

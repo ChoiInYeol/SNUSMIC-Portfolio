@@ -42,7 +42,7 @@ from verdict.backtest.trend import REPORT_MONTHS, RS_FLOOR, YEAR, strength, temp
 from verdict.factory import live, spec, track
 from verdict.files import replace_atomic
 from verdict.portfolio import idea_record
-from verdict.prices.calendars import month_end, month_ended
+from verdict.prices.calendars import month_end, month_ended, previous_trading_day
 from verdict.prices.indices import load_kospi
 from verdict.site.catalog import CLUBS, PARKED
 
@@ -231,6 +231,12 @@ def file_evidence(found: dict, key: str) -> dict | None:
             "low": round(whole["gap"] - whole["error"], 1), "high": round(whole["gap"] + whole["error"], 1), "made": row["made"]}
 
 
+def _untraded_since(today: dt.date) -> str:
+    """The evening up to which decisions have been traded: a newer one stays on the page until Seoul has opened on it, however
+    many days off lie between."""
+    return (previous_trading_day(today, "KR", inclusive=True) - dt.timedelta(days=1)).isoformat()
+
+
 def build(records: list[dict]) -> tuple[dict, dict]:
     """The lists for the reader, and what portfolio/idea_record.py keeps of the day."""
     book, market, tests = _json(lake.GOLD_SOTA_PORTFOLIO), _json(lake.GOLD_MARKET_STRENGTHS), _json(lake.GOLD_MARKET_TESTS)
@@ -244,7 +250,7 @@ def build(records: list[dict]) -> tuple[dict, dict]:
     dollar = dollar[: pd.Timestamp(today)]
     reports = reported(today)
     pool = {f"{r['market']}_{r['ticker']}": {**r, "name": korean.get((r["market"], r["ticker"]), r["name"])} for r in reports}
-    since = (today - dt.timedelta(days=1)).isoformat()  # what was recorded before this evening
+    since = _untraded_since(today)
     plan, now = spec.load(STEADY).plan(), live.recent(pd.Timestamp(today))
     parts = live.decisions(plan, today, now, idea_record.decided(records, "steady", today.isoformat()), lambda day: priced(day, today, reports))
     ahead = live.decide(plan, now)

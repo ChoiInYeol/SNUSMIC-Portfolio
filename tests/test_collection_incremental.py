@@ -48,6 +48,9 @@ def test_incremental_yig_walk_stops_at_the_newest_known_post(monkeypatch):
     yig.collect_yig(None, {"yig-7", "yig-6"})  # yig-5 and below: older, never asked again
     assert [u.rsplit("/", 1)[-1] for u in asked] == ["9", "8"]
     asked.clear()
+    yig.collect_yig(None, {"yig-7", "yig-5"})  # yig-6 failed when its turn came
+    assert [u.rsplit("/", 1)[-1] for u in asked] == ["9", "8", "6"]
+    asked.clear()
     yig.collect_yig(None, None)  # --full walks every post
     assert len(asked) == 9
 
