@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 
 from verdict import lake
-from verdict.prices.store import replace_atomic
+from verdict.files import replace_atomic
 
 ARCHIVE_START = 2006
 ARCHIVE_END = dt.date(2026, 12, 11)  # last session in the held archive

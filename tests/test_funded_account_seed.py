@@ -5,9 +5,10 @@ import json
 
 import pandas as pd
 import pytest
+import requests
 from test_funded_account import at, frame, gold, lake_tmp, run  # noqa: F401
 
-from verdict.portfolio import account, replay
+from verdict.portfolio.account import backtest as account_backtest, capture, replay, rules
 from verdict.telegram import orders
 
 START = dt.date(2026, 9, 1)
@@ -15,7 +16,7 @@ START = dt.date(2026, 9, 1)
 
 def reports(extra=()):
     rows = [("005930", "KR", dt.date(2026, 9, 3)), ("AAPL", "US", dt.date(2026, 9, 15)), *extra]
-    return [{"id": account.report_id(d, t, f"{d}_{t}.md"), "ticker": t, "market": m, "name": t, "source": f"{d}_{t}.md",
+    return [{"id": capture.report_id(d, t, f"{d}_{t}.md"), "ticker": t, "market": m, "name": t, "source": f"{d}_{t}.md",
              "clubs": 1, "report_date": d, "first_seen": "2026-10-10"} for t, m, d in rows]
 
 
@@ -26,11 +27,11 @@ def prices(overrides=None):
 
 def backtest(end_at, *, price_overrides=None, availability="publication_date", extra=()):
     fx = pd.Series(1400.0, index=pd.bdate_range("2026-08-01", "2026-12-31"))
-    result = replay.simulate(reports=reports(extra), prices=prices(price_overrides),
-                         benchmarks={"KR": frame("KR", 100.0, start="2026-08-01")["close"],
-                                     "US": frame("US", 100.0, start="2026-08-01")["close"]},
-                         fx_series=fx, end_at=end_at, availability=availability, start=START)
-    return replay.artifact(result, end_at=end_at, availability=availability, inputs={"synthetic": True})
+    result = account_backtest.simulate(reports=reports(extra), prices=prices(price_overrides),
+                                       benchmarks={"KR": frame("KR", 100.0, start="2026-08-01")["close"],
+                                                   "US": frame("US", 100.0, start="2026-08-01")["close"]},
+                                       fx_series=fx, end_at=end_at, availability=availability, start=START)
+    return account_backtest.artifact(result, end_at=end_at, availability=availability, inputs={"synthetic": True})
 
 
 def test_backtest_uses_live_decision_rules_and_never_sees_the_future(lake_tmp):  # noqa: F811
@@ -55,10 +56,10 @@ def seeded(lake_tmp, epoch, extra=()):
     doc = backtest(at("2026-10-19"), extra=extra)
     path = lake_tmp / "backtest.json"
     path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
-    seed = account.seed_from_backtest(path)
+    seed = capture.seed_from_backtest(path)
     rule = seed.pop("contribution_day")
-    account.start_account(epoch=epoch, contribution_day=rule, as_of=epoch.astimezone(account.KST).date().isoformat(),
-                     positions={}, reports=[], policy={"atr_period": 42, "atr_mult": 5.75, "max_positions": 30}, seed=seed)
+    capture.start_account(epoch=epoch, contribution_day=rule, as_of=epoch.astimezone(rules.KST).date().isoformat(),
+                          positions={}, reports=[], policy={"atr_period": 42, "atr_mult": 5.75, "max_positions": 30}, seed=seed)
     return doc, path
 
 
@@ -79,11 +80,11 @@ def test_seeded_live_segment_continues_the_backtest_without_mixing_results(lake_
     segments = [row["segment"] for row in g["history"]]
     assert segments == sorted(segments) and set(segments) == {"backtest", "live"}  # backtest rows first, then live
     assert all(p["frozen_at"] >= g["started_at"] for p in g["plans"])  # only live plans are frozen Bronze plans
-    account.write(check=True)
+    replay.write(check=True)
     tampered = json.loads(path.read_text(encoding="utf-8")); tampered["summary"]["twr_pct"] += 1
     path.write_text(json.dumps(tampered, ensure_ascii=False), encoding="utf-8")
     with pytest.raises(ValueError, match="differs"):
-        account.write(check=True)
+        replay.write(check=True)
 
 
 def test_seed_must_end_before_the_epoch_and_telegram_labels_segments(lake_tmp, monkeypatch, capsys):  # noqa: F811
@@ -94,9 +95,8 @@ def test_seed_must_end_before_the_epoch_and_telegram_labels_segments(lake_tmp, m
     doc = gold()
     assert doc["segments"]["live"]["label"] == "실전 구간" and doc["segments"]["backtest"]["label"] == "백테스트 구간 (simulated)"
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False); monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
-    monkeypatch.setattr(orders, "_now", lambda: at("2026-10-20", dt.time(12, 0)))
-    monkeypatch.setattr(orders.requests if hasattr(orders, "requests") else __import__("requests"), "post",
-                        lambda *a, **kw: pytest.fail("must not send without secrets"))
+    monkeypatch.setattr(orders, "utc_now", lambda: at("2026-10-20", dt.time(12, 0)))
+    monkeypatch.setattr(requests, "post", lambda *a, **kw: pytest.fail("must not send without secrets"))
     assert orders.main(["--receipt", str(lake_tmp / "r.json")]) == 0
     assert "skipping delivery" in capsys.readouterr().out
 

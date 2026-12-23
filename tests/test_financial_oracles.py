@@ -7,11 +7,11 @@ import pandas as pd
 import pytest
 from financial_oracle_vectors import FX_EXIT, INITIAL_COST
 
-from verdict.backtest import accounting, fx, metrics, run, strategies
+from verdict.backtest import accounting, fx, inputs, metrics, parking, wealth
 
 
 def test_initial_entry_cost_is_not_erased_from_metrics():
-    result = metrics._compute_result(INITIAL_COST["nav"], [], INITIAL_COST["initial_capital"], "cost")
+    result = metrics.compute_result(INITIAL_COST["nav"], [], INITIAL_COST["initial_capital"], "cost")
     assert result["metrics"]["total_return_pct"] == INITIAL_COST["total_return_pct"]
     assert result["yearly"][0]["return_pct"] == INITIAL_COST["initial_year_return_pct"]
     assert result["metrics"]["mdd_pct"] == INITIAL_COST["mdd_pct"]
@@ -27,7 +27,7 @@ def test_fx_sale_proceeds_and_return_match_hand_ledger():
         "n_clubs": 1, "display_name": "oracle", "market": "US",
         "target_price": None, "stop": None, "entry_reason": "oracle",
     }
-    trade = accounting._close_trade(
+    trade = accounting.close_trade(
         "US0001", position, dt.date(2024, 6, 3), FX_EXIT["exit_price"], "oracle_exit",
         ticker_reports=None, record_full_trades=False, consensus_window=None,
     )
@@ -66,20 +66,20 @@ def test_future_school_append_cannot_change_past_consensus():
     extended = pd.concat([old, pd.DataFrame([
         {"ticker_key": "KR_000001", "report_date": "2025-01-02", "school": "yig"},
     ])], ignore_index=True)
-    first = run.point_in_time_school_counts(old)
-    second = run.point_in_time_school_counts(extended)
+    first = inputs.point_in_time_school_counts(old)
+    second = inputs.point_in_time_school_counts(extended)
     key = ("KR_000001", dt.date(2020, 1, 2))
     assert first[key] == second[key] == 1
     assert second[("KR_000001", dt.date(2025, 1, 2))] == 2
 
 
 def test_monthly_contribution_cannot_earn_return_before_it_is_deposited(monkeypatch):
-    monkeypatch.setattr(run, "DCA_INITIAL", 100.0)
-    monkeypatch.setattr(run, "DCA_BASE_MONTHLY", 10.0)
-    monkeypatch.setattr(run, "DCA_STEP", 0.0)
+    monkeypatch.setattr(wealth, "DCA_INITIAL", 100.0)
+    monkeypatch.setattr(wealth, "DCA_BASE_MONTHLY", 10.0)
+    monkeypatch.setattr(wealth, "DCA_STEP", 0.0)
     dates = pd.to_datetime(["2024-01-31", "2024-02-01"])
     prices = pd.Series([100.0, 110.0], index=dates)
-    result = run.compute_wealth_simulation_multi(
+    result = wealth.compute_wealth_simulation_multi(
         prices, {"KOSPI": prices}, dates[0].date(), dates[-1].date(),
     )
     # 100 * 1.10 + 10 close deposit; not (100 + 10) * 1.10 = 121.
@@ -93,23 +93,23 @@ def test_benchmark_future_first_quote_is_not_backfilled_into_past():
     nav = pd.Series([100.0, 110.0], index=dates)
     future_only = pd.Series([110.0], index=dates[-1:])
     with pytest.raises(ValueError, match="point-in-time"):
-        run.compute_wealth_simulation_multi(nav, {"KOSPI": future_only}, dates[0].date(), dates[-1].date())
+        wealth.compute_wealth_simulation_multi(nav, {"KOSPI": future_only}, dates[0].date(), dates[-1].date())
 
 
 def test_parking_regime_gate_does_not_read_same_day_close():
     dates = pd.to_datetime(["2024-01-02", "2024-01-03"])
     index = pd.Series([100.0, 100.0], index=dates)
     ma200 = pd.Series([90.0, 90.0], index=dates)
-    assert strategies._regime_risk_on(index, ma200, dt.date(2024, 1, 3))
+    assert parking.risk_on(index, ma200, dt.date(2024, 1, 3))
     # A crash below the 200MA on the day itself cannot switch that day's return to cash.
     index.loc[dates[-1]] = 10.0
     ma200.loc[dates[-1]] = 500.0
-    assert strategies._regime_risk_on(index, ma200, dt.date(2024, 1, 3))
-    assert not strategies._regime_risk_on(index, ma200, dt.date(2024, 1, 4))
+    assert parking.risk_on(index, ma200, dt.date(2024, 1, 3))
+    assert not parking.risk_on(index, ma200, dt.date(2024, 1, 4))
 
 
 def test_regime_gate_reads_friday_close_on_monday():
     days = pd.to_datetime(["2024-01-05", "2024-01-08"])
     index = pd.Series([100.0, 10.0], index=days)
     ma200 = pd.Series([90.0, 500.0], index=days)
-    assert strategies._regime_risk_on(index, ma200, dt.date(2024, 1, 8))
+    assert parking.risk_on(index, ma200, dt.date(2024, 1, 8))

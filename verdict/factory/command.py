@@ -22,7 +22,7 @@ from pathlib import Path
 
 from verdict import lake
 from verdict.factory import expr, graph, grow, panel, spec, study, sweep
-from verdict.prices.store import replace_atomic
+from verdict.files import replace_atomic
 
 RESULTS = panel.FOLDER / "results"
 GATE_NAMES = {"signal": "신호", "later": "뒤 기간", "neighbours": "이웃 설정", "walk": "연도별 선택", "sure": "우연 배제"}
@@ -170,7 +170,7 @@ def publish() -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(prog="va factory", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("do", choices=("build", "check", "study", "sweep", "read", "grow", "graph", "try", "list"))
     parser.add_argument("keys", nargs="*")
     args = parser.parse_args()
@@ -201,8 +201,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    for stream in (sys.stdin, sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8")
+    sys.stdin.reconfigure(encoding="utf-8")
     try:
         raise SystemExit(main())
     except (spec.SpecError, expr.FormulaError) as problem:

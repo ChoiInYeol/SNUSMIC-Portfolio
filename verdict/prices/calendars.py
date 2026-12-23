@@ -171,3 +171,9 @@ def skipped_closures(after: dt.date, until: dt.date, market: Market) -> list[str
             out.append(day.isoformat())
         day += dt.timedelta(days=1)
     return out
+
+
+def market_open(day: dt.date, market: str) -> dt.datetime:
+    local = dt.datetime.combine(day, dt.time(9, 0) if market == "KR" else dt.time(9, 30),
+                                ZoneInfo("Asia/Seoul" if market == "KR" else "America/New_York"))
+    return local.astimezone(dt.timezone.utc)

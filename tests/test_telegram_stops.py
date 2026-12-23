@@ -39,7 +39,7 @@ def test_it_sends_once_a_day_and_only_before_the_close(tmp_path, monkeypatch, ho
     calls = []
     monkeypatch.setattr(lake, "GOLD_FUNDED_ACCOUNT", path)
     monkeypatch.setattr(stops, "validate", lambda doc: None)
-    monkeypatch.setattr(stops, "_now", lambda: AT.replace(hour=hour))
+    monkeypatch.setattr(stops, "utc_now", lambda: AT.replace(hour=hour))
     monkeypatch.setattr(stops, "todays_quotes", lambda tickers, today: {"A": (AT, price)})
     monkeypatch.setattr(stops, "deliver", lambda chunks, scope, receipt: calls.append(scope) or 0)
     assert stops.main([]) == 0
@@ -51,6 +51,6 @@ def test_no_quotes_at_all_is_a_failure(tmp_path, monkeypatch):
     path.write_text(json.dumps({"positions": [held("A")]}), encoding="utf-8")
     monkeypatch.setattr(lake, "GOLD_FUNDED_ACCOUNT", path)
     monkeypatch.setattr(stops, "validate", lambda doc: None)
-    monkeypatch.setattr(stops, "_now", lambda: AT)
+    monkeypatch.setattr(stops, "utc_now", lambda: AT)
     monkeypatch.setattr(stops, "todays_quotes", lambda tickers, today: {})
     assert stops.main([]) == 1

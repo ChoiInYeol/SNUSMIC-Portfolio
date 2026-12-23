@@ -15,18 +15,14 @@ import argparse
 import datetime as dt
 import json
 import os
-import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from verdict import lake
-from verdict.backtest.parking import market_open
-from verdict.portfolio.account import ACCOUNT_ID, MARKETS, _quote, expected_session
-from verdict.prices.calendars import next_trading_day
+from verdict.portfolio.account.rules import ACCOUNT_ID, MARKETS, expected_session, price_text
+from verdict.prices.calendars import market_open, next_trading_day
 from verdict.telegram.delivery import chunk, deliver, delivered, pictures, preview
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
 
 KST = ZoneInfo("Asia/Seoul")
 SIDE = {"buy": "매수", "sell": "매도"}
@@ -69,7 +65,7 @@ def todays_plans(doc: dict, now: dt.datetime, receipt: Path | None = None) -> tu
     return plans, problems
 
 
-def _day(value: str) -> str:
+def day_text(value: str) -> str:
     day = dt.date.fromisoformat(value)
     return f"{day.month}월 {day.day}일({'월화수목금토일'[day.weekday()]})"
 
@@ -98,7 +94,7 @@ def _holdings(doc: dict) -> list[dict]:
 
 
 def _stop(p: dict) -> str:
-    return "매도 대기" if p["pending_exit"] else "-" if p["stop"] is None else _quote(p["stop"], p["market"])
+    return "매도 대기" if p["pending_exit"] else "-" if p["stop"] is None else price_text(p["stop"], p["market"])
 
 
 def messages(doc: dict, plans: list[dict], missing: list[str] = ()) -> list[str]:
@@ -107,7 +103,7 @@ def messages(doc: dict, plans: list[dict], missing: list[str] = ()) -> list[str]
     lines = ["오늘의 주문 (모의 계좌)", f"평가액 {snap['nav_est_krw']:,.0f}원, 주문 후 현금 {snap['cash_after_plan_est_krw']:,.0f}원"]
     for plan in plans:
         revised = " (정정)" if plan["revision"] > 1 else ""
-        lines += ["", f"{COUNTRY[plan['market']]} {_day(plan['trading_day'])} 시가{revised}: {_summary(plan)}"]
+        lines += ["", f"{COUNTRY[plan['market']]} {day_text(plan['trading_day'])} 시가{revised}: {_summary(plan)}"]
         if plan["status"] != "cancelled":
             lines += [f"{SIDE[o['side']]} {o['name']} {o['est_shares']:,}주, 약 {abs(o['est_cash_flow_krw']):,.0f}원. {o['reason']}" for o in plan["orders"]]
         lines += [text for text in (_skipped(plan),) if text]
@@ -127,7 +123,7 @@ def card(doc: dict, plans: list[dict], missing: list[str] = ()) -> list:
         ("평가액", won(snap["nav_est_krw"]), ""), ("누적 손익", won(gain, sign=True), tone(gain)), ("주문 후 현금", won(snap["cash_after_plan_est_krw"]), "")])
     for plan in plans:
         revised = " (정정)" if plan["revision"] > 1 else ""
-        body += f'<h2>{COUNTRY[plan["market"]]} {_day(plan["trading_day"])} 시가{revised}</h2>'
+        body += f'<h2>{COUNTRY[plan["market"]]} {day_text(plan["trading_day"])} 시가{revised}</h2>'
         if plan["orders"] and plan["status"] != "cancelled":
             body += table([("", False), ("종목", False), ("수량", True), ("금액", True)], [
                 [f'<b class="{"up" if o["side"] == "buy" else "down"}">{SIDE[o["side"]]}</b>', f"{e(o['name'])}<small>{e(o['reason'])}</small>",
@@ -141,7 +137,7 @@ def card(doc: dict, plans: list[dict], missing: list[str] = ()) -> list:
     for market in missing:
         body += f'<h2>{COUNTRY[market]}</h2><p class="muted">계획 없음, 주문 보류</p>'
     rows = [[f"{e(p['name'])}", f"{p['shares']:,}주", f'<span class="{tone(p["value_krw"] - p["cost_krw"])}">{pct((p["value_krw"] / p["cost_krw"] - 1) * 100, 1)}</span>',
-             _quote(p["last_close"], p["market"]), _stop(p)] for p in _holdings(doc)]
+             price_text(p["last_close"], p["market"]), _stop(p)] for p in _holdings(doc)]
     if rows:
         body += f"<h2>보유 {len(rows)}종목</h2>" + table([("종목", False), ("수량", True), ("수익률", True), ("현재가", True), ("손절가", True)], rows)
     body += "<footer>수량은 종가 기준이며 시가에 따라 바뀝니다.</footer>"
@@ -152,7 +148,7 @@ def card(doc: dict, plans: list[dict], missing: list[str] = ()) -> list:
 def _closes(ideas: dict) -> str:
     """12월 23일(수) 종가, or each market's own day when a list holds American shares."""
     us = [i["quote_date"] for g in ideas["lists"] for i in g["items"] if i["market"] == "US"]
-    return f"{_day(ideas['as_of'])} 종가" if not us or max(us) == ideas["as_of"] else f"한국 {_day(ideas['as_of'])}, 미국 {_day(max(us))} 종가"
+    return f"{day_text(ideas['as_of'])} 종가" if not us or max(us) == ideas["as_of"] else f"한국 {day_text(ideas['as_of'])}, 미국 {day_text(max(us))} 종가"
 
 
 def _decision(ideas: dict) -> list[str]:
@@ -195,23 +191,23 @@ def ideas_card(ideas: dict) -> list:
         rows = []
         for i in group["items"][:IDEA_ROWS if group["key"] in ("KOSPI200", "KOSDAQ150") else None]:
             shares = _count(i, ideas)
-            stop = "" if i["stop"] is None else f"<small class=down>손절가 {_quote(i['stop'], i['market'])}</small>"
+            stop = "" if i["stop"] is None else f"<small class=down>손절가 {price_text(i['stop'], i['market'])}</small>"
             rows.append([f"{e(i['name'])}{' <span class=muted>모델 보유</span>' if i['held'] else ''}<small>{f'RS {i['rs']}, ' if i['rs'] else ''}{e(i['reason'])}</small>",
                          f"<b>{shares:,}주</b>" if shares else "<span class=muted>1주 미만</span>",
-                         f"{_quote(i['price'], i['market'])}{stop}"])
+                         f"{price_text(i['price'], i['market'])}{stop}"])
         if trend := group["trend"]:
             title = ", ".join(TREND_TITLES[g["key"]] for g in same) + (" 추세장" if trend["up"] else " 하락장")
             line = "이동평균선" if len({g["trend"]["average"] for g in same}) > 1 else f"{trend['average']}일선"
             note = f"지수가 {line} {'위라 RS 상위 종목' if trend['up'] else '아래라 올웨더'} 보유. "
             note += "변경 없음. " if group["key"] == "steady" and not _decision(ideas) and trend["next"] > ideas["as_of"] else ""
-            note += f"다음 판단 {_day(min(g['trend']['next'] for g in same))}" if trend["next"] >= ideas["as_of"] else "판단일이 지나 자료 갱신 대기 중"
+            note += f"다음 판단 {day_text(min(g['trend']['next'] for g in same))}" if trend["next"] >= ideas["as_of"] else "판단일이 지나 자료 갱신 대기 중"
         else:
             title, note = "매수 신호", ""
         body += f"<h2>{e(title)}</h2>" + (f'<p class="muted">{e(note)}</p>' if note else "") + (table([("종목", False), ("수량", True), ("현재가", True)], rows) if rows else '<p class="muted">해당 없음</p>')
         for g in same if group["trend"] else ():
             if g["waiting"]:
-                body += f'<h2>상승장이 되면 살 {TREND_TITLES[g["key"]]}</h2><p class="muted">{_day(trend["next"])} 종가에 {"코스피 200이" if g["key"] == "KOSPI200" else "코스피가"} {g["trend"]["average"]}일선 위면 매수</p>'
-                body += table([("종목", False), ("RS", True), ("현재가", True)], [[f"{e(i['name'])}<small>{e(i['reason'])}</small>", f"<b>{i['rs'] or '-'}</b>", _quote(i["price"], i["market"])] for i in g["waiting"][:IDEA_ROWS]])
+                body += f'<h2>상승장이 되면 살 {TREND_TITLES[g["key"]]}</h2><p class="muted">{day_text(trend["next"])} 종가에 {"코스피 200이" if g["key"] == "KOSPI200" else "코스피가"} {g["trend"]["average"]}일선 위면 매수</p>'
+                body += table([("종목", False), ("RS", True), ("현재가", True)], [[f"{e(i['name'])}<small>{e(i['reason'])}</small>", f"<b>{i['rs'] or '-'}</b>", price_text(i["price"], i["market"])] for i in g["waiting"][:IDEA_ROWS]])
     body += "<footer>손절가가 있으면 종가가 그 아래일 때 다음 거래일 시가에 매도. 수량은 전체 목표이며 보유 수량과 다른 만큼만 주문</footer>"
     return [Photo(png, f"금액을 보내면 수량을 계산합니다. 예: 3000만\n{SITE}/ideas") for png in render([body])]
 
@@ -228,7 +224,7 @@ def todays_ideas(now: dt.datetime) -> dict | None:
     return ideas if now.astimezone(KST).hour >= EVENING and day == now.astimezone(KST).date() else None
 
 
-def _now() -> dt.datetime:
+def utc_now() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
 
 
@@ -242,7 +238,7 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
     if args.now and not args.dry_run:
         p.error("--now is only allowed with --dry-run")
-    now = dt.datetime.fromisoformat(args.now) if args.now else _now()
+    now = dt.datetime.fromisoformat(args.now) if args.now else utc_now()
     doc, plans, problems = None, [], []
     if args.ideas_only:
         problems = ["모의 계좌 검사 실패, 주문은 전송하지 않음"]

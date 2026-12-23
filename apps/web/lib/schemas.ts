@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-// Mirrors verdict/site/export.py. A field change there bumps SCHEMA_VERSION and changes this file in the same commit.
+// Mirrors verdict/site/. A field change there bumps SCHEMA_VERSION and changes this file in the same commit.
 const SCHEMA = z.literal("1")
 const day = z.iso.date()
 const num = z.number().finite()

@@ -1,4 +1,4 @@
-"""공용 픽스처 — 합성 가격 유니버스 위에서 backtest_momentum의 실제 엔진을 구동한다.
+"""공용 픽스처 — 합성 가격 유니버스 위에서 verdict/backtest의 실제 엔진을 구동한다.
 
 설계 원칙:
 - 실데이터(data/silver/prices)는 매일 갱신되므로 회귀 게이트로 쓸 수 없다.
@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from verdict.backtest import fx, warehouse
+from verdict.backtest import frames, fx
 from verdict.telegram import card
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,14 +29,10 @@ def _cards_without_a_browser(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _restore_fx_state():
-    """_USDKRW 전역을 테스트마다 원복 — 테스트 간 FX 누수 방지.
-
-    패키지 분할 후 가변 전역은 backtest.fx 모듈에 산다. bt._USDKRW(재노출 복사본)이
-    아니라 fx_state._USDKRW(엔진이 실제로 읽는 attribute)를 저장/복원해야 한다.
-    """
-    saved = fx._USDKRW
+    """엔진이 읽는 전역 환율(fx.usdkrw)을 테스트마다 원복 — 테스트 간 누수 방지."""
+    saved = fx.usdkrw
     yield
-    fx._USDKRW = saved
+    fx.usdkrw = saved
 
 
 # ── 합성 가격 생성 ────────────────────────────────────────────────────────────
@@ -87,7 +83,7 @@ def load_via_pipeline(df: pd.DataFrame, tmp_dir: Path, name: str) -> pd.DataFram
     """실제 CSV 라운드트립 + 지표 계산 경로(_load_prices_uncached)를 통과시킨다."""
     path = tmp_dir / f"{name}.csv"
     df.to_csv(path)
-    out = warehouse._load_prices_uncached(path)
+    out = frames._load_prices_uncached(path)
     assert out is not None, f"synthetic CSV {name} failed to load"
     return out
 

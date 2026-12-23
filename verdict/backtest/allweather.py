@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from verdict.backtest import costs
+from verdict.prices.indices import load_usdkrw, with_dividends
 
 WEIGHTS = {"SPY": 0.30, "TLT": 0.40, "IEF": 0.15, "GLD": 0.075, "DBC": 0.075}
 # Bought in their place: the same index in smaller shares, so that a small account comes close to the weights.
@@ -30,3 +31,12 @@ def returns(days: pd.DatetimeIndex, price: Callable[[str], pd.Series], won: pd.S
             hold = worth * weights
         out.append(worth)
     return pd.Series(out, index=days).pct_change().fillna(0.0)
+
+
+def parked(days: pd.DatetimeIndex) -> pd.Series:
+    """Daily KRW return of the all-weather mix, over all the years Yahoo has."""
+    return returns(days, with_dividends, dollar())
+
+
+def dollar() -> pd.Series:
+    return load_usdkrw().dropna()

@@ -8,7 +8,7 @@ Join: manifest rows (`file` = PDF path, legacy `data/pdfs/...` or current, resol
 lake.current_rel) to report-performance records (`source_file` = transcript path) by (school, file stem).
 Reports without a manifest row are omitted, never guessed.
 
-Contract (read by portfolio/replay.py; do not rename fields):
+Contract (read by portfolio/account/backtest.py; do not rename fields):
   {"schema_version": "1.0", "generated_at": <ISO>, "method": "...", "first_seen": {"<source_file>": "YYYY-MM-DD"}}
 
 Deterministic: an unchanged result keeps the previous generated_at, so a no-op run leaves no diff.
@@ -26,10 +26,8 @@ import sys
 from pathlib import PurePosixPath
 
 from verdict import lake
-from verdict.collect.sources import manifest_stems
+from verdict.collect.manifest import manifest_stems
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 SCHEMA_VERSION = "1.0"
 OUTPUT = lake.SILVER_REPORT_FIRST_SEEN

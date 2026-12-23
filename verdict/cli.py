@@ -33,10 +33,6 @@ import typer
 
 from verdict.lake import ROOT
 
-for _stream in (sys.stdout, sys.stderr):  # ✔ and ▶ do not exist in a Korean Windows console's cp949
-    if hasattr(_stream, "reconfigure"):
-        _stream.reconfigure(encoding="utf-8", errors="replace")
-
 app = typer.Typer(add_completion=False, no_args_is_help=True, help=__doc__.split("\n\n")[0])
 
 
@@ -67,12 +63,11 @@ STEPS = (
 )
 # One lane per club site, all lanes at once: each site still sees one polite request at a time, and the
 # manifest store (collect/manifest.py) lets the lanes save side by side. Within a lane the commands run in
-# order: collect.clubs reads the item list the KUVIC browser collector writes.
+# order: `kuvic --items` reads the list the browser wrote.
 COLLECT_LANES = (
-    ("kuvic", (("verdict.collect.kuvic_browser",), ("verdict.collect.clubs", "--source", "kuvic"),
-               ("verdict.collect.clubs", "--source", "kuvic-items"))),
-    ("yig", (("verdict.collect.clubs", "--source", "yig"),)),
-    ("star", (("verdict.collect.clubs", "--source", "star"),)),
+    ("kuvic", (("verdict.collect.kuvic_browser",), ("verdict.collect.kuvic",), ("verdict.collect.kuvic", "--items"))),
+    ("yig", (("verdict.collect.yig",),)),
+    ("star", (("verdict.collect.star",),)),
     ("smic", (("verdict.collect.smic",),)),
     ("ewha", (("verdict.collect.ewha",),)),
     ("voera", (("verdict.collect.voera",),)),
@@ -80,14 +75,16 @@ COLLECT_LANES = (
 # Commands with options of their own: name -> (module, help).
 JOBS = {
     "transcribe": ("verdict.collect.transcribe", "Transcribe PDFs that have no current markdown (needs tools/kordoc)."),
-    "naver": ("verdict.market.naver", "Private naver-stock data: open the screen, rerun its backtests, publish what may be shown (needs gh login)."),
+    "naver": ("verdict.market.command", "Private naver-stock data: open the screen, rerun its backtests, publish what may be shown (needs gh login)."),
     "factory": ("verdict.factory.command", "Strategies as files: read one, search its settings, judge it (docs/ALPHA-FACTORY.md)."),
     "params": ("verdict.backtest.parameters", "Rerun every setting around the ones in use, for the overfitting page (by hand; needs cache/naver)."),
-    "account": ("verdict.portfolio.account", "Funded account: start it, replay or check its records, cancel a plan (docs/FUNDED-ACCOUNT.md)."),
+    "account": ("verdict.portfolio.account.command", "Funded account: start it, replay or check its records, cancel a plan (docs/FUNDED-ACCOUNT.md)."),
     "orders": ("verdict.telegram.orders", "Send the evening's order cards to Telegram; --dry-run draws them only."),
     "stops": ("verdict.telegram.stops", "Send a Telegram alert when a held share trades below its stop; --dry-run prints it."),
     "refreshed": ("verdict.telegram.refreshed", "Answer the Telegram command that started a refresh."),
     "webhook": ("verdict.telegram.webhook", "Set up the Telegram bot's webhook on Vercel."),
+    "evaluate": ("verdict.reports.evaluate", "Measure a change to the parser against the hand-labelled reports."),
+    "health": ("verdict.ops.health", "The publication gates on their own; --dry-run sends nothing."),
     "prune": ("verdict.ops.prune", "Delete old Vercel deployments."),
 }
 
@@ -130,7 +127,7 @@ def step_index(name: str) -> int:
 def steps() -> None:
     """List the publish steps in order."""
     for i, s in enumerate(STEPS, 1):
-        typer.echo(f"{i:>2}. {s.name:<11} {s.module:<30} {s.about}")
+        typer.echo(f"{i:>2}. {s.name:<12} {s.module:<28} {s.about}")
 
 
 @app.command()

@@ -1,3 +1,4 @@
+"""The published summary of each strategy and its trades as CSV."""
 from __future__ import annotations
 
 import csv

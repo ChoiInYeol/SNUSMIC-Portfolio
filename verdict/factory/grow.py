@@ -109,7 +109,7 @@ def fixed(spec: specs.Spec, change: dict) -> specs.Spec:
     """The file with these entries written in; what is written is searched no more."""
     doc = copy.deepcopy(spec.doc)
     for path, value in change.items():
-        specs._set(doc, path, value)
+        specs.put(doc, path, value)
     doc["off"] = [path for path in doc.get("off", []) if path not in change]
     doc["search"] = {k: v for k, v in doc.get("search", {}).items() if k not in change}
     return specs.Spec(spec.key, doc)
@@ -130,7 +130,7 @@ def moved(spec: specs.Spec, path: str, value) -> specs.Spec:
     if value is False and "." in path:
         doc["off"].append(path)
     else:
-        specs._set(doc, path, value)
+        specs.put(doc, path, value)
     if name_of(value) not in {name_of(v) for v in doc["search"][path]}:
         doc["search"][path].append(value)
     return specs.Spec(spec.key, doc)
@@ -138,7 +138,7 @@ def moved(spec: specs.Spec, path: str, value) -> specs.Spec:
 
 def present(spec: specs.Spec, path: str):
     """What the strategy has there; False where it has nothing."""
-    value = None if path in spec.doc.get("off", []) else specs._get(spec.doc, path)
+    value = None if path in spec.doc.get("off", []) else specs.get(spec.doc, path)
     return False if value is None else value
 
 
@@ -169,7 +169,7 @@ def _crowd_run(spec: specs.Spec, settings: list, universe: str, keep: bool) -> t
     name = name_of(spec.doc, universe)
     if name not in _held:
         found = sweep.run(spec, universe, settings)
-        result = sweep._gaps(found), found["held"][:, 0]
+        result = sweep.monthly_gaps(found), found["held"][:, 0]
         if not keep:
             return result
         if len(_held) >= 8:
@@ -245,7 +245,7 @@ def standing(spec: specs.Spec, since: str | None = None) -> dict:
     out, universe = {}, spec.doc["universe"]
     for name, u in (("new", universe), ("old", sweep.OLD[universe])):
         p = panels.load(u)
-        r = study.run(sweep._swap(spec.plan(), u))
+        r = study.run(sweep.on_universe(spec.plan(), u))
         days, bench = p.days[p.first:], np.asarray(p.bench)[p.first:] / np.asarray(p.bench)[p.first - 1]
         ends = np.append(np.flatnonzero(days.month[1:] != days.month[:-1]), len(days) - 1)
         edge = int(ends[int(len(ends) * study.SEEN) - 1]) + 1

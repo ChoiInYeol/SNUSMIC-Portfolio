@@ -1,4 +1,4 @@
-# 학회 리포트 전략을 한 번에 하나씩 키운다. 형식과 채택 기준은 scripts/factory/grow.py에 있다.
+# 학회 리포트 전략을 한 번에 하나씩 키운다. 형식과 채택 기준은 verdict/factory/grow.py에 있다.
 # label은 화면에 쓰는 이름이고 계산에는 쓰지 않는다. 값은 널리 쓰는 것만 세 개씩 적는다.
 base = "report-signals"
 rounds = 6

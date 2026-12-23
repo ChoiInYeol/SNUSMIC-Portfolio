@@ -16,8 +16,8 @@
 
 - 다시 계산한 구간은 그날 실제로 낸 주문이 아니므로 **백테스트 구간**이다. 실전 구간과 실전 수익률은 v2를 연 날부터 다시 센다.
 - 2026-10-21부터 v1이 실제로 동결했던 계획과 체결은 `data/bronze/portfolio/funded-w50-v1/`에 고치지 않고 보관한다. 더는 읽지 않는다. 그 안의 `corrections/`는 실행되지 않은 매도 지시다.
-- 다음에 같은 일이 생기면 같은 절차를 쓴다: 데이터를 고치고, `verdict/lake.py`와 `verdict/portfolio/account.py`의 계정 ID를 올리고,
-  `verdict/portfolio/replay.py --end-at <지금>` 뒤에 `verdict/portfolio/account.py init --seed-backtest`.
+- 다음에 같은 일이 생기면 같은 절차를 쓴다: 데이터를 고치고, `verdict/lake.py`와 `verdict/portfolio/account/rules.py`의 계정 ID를 올리고,
+  `uv run python -m verdict.portfolio.account.backtest --end-at <지금>` 뒤에 `uv run va account init --seed-backtest`.
 
 ## 계정 조건
 
@@ -43,7 +43,7 @@
 ## 개시
 
 계정은 자동으로 시작하지 않는다(2026-10-20 현재 **미개시**, genesis 없음). 파이프라인 훅
-(`verdict/backtest/run.py` → `portfolio.account.capture`)은 genesis가 없으면 아무것도 쓰지 않는다.
+(`verdict/backtest/run.py` → `verdict/portfolio/account/capture.py`)은 genesis가 없으면 아무것도 쓰지 않는다.
 사용자가 개시 시점과 납입일을 결정한 뒤 운영자가 기본값 없는 명령으로 append-only genesis를 쓴다.
 
 ```powershell
@@ -76,9 +76,9 @@ uv run va account init --epoch 2026-10-21T20:30:00+09:00 `
 - **체결(fill)**: 다음 세션 기록에 실제 시가가 생긴 뒤에만 재생 원장이 만든다. `plan_id`·`order_id`로 계획을 가리키며
   계획과 같은 객체가 아니다. 계획의 추정 수량을 체결 수량으로 표시하지 않는다.
 - **개정/취소**: 같은 시장·거래일 계획을 다시 만들 때 결정이 같으면 새 파일을 쓰지 않는다. 시가 전 새 관측(예: 늦게 수집된
-  리포트)이 결정을 바꾸면 `r02`가 `supersedes`와 `revision_reason`을 가진다. `verdict/portfolio/account.py cancel --market KR --day …
+  리포트)이 결정을 바꾸면 `r02`가 `supersedes`와 `revision_reason`을 가진다. `uv run va account cancel --market KR --day …
   --reason …`은 주문 없는 `cancelled` 개정을 쓴다. 취소는 최종이다: 이후 파이프라인 재실행은 계획을 다시 활성화하지 않고,
-  `verdict/portfolio/account.py uncancel --market … --day … --reason …`(시가 전, 현재 데이터로 재작성)만 되살린다. 결정 비교는
+  `uv run va account uncancel --market … --day … --reason …`(시가 전, 현재 데이터로 재작성)만 되살린다. 결정 비교는
   방향·종목·추정 수량·제외·납입만 보며 부동소수 예산의 몇 원 차이로는 개정·재전송하지 않는다. 대상 시가가 지난 계획은 바꿀 수 없다.
 
 ## 시점
@@ -135,7 +135,7 @@ uv run va account init --epoch 2026-10-21T20:30:00+09:00 `
   아니면 그 시장은 "계획 없음, 주문 보류"로 적고 종료 코드 1로 실패해 지연을 드러낸다. 오래된 계획을 오늘 계획으로 재전송하지 않는다.
 - 영수증 키는 `sha256("orders:{plan_id}:{chat}")`: 같은 개정은 한 번만, 개정(r02)은 새로 보낸다.
 - `.github/workflows/funded-orders.yml`은 고정 시각이 아니라 main의 `refresh-daily` 성공 뒤 `workflow_run`으로 실행한다
-  (백테스트 훅이 계획을 동결하고, 전송 직전에 이 워크플로가 `verdict/portfolio/account.py --check`로 재생 검증한다).
+  (백테스트 훅이 계획을 동결하고, 전송 직전에 이 워크플로가 `uv run va account --check`로 재생 검증한다).
   영수증 캐시는 restore/save로 나눠 실패한 실행에서도 저장한다(부분 전송 후 재실행 시 성공한 계획은 다시 보내지 않음.
   한 계획의 메시지 일부만 간 경우는 그 계획 전체를 다시 보낸다). 수동 실행 기본값은 dry-run이다.
 - 장중 예고는 `verdict/telegram/stops.py`(`stop-watch.yml`)가 맡는다: 마감 전 Yahoo 분봉이 손절가 아래인 국내 보유 종목만 하루 한 번 보낸다.
@@ -153,8 +153,8 @@ Secrets `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` 설정 방법은 [PORTFOLIO.md]
 
 | 구간 | 기간 | 만든 것 | 성격 |
 |---|---|---|---|
-| 백테스트 구간 (simulated) | 2023-07-03 ~ 실전 개시 직전 | `verdict/portfolio/replay.py` → Silver `data/silver/portfolio/funded-w50-v2-backtest.json` | 모의. 동결된 실전 계획이 아님 |
-| 실전 구간 | 개시(epoch) 이후 | `verdict/portfolio/account.py` Bronze 계획·세션·납입 → Silver/Gold | 시가 전에 동결된 실전 계획 |
+| 백테스트 구간 (simulated) | 2023-07-03 ~ 실전 개시 직전 | `verdict/portfolio/account/backtest.py` → Silver `data/silver/portfolio/funded-w50-v2-backtest.json` | 모의. 동결된 실전 계획이 아님 |
+| 실전 구간 | 개시(epoch) 이후 | `verdict/portfolio/account/`의 Bronze 계획·세션·납입 → Silver/Gold | 시가 전에 동결된 실전 계획 |
 
 - **같은 결정 코드.** 백테스트는 메모리 안에서 매일 20:30 KST 파이프라인 저녁을 흉내 내며 실전과 똑같이
   `build_plan`(기준 종가로 동결, 대상 시가를 보지 않음)과 `_run`(실제 다음 시가 체결, 정수 주식, 납입은 원금)을 호출한다.
@@ -179,8 +179,8 @@ Secrets `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` 설정 방법은 [PORTFOLIO.md]
   실전 TWR은 개시부터. 합산 TWR = (1+백테스트)×(1+실전)−1. `performance`는 계정 잔고 합계이며 `scope:
   combined_backtest_and_live`로 백테스트 포함임을 표시한다. 웹 경계(zod)는 실전 손익에 백테스트 손익을 섞거나
   라벨 없이 합산하면 거부한다. `history` 행은 `segment`를 가진다.
-- **검증 경계.** `verdict/portfolio/replay.py --check`는 로컬 시세(git 제외)로 전체를 재계산해 비교한다. CI의
-  `verdict/portfolio/account.py --check`는 Bronze 재생과 백테스트 산출물 해시 일치를 검사하며 시세 재계산은 주장하지 않는다.
+- **검증 경계.** `uv run python -m verdict.portfolio.account.backtest --check`는 로컬 시세(git 제외)로 전체를 재계산해 비교한다. CI의
+  `uv run va account --check`는 Bronze 재생과 백테스트 산출물 해시 일치를 검사하며 시세 재계산은 주장하지 않는다.
 
 ## 사용자 결정 (2026-10-21)
 

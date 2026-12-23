@@ -9,7 +9,7 @@ import requests
 
 from verdict import lake
 from verdict.backtest import fx
-from verdict.portfolio import account
+from verdict.portfolio.account import bronze, capture, command, plans, replay, rules
 from verdict.prices import calendars
 from verdict.telegram import orders
 
@@ -56,13 +56,13 @@ def run(now, *, prices=None, positions=None, reports=(), kospi=None, sp500=None,
     """One pipeline evening. The first call starts the account exactly as `init` would (explicit rule)."""
     prices = prices or {"005930": frame("KR", 10_000.0), "AAPL": frame("US", 100.0)}
     if start and not (lake.BRONZE_FUNDED / "account.json").exists():
-        account.start_account(epoch=now, contribution_day=account.contribution_day_rule("first-trading-day", "proposed"),
-                         as_of=now.astimezone(account.KST).date().isoformat(), positions=HELD if positions is None else positions,
-                         reports=list(reports), policy=POLICY)
-    return account.capture(as_of=now.astimezone(account.KST).date().isoformat(), positions=HELD if positions is None else positions,
-                      prices=prices, core={"INDEX:KOSPI": kospi if kospi is not None else benchmark("KR"),
-                                           "INDEX:SP500": sp500 if sp500 is not None else benchmark("US")},
-                      reports=list(reports), ticker_reports={}, policy=POLICY if policy is None else policy, now=now)
+        capture.start_account(epoch=now, contribution_day=rules.contribution_day_rule("first-trading-day", "proposed"),
+                              as_of=now.astimezone(rules.KST).date().isoformat(), positions=HELD if positions is None else positions,
+                              reports=list(reports), policy=POLICY)
+    return capture.capture(as_of=now.astimezone(rules.KST).date().isoformat(), positions=HELD if positions is None else positions,
+                           prices=prices, core={"INDEX:KOSPI": kospi if kospi is not None else benchmark("KR"),
+                                                "INDEX:SP500": sp500 if sp500 is not None else benchmark("US")},
+                           reports=list(reports), ticker_reports={}, policy=POLICY if policy is None else policy, now=now)
 
 
 def gold():
@@ -73,20 +73,20 @@ def gold():
 
 @pytest.mark.parametrize("installments, principal", [(24, 98_000_000), (48, 170_000_000), (120, 530_000_000)])
 def test_principal_oracle(installments, principal):
-    assert account.principal_after(installments) == principal
+    assert rules.principal_after(installments) == principal
 
 
 def test_contribution_steps_every_24_installments():
-    assert [account.contribution_amount(n) for n in (1, 24, 25, 48, 49, 72, 73)] == \
+    assert [rules.contribution_amount(n) for n in (1, 24, 25, 48, 49, 72, 73)] == \
         [2_000_000, 2_000_000, 3_000_000, 3_000_000, 4_000_000, 4_000_000, 5_000_000]
 
 
 def test_contribution_day_is_first_kr_trading_day_after_epoch_month_rolling_holidays():
     epoch = dt.date(2026, 10, 20)
-    assert account.contribution_date(1, epoch) == dt.date(2026, 11, 2)   # Nov 1 is a Sunday
-    assert account.contribution_date(3, epoch) == dt.date(2027, 1, 4)    # Jan 1 holiday + weekend
-    assert account.CONFIG["contribution_day"]["label"] == "제안값(미확정)"
-    assert account.CONFIG["contribution_day"]["status"] == "proposed_unconfirmed"
+    assert rules.contribution_date(1, epoch) == dt.date(2026, 11, 2)   # Nov 1 is a Sunday
+    assert rules.contribution_date(3, epoch) == dt.date(2027, 1, 4)    # Jan 1 holiday + weekend
+    assert rules.CONFIG["contribution_day"]["label"] == "제안값(미확정)"
+    assert rules.CONFIG["contribution_day"]["status"] == "proposed_unconfirmed"
 
 
 def test_replayed_contributions_raise_principal_but_never_returns(lake_tmp):
@@ -95,7 +95,7 @@ def test_replayed_contributions_raise_principal_but_never_returns(lake_tmp):
     doc = gold()
     perf = doc["performance"]
     assert [c["installment"] for c in doc["contributions"]] == [1, 2]
-    assert perf["principal_krw"] == account.principal_after(2) == 54_000_000
+    assert perf["principal_krw"] == rules.principal_after(2) == 54_000_000
     assert perf["nav_krw"] == perf["principal_krw"] and perf["investment_pnl_krw"] == 0
     assert perf["twr_pct"] == 0 and perf["fees_krw"] == 0
     assert doc["contributions"][0]["late"] is True  # recorded after its scheduled deposit: effective when recorded
@@ -110,7 +110,7 @@ def test_correcting_an_old_report_does_not_make_it_a_new_signal(lake_tmp, monkey
     monkeypatch.setattr(lake, "SILVER_REPORT_FIRST_SEEN", held)
     day = dt.date
     run(at("2026-10-20"), positions={}, reports=[(day(2019, 8, 11), "075580", "old.md", 1)])
-    recorded = lambda: sorted((s["source"], s["ticker"]) for s in account.load_bronze()["signals"])
+    recorded = lambda: sorted((s["source"], s["ticker"]) for s in bronze.load_bronze()["signals"])
     # The old file turns out to be about another share, and a file first held after the opening arrives.
     corrected = (day(2019, 8, 11), "ADBE", "old.md", 1)
     run(at("2026-10-21"), positions={}, reports=[corrected, (day(2026, 10, 3), "005930", "fresh.md", 1)])
@@ -147,7 +147,7 @@ def test_reoptimization_preserves_funded_policy_and_continues_capture(lake_tmp, 
         for day in ("2026-10-21", "2026-10-22", "2026-10-23"):
             run(at(day), prices=prices, reports=reports, policy=policy)
         assert all(p.read_bytes() == content for p, content in frozen.items())
-        account.write(check=True)
+        replay.write(check=True)
         return gold(), {p.relative_to(lake.BRONZE_FUNDED): p.read_bytes()
                         for p in lake.BRONZE_FUNDED.rglob("*.json")}
 
@@ -250,7 +250,7 @@ def test_insufficient_cash_and_simultaneous_orders_follow_funding_order(lake_tmp
 
 
 def test_index_allweather_is_never_an_orderable_ticker(lake_tmp):
-    assert account.instrument("INDEX:AllWeather", "KR") == (None, "지수·합성 상품은 주문 불가")
+    assert rules.instrument("INDEX:AllWeather", "KR") == (None, "지수·합성 상품은 주문 불가")
     run(at("2026-10-20"), positions={"INDEX:AllWeather": {"market": "KR", "display_name": "올웨더"}, **HELD})
     doc = gold()
     plan = doc["latest_plans"]["KR"]
@@ -265,7 +265,7 @@ def test_index_allweather_is_never_an_orderable_ticker(lake_tmp):
 def test_plans_dedupe_and_revisions_are_explicit_and_frozen_after_open(lake_tmp):
     run(at("2026-10-20"))
     run(at("2026-10-20", dt.time(12, 0)))
-    folder = lake_tmp / "bronze" / "plans" / "KR" / "2026-10-21" / account.POLICY_VERSION
+    folder = lake_tmp / "bronze" / "plans" / "KR" / "2026-10-21" / rules.POLICY_VERSION
     assert [p.name for p in folder.glob("r*.json")] == ["r01.json"]
     report = [(dt.date(2026, 10, 20), "000660", "2026-10-20_hynix.md", 3)]
     prices = {"005930": frame("KR", 10_000.0), "AAPL": frame("US", 100.0), "000660": frame("KR", 50_000.0)}
@@ -275,12 +275,12 @@ def test_plans_dedupe_and_revisions_are_explicit_and_frozen_after_open(lake_tmp)
     assert {o["ticker"] for o in revised["orders"]} == {"005930", "000660"}
     assert [p["status"] for p in gold()["plans"] if p["market"] == "KR"] == ["superseded", "active"]
     with pytest.raises(ValueError, match="immutable"):
-        account.cancel_plan("KR", "2026-10-21", "late", at("2026-10-21", dt.time(0, 30)))
+        plans.cancel_plan("KR", "2026-10-21", "late", at("2026-10-21", dt.time(0, 30)))
 
 
 def test_cancelled_plan_never_fills(lake_tmp):
     run(at("2026-10-20"))
-    account.cancel_plan("KR", "2026-10-21", "operator test", at("2026-10-20", dt.time(12, 0)))
+    plans.cancel_plan("KR", "2026-10-21", "operator test", at("2026-10-20", dt.time(12, 0)))
     run(at("2026-10-21"))
     doc = gold()
     assert [p["outcome"] for p in doc["plans"] if p["trading_day"] == "2026-10-21" and p["market"] == "KR"] == ["superseded", "cancelled"]
@@ -296,17 +296,17 @@ def test_not_ready_data_records_no_session_and_no_plan(lake_tmp):
 
 def test_session_addenda_repeat_and_advance_without_rewriting_observations(lake_tmp):
     prices = {t: frame("KR", 10_000.0) for t in ("005930", "000660", "035420")}
-    args = dict(market="KR", prices=prices, benchmark=benchmark("KR"), fx_series=fx._USDKRW, atr_column="atr")
+    args = dict(market="KR", prices=prices, benchmark=benchmark("KR"), fx_series=fx.usdkrw, atr_column="atr")
     folder = lake.BRONZE_FUNDED / "sessions" / "KR"
-    account.record_sessions(universe=["005930"], now=at("2026-10-26"), **args)
+    capture.record_sessions(universe=["005930"], now=at("2026-10-26"), **args)
     base = (folder / "2026-10-26.json").read_bytes()
-    account.record_sessions(universe=["005930", "000660"], now=at("2026-10-26", dt.time(12)), **args)
+    capture.record_sessions(universe=["005930", "000660"], now=at("2026-10-26", dt.time(12)), **args)
     first = (folder / "2026-10-26~01.json").read_bytes()
-    same = account.record_sessions(universe=["005930", "000660"], now=at("2026-10-26", dt.time(13)), **args)
+    same = capture.record_sessions(universe=["005930", "000660"], now=at("2026-10-26", dt.time(13)), **args)
     assert same["ready"] and same["recorded_through"] == "2026-10-26" and same["written"] == []
-    account.record_sessions(universe=list(prices), now=at("2026-10-26", dt.time(14)), **args)
+    capture.record_sessions(universe=list(prices), now=at("2026-10-26", dt.time(14)), **args)
     assert set(json.loads((folder / "2026-10-26~02.json").read_text())["bars"]) == {"035420"}
-    later = account.record_sessions(universe=list(prices), now=at("2026-10-27"), **args)
+    later = capture.record_sessions(universe=list(prices), now=at("2026-10-27"), **args)
     assert later["ready"] and later["recorded_through"] == "2026-10-27" and later["written"] == ["2026-10-27"]
     assert (folder / "2026-10-26.json").read_bytes() == base
     assert (folder / "2026-10-26~01.json").read_bytes() == first
@@ -322,20 +322,19 @@ def test_benchmark_bar_on_a_calendar_holiday_fails_loudly(lake_tmp):
 
 def test_account_does_not_start_without_explicit_init(lake_tmp, monkeypatch):
     assert run(at("2026-10-20"), start=False) is None  # the pipeline hook never creates a genesis
-    assert not (lake_tmp / "bronze").exists() and account.write() is None
+    assert not (lake_tmp / "bronze").exists() and replay.write() is None
     now = at("2026-10-20")
     with pytest.raises(ValueError, match="24 hours"):
-        account.init(epoch=now + dt.timedelta(minutes=1), contribution_day="first-trading-day", status="proposed", now=now)
+        capture.init(epoch=now + dt.timedelta(minutes=1), contribution_day="first-trading-day", status="proposed", now=now)
     with pytest.raises(ValueError, match="24 hours"):
-        account.init(epoch=now - dt.timedelta(days=2), contribution_day="first-trading-day", status="proposed", now=now)
+        capture.init(epoch=now - dt.timedelta(days=2), contribution_day="first-trading-day", status="proposed", now=now)
     with pytest.raises(ValueError, match="day of month"):
-        account.contribution_day_rule("31", "proposed")
+        rules.contribution_day_rule("31", "proposed")
     with pytest.raises(ValueError, match="status"):
-        account.contribution_day_rule("first-trading-day", "")
+        rules.contribution_day_rule("first-trading-day", "")
     monkeypatch.setattr("sys.argv", ["account", "init", "--epoch", now.isoformat()])
-    import runpy
     with pytest.raises(SystemExit):  # argparse: --contribution-day and its status are required
-        runpy.run_module("verdict.portfolio.account", run_name="__main__")
+        command.main()
     assert not (lake_tmp / "bronze").exists()
 
 
@@ -347,32 +346,32 @@ def test_init_writes_genesis_from_published_holdings_with_explicit_rule(lake_tmp
     perf.write_text("source_file,report_date,market,ticker,rating_class\na/2026-10-01_x.md,2026-10-01,KR,660,buy\n", encoding="utf-8")
     monkeypatch.setattr(lake, "GOLD_BACKTEST", web / "backtest.json"); monkeypatch.setattr(lake, "GOLD_REPORT_PERFORMANCE", perf)
     with pytest.raises(ValueError, match="newer than the epoch"):
-        account.init(epoch=at("2026-10-20", dt.time(10, 0)), contribution_day="first-trading-day", status="proposed", now=at("2026-10-20"))
-    genesis = account.init(epoch=at("2026-10-20"), contribution_day="first-trading-day", status="proposed", now=at("2026-10-20"))
+        capture.init(epoch=at("2026-10-20", dt.time(10, 0)), contribution_day="first-trading-day", status="proposed", now=at("2026-10-20"))
+    genesis = capture.init(epoch=at("2026-10-20"), contribution_day="first-trading-day", status="proposed", now=at("2026-10-20"))
     assert genesis["config"]["contribution_day"]["label"] == "제안값(미확정)"
     assert [b["ticker"] for b in genesis["bootstrap"]] == ["005930"] and genesis["bootstrap"][0]["clubs"] == 2
-    assert genesis["known_report_ids"] == [account.report_id(dt.date(2026, 10, 1), "000660", "2026-10-01_x.md")]
+    assert genesis["known_report_ids"] == [capture.report_id(dt.date(2026, 10, 1), "000660", "2026-10-01_x.md")]
     with pytest.raises(FileExistsError):  # the genesis is append-only: a second start is refused
-        account.init(epoch=at("2026-10-20"), contribution_day="25", status="confirmed", now=at("2026-10-20"))
+        capture.init(epoch=at("2026-10-20"), contribution_day="25", status="confirmed", now=at("2026-10-20"))
 
 
 def test_confirmed_day_of_month_rule_changes_schedule_and_label():
-    rule = account.contribution_day_rule("25", "confirmed")
-    config = {**account.CONFIG, "contribution_day": rule}
+    rule = rules.contribution_day_rule("25", "confirmed")
+    config = {**rules.CONFIG, "contribution_day": rule}
     assert rule["label"] == "사용자 확정" and rule["status"] == "user_confirmed"
-    assert account.contribution_date(1, dt.date(2026, 10, 20), config) == dt.date(2026, 11, 25)
-    assert account.contribution_date(2, dt.date(2026, 10, 20), config) == dt.date(2026, 12, 28)  # 12/25 holiday, weekend
+    assert rules.contribution_date(1, dt.date(2026, 10, 20), config) == dt.date(2026, 11, 25)
+    assert rules.contribution_date(2, dt.date(2026, 10, 20), config) == dt.date(2026, 12, 28)  # 12/25 holiday, weekend
 
 
 def test_tampered_bronze_and_drift_are_rejected(lake_tmp):
     run(at("2026-10-20"), positions={})
     run(at("2026-12-01"), positions={})
-    account.write(check=True)
+    replay.write(check=True)
     path = lake_tmp / "bronze" / "contributions" / "0001.json"
     doc = json.loads(path.read_text(encoding="utf-8")); doc["amount_krw"] = 9_000_000
     path.write_text(json.dumps(doc), encoding="utf-8")
     with pytest.raises(ValueError, match="frozen schedule"):
-        account.load_bronze()
+        bronze.load_bronze()
 
 
 # ── telegram ────────────────────────────────────────────────────────────────
@@ -397,7 +396,7 @@ def test_order_message_and_stale_plan_gate(lake_tmp, monkeypatch, capsys):
         def json(self): return {"ok": True}
     calls = []
     monkeypatch.setattr(requests, "post", lambda *a, **kw: calls.append(kw) or Response())
-    monkeypatch.setattr(orders, "_now", lambda: at("2026-10-20", dt.time(12, 0)))
+    monkeypatch.setattr(orders, "utc_now", lambda: at("2026-10-20", dt.time(12, 0)))
     receipt = lake_tmp / "orders.json"
     assert orders.main(["--receipt", str(receipt)]) == 0
     sent = len(calls)
@@ -414,8 +413,8 @@ def test_order_message_and_stale_plan_gate(lake_tmp, monkeypatch, capsys):
 
 def test_cancel_is_final_until_explicit_uncancel(lake_tmp, monkeypatch):
     run(at("2026-10-20"))
-    account.cancel_plan("KR", "2026-10-21", "operator", at("2026-10-20", dt.time(12, 0)))
-    folder = lake_tmp / "bronze" / "plans" / "KR" / "2026-10-21" / account.POLICY_VERSION
+    plans.cancel_plan("KR", "2026-10-21", "operator", at("2026-10-20", dt.time(12, 0)))
+    folder = lake_tmp / "bronze" / "plans" / "KR" / "2026-10-21" / rules.POLICY_VERSION
     run(at("2026-10-20", dt.time(12, 30)))  # routine re-capture before the open
     assert [p.name for p in sorted(folder.glob("r*.json"))] == ["r01.json", "r02.json"]
     assert gold()["latest_plans"]["KR"]["status"] == "cancelled"
@@ -425,14 +424,14 @@ def test_cancel_is_final_until_explicit_uncancel(lake_tmp, monkeypatch):
         def json(self): return {"ok": True}
     calls = []
     monkeypatch.setattr(requests, "post", lambda *a, **kw: calls.append(kw["json"]["text"] if "json" in kw else kw["data"]["caption"] + "\n" + kw["files"]["photo"][1].decode()) or Response())
-    monkeypatch.setattr(orders, "_now", lambda: at("2026-10-20", dt.time(12, 45)))  # before the 13:30 UTC US open
+    monkeypatch.setattr(orders, "utc_now", lambda: at("2026-10-20", dt.time(12, 45)))  # before the 13:30 UTC US open
     receipt = lake_tmp / "orders.json"
     assert orders.main(["--receipt", str(receipt)]) == 0
     assert len(calls) == 1 and "한국 계획 취소" in calls[0].splitlines()[0]
     sent = len(calls)
     run(at("2026-10-20", dt.time(13, 0)))
     assert orders.main(["--receipt", str(receipt)]) == 0 and len(calls) == sent  # nothing new to send
-    revived = account.uncancel_plan("KR", "2026-10-21", "mistake", at("2026-10-20", dt.time(13, 10)))
+    revived = plans.uncancel_plan("KR", "2026-10-21", "mistake", at("2026-10-20", dt.time(13, 10)))
     assert (revived["revision"], revived["status"]) == (3, "active") and revived["orders"]
 
 
@@ -451,13 +450,13 @@ def test_contribution_landing_tomorrow_is_scheduled_not_applied(lake_tmp):
 
 def test_float_budget_drift_does_not_revise_or_resend(lake_tmp):
     run(at("2026-10-20"))
-    folder = lake_tmp / "bronze" / "plans" / "KR" / "2026-10-21" / account.POLICY_VERSION
+    folder = lake_tmp / "bronze" / "plans" / "KR" / "2026-10-21" / rules.POLICY_VERSION
     plan = json.loads((folder / "r01.json").read_text(encoding="utf-8"))
     drifted = {k: v for k, v in plan.items() if k not in ("plan_id", "revision", "frozen_at", "supersedes", "revision_reason", "status")}
     drifted["orders"] = [{**o, "budget_krw": o["budget_krw"] + 3.7} for o in plan["orders"]]
-    assert account.freeze_plan(drifted, at("2026-10-20", dt.time(12, 0)))["plan_id"] == plan["plan_id"]
+    assert plans.freeze_plan(drifted, at("2026-10-20", dt.time(12, 0)))["plan_id"] == plan["plan_id"]
     drifted["orders"] = [{**o, "est_shares": o["est_shares"] - 1} for o in plan["orders"]]
-    assert account.freeze_plan(drifted, at("2026-10-20", dt.time(12, 0)))["revision"] == 2
+    assert plans.freeze_plan(drifted, at("2026-10-20", dt.time(12, 0)))["revision"] == 2
 
 
 def test_an_account_opened_after_the_close_is_not_a_missing_plan():

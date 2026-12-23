@@ -15,4 +15,4 @@ def test_cli_steps_exist_and_the_daily_workflow_runs_all_of_them_in_order():
     for first, last in re.findall(r"uv run va refresh --from (\S+) --to (\S+)", workflow):
         ran += names[names.index(first):names.index(last) + 1]
     assert ran == names
-    assert not re.search("|".join(re.escape(s.module) for s in cli.STEPS), workflow)
+    assert not any(s.module in workflow for s in cli.STEPS)

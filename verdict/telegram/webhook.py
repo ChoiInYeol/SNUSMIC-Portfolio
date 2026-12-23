@@ -30,7 +30,6 @@ PUBLIC_COMMANDS = [
 ADMIN_COMMANDS = PUBLIC_COMMANDS + [{"command": "refresh", "description": "데이터 갱신"}]
 
 WEB_ROOT = "apps/web"
-
 BUILD = lake.ROOT / ".vercel" / "output"
 VERCEL_CLI = "vercel@69.1.0"  # as in refresh-daily.yml
 
@@ -92,7 +91,7 @@ def main():
     if rooms and any(not re.fullmatch(r"-?\d+", room.strip()) for room in rooms.split(",")):
         raise ValueError("TELEGRAM_ALLOWED_CHAT_IDS must be comma-separated numeric chat ids")
     gh_headers = {"Authorization": f"Bearer {token or required('GITHUB_TOKEN')}", "Accept": "application/vnd.github+json"}
-    repository = api("GET", f"https://api.github.com/repos/{repo}", label="GitHub repository validation", headers=gh_headers)
+    api("GET", f"https://api.github.com/repos/{repo}", label="GitHub repository validation", headers=gh_headers)
     if token:
         api("GET", f"https://api.github.com/repos/{repo}/actions/workflows/refresh-daily.yml",
             label="GitHub workflow token validation", headers=gh_headers)

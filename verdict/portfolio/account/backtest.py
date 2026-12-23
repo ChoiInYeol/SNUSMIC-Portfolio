@@ -1,24 +1,17 @@
-"""Backtest segment (백테스트 구간, simulated) of funded-w50-v2 — the seed of the live account.
+"""The account's years before it opened: the same decisions replayed over history, the seed of the live account.
 
-Replays the SAME decision code as the live account over history, in memory, one simulated pipeline
-evening (20:30 KST) at a time: `portfolio.account.build_plan` freezes each market's next-open plan from its
-last completed close, and `portfolio.account._run` fills it at the real next open (integer shares, 0.3% per
-side, contributions as principal, TWR excluding contributions). Sessions enter the simulation only after
-their own market cutoff and signals only after they are available, so a plan never sees its open.
+One simulated evening (20:30 KST) at a time, plans.py freezes each market's next-open plan from its last completed close and
+replay.py fills it at the real next open. Sessions enter only after their own market's cutoff and reports only once they are
+available, so a plan never sees its open. A report is available (AVAILABILITY)
+  publication_date  on the evening it is dated, as in the published W backtest. Not what this pipeline saw: the archive
+                    was collected in 2026-06, so first_seen would leave 2023-2026 empty;
+  first_seen        at the end (UTC) of the day it was first downloaded, kept for comparison.
 
-Signal availability (AVAILABILITY):
-  publication_date — a buy report is public on its report date (20:30 KST that evening), the same rule as
-                     the published W backtest. It is NOT what this pipeline observed: the archive was
-                     bulk-collected in 2026-06, so pipeline first_seen would leave 2023-2026 empty.
-  first_seen       — the pipeline's first download date (UTC day end); kept for comparison.
+It starts on 2023-07-03 with 50,000,000 won and the first contribution, before that open. The result is one silver file,
+lake.SILVER_FUNDED_BACKTEST; the live genesis records its hash (`va account init --seed-backtest`).
 
-Start 2023-07-03 (2023-07-01 is a Saturday): 50,000,000 KRW initial capital and installment 1 land at
-08:30 KST, before that open. Installments on the first KRX trading day of each month (user-confirmed).
-Output: the Silver artifact lake.SILVER_FUNDED_BACKTEST, produced only by this writer. The live genesis
-records its content hash (`portfolio/account.py init --seed-backtest`), so the seeded state is traceable.
-
-    uv run python -m verdict.portfolio.replay --end-at 2026-10-21T00:30:00+09:00
-    uv run python -m verdict.portfolio.replay --check     # recompute from local prices and compare
+    uv run python -m verdict.portfolio.account.backtest --end-at 2026-10-21T00:30:00+09:00
+    uv run python -m verdict.portfolio.account.backtest --check   # recompute from local prices and compare
 """
 from __future__ import annotations
 
@@ -32,11 +25,19 @@ from pathlib import Path
 import pandas as pd
 
 from verdict import lake
-from verdict.backtest.parking import market_open
-from verdict.portfolio import account
-from verdict.prices.calendars import is_trading_day, next_trading_day
+from verdict.backtest.frames import load_prices
+from verdict.backtest.inputs import point_in_time_school_counts
+from verdict.files import replace_atomic
+from verdict.portfolio.account.bronze import canonical_sha256
+from verdict.portfolio.account.capture import contribution_record, report_id
+from verdict.portfolio.account.plans import build_plan, decision, finalize_plan
+from verdict.portfolio.account.replay import run_events, xirr
+from verdict.portfolio.account.rules import (
+    ACCOUNT_ID, ATR_COLUMN, BACKTEST_LABEL, CONFIG, CONTRIBUTION_LEAD, KST, MARKETS, SCHEMA_VERSION, contribution_date,
+    contribution_day_rule, expected_session,
+)
+from verdict.prices.calendars import is_trading_day, market_open, next_trading_day
 from verdict.prices.clock import closed_bar_end
-from verdict.prices.store import replace_atomic
 
 START = dt.date(2023, 7, 3)
 EVENING = dt.time(20, 30)
@@ -50,7 +51,7 @@ METHOD = {
 
 def available_at(report: dict, availability: str) -> dt.datetime | None:
     if availability == "publication_date":
-        return dt.datetime.combine(report["report_date"], EVENING, account.KST)
+        return dt.datetime.combine(report["report_date"], EVENING, KST)
     if report.get("first_seen") is None:
         return None
     return dt.datetime.combine(dt.date.fromisoformat(report["first_seen"]) + dt.timedelta(days=1), dt.time(0), dt.timezone.utc)
@@ -75,19 +76,19 @@ def simulate(*, reports: list[dict], prices: dict, benchmarks: dict[str, pd.Seri
              end_at: dt.datetime, availability: str, start: dt.date = START) -> dict:
     if availability not in AVAILABILITY:
         raise ValueError(f"availability must be one of {AVAILABILITY}")
-    rule = account.contribution_day_rule("first-trading-day", "confirmed", "anchor_month")
-    config = {**account.CONFIG, "contribution_day": rule}
-    epoch = dt.datetime.combine(start, dt.time(8, 30), account.KST)  # installment 1's deposit time, before the open
+    rule = contribution_day_rule("first-trading-day", "confirmed", "anchor_month")
+    config = {**CONFIG, "contribution_day": rule}
+    epoch = dt.datetime.combine(start, dt.time(8, 30), KST)  # installment 1's deposit time, before the open
     if end_at <= epoch:
         raise ValueError("end_at must be after the backtest start")
     timed = sorted(((available_at(r, availability), r) for r in reports), key=lambda x: (x[0] is None, x[0] or epoch, x[1]["id"]))
     known = sorted(r["id"] for at, r in timed if at is not None and at < epoch)
     queue = [(at, r) for at, r in timed if at is not None and at >= epoch and at <= end_at]
-    genesis = {"schema_version": account.SCHEMA_VERSION, "account_id": account.ACCOUNT_ID, "epoch_at": epoch.isoformat(),
+    genesis = {"schema_version": SCHEMA_VERSION, "account_id": ACCOUNT_ID, "epoch_at": epoch.isoformat(),
                "as_of": start.isoformat(), "config": config, "bootstrap": [], "known_report_ids": known,
                "schedule_anchor": start.isoformat(), "seed": None}
     bronze = {"genesis": genesis, "contributions": [], "sessions": {}, "signals": [], "plans": []}
-    atr_column = account.ATR_COLUMN[config["atr_period"]]
+    atr_column = ATR_COLUMN[config["atr_period"]]
     since = start - dt.timedelta(days=10)
     bars = {t: _bar_table(frame, since, atr_column) for t, frame in prices.items()}
     bench = {m: {ts.date().isoformat() for ts, v in s.dropna().items() if ts.date() >= since} for m, s in benchmarks.items()}
@@ -102,7 +103,7 @@ def simulate(*, reports: list[dict], prices: dict, benchmarks: dict[str, pd.Seri
     universe = {"KR": set(), "US": set()}
     instants = [epoch]
     day = start
-    while (evening := dt.datetime.combine(day, EVENING, account.KST)) <= end_at:
+    while (evening := dt.datetime.combine(day, EVENING, KST)) <= end_at:
         instants.append(evening); day += dt.timedelta(days=1)
     if end_at > instants[-1]:
         instants.append(end_at)  # sessions that closed after the last evening belong to this segment, not to the live one
@@ -116,8 +117,8 @@ def simulate(*, reports: list[dict], prices: dict, benchmarks: dict[str, pd.Seri
                                       "market": r["market"], "name": r["name"]})
             universe[r["market"]].add(r["ticker"])
         fx_cap = closed_bar_end("FX", now=now).isoformat()
-        for m in account.MARKETS:
-            cap = account.expected_session(m, now)
+        for m in MARKETS:
+            cap = expected_session(m, now)
             recorded = [d for mm, d in bronze["sessions"] if mm == m]
             last = max(recorded) if recorded else None
             days, cursor = ([cap] if last is None else []), (dt.date.fromisoformat(last) if last else None)
@@ -132,7 +133,7 @@ def simulate(*, reports: list[dict], prices: dict, benchmarks: dict[str, pd.Seri
                     continue
                 i = bisect.bisect_right(fx_days, min(iso, fx_cap))
                 bronze["sessions"][(m, iso)] = {
-                    "schema_version": account.SCHEMA_VERSION, "account_id": account.ACCOUNT_ID, "market": m, "session_date": iso,
+                    "schema_version": SCHEMA_VERSION, "account_id": ACCOUNT_ID, "market": m, "session_date": iso,
                     "observed_at": now.isoformat(),
                     "bars": {t: bars.get(t, {}).get(iso) for t in sorted(universe[m])},
                     "fx_usdkrw": [{"date": fx_days[j], "value": fx_vals[j]} for j in range(max(0, i - 5), i)]}
@@ -142,25 +143,25 @@ def simulate(*, reports: list[dict], prices: dict, benchmarks: dict[str, pd.Seri
                 for t in universe[m] - set(latest["bars"]):
                     latest["bars"][t] = bars.get(t, {}).get(latest["session_date"])
         targets = {}
-        for m in account.MARKETS:
+        for m in MARKETS:
             recorded = [d for mm, d in bronze["sessions"] if mm == m]
             if recorded:
                 targets[m] = market_open(next_trading_day(dt.date.fromisoformat(max(recorded)), m), m)
         if targets:
             n = len(bronze["contributions"]) + 1
-            while market_open(d := account.contribution_date(n, start, config), "KR") - account.CONTRIBUTION_LEAD <= max(targets.values()):
-                bronze["contributions"].append(account.contribution_record(genesis, n, d, now)); n += 1
+            while market_open(d := contribution_date(n, start, config), "KR") - CONTRIBUTION_LEAD <= max(targets.values()):
+                bronze["contributions"].append(contribution_record(genesis, n, d, now)); n += 1
         for m in sorted(targets, key=targets.get):
-            body = account.build_plan(bronze, m, now)
+            body = build_plan(bronze, m, now)
             if body is None:
                 continue
             key = (m, body["trading_day"]); latest = plan_index.get(key)
             candidate = {**body, "status": "active"}
-            if latest and account._core(latest) == account._core(candidate):
+            if latest and decision(latest) == decision(candidate):
                 continue
-            plan = account.finalize_plan(candidate, latest, now)
+            plan = finalize_plan(candidate, latest, now)
             plan_index[key] = plan; bronze["plans"].append(plan)
-    st = account._run(bronze, until=end_at)
+    st = run_events(bronze, until=end_at)
     return {"bronze": bronze, "state": st, "issues": issues, "epoch": epoch}
 
 
@@ -175,7 +176,7 @@ def artifact(result: dict, *, end_at: dt.datetime, availability: str, inputs: di
               for s in st["signals"].values() if s["status"] == "queued"]
     positions = [{**p} for p in sorted(st["positions"].values(), key=lambda p: p["ticker"])]
     doc = {
-        "schema_version": "1.0", "account_id": account.ACCOUNT_ID, "segment": "backtest", "label": account.BACKTEST_LABEL,
+        "schema_version": "1.0", "account_id": ACCOUNT_ID, "segment": "backtest", "label": BACKTEST_LABEL,
         "availability": availability, "method": METHOD[availability],
         "start_at": epoch.isoformat(), "end_at": end_at.isoformat(), "schedule_anchor": bronze["genesis"]["schedule_anchor"],
         "config": cfg, "inputs": inputs, "marks": st["marks"],
@@ -183,7 +184,7 @@ def artifact(result: dict, *, end_at: dt.datetime, availability: str, inputs: di
                     "cash_krw": round(st["cash"], 2), "investment_pnl_krw": round(st["nav"] - st["principal"], 2),
                     "twr_pct": round((st["twr_factor"] - 1) * 100, 6), "installments_applied": len(st["applied"]),
                     "fees_krw": round(st["fees"], 2), "realized_pnl_krw": round(st["realized"], 2),
-                    "xirr_pct": account._xirr(flows), "plans": len(bronze["plans"]),
+                    "xirr_pct": xirr(flows), "plans": len(bronze["plans"]),
                     "fills": sum(f["status"] == "filled" for f in st["fills"]), "signals": len(bronze["signals"])},
         "history": st["history"], "fills": st["fills"], "contributions": st["applied"],
         "end_state": {"cash_krw": round(st["cash"], 2), "principal_krw": round(st["principal"], 2),
@@ -193,14 +194,12 @@ def artifact(result: dict, *, end_at: dt.datetime, availability: str, inputs: di
                       "twr_factor": st["twr_factor"]},
         "data_issues": result["issues"],
     }
-    doc["run_id"] = account.canonical_sha256(doc)[:16]
+    doc["run_id"] = canonical_sha256(doc)[:16]
     return doc
 
 
 def load_inputs(availability: str) -> tuple[list[dict], dict, dict, pd.Series, dict]:
     """Local inputs only (no network): gold report performance, silver prices, KOSPI/S&P500/USDKRW."""
-    from verdict.backtest.warehouse import load_prices
-    from verdict.backtest.run import point_in_time_school_counts
     perf = pd.read_csv(lake.GOLD_REPORT_PERFORMANCE, encoding="utf-8-sig", dtype={"ticker": str})
     perf = perf[perf["ticker"].notna() & perf["report_date"].notna() & (perf["rating_class"] == "buy")].copy()
     perf["ticker_key"] = [str(t).zfill(6) if str(m) == "KR" else str(t) for t, m in zip(perf["ticker"], perf["market"])]
@@ -221,7 +220,7 @@ def load_inputs(availability: str) -> tuple[list[dict], dict, dict, pd.Series, d
                 continue
             prices[ticker] = frame
         source = Path(str(row.source_file)).name
-        reports.append({"id": account.report_id(day, ticker, source), "ticker": ticker, "market": market,
+        reports.append({"id": report_id(day, ticker, source), "ticker": ticker, "market": market,
                         "name": str(row.display_name) if pd.notna(row.display_name) else ticker, "source": source,
                         "clubs": clubs.get((ticker, day), 1), "report_date": day,
                         "first_seen": first_seen.get(str(row.source_file))})

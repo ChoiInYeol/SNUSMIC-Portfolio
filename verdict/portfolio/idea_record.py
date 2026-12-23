@@ -17,8 +17,8 @@ import json
 import pandas as pd
 
 from verdict import lake
-from verdict.backtest.parking import market_open
 from verdict.backtest.slots import STOP
+from verdict.prices.calendars import market_open
 
 LISTS = ("steady", "reports")  # scored here; the signals have their own record (portfolio/forward.py)
 MONTHLY = ("steady",)          # held until a list leaves the share out

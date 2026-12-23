@@ -36,28 +36,26 @@ def test_source_javascript_verification_uses_a_browser_before_retrying_json(monk
     monkeypatch.setattr(smic, "polite_get", get)
     monkeypatch.setattr(smic, "establish_browser_session", lambda url: calls.append(url))
     assert smic.fetch_posts_page(1) == ([POST], 79)
-    assert len(calls) == 1 and calls[0].startswith(smic.SMIC_API)
+    assert len(calls) == 1 and calls[0].startswith(smic.API)
 
 
 @pytest.mark.parametrize("bad", [ValueError("HTML"), {}, [], [{"id": 1}]])
 def test_repeated_malformed_response_fails_collection(monkeypatch, bad):
     monkeypatch.setattr(smic, "polite_get", lambda *a, **kw: Response(bad))
-    monkeypatch.setattr(smic, "load_manifest", lambda: [])
-    monkeypatch.setattr(smic, "build_sha_index", lambda: {})
+    monkeypatch.setattr(smic.manifest, "load", lambda: [])
     with pytest.raises(RuntimeError, match="collection incomplete"):
         smic.collect_smic(limit=None, full=False)
 
 
 def test_cli_returns_nonzero_on_collection_failure(monkeypatch):
-    monkeypatch.setattr("sys.argv", ["verdict/collect/smic.py"])
+    monkeypatch.setattr("sys.argv", ["smic"])
     def fail(**kwargs): raise RuntimeError("SMIC collection incomplete")
     monkeypatch.setattr(smic, "collect_smic", fail)
     assert smic.main() == 1
 
 
 def test_pdf_download_failure_is_not_a_successful_refresh(monkeypatch):
-    monkeypatch.setattr(smic, "load_manifest", lambda: [])
-    monkeypatch.setattr(smic, "build_sha_index", lambda: {})
+    monkeypatch.setattr(smic.manifest, "load", lambda: [])
     monkeypatch.setattr(smic, "fetch_posts_page", lambda page: ([POST], 1))
     monkeypatch.setattr(smic, "download_pdf", lambda entry, *args: entry.update(error="download failed"))
     with pytest.raises(RuntimeError, match="PDF download failures"):

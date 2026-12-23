@@ -17,7 +17,7 @@ import pandas as pd
 import pytest
 from conftest import flat_ohlcv, load_via_pipeline, make_report_entry
 
-from verdict.backtest import fx, strategies
+from verdict.backtest import fx, msharpe
 
 
 @pytest.fixture()
@@ -51,7 +51,7 @@ def constant_us_world(tmp_path):
 
 def test_monthly_rebalance_holds_us_position_flat(constant_us_world):
     w = constant_us_world
-    result = strategies.run_portfolio_opt(
+    result = msharpe.run_portfolio_opt(
         w["prices"], w["reports"], w["calendar"], "FX회귀",
         variant="msharpe",
         ticker_reports=w["ticker_reports"],
@@ -96,7 +96,7 @@ def test_nav_collapse_guard_fires(tmp_path):
     schedule = {d: {"KRX1": 1.0} for d in month_ends}
 
     with pytest.raises(RuntimeError, match="NAV"):
-        strategies.run_portfolio_opt(
+        msharpe.run_portfolio_opt(
             {"KRX1": df}, reports, calendar, "NAV가드",
             variant="msharpe",
             ticker_reports=ticker_reports,

@@ -26,9 +26,9 @@ import pandas as pd
 import requests
 
 from verdict import lake
-from verdict.backtest.warehouse import _fetch_index_yf
 from verdict.prices import marcap
 from verdict.prices.clock import closed_bar_end
+from verdict.prices.indices import fetch_yahoo_index
 from verdict.prices.store import flush_bronze, record_raw_prices
 
 FIRST_MONTH = "2019-12"  # month-end before the wealth simulation starts (SIM_START 2020-01-01)
@@ -217,7 +217,7 @@ def top10(region: str, calendar: pd.DatetimeIndex, end: dt.date) -> pd.Series:
 
 
 def main() -> int:
-    etfs = {name: _fetch_index_yf(ticker, cache) for name, (ticker, cache) in ETFS.items()}
+    etfs = {name: fetch_yahoo_index(ticker, cache) for name, (ticker, cache) in ETFS.items()}
     kr_calendar, us_calendar = etfs["KOSPI200"].index, etfs["SP500"].index
     series = {**etfs,
               "US_TOP10": top10("us", us_calendar, closed_bar_end("US")),

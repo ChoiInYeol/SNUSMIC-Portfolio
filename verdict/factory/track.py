@@ -17,11 +17,11 @@ import pandas as pd
 
 from verdict import lake
 from verdict.backtest import allweather, costs
-from verdict.backtest.warehouse import load_kospi_total_return, load_usdkrw
 from verdict.factory import live, panel, study
 from verdict.factory.engine import engine
 from verdict.factory.spec import Plan
 from verdict.portfolio import idea_record
+from verdict.prices.indices import load_kospi_total_return, load_usdkrw
 
 
 def follow(plan: Plan, key: str, records: list[dict], today: dt.date) -> dict | None:
@@ -64,7 +64,7 @@ def follow(plan: Plan, key: str, records: list[dict], today: dt.date) -> dict | 
         cost = np.abs(np.diff(held, prepend=0.0)) * (costs.BASE.buy + costs.BASE.park)
         nav = np.cumprod(1 + (held * moves + (1 - held) * funds - cost)[first:])
         runs["switch"].append((nav, held[first:], held[first:], 0.0))
-    out = {name: study._parts(parts, days[first:])[0] for name, parts in runs.items()} | {"index": level[first:] / level[first - 1]}
+    out = {name: study.combined(parts, days[first:])[0] for name, parts in runs.items()} | {"index": level[first:] / level[first - 1]}
     return {"since": began, "dates": [f"{d:%Y-%m-%d}" for d in days[first:]], **{name: [round(100 * (float(v) - 1), 2) for v in values] for name, values in out.items()}}
 
 

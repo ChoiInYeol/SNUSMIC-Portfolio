@@ -16,7 +16,9 @@ import math
 import pandas as pd
 
 from verdict import lake
-from verdict.prices.store import replace_atomic
+from verdict.backtest.inputs import load
+from verdict.backtest.parking import run_parking_core_chandelier
+from verdict.files import replace_atomic
 
 SCHEMA_VERSION = "2.1"
 RECENT_SESSIONS = 20
@@ -33,26 +35,6 @@ def number(value, name, *, positive=False):
     if positive and value <= 0:
         raise ValueError(f"invalid {name}")
     return value
-
-
-def json_schema() -> dict:
-    """Public structural contract; accounting identities are checked by validate()."""
-    text, num, date = {"type": "string"}, {"type": "number"}, {"type": "string", "format": "date"}
-    nullable = {"type": ["number", "null"]}
-    def obj(fields): return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
-    def fields(strings="", numbers="", dates="", nulls=""):
-        return {**{k: text for k in strings.split()}, **{k: num for k in numbers.split()},
-                **{k: date for k in dates.split()}, **{k: nullable for k in nulls.split()}}
-    holding = obj({**fields("ticker market name", "shares entry_price current_price fx cost_krw value_krw weight_pct pnl_krw return_pct", "entry_date quote_date", "stop_level dist_to_stop_pct"), "exit_pending": {"type": "boolean"}})
-    fill = obj({**fields("ticker market name reason", "shares price fx gross_krw cash_flow_krw fees_krw entry_price", "date entry_date", "pnl_krw return_pct"), "side": {"type": "string", "enum": ["buy", "sell"]}})
-    return obj({**fields("strategy source_sha256 generated_at parking_name", "initial_capital_krw nav_krw return_pct parked_krw parked_weight_pct cash_krw cash_weight_pct recent_closed_count", "as_of simulation_start recent_window_start"),
-                "schema_version": {"type": "string", "const": SCHEMA_VERSION}, "mode": {"type": "string", "const": "sota_backtest"},
-                "quantity_basis": {"type": "string", "const": "fractional_model_shares"},
-                "positions": {"type": "array", "items": holding}, "fills": {"type": "array", "items": fill},
-                "fills_available": {"type": "boolean"},
-                "regime": {"anyOf": [obj({**fields("state note", "kospi_close kospi_ma200"), "applies": {"type": "boolean"}}), {"type": "null"}]},
-                "slots": obj(fields(numbers="max_positions open available")),
-                "buy_candidates": {"type": "array", "items": obj({**fields("ticker market display_name entry_reason"), "entry_pending": {"type": "boolean", "const": True}, "entry_basis_date": {"type": ["string", "null"], "format": "date"}})}})
 
 
 def build(model: dict, result: dict, *, prices: dict, calendar: list) -> dict:
@@ -257,8 +239,6 @@ def main(argv=None):
     if args.check:
         validate(json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8")), model)
         return 0
-    from verdict.backtest.inputs import load
-    from verdict.backtest.strategies import run_parking_core_chandelier
     key = model["multi_strategy"]["headline_key"]
     if key != "W_allweather_chandelier":
         raise ValueError("bootstrap replay supports the W headline; run backtest/run.py for other winners")

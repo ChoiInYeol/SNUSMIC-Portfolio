@@ -25,14 +25,14 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from verdict import lake
-from verdict.collect.sources import manifest_stems
+from verdict.collect.manifest import SCHOOLS, manifest_stems, transcription_version
 from verdict.reports.text import strip_missing_images
 
 KORDOC_DIR = lake.ROOT / "tools" / "kordoc"
 KORDOC_CLI = KORDOC_DIR / "node_modules" / "kordoc" / "dist" / "cli.js"
 OCR_CPU_LIMITS = KORDOC_DIR / "cpu-limits.mjs"
 NO_MODELS_DIR = lake.ROOT / "cache" / "kordoc-no-models"
-SCHOOLS = ("smic", "yig", "star", "kuvic", "ewha", "voera")
+
 BATCH_SIZE = 32
 LONE_SURROGATE_RE = re.compile("[\ud800-\udfff]")
 HEADER_RE = re.compile(r"^<!-- kordoc (?P<version>\S+) ocr_pages=(?P<pages>[\d,]*) -->")
@@ -51,15 +51,8 @@ def unreliable_numeric_page(page: dict) -> bool:
                 (page["pageNumber"] <= 3 and OVERPRINT_CODE_RE.search(text)))
 
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-
-
-def kordoc_version(*, installed: bool = True) -> str:
-    """The installed engine's version; installed=False reads the pinned one, so the queue can be counted
-    before (or instead of) installing it."""
-    if not installed:
-        return json.loads((KORDOC_DIR / "package.json").read_text(encoding="utf-8"))["dependencies"]["kordoc"]
+def kordoc_version() -> str:
+    """The installed engine's version."""
     if not KORDOC_CLI.exists():
         raise SystemExit("kordoc 미설치: npm ci --prefix tools/kordoc")
     package = json.loads((KORDOC_DIR / "node_modules" / "kordoc" / "package.json").read_text(encoding="utf-8"))
@@ -264,7 +257,7 @@ def main() -> int:
     if args.only:
         only = {lake.resolve_data_path(p).resolve() for path in [args.only] for p in json.loads(path.read_text(encoding="utf-8"))}
 
-    version = kordoc_version(installed=False) if args.count else kordoc_version()
+    version = transcription_version() if args.count else kordoc_version()  # the queue can be counted before installing the engine
     if args.count:
         print(sum(1 for school in [*SCHOOLS, "legacy"] if (pdf_dir := targets(school, args.md_root)[0]).exists()
                   for pdf in pdf_dir.glob("*.pdf")

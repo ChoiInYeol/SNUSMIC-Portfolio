@@ -31,9 +31,6 @@ from verdict import lake
 DEDUP_DAYS = 7   # 같은 티커 반복 신호 무시 윈도
 SNAPSHOT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.json$")
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-
 
 def _load_price(ticker: str, market: str) -> pd.DataFrame | None:
     prefix = "US_" if market == "US" else "KR_"
@@ -169,7 +166,7 @@ def main() -> int:
 
     lake.GOLD_FORWARD_RECORD.parent.mkdir(parents=True, exist_ok=True)
     lake.GOLD_FORWARD_RECORD.write_text(json.dumps(payload, ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8")
-    print(f"  wrote {lake.GOLD_FORWARD_RECORD.relative_to(lake.ROOT).as_posix()}")
+    print(f"  wrote {lake.rel(lake.GOLD_FORWARD_RECORD)}")
 
     print(f"Forward record: {summary['n_signals']} signals over {summary['n_snapshots']} snapshots "
           f"(since {summary['first_snapshot']})")

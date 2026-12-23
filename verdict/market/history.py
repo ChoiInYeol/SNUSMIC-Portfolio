@@ -15,7 +15,8 @@ import numpy as np
 import pandas as pd
 
 from verdict.backtest.trend import strength
-from verdict.market.backtest import FEWEST, FUNDS, percentile
+from verdict.market.ranks import percentile
+from verdict.market.shares import FEWEST, FUNDS
 
 WEEKS = 156       # industries: three years
 SHARE_WEEKS = 52  # single shares: one year

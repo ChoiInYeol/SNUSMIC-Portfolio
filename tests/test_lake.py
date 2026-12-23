@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import re
 import signal
 import subprocess
 import sys
@@ -12,11 +13,10 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from verdict import lake
+from verdict import files, lake
+from verdict.files import publish_new, replace_atomic
 from verdict.prices import rebuild, store
-from verdict.prices.store import (
-    BronzePriceRecorder, SilverValidationError, publish_new, replace_atomic, validate_prices, write_silver_prices,
-)
+from verdict.prices.store import BronzePriceRecorder, SilverValidationError, validate_prices, write_silver_prices
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -122,8 +122,8 @@ def test_concurrent_appends_never_interleave(tmp_path):
     log = tmp_path / "log.jsonl"
     child = textwrap.dedent(f"""
         import json, sys
-        from verdict.prices.store import append_block
         from pathlib import Path
+        from verdict.files import append_block
         writer = sys.argv[1]
         for i in range(150):
             block = "".join(json.dumps({{"w": writer, "i": i, "k": k, "pad": "x" * 300}}) + "\\n" for k in range(5))
@@ -204,13 +204,14 @@ def process_recorder(tmp_path, monkeypatch):
 def test_silver_write_flushes_bronze_first(tmp_path, process_recorder, monkeypatch):
     store.record_raw_prices("pykrx_stock", "KR_000001", _raw_pykrx(), library="pykrx", request={})
     seen = {}
-    real_replace = store.replace_atomic
+    real_replace = files.replace_atomic
 
     def checking_replace(path, write):
         seen["bronze_files"] = list((tmp_path / "bronze").rglob("*.csv.gz"))
         seen["pending"] = process_recorder.pending
         real_replace(path, write)
 
+    monkeypatch.setattr(files, "replace_atomic", checking_replace)
     monkeypatch.setattr(store, "replace_atomic", checking_replace)
     write_silver_prices("KR_000001", ohlcv(GOOD), out_dir=tmp_path / "silver", rejects_dir=tmp_path / "rej")
     assert len(seen["bronze_files"]) == 1 and seen["pending"] is False
@@ -227,15 +228,17 @@ def test_failed_bronze_flush_raises(tmp_path, process_recorder):
 def test_log_retry_preserves_each_fetch_file_after_a_new_fetch(tmp_path, monkeypatch):
     rec = BronzePriceRecorder(root=tmp_path)
     rec.record("pykrx_stock", "KR_000001", _raw_pykrx(), library="pykrx", request={})
-    real_append = store.append_block
+    real_append = files.append_block
 
     def fail_append(*args):
         raise OSError("log unavailable")
 
+    monkeypatch.setattr(files, "append_block", fail_append)
     monkeypatch.setattr(store, "append_block", fail_append)
     with pytest.raises(OSError, match="log unavailable"):
         rec.flush()
     rec.record("pykrx_stock", "KR_000002", _raw_pykrx(close=(106, 103)), library="pykrx", request={})
+    monkeypatch.setattr(files, "append_block", real_append)
     monkeypatch.setattr(store, "append_block", real_append)
     rec.flush()
     rows = _rejects(tmp_path / "_ingest.jsonl")
@@ -253,7 +256,7 @@ def test_flush_bronze_without_a_recorder_is_a_no_op(monkeypatch):
 
 def test_sigterm_flushes_buffered_bronze_and_exits_non_zero(tmp_path):
     child = textwrap.dedent(f"""
-        import signal, sys
+        import signal
         from pathlib import Path
         import pandas as pd
         from verdict.prices import store
@@ -323,3 +326,10 @@ def test_replay_orders_by_fetch_time_not_file_name(tmp_path):
 def test_legacy_paths_resolve_to_the_medallion_layout(legacy, current):
     assert lake.current_rel(legacy) == current
     assert lake.resolve_data_path(legacy) == lake.ROOT / current
+
+
+def test_only_the_path_module_finds_the_repository_from_its_own_place():
+    """A module that counts folders upwards points somewhere else the day it moves."""
+    package = ROOT / "verdict"
+    counting = [p.relative_to(package).as_posix() for p in package.rglob("*.py") if re.search(r"__file__\).*(\.parents\[|\.parent\b)", p.read_text(encoding="utf-8"))]
+    assert counting == ["lake.py"]

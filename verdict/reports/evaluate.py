@@ -13,7 +13,7 @@ error = (wrong + missed + spurious) / n, critical = (wrong + spurious) / n 을 �
 틀린 값은 빈 값보다 해롭다 → 방식 선택은 critical 우선, 그다음 error.
 
 사용:
-    python -m verdict.reports.evaluate --baseline-dir <구 전사본 markdown 루트 사본> [--kordoc-dir cache/kordoc_covers] [--json out.json]
+    uv run va evaluate --baseline-dir <구 전사본 markdown 루트 사본> [--kordoc-dir cache/kordoc_covers] [--json out.json]
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from pathlib import Path
 import pandas as pd
 
 from verdict import lake
-from verdict.reports import build
+from verdict.reports import parse
 from verdict.reports.extract import extract
 
 GOLD_DIR = lake.ROOT / "tests" / "fixtures" / "parse_gold"
@@ -37,9 +37,6 @@ RATING_CLASS = {
     "hold": {"hold", "neutral", "중립", "보유"},
     "sell": {"sell", "underperform", "underweight", "매도"},
 }
-
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 def rating_class(value: str | None) -> str | None:
@@ -79,7 +76,7 @@ def md_path(source_pdf: str, md_root: Path) -> Path:
 def market_close(market: str | None, ticker: str | None, date: str | None) -> float | None:
     if market not in {"KR", "US"} or not ticker or not date:
         return None
-    path = build.PRICE_CACHE_DIR / f"{market}_{ticker}.csv"
+    path = lake.SILVER_PRICES / f"{market}_{ticker}.csv"
     if not path.exists():
         return None
     prices = pd.read_csv(path, index_col=0, parse_dates=True)
@@ -88,7 +85,7 @@ def market_close(market: str | None, ticker: str | None, date: str | None) -> fl
 
 
 def run_legacy(path: Path, school: str, hint: dict | None) -> dict:
-    r = build.parse_report(path, school, hint, extractor="legacy")
+    r = parse.parse_report(path, school, hint, extractor="legacy")
     return {"rating": r.rating, "target": r.target_price, "current": r.report_current_price,
             "upside": r.stated_upside_pct, "ticker": r.ticker, "market": r.market, "date": r.report_date}
 
@@ -102,7 +99,7 @@ def run_candidate(path: Path, school: str, hint: dict | None, with_market: bool)
 
 
 def run_pipeline(path: Path, school: str, hint: dict | None) -> dict:
-    r = build.parse_report(path, school, hint)
+    r = parse.parse_report(path, school, hint)
     return {"rating": r.rating, "target": r.target_price, "current": r.report_current_price,
             "upside": r.stated_upside_pct, "ticker": r.ticker, "market": r.market, "date": r.report_date}
 
@@ -137,7 +134,7 @@ def main() -> int:
     parser.add_argument("--all-types", action="store_true", help="섹터 리포트 포함 (기본: company만 — 성과 집계 대상)")
     args = parser.parse_args()
 
-    hints = build.load_hints()
+    hints = parse.load_hints()
     gold = [g for g in gold_rows()
             if (args.all_types or g.get("report_type") == "company")
             and (not args.high_confidence_only or g.get("confidence") == "high")]

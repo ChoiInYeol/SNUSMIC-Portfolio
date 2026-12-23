@@ -4,7 +4,7 @@ import datetime as dt
 
 import pytest
 
-from verdict.portfolio import account
+from verdict.portfolio.account import rules
 from verdict.prices import calendars
 
 D = dt.date.fromisoformat
@@ -31,12 +31,12 @@ def test_markets_do_not_share_holidays_and_uncovered_years_fail_closed():
 
 def test_expected_session_uses_market_specific_cutoffs():
     evening_kst = dt.datetime(2026, 10, 20, 11, 30, tzinfo=dt.timezone.utc)  # 20:30 KST / 07:30 New York
-    assert account.expected_session("KR", evening_kst) == D("2026-10-20")
-    assert account.expected_session("US", evening_kst) == D("2026-10-19")  # never the unopened NY session
+    assert rules.expected_session("KR", evening_kst) == D("2026-10-20")
+    assert rules.expected_session("US", evening_kst) == D("2026-10-19")  # never the unopened NY session
     before_close = dt.datetime(2026, 10, 20, 6, 0, tzinfo=dt.timezone.utc)  # 15:00 KST
-    assert account.expected_session("KR", before_close) == D("2026-10-19")
+    assert rules.expected_session("KR", before_close) == D("2026-10-19")
     holiday_evening = dt.datetime(2026, 10, 9, 11, 30, tzinfo=dt.timezone.utc)  # 한글날
-    assert account.expected_session("KR", holiday_evening) == D("2026-10-08")
+    assert rules.expected_session("KR", holiday_evening) == D("2026-10-08")
 
 
 # Verified 2026-10-20: NYSE = nyse.com/markets/hours-calendars (equals exchange_calendars 4.13.2 XNYS);
@@ -66,11 +66,11 @@ def test_special_hours_cutoffs():
     utc = dt.timezone.utc
     # NYSE 13:00 early close: the regular 16:15 NY cutoff already waits past it.
     assert calendars.session_close(D("2026-11-27"), "US").hour == 13
-    assert account.expected_session("US", dt.datetime(2026, 11, 27, 19, 0, tzinfo=utc)) == D("2026-11-25")  # 14:00 NY
-    assert account.expected_session("US", dt.datetime(2026, 11, 27, 21, 30, tzinfo=utc)) == D("2026-11-27")
+    assert rules.expected_session("US", dt.datetime(2026, 11, 27, 19, 0, tzinfo=utc)) == D("2026-11-25")  # 14:00 NY
+    assert rules.expected_session("US", dt.datetime(2026, 11, 27, 21, 30, tzinfo=utc)) == D("2026-11-27")
     # KRX CSAT day closes 16:30: 16:00 KST is past the regular 15:45 cutoff but the session is still open.
-    assert account.expected_session("KR", dt.datetime(2026, 11, 19, 7, 0, tzinfo=utc)) == D("2026-11-18")
-    assert account.expected_session("KR", dt.datetime(2026, 11, 19, 7, 50, tzinfo=utc)) == D("2026-11-19")
+    assert rules.expected_session("KR", dt.datetime(2026, 11, 19, 7, 0, tzinfo=utc)) == D("2026-11-18")
+    assert rules.expected_session("KR", dt.datetime(2026, 11, 19, 7, 50, tzinfo=utc)) == D("2026-11-19")
     # Late 10:00 first-session opens: plans freeze before 09:00, which is earlier, so no rule changes.
     assert calendars.SPECIAL_HOURS[("KR", D("2027-01-04"))][0] == dt.time(10)
 

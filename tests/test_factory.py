@@ -157,7 +157,7 @@ def small(monkeypatch):
     p = panel.Panel("T", days, [f"KR_{i}" for i in range(30)], {"close": close, "high": close, "low": close, "index": level[:, None]}, np.ones(close.shape, bool), close, close,
                     np.zeros(close.shape, bool), level, {"cash": np.zeros(900)}, 260)
     monkeypatch.setattr(panel, "load", lambda name: p)
-    caches = (study._formulas, study._ends, study._list_moves, sweep._order)
+    caches = (study.formulas, study.ends, study._list_moves, sweep._order)
     for cached in caches:
         cached.cache_clear()
     yield p
@@ -322,7 +322,7 @@ def test_a_panel_ends_where_the_prices_do_and_knows_its_own_numbers(small, tmp_p
 def test_a_target_is_reached_from_the_report_on_and_a_new_report_starts_again(monkeypatch):
     days = pd.bdate_range("2020-01-01", periods=8)
     rows = pd.DataFrame({"share": "KR_1", "day": [pd.Timestamp("2015-01-01"), days[1], days[5]], "stated_upside_pct": [900.0, 20.0, 50.0], "target_price": [1.0, 12.0, 18.0], "school": ["a", "a", "b"]})
-    monkeypatch.setattr(panel, "_reports", lambda: rows)
+    monkeypatch.setattr(panel, "buy_reports", lambda: rows)
     close = np.array([13.0, 10, 12, 11, 11, 12, 13, 18])[:, None]
     f = panel._report_fields(days, ["KR_1"], close)
     assert f["reached"][:, 0].tolist() == [False, False, True, True, True, False, False, True]

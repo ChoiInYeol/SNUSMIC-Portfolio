@@ -21,6 +21,7 @@ from verdict.factory import panel
 from verdict.factory.expr import Formulas
 from verdict.factory.spec import Plan, SpecError
 from verdict.prices.calendars import month_ended
+from verdict.prices.indices import load_kospi, load_sp500
 
 YEARS = panel.REPORT_YEARS + 1
 
@@ -48,20 +49,18 @@ class Decision:
 
 def span(day: pd.Timestamp) -> tuple[list[str], pd.DatetimeIndex]:
     """The shares with a report and the sessions of both countries, over the few years up to `day`."""
-    from verdict.backtest.warehouse import load_kospi, load_sp500
     since = day - pd.DateOffset(years=YEARS)
     days = load_kospi().index.union(load_sp500().index)
-    reports = panel._reports()
+    reports = panel.buy_reports()
     names = set(reports.loc[(reports["day"] > since) & (reports["day"] <= day), "share"])
     return sorted(names), days[(days > since) & (days <= day)]
 
 
 def recent(day: pd.Timestamp) -> Quotes:
     """Everything known at the close of `day`."""
-    from verdict.backtest.warehouse import load_kospi
     kospi = load_kospi()
     names, days = span(day)
-    fields, member, *_, shares = panel._quoted(names, days)
+    fields, member, *_, shares = panel.quoted(names, days)
     return Quotes(days, shares, {**fields, "index": kospi.reindex(kospi.index.union(days)).ffill().reindex(days).to_numpy(np.float64)[:, None]}, member)
 
 

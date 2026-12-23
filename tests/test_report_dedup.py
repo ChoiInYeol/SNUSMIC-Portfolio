@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from verdict.reports.build import dedup_reports
+from verdict.reports.corrections import dedup_reports
 
 
 def report(report_date, authored_date, *, ticker="131970", target=235100.0, school="star"):

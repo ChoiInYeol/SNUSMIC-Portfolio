@@ -5,7 +5,7 @@ for a date fetched more than once the latest fetch wins. File names are not used
 normalisation the live fetchers apply, then goes through prices.store.write_silver_prices, so the
 validation and quarantine rules are identical to a pipeline run.
 
-Silver files written by verdict/backtest/warehouse.py keep only `close` for yfinance indices; a replay
+Silver files written by verdict/backtest/frames.py keep only `close` for yfinance indices; a replay
 writes every OHLCV column the vendor returned. Readers select columns by name, so this is additive.
 
 Usage:
@@ -27,8 +27,6 @@ from verdict import lake
 from verdict.prices import marcap
 from verdict.prices.store import PRICE_COLUMNS, BronzePriceRecorder, write_silver_prices
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 LEGACY_VENDOR = "legacy_import"
 

@@ -16,8 +16,8 @@ Telegram으로 운영 알림을 보낸다. "조용한 데이터 부패" 방지�
 Behavior contract: quality failures return nonzero and block publication; Telegram notification is best-effort and independent. Dry-run is strictly read-only.
 
 Usage:
-    python -m verdict.ops.health            # normal CI run
-    python -m verdict.ops.health --dry-run  # 전송 없이 리포트만 출력
+    uv run va health            # normal CI run
+    uv run va health --dry-run  # 전송 없이 리포트만 출력
 """
 from __future__ import annotations
 
@@ -37,7 +37,6 @@ from verdict import lake
 from verdict.prices.calendars import is_trading_day, previous_trading_day
 from verdict.prices.clock import closed_bar_end
 
-ROOT = lake.ROOT
 HEALTH_PATH = lake.GOLD_HEALTH
 MANIFEST_PATH = lake.BRONZE_REPORT_MANIFEST
 MARKDOWN_DIR = lake.SILVER_MARKDOWN
@@ -49,9 +48,6 @@ REPORT_PERFORMANCE_PATH = lake.GOLD_REPORT_DATASET
 PARSE_ISSUE_SPIKE = 15   # 직전 대비 이 행수 이상 증가하면 경고
 RECENT_REPORT_DAYS = 14   # how long a new report with a doubtful price stays in the message
 MAX_MISSED_SESSIONS = 2  # distinct completed KR/US trading dates, excluding holidays
-
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 def _csv_rows(path: Path) -> int | None:

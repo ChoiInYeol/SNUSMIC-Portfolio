@@ -64,7 +64,7 @@ class Panel:
     id: str = ""                     # names every number above and the costs; two results with one name saw the same data
 
 
-def _reports() -> pd.DataFrame:
+def buy_reports() -> pd.DataFrame:
     table = pd.read_csv(lake.GOLD_REPORT_PERFORMANCE, encoding="utf-8-sig", dtype={"ticker": str},
                         usecols=["school", "market", "ticker", "report_date", "rating_class", "stated_upside_pct", "target_price"])
     table = table[(table["rating_class"] == "buy") & table["market"].isin(["KR", "US"])].dropna(subset=["report_date"])
@@ -76,9 +76,9 @@ def _report_fields(days: pd.DatetimeIndex, shares: list[str], close: np.ndarray)
     shape = (len(days), len(shares))
     age, count, upside, target = np.full(shape, np.nan), np.zeros(shape), np.full(shape, np.nan), np.full(shape, np.nan)
     reached, start, before = np.zeros(shape, bool), np.full(shape, np.nan), np.full(shape, np.nan)
-    clubs = {club: np.zeros(shape, bool) for club in _reports()["school"].unique()}
+    clubs = {club: np.zeros(shape, bool) for club in buy_reports()["school"].unique()}
     at = {share: j for j, share in enumerate(shares)}
-    for share, rows in _reports().groupby("share"):
+    for share, rows in buy_reports().groupby("share"):
         if share not in at:
             continue
         j = at[share]
@@ -101,9 +101,9 @@ def _report_fields(days: pd.DatetimeIndex, shares: list[str], close: np.ndarray)
 
 
 def _index_list(name: str) -> Panel:
-    from verdict.market import index_trend
-    from verdict.market import backtest
-    m = index_trend.load(name)
+    from verdict.market import members
+    from verdict.market import shares as market_shares
+    m = members.load(name)
     days, codes = m.close.index, list(m.close.columns)
     shares = [f"KR_{c}" for c in codes]
     close = m.close.ffill(limit=STALE)
@@ -112,18 +112,18 @@ def _index_list(name: str) -> Panel:
     fields = {k: v.reindex(index=days, columns=codes).to_numpy(np.float64) for k, v in fields.items()}
     fields |= _report_fields(days, shares, fields["close"])
     first = int(days.searchsorted(pd.Timestamp({"KOSPI200": "2007-04-02", "KOSDAQ150": "2015-10-01"}[name])))
-    member = (m.size <= backtest.LARGEST).to_numpy() & np.isfinite(fields["close"])
+    member = (m.size <= market_shares.LARGEST).to_numpy() & np.isfinite(fields["close"])
     traded = m.volume.fillna(0).rolling(STALE).sum().to_numpy() > 0
     return Panel(name, days, shares, {**fields, "index": m.index.to_numpy(np.float64)[:, None]}, member & traded, m.open.to_numpy(np.float64),
-                 m.close.ffill().to_numpy(np.float64), m.gone.to_numpy(), m.total.to_numpy(np.float64), _parked(days, index_trend.total("KOSPI200")), first)
+                 m.close.ffill().to_numpy(np.float64), m.gone.to_numpy(), m.total.to_numpy(np.float64), _parked(days, members.total("KOSPI200")), first)
 
 
-def _quoted(names: list[str], days: pd.DatetimeIndex) -> tuple:
+def quoted(names: list[str], days: pd.DatetimeIndex) -> tuple:
     """The stored prices of shares with a report, on `days`, and what their reports say: all a formula needs but the market's ranks.
 
     fields, member, and the pieces _report_list goes on with: bars, close, rate, since (sessions without a bar), shares.
     """
-    from verdict.backtest.warehouse import load_usdkrw
+    from verdict.prices.indices import load_usdkrw
     bars = {}
     for share in names:
         path = lake.SILVER_PRICES / f"{share}.csv"
@@ -162,20 +162,20 @@ def _fills(fields: dict[str, np.ndarray], close: pd.DataFrame, rate: pd.DataFram
 
 def fills(names: list[str], days: pd.DatetimeIndex) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray]:
     """The same for a few shares, from the public prices alone."""
-    fields, _, _, close, rate, since, shares = _quoted(names, days)
+    fields, _, _, close, rate, since, shares = quoted(names, days)
     return shares, *_fills(fields, close, rate, since)
 
 
 def _report_list(old: bool = False) -> Panel:
-    from verdict.market import index_trend
-    from verdict.backtest.warehouse import load_kospi, load_kospi_total_return
+    from verdict.market import members
+    from verdict.prices.indices import load_kospi, load_kospi_total_return
     kospi, total = load_kospi(), load_kospi_total_return()
-    reports = _reports()
+    reports = buy_reports()
     names = sorted(set(reports.loc[(reports["market"] == "KR") & (reports["day"] < OLD[1]), "share"] if old else reports["share"]))
     begin = pd.Timestamp(SIM_START) - pd.DateOffset(years=2)
     markets = {} if old else {market: _whole(market) for market in ("KR", "US")}
     days = kospi.index[kospi.index < OLD[1]] if old else pd.DatetimeIndex(sorted(set().union(*(m.close.loc[begin:].index for m in markets.values()))))
-    fields, member, bars, close, rate, since, shares = _quoted(names, days)
+    fields, member, bars, close, rate, since, shares = quoted(names, days)
     rs = [_market_rs(pd.DataFrame({s.split("_", 1)[1]: bars[s]["close"] for s in shares if s.startswith(market)}), market).rename(
         columns=lambda c, market=market: f"{market}_{c}") for market in markets]
     ranks = close * np.nan if old else pd.concat([r.reindex(r.index.union(days)).ffill(limit=STALE).reindex(days) for r in rs], axis=1)
@@ -184,7 +184,7 @@ def _report_list(old: bool = False) -> Panel:
     level, bench = (s.reindex(s.index.union(days)).ffill().reindex(days).to_numpy(np.float64) for s in (kospi, total))
     arrays |= _levels(member, won, {g: arrays[g] for g in sectors.GROUPS}) | _club_records(days, shares, opened, won, bench)
     return Panel("REPORTS_OLD" if old else "REPORTS", days, shares, {**arrays, "index": level[:, None]}, member, opened, won, dead, bench,
-                 _parked(days, index_trend.total("KOSPI200")), int(days.searchsorted(OLD[0] if old else pd.Timestamp(SIM_START))))
+                 _parked(days, members.total("KOSPI200")), int(days.searchsorted(OLD[0] if old else pd.Timestamp(SIM_START))))
 
 
 def _groups(shares: list[str], days: int) -> dict[str, np.ndarray]:
@@ -207,7 +207,7 @@ def _levels(member: np.ndarray, won: np.ndarray, groups: dict[str, np.ndarray]) 
 def _club_records(days: pd.DatetimeIndex, shares: list[str], opened: np.ndarray, won: np.ndarray, bench: np.ndarray, half: int = YEAR // 2, newest: int = 40) -> dict[str, np.ndarray]:
     """A report counts from half a year after it: nothing about it is known before."""
     at, done, latest = {s: j for j, s in enumerate(shares)}, [], []
-    for club, share, day in _reports()[["school", "share", "day"]].itertuples(index=False):
+    for club, share, day in buy_reports()[["school", "share", "day"]].itertuples(index=False):
         i = int(days.searchsorted(day))
         if share not in at or day < days[0] or i + 1 >= len(days):
             continue
@@ -241,13 +241,13 @@ def _caps(days: pd.DatetimeIndex, codes: list[str]) -> pd.DataFrame:
 @functools.cache
 def _whole(market: str):
     """The whole market, which three lists rank their shares in."""
-    from verdict.market import backtest
-    return backtest.load(market)
+    from verdict.market import shares as market_shares
+    return market_shares.load(market)
 
 
 def _market_rs(close: pd.DataFrame, market: str) -> pd.DataFrame:
     """Where each share's strength stands among the market's 1,000 largest that day, 0-99."""
-    from verdict.market import backtest
+    from verdict.market import shares as market_shares
     m = _whole(market)
     power = strength(close)
     known = m.among(strength(m.close.ffill(limit=STALE)))
@@ -255,7 +255,7 @@ def _market_rs(close: pd.DataFrame, market: str) -> pd.DataFrame:
     table = {day: np.sort(row[~np.isnan(row)]) for day, row in zip(known.index, known.to_numpy())}
     for i, day in enumerate(close.index):
         ranks = table.get(day)
-        if ranks is not None and len(ranks) >= backtest.LIQUID:
+        if ranks is not None and len(ranks) >= market_shares.LIQUID:
             row = power.iloc[i].to_numpy()
             out.iloc[i] = np.where(np.isfinite(row), 99 * np.searchsorted(ranks, row) / len(ranks), np.nan)
     return out
@@ -263,11 +263,12 @@ def _market_rs(close: pd.DataFrame, market: str) -> pd.DataFrame:
 
 def _parked(days: pd.DatetimeIndex, kospi: pd.Series) -> dict[str, np.ndarray]:
     """What money outside shares may earn. US funds are taken at the close of the night before."""
-    from verdict.market import index_trend
-    won = index_trend._won()
+    from verdict.backtest import allweather
+    from verdict.prices.indices import with_dividends
+    won = allweather.dollar()
     quarter = {}
     for fund in ("SPY", "QQQ", "GLD"):
-        price = index_trend._yahoo(fund)
+        price = with_dividends(fund)
         known = price.index.union(days)
         quarter[fund] = (price.reindex(known).ffill().shift(1) * won.reindex(won.index.union(known)).ffill().reindex(known).shift(1)).reindex(days)
     quarter["KOSPI"] = kospi.reindex(kospi.index.union(days)).ffill().reindex(days)
@@ -279,7 +280,7 @@ def _parked(days: pd.DatetimeIndex, kospi: pd.Series) -> dict[str, np.ndarray]:
         four.append(level.sum() / before - 1)
         if i + 1 < len(days) and period[i + 1] != period[i]:
             level = np.full(4, level.sum() / 4)
-    return {"cash": np.full(len(days), CASH_YIELD_DAILY), "allweather": index_trend.parked(days).to_numpy(), "four": np.array(four)}
+    return {"cash": np.full(len(days), CASH_YIELD_DAILY), "allweather": allweather.parked(days).to_numpy(), "four": np.array(four)}
 
 
 # ── Kept on disk ─────────────────────────────────────────────────────────────

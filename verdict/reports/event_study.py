@@ -77,7 +77,7 @@ def _bootstrap_band(paths: np.ndarray, clusters: np.ndarray, days: list[int]) ->
     return [round(float(v), 2) for v in lo], [round(float(v), 2) for v in hi]
 
 
-def _series(paths: np.ndarray, clusters: np.ndarray, days: list[int]) -> dict:
+def path_stats(paths: np.ndarray, clusters: np.ndarray, days: list[int]) -> dict:
     sub = paths[:, days]
     lo, hi = _bootstrap_band(paths, clusters, days)
     return {
@@ -96,13 +96,13 @@ def summarize(paths: np.ndarray, tickers: list[str], upside: list[float | None])
     up = np.array([np.nan if u is None else float(u) for u in upside])
     has_up = ~np.isnan(up)
     cuts = np.nanquantile(up, [1 / 3, 2 / 3])
-    groups = [{"key": "all", "label": "전체", **_series(paths, clusters, days)}]
+    groups = [{"key": "all", "label": "전체", **path_stats(paths, clusters, days)}]
     thirds = [("low", "상승여력 하위 ⅓", up <= cuts[0]), ("mid", "중위 ⅓", (up > cuts[0]) & (up <= cuts[1])),
               ("high", "상위 ⅓", up > cuts[1])]
     for key, label, mask in thirds:
         mask = mask & has_up
         groups.append({"key": key, "label": label, "range": [round(float(np.nanmin(up[mask])), 1),
-                       round(float(np.nanmax(up[mask])), 1)], **_series(paths[mask], clusters[mask], days)})
+                       round(float(np.nanmax(up[mask])), 1)], **path_stats(paths[mask], clusters[mask], days)})
 
     year = paths[:, HORIZON]
     done = ~np.isnan(year)

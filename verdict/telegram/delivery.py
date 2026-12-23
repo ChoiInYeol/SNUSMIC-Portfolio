@@ -10,16 +10,12 @@ import hashlib
 import json
 import os
 import re
-import sys
 from pathlib import Path
 
 import requests
 
 from verdict import lake
-from verdict.prices.store import replace_atomic
-
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+from verdict.files import replace_atomic
 
 
 def chunk(lines: list[str], continuation: str) -> list[str]:

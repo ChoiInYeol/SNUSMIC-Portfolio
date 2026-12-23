@@ -29,7 +29,7 @@ def test_equal_weight_rebalances_at_each_snapshot(monkeypatch):
     calendar = pd.to_datetime(["2020-01-31", "2020-02-14", "2020-02-28", "2020-03-13"])
     prices = pd.DataFrame({"A": [10, 20, 20, 20], "B": [10, 10, 10, 10], "C": [5, 5, 5, 10]}, index=calendar, dtype=float)
     nav = benchmarks.equal_weight_nav([snapshot("2020-01", "2020-01-31", ["A", "B"]), snapshot("2020-02", "2020-02-28", ["B", "C"])],
-                              prices, calendar, "test")
+                                      prices, calendar, "test")
     assert nav.tolist() == pytest.approx([1.0, 1.5, 1.5, 1.5 * (1 + 2) / 2])
 
 

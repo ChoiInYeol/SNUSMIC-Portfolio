@@ -105,7 +105,6 @@ class Plan:
     cooldown: int
     after: tuple[int, ...] = (0,)  # equal parts of the money, each decided this many sessions after the period's end
 
-
     @property
     def distance(self) -> str:
         """The formula `trail` is counted in."""
@@ -151,7 +150,7 @@ class Spec:
         """Where the file itself stands on each axis; a value it does not search is an error in the file."""
         at = []
         for path, values in self.axes.items():
-            now = None if path in self.doc.get("off", []) else _get(self.doc, path)
+            now = None if path in self.doc.get("off", []) else get(self.doc, path)
             # In Python 1 == True, so a number and a switch are told apart by type as well.
             places = {(isinstance(v, bool), v): i for i, v in enumerate(values)}
             here = (False, now) if now is not None and not isinstance(now, bool) else (True, bool(now))
@@ -166,9 +165,9 @@ class Spec:
         doc = {k: dict(v) if isinstance(v, dict) else v for k, v in self.doc.items() if k not in ("search", "limits", "off")}
         for path in self.doc.get("off", []):
             if path not in self.axes:
-                _set(doc, path, False)
+                put(doc, path, False)
         for (path, values), i in zip(self.axes.items(), at if at is not None else self.base(), strict=True):
-            _set(doc, path, values[i])
+            put(doc, path, values[i])
         return _plan(self.key, doc)
 
     def say(self, at: tuple[int, ...]) -> dict:
@@ -182,12 +181,12 @@ def _where(doc: dict, path: str) -> tuple[dict, str]:
     return (doc, path) if path == "rebalance" else (doc.setdefault("params", {}), path)
 
 
-def _get(doc: dict, path: str):
+def get(doc: dict, path: str):
     table, name = _where(doc, path)
     return table.get(name)
 
 
-def _set(doc: dict, path: str, value) -> None:
+def put(doc: dict, path: str, value) -> None:
     """False takes the entry away, true leaves it as written, anything else replaces it."""
     table, name = _where(doc, path)
     if value is False and name != "refill" and name != "reweight":

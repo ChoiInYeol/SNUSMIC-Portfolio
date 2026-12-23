@@ -34,24 +34,25 @@ import pandas as pd
 
 from verdict import lake
 from verdict.backtest import allweather
+from verdict.backtest.chandelier import CHANDELIER_PARAMS_PATH
 from verdict.backtest.config import POSITION_WEIGHT
+from verdict.backtest.frames import load_prices
 from verdict.backtest.slots import STOP
 from verdict.backtest.trend import REPORT_MONTHS, RS_FLOOR, YEAR, strength, template
-from verdict.backtest.warehouse import load_kospi, load_prices
 from verdict.factory import live, spec, track
+from verdict.files import replace_atomic
 from verdict.portfolio import idea_record
 from verdict.prices.calendars import month_end, month_ended
-from verdict.prices.store import replace_atomic
-from verdict.site.catalog import PARKED
+from verdict.prices.indices import load_kospi
+from verdict.site.catalog import CLUBS, PARKED
 
 SLOTS = 10
 STALE_DAYS = 7  # a share whose last bar is older is halted or delisted
 STEADY, KOSPI200 = "steady-reports", "kospi200-dual"  # the strategy files the lists `steady` and `KOSPI200` follow
 WAITING = 10
 PRICED = 0.8  # a month is decided once this part of the Korean report shares has that day's bar
-CHANDELIER = lake.ROOT / "verdict" / "backtest" / "chandelier_params.json"
 INDEX_AVERAGE = 200  # market.index_trend.AVERAGE, which reads the private database
-SCHOOLS = {"smic": "SMIC", "star": "STAR", "ewha": "EIA", "yig": "YIG", "kuvic": "KUVIC", "voera": "Voera"}
+SCHOOLS = {key: name.split()[-1] for key, name in CLUBS.items()}  # 성균관대 STAR -> STAR
 
 
 def _json(path) -> dict:
@@ -91,7 +92,7 @@ def item(market: str, ticker: str, name: str, bars: pd.DataFrame, stop: float | 
 
 
 def signals(book: dict, today: dt.date) -> list[dict]:
-    params = _json(CHANDELIER)["best_params"]
+    params = _json(CHANDELIER_PARAMS_PATH)["best_params"]
     atr = {20: "atr20", 42: "atr", 63: "atr63"}[params["atr_period"]]
     out = []
     for buy in book["buy_candidates"]:

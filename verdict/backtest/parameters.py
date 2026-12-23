@@ -1,7 +1,7 @@
 """Every setting around the ones in use, to see whether those are a plateau or a lucky spike.
 
     uv run va params      # by hand; about twenty minutes on all cores
-    uv run va export
+    uv run va refresh --from export --to export
 
 Full grids instead of an optimiser: the spaces are small enough to run whole, and a sampler would leave the
 neighbourhood of its favourite point dense and the rest empty. The settings in use were not chosen from these
@@ -27,7 +27,9 @@ import numpy as np
 import pandas as pd
 
 from verdict import lake
-from verdict.backtest import accounting, config, costs, overfit, slots, strategies
+from verdict.backtest import accounting, compare, costs, fx, hold, inputs, msharpe, overfit, parking, slots
+from verdict.market import backtest, members, rotation, shares
+from verdict.prices.indices import load_kospi_total_return
 
 # axis: (label, {shown: value}, shown value in use). Ordered, so a step along an axis is a small change.
 SLOT_COUNTS = {f"{n}칸": n for n in (3, 5, 7, 10, 15, 20, 30)}
@@ -78,7 +80,6 @@ def settings(axes: dict[str, Axis]) -> list[dict]:
 # ── Published strategies ─────────────────────────────────────────────────────
 
 def _load_strategies(as_of: str) -> None:
-    from verdict.backtest import inputs
     _STATE.update(inputs.load(as_of))
 
 
@@ -88,31 +89,29 @@ def _run_strategy(job: tuple[str, dict]) -> np.ndarray:
     common = (_STATE["prices"], _STATE["reports"], _STATE["calendar"])
     names = {"ticker_reports": _STATE["metadata"]}
     if key == "S_msharpe":
-        strategies.S_MAX_WEIGHT, strategies.S_LOOKBACK_DAYS, strategies.S_UNIVERSE_MONTHS = p["cap"], p["lookback"], p["months"]
-        result = strategies.run_portfolio_opt(*common, label=key, **names)
+        msharpe.S_MAX_WEIGHT, msharpe.S_LOOKBACK_DAYS, msharpe.S_UNIVERSE_MONTHS = p["cap"], p["lookback"], p["months"]
+        result = msharpe.run_portfolio_opt(*common, label=key, **names)
     else:
         weight = 1 / p["slots"]
         if key == "W_allweather_chandelier":
-            config.POSITION_WEIGHT = weight
-            result = strategies.run_parking_core_chandelier(*common, label=key, parking=_STATE["parking"], atr_period=p["period"],
-                                                            atr_mult=p["mult"], max_positions=round(1.5 * p["slots"]), **names)
+            parking.POSITION_WEIGHT = weight
+            result = parking.run_parking_core_chandelier(*common, label=key, parking=_STATE["parking"], atr_period=p["period"],
+                                                         atr_mult=p["mult"], max_positions=round(1.5 * p["slots"]), **names)
         else:
-            config.POSITION_WEIGHT, config.MAX_POSITIONS = weight, p["slots"]
-            accounting._try_enter = functools.partial(accounting._try_enter, weight=weight)
-            result = strategies.run_fixed_hold(*common, hold_months=p["hold"], label=key, **names)
+            accounting.POSITION_WEIGHT, hold.MAX_POSITIONS = weight, p["slots"]
+            hold.try_enter = functools.partial(accounting.try_enter, weight=weight)
+            result = hold.run_fixed_hold(*common, hold_months=p["hold"], label=key, **names)
     return result["nav_df"].to_numpy()
 
 
 def strategy_tests(workers: int) -> dict:
-    from verdict.backtest import run
-    from verdict.backtest import fx
     model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
     as_of = model["metrics"]["end"]
     published = {s["key"]: s["metrics"]["cagr_pct"] for s in model["multi_strategy"]["strategies"]}
     _load_strategies(as_of)
     days = pd.DatetimeIndex(_STATE["calendar"])
     fx.set_usdkrw(_STATE["fx"])
-    index = returns_of(run.load_dca_benchmarks(days)[STRATEGY_INDEX].bfill().to_numpy()[:, None])[:, 0]
+    index = returns_of(compare.load_dca_benchmarks(days)[STRATEGY_INDEX].bfill().to_numpy()[:, None])[:, 0]
     out = {}
     with ProcessPoolExecutor(workers, initializer=_load_strategies, initargs=(as_of,)) as pool:
         for key, axes in STRATEGY_AXES.items():
@@ -142,19 +141,16 @@ def _run_slots(p: dict) -> np.ndarray:
 
 
 def slot_tests(workers: int) -> dict:
-    from verdict.market import backtest
-    from verdict.market import index_trend
-    from verdict.backtest.warehouse import load_kospi_total_return
-    markets = {market: backtest.load(market) for market in ("KR", "US")}
-    pools = {name: markets["US"] if name == "US" else index_trend.load(name) for name in backtest.POOLS}
+    markets = {market: shares.load(market) for market in ("KR", "US")}
+    pools = {name: markets["US"] if name == "US" else members.load(name) for name in backtest.POOLS}
     kospi = load_kospi_total_return()
     used = {name: SLOT_AXES[name][1][SLOT_AXES[name][2]] for name in ("floor", "trend")}
     out = {}
     for pool_name in POOLS:
         def panel(**change):
             if pool_name == "REPORTS":
-                return backtest.report_panel(markets, **{**used, **change})
-            return *backtest.market_panel(pools[pool_name], **{**used, **change}), pools[pool_name].close.index
+                return rotation.report_panel(markets, **{**used, **change})
+            return *rotation.market_panel(pools[pool_name], **{**used, **change}), pools[pool_name].close.index
         with tempfile.TemporaryDirectory() as folder:
             main, first, days = panel()
             for name in ("open", "close", "strength"):

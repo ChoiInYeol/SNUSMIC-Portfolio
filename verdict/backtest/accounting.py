@@ -1,3 +1,4 @@
+"""What every engine does with money: when a report may be bought, how much, at what price, and how a sale is booked."""
 from __future__ import annotations
 
 import bisect
@@ -9,7 +10,7 @@ import pandas as pd
 
 from verdict.backtest import costs, fx
 from verdict.backtest.config import POSITION_WEIGHT
-from verdict.backtest.warehouse import _has_day, _px, frame_dates
+from verdict.backtest.frames import frame_dates, has_day, price_at
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -68,7 +69,7 @@ def find_trigger_reports(
     return list(by_school.values())
 
 
-def _report_trigger_reason(
+def trigger_reason(
     ticker: str,
     entry_date: dt.date,
     ticker_reports: dict[str, list[dict]] | None,
@@ -149,22 +150,16 @@ def months_later(base: dt.date, n: int) -> dt.date:
     return dt.date(base.year + m // 12, m % 12 + 1, min(base.day, 28))
 
 
-def _get_quote(prices: dict[str, pd.DataFrame], ticker: str, day: dt.date) -> dict | None:
+def get_quote(prices: dict[str, pd.DataFrame], ticker: str, day: dt.date) -> dict | None:
     """Open/close quote at an exact day (None if no bar). Same values as df.loc[ts]."""
     df = prices.get(ticker)
     if df is None:
         return None
     ts = pd.Timestamp(day)
-    o = _px(df, ts, "open")
+    o = price_at(df, ts, "open")
     if o is None:
         return None
-    return {"open": o, "close": _px(df, ts, "close")}
-
-
-def _last_month_open(day: dt.date, calendar: list[dt.date]) -> dt.date | None:
-    """Return the first trading day of the current month (for monthly MA check)."""
-    target = dt.date(day.year, day.month, 1)
-    return first_trading_day_on_or_after(target, calendar)
+    return {"open": o, "close": price_at(df, ts, "close")}
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -210,7 +205,7 @@ def build_pending_entries(
     return pending
 
 
-def _try_enter(
+def try_enter(
     ticker: str,
     source: str,
     n_clubs: int,
@@ -233,7 +228,7 @@ def _try_enter(
     if df is None:
         return None, cash
     day_ts = pd.Timestamp(day)
-    entry_price = _px(df, day_ts, "open")
+    entry_price = price_at(df, day_ts, "open")
     if entry_price is None:
         return None, cash
     if not math.isfinite(entry_price) or entry_price <= 0:
@@ -259,7 +254,7 @@ def _try_enter(
         return None, cash
 
     # v19 FX: shares = KRW_budget / (local_price × USDKRW). KR: fx=1 → unchanged.
-    entry_fx = fx._fx(market, day)
+    entry_fx = fx.rate(market, day)
     shares = budget * (1 - costs.current().buy) / (entry_price * entry_fx)
     cash -= budget
 
@@ -278,7 +273,7 @@ def _try_enter(
         # For chandelier
         "stop": None,
         # v18: 진입 사유 (왜 샀는가)
-        "entry_reason": entry_reason or _report_trigger_reason(ticker, day, ticker_reports),
+        "entry_reason": entry_reason or trigger_reason(ticker, day, ticker_reports),
     }
     return pos, cash
 
@@ -290,7 +285,7 @@ UNQUOTED_EXIT_REASON = "시세_중단_강제청산"
 def quotes_stopped(df: pd.DataFrame | None, day: dt.date) -> bool:
     """True once a ticker has had no bar for QUOTE_GAP_DAYS; uses only bars on or before `day`."""
     stamp = pd.Timestamp(day)
-    if df is None or _has_day(df, stamp):
+    if df is None or has_day(df, stamp):
         return False
     i = int(df.index.searchsorted(stamp))
     return i > 0 and (stamp - df.index[i - 1]).days > QUOTE_GAP_DAYS
@@ -307,9 +302,9 @@ def liquidate_unquoted(positions: dict, prices: dict[str, pd.DataFrame], day: dt
     for ticker, pos in list(positions.items()):
         if not quotes_stopped(prices.get(ticker), day):
             continue
-        cash += pos["shares"] * pos["last_close"] * fx._fx(pos.get("market", "KR"), day) * (1 - costs.current().sell)
-        trades.append(_close_trade(ticker, pos, day, pos["last_close"], UNQUOTED_EXIT_REASON,
-                                   ticker_reports, record_full_trades, None))
+        cash += pos["shares"] * pos["last_close"] * fx.rate(pos.get("market", "KR"), day) * (1 - costs.current().sell)
+        trades.append(close_trade(ticker, pos, day, pos["last_close"], UNQUOTED_EXIT_REASON,
+                                  ticker_reports, record_full_trades, None))
         del positions[ticker]
         if isinstance(pending_exits, set):
             pending_exits.discard(ticker)
@@ -318,7 +313,7 @@ def liquidate_unquoted(positions: dict, prices: dict[str, pd.DataFrame], day: dt
     return cash
 
 
-def _close_trade(
+def close_trade(
     ticker: str,
     pos: dict,
     exit_date: dt.date,
@@ -335,7 +330,7 @@ def _close_trade(
     cost = cost_override if cost_override is not None else pos["cost"]
     # v19 FX: auto-derive USDKRW from pos market + exit_date if not supplied.
     if fx_rate is None:
-        fx_rate = fx._fx(pos.get("market", "KR"), exit_date)
+        fx_rate = fx.rate(pos.get("market", "KR"), exit_date)
     exit_price_krw = exit_price * fx_rate
     proceeds = shares * exit_price_krw * (1 - costs.current().sell)
     trade: dict = {
@@ -357,7 +352,7 @@ def _close_trade(
     # Actual fills of this lot, unrounded; _compute_result moves them to result["execution"]["fills"].
     # A partial exit or a resized position (top-ups at other prices, averaged cost) is not one buy and one
     # sell: rebuilding its fills from the first entry price would invent executions, so it has none.
-    market, entry_fx = trade["market"], fx._fx(pos.get("market", "KR"), pos["entry_date"])
+    market, entry_fx = trade["market"], fx.rate(pos.get("market", "KR"), pos["entry_date"])
     bought, sold = shares * pos["entry_price"] * entry_fx, shares * exit_price_krw
     lot = {"ticker": ticker, "market": market, "shares": shares}
     partial = shares_override is not None or cost_override is not None or pos.get("resized", False)

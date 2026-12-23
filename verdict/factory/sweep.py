@@ -233,7 +233,7 @@ def _order(universe: str, score: str, days: bytes) -> tuple[np.ndarray, np.ndarr
     """The members of each of those days, best first, and how many have a score."""
     p = panels.load(universe)
     member = np.asarray(p.member)
-    return _sorter()(np.where(member, np.broadcast_to(study._formulas(universe)(score), member.shape), np.nan), np.frombuffer(days, bool))
+    return _sorter()(np.where(member, np.broadcast_to(study.formulas(universe)(score), member.shape), np.nan), np.frombuffer(days, bool))
 
 
 def _rows(spec: Spec, settings: list[tuple[int, ...]]) -> tuple:
@@ -280,11 +280,11 @@ def run(spec: Spec, universe: str, settings: list[tuple[int, ...]] | None = None
 def _fast(universe: str, rows: tuple, month_end: np.ndarray, say) -> tuple[np.ndarray, np.ndarray]:
     import numba
     numba.set_num_threads(max(1, (os.cpu_count() or 2) - 2))
-    p, f = panels.load(universe), study._formulas(universe)
+    p, f = panels.load(universe), study.formulas(universe)
     shape = p.member.shape
     tables, use, filters, numbers, switches = rows
-    ends = np.stack([study._ends(universe, t) for t in tables["end"]])
-    markets = np.stack([study._market(_Asked(universe, *key), shape[0]) for key in tables["market"]])
+    ends = np.stack([study.ends(universe, t) for t in tables["end"]])
+    markets = np.stack([study.market_on(_Asked(universe, *key), shape[0]) for key in tables["market"]])
     asked = ends.any(axis=0) | switches[:, 1].any()  # the days a setting may look at its score
     asked[p.first - 1] = True
     asked[1:] |= ((markets[:, :-1] <= 0) & (markets[:, 1:] > 0)).any(axis=0)
@@ -292,7 +292,7 @@ def _fast(universe: str, rows: tuple, month_end: np.ndarray, say) -> tuple[np.nd
     tests = np.stack([np.broadcast_to(f.test(t), shape) for t in tables["test"]]) if tables["test"] else np.ones((1, *shape), bool)
     leaves = np.stack([np.broadcast_to(f.test(t), shape) if t else np.zeros(shape, bool) for t in tables["leave"]])
     parked = np.stack([np.asarray(p.parked[t]) for t in tables["parked"]])
-    swings = np.stack([np.zeros(shape) if n is None else study._won(p, f(n)) for n in tables["swing"]])
+    swings = np.stack([np.zeros(shape) if n is None else study.in_won(p, f(n)) for n in tables["swing"]])
     raws = np.stack([np.full(shape, np.nan) if t is None else np.broadcast_to(f(t), shape).astype(np.float64) for t in tables["raw"]])
     park = np.array([0.0 if t == "cash" else costs.BASE.park for t in tables["parked"]])
     done = []
@@ -308,7 +308,7 @@ def _fast(universe: str, rows: tuple, month_end: np.ndarray, say) -> tuple[np.nd
 def _reference(spec: Spec, universe: str, settings: list[tuple[int, ...]], month_end: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """The same from factory/engine.py, one setting at a time."""
     def each(setting) -> tuple:
-        r = study.run(_swap(spec.plan(setting), universe))
+        r = study.run(on_universe(spec.plan(setting), universe))
         fall = (r["values"] / np.maximum.accumulate(np.maximum(r["values"], 1.0)) - 1).min()
         return r["values"][month_end], (100 * min(fall, 0.0), r["count"], r["invested"], r["turnover"])
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) - 2)) as pool:
@@ -355,7 +355,7 @@ def total() -> int:
 
 # ── Reading ──────────────────────────────────────────────────────────────────
 
-def _gaps(found: dict[str, np.ndarray]) -> np.ndarray:
+def monthly_gaps(found: dict[str, np.ndarray]) -> np.ndarray:
     """Monthly log gap to the index: settings by months."""
     own = np.diff(np.log(found["monthly"].astype(np.float64)), axis=1, prepend=0.0)
     own[:, 0] = np.log(found["monthly"][:, 0])
@@ -368,7 +368,7 @@ def read(spec: Spec) -> dict:
     new, old = (kept(spec, u) for u in (universe, OLD[universe]))
     settings, limits = new["settings"], spec.limits
     assert np.array_equal(settings, old["settings"])
-    gaps, before = _gaps(new), _gaps(old)
+    gaps, before = monthly_gaps(new), monthly_gaps(old)
     cut = int(gaps.shape[1] * study.SEEN)
     windows = {"seen": 1200 * gaps[:, :cut].mean(axis=1), "later": 1200 * gaps[:, cut:].mean(axis=1), "old": 1200 * before.mean(axis=1)}
     axes = list(spec.axes.items())
@@ -394,7 +394,7 @@ def read(spec: Spec) -> dict:
     def held(setting) -> dict:
         out = {}
         for name, u in (("new", universe), ("old", OLD[universe])):
-            plan = _swap(spec.plan(tuple(int(i) for i in setting)), u)
+            plan = on_universe(spec.plan(tuple(int(i) for i in setting)), u)
             p, r = panels.load(u), study.run(plan)
             days, bench = p.days[p.first:], np.asarray(p.bench)[p.first:] / np.asarray(p.bench)[p.first - 1]
             split = int(np.searchsorted(days, pd.Timestamp(str(new["months"][cut - 1])), side="right"))
@@ -415,5 +415,5 @@ def read(spec: Spec) -> dict:
     }
 
 
-def _swap(plan, universe: str):
+def on_universe(plan, universe: str):
     return dataclasses.replace(plan, universe=universe)

@@ -14,7 +14,6 @@ Two eras are kept apart, 2007-2018 and 2019 on. A pattern counts only when both 
 from __future__ import annotations
 
 import json
-import sys
 
 import numpy as np
 import pandas as pd
@@ -22,7 +21,7 @@ import pandas as pd
 from verdict import lake
 from verdict.backtest import costs
 from verdict.factory import panel
-from verdict.prices.store import replace_atomic
+from verdict.files import replace_atomic
 from verdict.reports.sectors import GROUPS
 
 YEAR, HALF = 252, 126
@@ -37,7 +36,7 @@ def cases(universe: str, since: str, until: str) -> pd.DataFrame:
     above, bench = f.test("close > mean(close, 200)"), np.asarray(p.bench)
     at = {s: j for j, s in enumerate(p.shares)}
     group = {g: np.asarray(p.fields[g])[0] for g in GROUPS}
-    reports = panel._reports()
+    reports = panel.buy_reports()
     reports = reports[(reports["day"] >= max(pd.Timestamp(since), p.days[0])) & (reports["day"] < until) & reports["target_price"].notna()]
     out = []
     for share, day, aim in reports.drop_duplicates(["share", "day"], keep="last")[["share", "day", "target_price"]].itertuples(index=False):
@@ -114,5 +113,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
     raise SystemExit(main())

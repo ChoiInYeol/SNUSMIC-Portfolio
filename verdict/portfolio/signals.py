@@ -12,7 +12,7 @@ import json
 import sys
 
 from verdict import lake
-from verdict.prices.store import replace_atomic
+from verdict.files import replace_atomic
 
 SCHEMA_VERSION = "1.0"
 

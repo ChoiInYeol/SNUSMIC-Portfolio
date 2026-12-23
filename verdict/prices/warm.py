@@ -7,25 +7,29 @@ parsed frame (with the backtest's indicator columns) is already cached for the f
 from __future__ import annotations
 
 from verdict import lake
-from verdict.backtest import warehouse
+from verdict.backtest import frames
+from verdict.prices.indices import (
+    load_gld, load_kospi, load_kospi_total_return, load_nasdaq, load_nasdaq_total_return, load_sp500, load_sp500_total_return,
+    load_usdkrw,
+)
 from verdict.prices.store import flush_bronze, read_price_csv, save_price_frames
 
-INDEX_LOADERS = (warehouse.load_kospi, warehouse.load_sp500, warehouse.load_nasdaq, warehouse.load_gld,
-                 warehouse.load_kospi_total_return, warehouse.load_sp500_total_return,
-                 warehouse.load_nasdaq_total_return, warehouse.load_usdkrw)
+INDEX_LOADERS = (load_kospi, load_sp500, load_nasdaq, load_gld,
+                 load_kospi_total_return, load_sp500_total_return,
+                 load_nasdaq_total_return, load_usdkrw)
 
 
 def main() -> int:
     for load in INDEX_LOADERS:
         load()
-    frames = 0
+    ready = 0
     for path in sorted(lake.SILVER_PRICES.glob("*.csv")):
         read_price_csv(path)
         market, _, ticker = path.stem.partition("_")
-        if market in {"KR", "US"} and warehouse.load_prices(ticker, market) is not None:
-            frames += 1
+        if market in {"KR", "US"} and frames.load_prices(ticker, market) is not None:
+            ready += 1
     save_price_frames()
-    print(f"price frames ready: {frames} tickers, {len(INDEX_LOADERS)} indices current")
+    print(f"price frames ready: {ready} tickers, {len(INDEX_LOADERS)} indices current")
     return 0
 
 

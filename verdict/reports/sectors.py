@@ -31,7 +31,7 @@ def groups(shares: list[str]) -> dict[str, str]:
 
 def _industries() -> dict[str, str]:
     from verdict.market import naver
-    listed = naver._read("""SELECT m.code, g.name FROM market_group_members m JOIN market_groups g ON g.kind = m.kind AND g.group_code = m."group"
+    listed = naver.read("""SELECT m.code, g.name FROM market_group_members m JOIN market_groups g ON g.kind = m.kind AND g.group_code = m."group"
                          WHERE m.kind = 'industry' GROUP BY m.code""")
     rated = naver.scores()["industry"]
     return {f"KR_{code}": name for code, name in listed.itertuples(index=False)} | {f"{market}_{ticker}": name for (market, ticker), name in rated.items() if name}

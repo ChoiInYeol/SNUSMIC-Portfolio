@@ -10,7 +10,7 @@ import pytest
 
 from verdict import lake
 from verdict.backtest import costs
-from verdict.market import backtest, index_trend, naver
+from verdict.market import index_trend, members, naver, rules
 from verdict.prices import calendars, marcap
 
 
@@ -32,16 +32,16 @@ def stored(tmp_path, monkeypatch):
 
 
 def test_each_list_holds_until_the_next_and_the_nightly_ones_follow_the_archive(stored):
-    lists = index_trend.members("KOSPI200")
+    lists = members.members("KOSPI200")
     assert [str(day.date()) for day in lists] == ["2026-06-30", "2026-09-30", "2026-12-23"]  # nothing nightly before the archive ends
     days = pd.DatetimeIndex(["2026-06-29", "2026-06-30", "2026-09-29", "2026-09-30", "2026-12-23"])
-    inside = index_trend.belongs(lists, days, pd.Index(["000001", "000002", "000003"])) == 1
+    inside = members.belongs(lists, days, pd.Index(["000001", "000002", "000003"])) == 1
     assert inside["000001"].tolist() == [False, True, True, False, False]
     assert inside["000003"].tolist() == [False, False, False, True, True]
 
 
 def test_the_level_goes_on_with_the_funds_moves(stored):
-    level = index_trend.level("KOSPI200")
+    level = members.level("KOSPI200")
     assert level.tolist() == pytest.approx([400, 410, 451])  # the fund rose 10% after the last level
 
 
@@ -64,8 +64,8 @@ def test_a_switch_earns_from_the_second_day_and_pays_both_sides():
 
 
 def test_only_strong_rising_shares_are_held():
-    s = backtest.Signals(pd.Series({"A": 99.0, "B": 90, "C": 70}), *[pd.Series(dtype=float)] * 3,
-                   rising=pd.Series({"A": False, "B": True, "C": True}), industry=pd.Series(dtype=str), market_up=False)
+    s = rules.Signals(pd.Series({"A": 99.0, "B": 90, "C": 70}), *[pd.Series(dtype=float)] * 3,
+                      rising=pd.Series({"A": False, "B": True, "C": True}), industry=pd.Series(dtype=str), market_up=False)
     assert index_trend.strongest(s) == ["B"] and index_trend.strongest(s, 2, 0) == ["A", "B"]
 
 

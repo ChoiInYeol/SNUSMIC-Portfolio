@@ -1,5 +1,7 @@
+"""Return, fall and Sharpe ratio of a daily value, by year and period, and what is left of a Sharpe after many tries."""
 from __future__ import annotations
 
+import datetime as dt
 import math
 from statistics import NormalDist
 
@@ -7,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from verdict.backtest.config import CASH_YIELD_DAILY, IS_END, OOS_START
-from verdict.backtest.warehouse import _fast_asof_raw, asof_col
+from verdict.backtest.frames import asof_col, asof_raw
 
 
 def excess_sharpe_daily(nav: pd.Series) -> float | None:
@@ -32,7 +34,7 @@ def excess_sharpe(nav: pd.Series) -> float | None:
 # Shared result computation
 # ──────────────────────────────────────────────────────────────────────────────
 
-def _compute_result(
+def compute_result(
     nav_series: list[tuple[str, float]],
     trades: list[dict],
     start_capital: float,
@@ -56,7 +58,7 @@ def _compute_result(
 
     closed_trades = [t for t in trades if not t.get("exit_reason", "").endswith("미청산")]
     wins = [t for t in closed_trades if t["return_pct"] > 0]
-    # Fills exist only when every lot is one buy and one sell (see _close_trade); otherwise the book has holdings only.
+    # Fills exist only when every lot is one buy and one sell (see accounting.close_trade); otherwise the book has holdings only.
     lots = [(t.pop("_fills", None), not t.get("exit_reason", "").endswith("미청산")) for t in trades]
     fills = [f for pair, closed in lots if pair for f in (pair if closed else pair[:1])]
     fills.sort(key=lambda f: (f["date"], f["side"] == "buy"))  # same-day exits precede entries
@@ -68,7 +70,6 @@ def _compute_result(
         sub = nav_df[mask]
         if len(sub) < 2:
             return {}
-        ret = sub.pct_change().dropna()
         period_start = float(start_capital) if sub.index[0] == nav_df.index[0] else float(sub.iloc[0])
         _total = sub.iloc[-1] / period_start - 1
         _years = (sub.index[-1] - sub.index[0]).days / 365.25
@@ -230,8 +231,8 @@ def compute_walkforward(
             sharpe = round(_wf, 2) if _wf is not None else None
             w_ret = float(sub.iloc[-1] / sub.iloc[0] - 1)
             mdd = float((sub / sub.cummax() - 1).min())
-            k0 = _fast_asof_raw(kospi, sub.index[0])
-            k1 = _fast_asof_raw(kospi, sub.index[-1])
+            k0 = asof_raw(kospi, sub.index[0])
+            k1 = asof_raw(kospi, sub.index[-1])
             k_ret = (k1 / k0 - 1) if (not math.isnan(k0) and not math.isnan(k1) and k0 > 0) else None
             windows.append({
                 "start": sub.index[0].date().isoformat(),

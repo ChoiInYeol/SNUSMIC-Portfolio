@@ -20,7 +20,7 @@ import numpy as np
 
 from verdict.factory.spec import Spec, text
 from verdict.factory.study import SEEN
-from verdict.factory.sweep import OLD, _gaps, kept
+from verdict.factory.sweep import OLD, kept, monthly_gaps
 
 
 def key(setting: dict) -> str:
@@ -92,9 +92,9 @@ def draw(spec: Spec, marks: dict[str, dict], hubs: int = 120) -> dict:
     settings = new["settings"].astype(np.int64)
     shape = tuple(len(v) for v in spec.axes.values())
     places = np.ravel_multi_index(settings.T, shape)
-    gaps = _gaps(new)
+    gaps = monthly_gaps(new)
     cut = int(gaps.shape[1] * SEEN)
-    score = {"seen": 1200 * gaps[:, :cut].mean(axis=1), "later": 1200 * gaps[:, cut:].mean(axis=1), "old": 1200 * _gaps(old).mean(axis=1)}
+    score = {"seen": 1200 * gaps[:, :cut].mean(axis=1), "later": 1200 * gaps[:, cut:].mean(axis=1), "old": 1200 * monthly_gaps(old).mean(axis=1)}
     tree = climb(spec, score["seen"], places)
     size = below(tree["parent"], tree["depth"])
     roots, members = np.unique(tree["root"], return_counts=True)

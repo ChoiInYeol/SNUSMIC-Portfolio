@@ -14,10 +14,10 @@ import json
 from pathlib import Path
 
 from verdict import lake
-from verdict.portfolio.account import _quote
+from verdict.portfolio.account.rules import price_text
 from verdict.prices.calendars import is_trading_day, next_trading_day, session_close
 from verdict.telegram.delivery import chunk, deliver, preview
-from verdict.telegram.orders import KST, SITE, _day, _now, validate
+from verdict.telegram.orders import KST, SITE, day_text, utc_now, validate
 
 PRICE_LIMIT = 0.31  # KRX moves a share at most 30% a day: beyond it the share count changed, not its value
 
@@ -61,8 +61,8 @@ def below_stop(positions: list[dict], quotes: dict) -> list[dict]:
 
 def message(hits: list[dict], today: dt.date) -> list[str]:
     lines = [f"손절가 이탈 (모의 계좌, {max(p['at'] for p in hits):%H:%M} 시세)", ""]
-    lines += [f"{p['name']} {p['shares']:,}주, 현재가 {_quote(p['price'], 'KR')}, 손절가 {_quote(p['stop'], 'KR')}" for p in hits]
-    lines += ["", f"오늘 종가가 이대로면 {_day(next_trading_day(today, 'KR').isoformat())} 시가에 매도합니다.", f"{SITE}/portfolio#account"]
+    lines += [f"{p['name']} {p['shares']:,}주, 현재가 {price_text(p['price'], 'KR')}, 손절가 {price_text(p['stop'], 'KR')}" for p in hits]
+    lines += ["", f"오늘 종가가 이대로면 {day_text(next_trading_day(today, 'KR').isoformat())} 시가에 매도합니다.", f"{SITE}/portfolio#account"]
     return chunk(lines, "손절가 이탈 (계속)\n")
 
 
@@ -71,7 +71,7 @@ def main(argv=None) -> int:
     p.add_argument("--dry-run", action="store_true", help="print instead of sending; also runs after the close")
     p.add_argument("--receipt", type=Path, default=lake.ROOT / "artifacts" / "telegram-stops" / "stops.json")
     args = p.parse_args(argv)
-    now = _now(); today = now.astimezone(KST).date()
+    now = utc_now(); today = now.astimezone(KST).date()
     if not is_trading_day(today, "KR"):
         print(f"{today}: KRX is closed."); return 0
     if now >= session_close(today, "KR") and not args.dry_run:

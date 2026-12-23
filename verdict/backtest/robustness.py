@@ -15,9 +15,8 @@ from pathlib import Path
 from verdict import lake
 from verdict.backtest.accounting import build_pending_entries, ticker_sessions
 from verdict.backtest.inputs import load
-from verdict.backtest.parking import ENGINE_VERSION
-from verdict.backtest.strategies import run_parking_core_chandelier
-from verdict.prices.store import replace_atomic
+from verdict.backtest.parking import ENGINE_VERSION, run_parking_core_chandelier
+from verdict.files import replace_atomic
 
 
 def ticker_contributions(result):

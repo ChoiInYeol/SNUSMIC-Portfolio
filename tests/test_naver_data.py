@@ -9,8 +9,8 @@ import pandas as pd
 import pytest
 
 from verdict import cli, lake
-from verdict.market import naver
-from verdict.site import export
+from verdict.market import command, naver, publish, screen
+from verdict.site import market as market_page
 
 
 @pytest.fixture(autouse=True)
@@ -101,7 +101,7 @@ def test_holdings_take_each_markets_newest_scores():
     book = {"positions": [{"market": "KR", "ticker": "000001", "name": "가", "weight_pct": 10.0},
                           {"market": "US", "ticker": "BRK-B", "name": "나", "weight_pct": 60.0},
                           {"market": "US", "ticker": "NONE", "name": "다", "weight_pct": 30.0}]}
-    out = naver.holdings(book)
+    out = screen.holdings(book)
     assert out["ticker"].tolist() == ["BRK-B", "NONE", "000001"]
     assert out["rs"].fillna(-1).tolist() == [60, -1, 70]
     assert out["stage"].iloc[2] == "둔화"
@@ -110,13 +110,13 @@ def test_holdings_take_each_markets_newest_scores():
 def test_fill_costs_are_signed_by_side_and_skip_days_without_bars():
     trades = pd.DataFrame([("KR", "000001", "2026-12-15", "buy"), ("KR", "000001", "2026-12-15", "sell"),
                            ("KR", "000001", "2026-12-14", "buy")], columns=["market", "ticker", "date", "side"])
-    out = naver.fill_costs(trades)
+    out = screen.fill_costs(trades)
     average = ((110 + 95 + 105) / 3 * 10 + (120 + 105 + 118) / 3 * 30) / 40
     assert out["cost_pct"].tolist() == pytest.approx([average - 100, 100 - average])
 
 
 def test_a_share_is_placed_in_its_market_by_rank_only():
-    out = naver.standings()
+    out = publish.standings()
     assert out.loc["KR"]["size"].to_dict() == {"000001": 3, "000002": 2, "000003": 1}
     earnings = out.loc["KR"]["earnings"]
     assert earnings["000001"] == 99 and earnings["000003"] == 1 and pd.isna(earnings["000002"])  # a loss has no price for its earnings
@@ -134,7 +134,7 @@ def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
     monkeypatch.setattr(lake, "rel", str)
     monkeypatch.setattr(naver, "BACKTEST", tmp_path / "missing.json")
     monkeypatch.setattr(naver, "INDEX", tmp_path / "missing.sqlite")
-    naver.publish()
+    publish.publish()
     text = (tmp_path / "rs.json").read_text(encoding="utf-8")
     strengths = (tmp_path / "strengths.json").read_text(encoding="utf-8")
     history = (tmp_path / "history.json").read_text(encoding="utf-8")
@@ -147,12 +147,12 @@ def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
     book = {"strategy": "S", "as_of": "2026-12-16", "positions": [
         {"market": "KR", "ticker": "000001", "name": "가", "weight_pct": 60, "return_pct": 1},
         {"market": "US", "ticker": "NONE", "name": "NONE", "weight_pct": 40, "return_pct": 2}]}
-    market, stocks = export.build_market(out, book)
+    market, stocks = market_page.build_market(out, book)
     assert market["industries"][0]["spread"] == [70] and len(stocks["stocks"]) == 2
     assert [(p["name"], p["rs"], p["stage"]) for p in market["book"]["positions"]] == [("가", 70, "둔화"), ("NONE", None, None)]
     full = json.dumps({"stocks": [{"market": "KR"}] * 10})
     (tmp_path / "rs.json").write_text(full, encoding="utf-8")
-    naver.publish()  # one Korean share where ten were rated: the load stopped halfway
+    publish.publish()  # one Korean share where ten were rated: the load stopped halfway
     assert (tmp_path / "rs.json").read_text(encoding="utf-8") == full
 
 
@@ -160,8 +160,8 @@ def test_no_daily_publish_step_reads_the_private_database():
     package = lake.ROOT / "verdict"
     reads = re.compile(r"^\s*from verdict\.market(\.naver import| import .*\bnaver\b)", re.M)
     users = {p.relative_to(package).as_posix() for p in package.rglob("*.py") if reads.search(p.read_text(encoding="utf-8"))}
-    assert users == {"market/backtest.py", "market/index_trend.py", "reports/sectors.py"}  # reports/sectors.py: `factory build`, by hand
-    assert "naver" not in {step.name for step in cli.STEPS}
+    assert {name for name in users if not name.startswith("market/")} == {"reports/sectors.py"}  # `factory build`, by hand
+    assert not [step.module for step in cli.STEPS if step.module.startswith("verdict.market")]
 
 
 def test_auto_publishes_only_what_a_newer_release_changes(tmp_path, monkeypatch):
@@ -173,12 +173,13 @@ def test_auto_publishes_only_what_a_newer_release_changes(tmp_path, monkeypatch)
     releases = {"tables": "tables-1.sqlite.xz", "history": "history-1.sqlite.xz"}
     monkeypatch.setattr(naver, "newest", lambda target: releases[target.stem])
     monkeypatch.setattr(naver, "pull", lambda target: calls.append(target.stem))
-    monkeypatch.setattr(naver, "backtest", lambda: calls.append("backtest"))
-    monkeypatch.setattr(naver, "publish", lambda: calls.append("publish"))
-    assert naver.auto() == 0 and calls == []
+    monkeypatch.setattr(command, "run_backtests", lambda: calls.append("backtest"))
+    monkeypatch.setattr(command, "publish", lambda: calls.append("publish"))
+    monkeypatch.setattr(publish, "publish", lambda: calls.append("publish"))
+    assert command.auto() == 0 and calls == []
     releases["tables"] = "tables-2.sqlite.xz"
-    naver.auto()
+    command.auto()
     assert calls == ["tables", "index", "publish"]
     calls.clear(); releases["history"] = "history-2.sqlite.xz"
-    naver.auto()
+    command.auto()
     assert calls == ["tables", "index", "history", "backtest", "publish"]

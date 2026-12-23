@@ -11,7 +11,7 @@ import math
 import pandas as pd
 import pytest
 
-from verdict.backtest import accounting, config, costs, fx, warehouse
+from verdict.backtest import accounting, config, costs, frames, fx
 
 
 # ── round_to_tick: KRX 호가단위 + US 센트 ─────────────────────────────────────
@@ -48,22 +48,22 @@ def test_round_to_tick_never_rounds_up(price: float):
 # ── FX 레이어 ─────────────────────────────────────────────────────────────────
 
 def test_fx_kr_is_always_one():
-    assert fx._fx("KR", dt.date(2024, 1, 2)) == 1.0
+    assert fx.rate("KR", dt.date(2024, 1, 2)) == 1.0
 
 
 def test_fx_us_fallback_without_series():
-    fx._USDKRW = None
-    assert fx._fx("US", dt.date(2024, 1, 2)) == fx._USDKRW_FALLBACK
+    fx.usdkrw = None
+    assert fx.rate("US", dt.date(2024, 1, 2)) == fx.FALLBACK
 
 
 def test_fx_us_asof_lookup_and_ffill():
     idx = pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-08"])
     fx.set_usdkrw(pd.Series([1300.0, 1310.0, 1350.0], index=idx))
-    assert fx._fx("US", dt.date(2024, 1, 3)) == 1310.0
+    assert fx.rate("US", dt.date(2024, 1, 3)) == 1310.0
     # 주말/휴장: 직전 영업일 ffill
-    assert fx._fx("US", dt.date(2024, 1, 5)) == 1310.0
+    assert fx.rate("US", dt.date(2024, 1, 5)) == 1310.0
     # 시리즈 시작 전: fallback
-    assert fx._fx("US", dt.date(2023, 12, 1)) == fx._USDKRW_FALLBACK
+    assert fx.rate("US", dt.date(2023, 12, 1)) == fx.FALLBACK
 
 
 # ── asof 패스트패스 = pandas 시맨틱 ──────────────────────────────────────────
@@ -74,7 +74,7 @@ def test_fast_asof_matches_pandas_asof():
     s = pd.Series(vals, index=idx)
     probes = list(idx) + [idx[0] - pd.Timedelta(days=1), idx[4] + pd.Timedelta(hours=1)]
     for ts in probes:
-        fast = warehouse._fast_asof_raw(s, pd.Timestamp(ts))
+        fast = frames.asof_raw(s, pd.Timestamp(ts))
         ref = s.asof(pd.Timestamp(ts))
         if isinstance(ref, float) and math.isnan(ref):
             assert math.isnan(fast)
@@ -125,7 +125,7 @@ def test_close_trade_us_return_includes_fx_move():
     shares = cost * (1 - costs.BASE.buy) / (100.0 * 1300.0)
     pos = _us_position(shares, 100.0, cost)
 
-    trade = accounting._close_trade(
+    trade = accounting.close_trade(
         "US0001", pos, dt.date(2024, 6, 3), 110.0, "unit_exit",
         ticker_reports=None, record_full_trades=False, consensus_window=None,
     )
@@ -140,7 +140,7 @@ def test_close_trade_us_return_includes_fx_move():
 def test_close_trade_kr_no_fx():
     pos = _us_position(100.0, 10_000.0, 1_000_000.0)
     pos["market"] = "KR"
-    trade = accounting._close_trade(
+    trade = accounting.close_trade(
         "KR0001", pos, dt.date(2024, 6, 3), 11_000.0, "unit_exit",
         ticker_reports=None, record_full_trades=False, consensus_window=None,
     )
@@ -151,8 +151,8 @@ def test_close_trade_kr_no_fx():
 def test_only_whole_unresized_lots_expose_fills():
     """A fill pair rebuilt from the first entry price is real only for one buy and one full sell."""
     def close(pos, **kw):
-        return accounting._close_trade("KR0001", pos, dt.date(2024, 6, 3), 11_000.0, "unit_exit",
-                               ticker_reports=None, record_full_trades=False, consensus_window=None, **kw)
+        return accounting.close_trade("KR0001", pos, dt.date(2024, 6, 3), 11_000.0, "unit_exit",
+                                      ticker_reports=None, record_full_trades=False, consensus_window=None, **kw)
     pos = _us_position(100.0, 10_000.0, 1_000_000.0)
     pos["market"] = "KR"
     buy, sell = close(pos)["_fills"]
@@ -178,7 +178,7 @@ def test_try_enter_us_shares_divided_by_fx(tmp_path):
     fx.set_usdkrw(pd.Series([1400.0], index=idx))
 
     nav = 100_000_000.0
-    pos, new_cash = accounting._try_enter("T1", "TEST", 1, day, prices, {}, nav, nav, tr)
+    pos, new_cash = accounting.try_enter("T1", "TEST", 1, day, prices, {}, nav, nav, tr)
     assert pos is not None
     budget = nav * config.POSITION_WEIGHT
     assert pos["shares"] == pytest.approx(budget * (1 - costs.BASE.buy) / (100.0 * 1400.0))
@@ -190,7 +190,7 @@ def test_try_enter_rejects_when_cash_below_half_slot(tmp_path):
     prices, day, tr = _entry_env(tmp_path, market="KR")
     nav = 100_000_000.0
     thin_cash = nav * config.POSITION_WEIGHT * 0.4  # 슬롯의 40%만 남은 현금
-    pos, cash = accounting._try_enter("T1", "TEST", 1, day, prices, {}, thin_cash, nav, tr)
+    pos, cash = accounting.try_enter("T1", "TEST", 1, day, prices, {}, thin_cash, nav, tr)
     assert pos is None
     assert cash == thin_cash
 
@@ -250,7 +250,7 @@ def test_sharpe_is_measured_against_the_idle_cash_rate():
 
 
 def test_monthly_rebalance_waits_for_a_day_both_markets_trade():
-    from verdict.backtest import strategies
+    from verdict.backtest import msharpe
 
     # 2024-01-01 is a KRX holiday in this toy calendar; KR and US both trade from 2024-01-02.
     us_days = pd.to_datetime(["2023-12-28", "2023-12-29", "2024-01-01", "2024-01-02", "2024-01-03"])
@@ -261,7 +261,7 @@ def test_monthly_rebalance_waits_for_a_day_both_markets_trade():
     calendar = sorted({d.date() for d in us_days})
     reports = [(dt.date(2023, 12, 27), "005930", "kr.pdf", 1), (dt.date(2023, 12, 27), "AAPL", "us.pdf", 1)]
     schedule = {dt.date(2023, 12, 29): {"005930": 0.5, "AAPL": 0.5}}
-    result = strategies.run_portfolio_opt(prices, reports, calendar, label="S_test", variant="msharpe",
-                                          weight_schedule=schedule)
+    result = msharpe.run_portfolio_opt(prices, reports, calendar, label="S_test", variant="msharpe",
+                                       weight_schedule=schedule)
     buys = {f["ticker"]: f["date"] for f in result["execution"]["fills"] if f["side"] == "buy"}
     assert buys == {"005930": "2024-01-02", "AAPL": "2024-01-02"}

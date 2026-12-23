@@ -4,8 +4,8 @@ import pandas as pd
 import pytest
 
 from verdict.backtest import costs, fx, robustness
+from verdict.backtest.parking import run_parking_core_chandelier
 from verdict.backtest.robustness import delayed_schedule, ticker_contributions
-from verdict.backtest.strategies import run_parking_core_chandelier
 
 
 def frame(opens=(100, 100, 100), closes=(100, 100, 50), dates=("2026-10-19", "2026-10-20", "2026-10-21")):
@@ -16,11 +16,11 @@ def run(prices, parking=(100, 100, 100), schedule=None):
     dates = sorted({i.date() for f in prices.values() for i in f.index})
     series = pd.Series(parking, index=pd.to_datetime(dates))
     return run_parking_core_chandelier(prices, [], dates, "oracle", series, 42, 5, 20,
-                                      entry_schedule=schedule or {dates[1]: [("A", "signal", 1)]})
+                                       entry_schedule=schedule or {dates[1]: [("A", "signal", 1)]})
 
 
 def test_open_budget_does_not_see_todays_parking_return(monkeypatch):
-    monkeypatch.setattr(fx, "_USDKRW", None)
+    monkeypatch.setattr(fx, "usdkrw", None)
     one = run({"A": frame()})
     two = run({"A": frame()}, parking=(100, 1000, 1000))
     assert one["execution"]["fills"][0]["shares"] == two["execution"]["fills"][0]["shares"]
@@ -43,10 +43,10 @@ def test_kr_open_cannot_use_later_us_exit_to_reuse_a_slot():
 
 def test_us_open_fx_is_independent_of_same_day_close(monkeypatch):
     idx = frame().index
-    monkeypatch.setattr(fx, "_USDKRW", pd.Series([1000., 1000., 1000.], index=idx))
+    monkeypatch.setattr(fx, "usdkrw", pd.Series([1000., 1000., 1000.], index=idx))
     first = run({"A": frame()})["execution"]["fills"][0]
     # Default A is US; changing entry day's FX close cannot change its opening shares.
-    monkeypatch.setattr(fx, "_USDKRW", pd.Series([1000., 9000., 1000.], index=idx))
+    monkeypatch.setattr(fx, "usdkrw", pd.Series([1000., 9000., 1000.], index=idx))
     second = run({"A": frame()})["execution"]["fills"][0]
     assert first["shares"] == second["shares"] and first["fx"] == second["fx"] == 1000
 

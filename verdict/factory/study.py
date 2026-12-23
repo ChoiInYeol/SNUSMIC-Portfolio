@@ -29,6 +29,7 @@ from verdict.factory import panel as panels
 from verdict.factory.engine import VERSION, engine
 from verdict.factory.expr import FormulaError, Formulas
 from verdict.factory.spec import Plan, Spec, text
+from verdict.prices.indices import load_kospi
 
 FULL, RANDOM, BATCH = 6000, 2000, 64
 SEEN = 0.6
@@ -45,21 +46,20 @@ WORST = -9.0
 
 
 @functools.cache
-def _formulas(universe: str) -> Formulas:
+def formulas(universe: str) -> Formulas:
     p = panels.load(universe)
     fields = {k: np.asarray(v) for k, v in p.fields.items()}
     return Formulas(fields, np.asarray(p.member), keep=int(CACHE_BYTES / (p.member.size * 8)))
 
 
 @functools.cache
-def _ends(universe: str, every: str, after: int = 0) -> np.ndarray:
+def ends(universe: str, every: str, after: int = 0) -> np.ndarray:
     """The closes that decide: a period's last Korean session, as on the live list, or `after` sessions later."""
     days = panels.load(universe).days
     if every == "daily":
         return np.ones(len(days), bool)
     at = np.arange(len(days))
     if universe.startswith("REPORTS"):  # its days are both countries', and the American ones go on after Seoul's year ends
-        from verdict.backtest.warehouse import load_kospi
         at = np.flatnonzero(days.isin(load_kospi().index))
     period = days[at].to_period({"weekly": "W", "monthly": "M", "quarterly": "Q"}[every])
     ends = np.flatnonzero(period[1:] != period[:-1]) + after  # the running period is not over
@@ -68,15 +68,15 @@ def _ends(universe: str, every: str, after: int = 0) -> np.ndarray:
     return out
 
 
-def _market(plan: Plan, days: int, after: int = 0) -> np.ndarray:
+def market_on(plan: Plan, days: int, after: int = 0) -> np.ndarray:
     if plan.market is None:
         return np.ones(days)
-    on = _formulas(plan.universe)(plan.market)
+    on = formulas(plan.universe)(plan.market)
     if on.shape[1] != 1:
         raise FormulaError(f"[market] must be about the index, not each share: {plan.market}")
     on = np.clip(np.nan_to_num(on[:, 0].astype(np.float64)), 0, 1)
     if plan.check == "rebalance":
-        at = np.flatnonzero(_ends(plan.universe, plan.rebalance, after))
+        at = np.flatnonzero(ends(plan.universe, plan.rebalance, after))
         last = np.searchsorted(at, np.arange(days), side="right") - 1
         on = np.where(last >= 0, on[at[np.maximum(last, 0)]], 0.0)
     return on
@@ -84,7 +84,7 @@ def _market(plan: Plan, days: int, after: int = 0) -> np.ndarray:
 
 def run(plan: Plan) -> dict:
     """Daily values from the first day on, with how the money was held."""
-    p, f = panels.load(plan.universe), _formulas(plan.universe)
+    p, f = panels.load(plan.universe), formulas(plan.universe)
     score = np.broadcast_to(f(plan.score), p.member.shape)
     ok = np.asarray(p.member)
     for test in plan.filters:
@@ -92,11 +92,11 @@ def run(plan: Plan) -> dict:
     score = np.where(ok, score, np.nan)
     shape = score.shape
     leave = np.broadcast_to(f.test(plan.when), shape) if plan.when else np.zeros(shape, bool)
-    atr = _won(p, f(plan.distance)) if plan.trail else np.zeros(shape)
+    atr = in_won(p, f(plan.distance)) if plan.trail else np.zeros(shape)
     raw = np.broadcast_to(f(plan.weight), shape) if plan.weight else np.full(shape, np.nan)
-    values, count, invested, turnover = _parts([engine()(
+    values, count, invested, turnover = combined([engine()(
         np.asarray(p.trade_open), np.asarray(p.trade_close), score, np.ascontiguousarray(leave), np.asarray(p.dead), np.ascontiguousarray(atr),
-        np.ascontiguousarray(raw).astype(np.float64), _ends(plan.universe, plan.rebalance, after), _market(plan, shape[0], after), np.asarray(p.parked[plan.parked]),
+        np.ascontiguousarray(raw).astype(np.float64), ends(plan.universe, plan.rebalance, after), market_on(plan, shape[0], after), np.asarray(p.parked[plan.parked]),
         plan.hold, plan.size, max(plan.hold, round(plan.hold * plan.keep)), plan.reweight, plan.refill, plan.stop, plan.trail, plan.longest, plan.cooldown,
         costs.BASE.buy, costs.BASE.sell, 0.0 if plan.parked == "cash" else costs.BASE.park, p.first) for after in plan.after], p.days[p.first:])
     held = count[count > 0]
@@ -104,7 +104,7 @@ def run(plan: Plan) -> dict:
             "exposure": invested, "parked": plan.parked}
 
 
-def _parts(runs: list[tuple], days: pd.DatetimeIndex) -> tuple:
+def combined(runs: list[tuple], days: pd.DatetimeIndex) -> tuple:
     """Equal parts of the money that run side by side and are made equal again each new year."""
     if len(runs) == 1:
         return runs[0]
@@ -120,7 +120,7 @@ def _parts(runs: list[tuple], days: pd.DatetimeIndex) -> tuple:
     return total, counts.max(axis=0), exposure, float(np.mean([r[3] for r in runs]))
 
 
-def _won(p: panels.Panel, own: np.ndarray) -> np.ndarray:
+def in_won(p: panels.Panel, own: np.ndarray) -> np.ndarray:
     """A distance in the share's own currency, in the currency it is traded in here."""
     return own * np.asarray(p.trade_close) / np.asarray(p.fields["close"])
 
@@ -185,9 +185,9 @@ def split(universe: str, out: dict, start: int = 0, stop: int | None = None) -> 
 
 def signal(plan: Plan) -> dict:
     """The score alone, on month ends: rank correlation with the next month's return, and the return of each fifth."""
-    p, f = panels.load(plan.universe), _formulas(plan.universe)
+    p, f = panels.load(plan.universe), formulas(plan.universe)
     score = np.where(p.member, np.broadcast_to(f(plan.score), p.member.shape), np.nan)
-    at = np.flatnonzero(_ends(plan.universe, "monthly"))
+    at = np.flatnonzero(ends(plan.universe, "monthly"))
     at = at[at >= p.first - 1]
     close, opened = np.asarray(p.trade_close), np.asarray(p.trade_open)
     ics, fifths = [], []
