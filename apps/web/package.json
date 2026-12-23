@@ -4,9 +4,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "predev": "node --experimental-strip-types scripts/publish-data.ts",
+    "predev": "node --experimental-strip-types scripts/publish-data.ts && node --experimental-strip-types scripts/font.ts",
     "dev": "next dev",
-    "prebuild": "node --experimental-strip-types scripts/publish-data.ts",
+    "prebuild": "node --experimental-strip-types scripts/publish-data.ts && node --experimental-strip-types scripts/font.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
@@ -29,12 +29,13 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@workspace/eslint-config": "*",
     "@workspace/typescript-config": "*",
     "eslint": "^10",
+    "subset-font": "^2.10.0",
     "typescript": "^5"
   }
 }

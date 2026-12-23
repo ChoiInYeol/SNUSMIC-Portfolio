@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next"
+import localFont from "next/font/local"
 import { Suspense } from "react"
-import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "@workspace/ui/globals.css"
 
 import { SiteFooter } from "@/components/site-footer"
@@ -8,6 +8,8 @@ import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
 import { SITE } from "@/lib/account-text"
 import { QuerySync } from "@/lib/query"
+
+const pretendard = localFont({ src: "../fonts/pretendard.woff2", weight: "400 700", variable: "--font-pretendard" }) // scripts/font.ts makes it
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
@@ -22,7 +24,7 @@ export const viewport: Viewport = { viewportFit: "cover" }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" suppressHydrationWarning>
+    <html lang="ko" className={pretendard.variable} suppressHydrationWarning>
       <body className="flex min-h-svh flex-col ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] font-sans antialiased">
         <Suspense><QuerySync /></Suspense>
         <ThemeProvider>

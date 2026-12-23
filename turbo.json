@@ -17,7 +17,8 @@
         ".next/**",
         "!.next/cache/**",
         "!.next/dev/**",
-        "public/data/**"
+        "public/data/**",
+        "fonts/**"
       ]
     },
     "lint": {

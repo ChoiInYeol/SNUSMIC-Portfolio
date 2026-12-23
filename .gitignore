@@ -59,3 +59,4 @@ logs/
 
 # web: copied from apps/web/data at build (scripts/publish-data.ts)
 apps/web/public/data/
+apps/web/fonts/
