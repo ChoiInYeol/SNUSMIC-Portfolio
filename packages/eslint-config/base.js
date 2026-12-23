@@ -1,43 +1,20 @@
-import { createRequire } from "node:module"
-import babelParser from "@babel/eslint-parser"
 import js from "@eslint/js"
-import eslintConfigPrettier from "eslint-config-prettier"
-import onlyWarn from "eslint-plugin-only-warn"
-import turboPlugin from "eslint-plugin-turbo"
-
-const require = createRequire(import.meta.url)
+import prettier from "eslint-config-prettier"
+import tseslint from "typescript-eslint"
 
 /**
- * A shared ESLint configuration for the repository.
+ * What every workspace is checked for.
  *
  * @type {import("eslint").Linter.Config[]}
  */
 export const config = [
+  { files: ["**/*.{js,mjs,ts,tsx}"] }, // without this ESLint looks at JavaScript alone
   js.configs.recommended,
-  eslintConfigPrettier,
+  ...tseslint.configs.recommended,
+  prettier,
   {
-    languageOptions: {
-      parser: babelParser,
-      parserOptions: {
-        requireConfigFile: false,
-        babelOptions: {
-          presets: [require.resolve("@babel/preset-typescript")],
-        },
-      },
-    },
-    plugins: {
-      turbo: turboPlugin,
-    },
     rules: {
-      "turbo/no-undeclared-env-vars": "warn",
+      "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }], // { key, ...rest } leaves a key out on purpose
     },
-  },
-  {
-    plugins: {
-      onlyWarn,
-    },
-  },
-  {
-    ignores: ["dist/**"],
   },
 ]

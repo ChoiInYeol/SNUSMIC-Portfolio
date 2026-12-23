@@ -23,7 +23,7 @@ const MERGED: Record<string, string> = { "/picks": "/buy", "/signals": "/holding
 export function readMessage(text: string, plain: boolean): Intent | null {
   const trimmed = text.trim().replace(/\s+/g, " ")
   if (!trimmed || trimmed.length > 60) return trimmed.startsWith("/") ? readMessage(trimmed.slice(0, 60), plain) : null
-  let command = "", rest = trimmed
+  let command: string, rest = trimmed
   if (trimmed.startsWith("/")) {
     const [head = "", ...words] = trimmed.split(" ")
     command = head.split("@", 1)[0]!.toLowerCase()
@@ -112,7 +112,7 @@ export function sheetsText(sheets: Sheet[]): string {
   "", ...(s.rows.length ? [s.exit, s.total] : []), ...(s.proof ? [s.proof] : []), ...(s.record ? [s.record] : []), ...(s.waiting ? [s.waiting] : [])].join("\n")).join("\n\n")
 }
 
-export function orderCaption(command: OrderCommand, capital: number, given: boolean, ideas: Ideas): string {
+export function orderCaption(command: OrderCommand, capital: number, given: boolean): string {
   const several = command === "/follow" ? "" : ", 목록별로 전액 투자"
   return `${amountText(capital)} 기준${several}${given ? "" : "\n금액 변경: 3000만"}`
 }

@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       const sizing = ORDER_COMMANDS.some((name) => name === command);
       if (sizing) {
         const key = command as OrderCommand, capital = intent.capital ?? DEFAULT_CAPITAL;
-        const sheets = orderSheets(key, capital, ideasData, book), caption = orderCaption(key, capital, intent.capital != null, ideasData);
+        const sheets = orderSheets(key, capital, ideasData, book), caption = orderCaption(key, capital, intent.capital != null);
         text = `${caption}\n\n${sheetsText(sheets)}`;
         if (!textOnly) {
           try {

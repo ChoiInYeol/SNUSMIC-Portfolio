@@ -48,7 +48,6 @@ export function Explorer(props: ExplorerProps) {
   const { lines, opening, whole, years, span } = props
   const [nav, setNav] = useState<Nav | null>(null), [failed, setFailed] = useState(false)
   const load = useCallback(() => {
-    setFailed(false)
     download("nav").then((doc) => setNav({ dates: doc.dates, lines: inOrder(doc.lines, opening.strategy) }), () => setFailed(true))
   }, [opening.strategy])
   useEffect(load, [load])
@@ -66,7 +65,7 @@ export function Explorer(props: ExplorerProps) {
           <div className="h-7" />
           {failed ? (
             <div role="alert" className={`flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-sm text-muted-foreground ${PLOT}`}>
-              차트 자료를 불러오지 못했습니다.<Button variant="outline" size="sm" onClick={load}>다시 시도</Button>
+              차트 자료를 불러오지 못했습니다.<Button variant="outline" size="sm" onClick={() => { setFailed(false); load() }}>다시 시도</Button>
             </div>
           ) : <Skeleton className={`w-full rounded-lg ${PLOT}`} />}
           <div className="h-[6.5rem]" />
@@ -134,7 +133,7 @@ function Live({ lines, dates, opening, years, span }: Pick<ExplorerProps, "openi
       values: monthly ? worth.get(l.key)! : l.values,
     }))
     return monthly && picked.length ? [...picked, { key: "paid", label: "납입 원금", ...PAID, width: 1, values: principal }] : picked
-  }, [lines, shown, strategies, own.key, index.key, monthly, worth, principal])
+  }, [lines, shown, strategies, own.key, monthly, worth, principal])
   const mark = useMemo(() => ({ day: opening.unseen, label: "표본 외" }), [opening.unseen])
 
   const leads = useMemo(() => (monthly ? payLeadByStart : leadByStart)(dates, own.values, index.values), [monthly, dates, own, index])

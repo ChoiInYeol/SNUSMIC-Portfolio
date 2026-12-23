@@ -14,7 +14,7 @@ const nothing: Marks = { reports: new Set(), held: new Set(), ideas: new Map() }
 /** The address after a change, as lib/query.ts makes it. */
 function after(query: string, patch: Patch): string {
   const q = new URLSearchParams(query)
-  for (const [key, value] of Object.entries(patch)) value === null ? q.delete(key) : q.set(key, value)
+  for (const [key, value] of Object.entries(patch)) if (value === null) q.delete(key); else q.set(key, value)
   return q.toString()
 }
 

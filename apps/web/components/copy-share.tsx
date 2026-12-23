@@ -2,7 +2,7 @@
 
 import { IconCheck, IconCopy, IconShare } from "@tabler/icons-react"
 import { Button } from "@workspace/ui/components/button"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 
 type State = "idle" | "copied" | "failed"
 
@@ -13,10 +13,9 @@ type State = "idle" | "copied" | "failed"
  */
 export function CopyShare({ text, title }: { text: string; title: string }) {
   const [state, setState] = useState<State>("idle")
-  const [canShare, setCanShare] = useState(false)
+  const canShare = useSyncExternalStore(() => () => {}, () => typeof navigator.share === "function", () => false)
   const fallback = useRef<HTMLTextAreaElement>(null)
 
-  useEffect(() => setCanShare(typeof navigator.share === "function"), [])
   useEffect(() => {
     if (state !== "copied") return
     const t = setTimeout(() => setState("idle"), 2000)

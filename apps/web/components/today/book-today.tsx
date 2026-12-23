@@ -6,7 +6,7 @@ import { LiveStamps, LiveStopScale, Tick, useFreshQuotes } from "@/components/li
 import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
 import { bookNow, roomTo } from "@/lib/book"
-import { krw, num, pct } from "@/lib/format"
+import { krw, num } from "@/lib/format"
 import type { HeldShare } from "@/lib/holdings"
 
 const SHOWN = 3
