@@ -15,7 +15,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { LiveStamp } from "@/components/live/live"
-import { SortPick } from "@/components/market/sort-controls"
+import { SortPick } from "@/components/market/sort-pick"
 import { StockTable } from "@/components/market/stock-table"
 import { num } from "@/lib/format"
 import { setQuery } from "@/lib/query"

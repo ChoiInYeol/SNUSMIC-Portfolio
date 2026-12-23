@@ -53,7 +53,7 @@ export function ClosedTrades({ first, summary, years, clubs }: { first: Trade[];
   /** The button that clears goes away with the empty list, so the keyboard's place moves to the list as a whole. */
   const clear = () => { setResult(null); setYear(null); setClub(null); setTyped(""); setPaged({ view: "", page: 0 }); box.current?.focus({ preventScroll: true }) }
   const head = (column: Order, label: string) => (
-    <SortHead label={label} onSort={() => setOrder(column === key && !reversed ? `${column}-` : column)} sorted={column !== key ? null : reversed ? "ascending" : "descending"} />
+    <SortHead label={label} onSort={() => setOrder(column === key && !reversed ? `${column}-` : column)} desc={column !== key ? null : !reversed} />
   )
   const choice = (label: string, value: string, set: (next: string | null) => void, every: string, options: { value: string; label: string }[]) => (
     <Select value={value} disabled={!all} onValueChange={(next) => set(next ? String(next) : null)} items={[{ value: "all", label: every }, ...options]}>

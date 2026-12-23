@@ -59,7 +59,7 @@ export function Holdings({ rows, usdkrw, caption, param, cards, lines = rows.len
   const account = rows.some((r) => r.owned)
   const head = (column: SortKey) => (
     <SortHead key={column} className={WIDTH[column]} label={SORTS[column].head} onSort={() => setSort(column === key && !reversed ? `${column}-` : column)}
-      sorted={column !== key ? null : (column === "room") === reversed ? "descending" : "ascending"} />
+      desc={column !== key ? null : (column === "room") === reversed} />
   )
 
   return (

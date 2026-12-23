@@ -7,11 +7,12 @@ import { cn } from "@workspace/ui/lib/utils"
 import { Fragment, useState } from "react"
 
 import { GapBar } from "@/components/charts/spread"
+import { SortHead } from "@/components/sort-head"
 import { date, direction, num, pct } from "@/lib/format"
 import { useQueryState } from "@/lib/query"
 import type { Factory } from "@/lib/schemas"
 
-import { SortHead } from "./sort-head"
+import { following } from "./order"
 
 type Strategy = Factory["strategies"][number]
 type GateKey = keyof Strategy["gates"]
@@ -83,6 +84,7 @@ export function StrategyFiles({ strategies, source }: { strategies: Strategy[]; 
     { key: "made", name: "기록을 쌓는 전략", note: "위 결과를 본 뒤 만들어, 과거 성적은 인정하지 않고 만든 날 이후로 판정합니다.", rows: rows.filter((s) => s.made) },
   ].filter((g) => g.rows.length > 0)
   const judged = groups.find((g) => g.key === "judged")?.rows ?? []
+  const head = (key: string, label: string, className?: string) => <SortHead label={label} desc={sort.replace("-", "") === key ? !sort.startsWith("-") : null} onSort={() => setSort(following(sort, key))} className={className} />
   const toggle = (s: Strategy) => setOpen(open === s.key ? null : s.key)
   const Name = ({ s }: { s: Strategy }) => (
     <button type="button" aria-expanded={open === s.key} onClick={() => toggle(s)} className="tap-area flex w-full items-start gap-1.5 rounded-sm py-1 text-left font-medium break-keep outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -111,10 +113,7 @@ export function StrategyFiles({ strategies, source }: { strategies: Strategy[]; 
           <TableHeader>
             <TableRow>
               <TableHead scope="col">전략</TableHead>
-              <SortHead id="later" sort={sort} onSort={setSort} className="w-52 text-right">그 뒤 초과수익</SortHead>
-              <SortHead id="whole" sort={sort} onSort={setSort} className="text-right">전체 초과수익</SortHead>
-              <SortHead id="fall" sort={sort} onSort={setSort} className="text-right">MDD</SortHead>
-              <SortHead id="passed" sort={sort} onSort={setSort} className="border-l ps-3 text-center">통과</SortHead>
+              {head("later", "그 뒤 초과수익", "w-52")}{head("whole", "전체 초과수익")}{head("fall", "MDD")}{head("passed", "통과", "border-l ps-3 text-center")}
               {GATES.map((g) => <TableHead key={g.key} scope="col" className="w-16 px-1 text-center text-[0.7rem] leading-tight font-normal break-keep whitespace-normal text-muted-foreground" title={g.what}>{g.name}</TableHead>)}
             </TableRow>
           </TableHeader>

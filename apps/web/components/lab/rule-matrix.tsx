@@ -5,10 +5,11 @@ import { cn } from "@workspace/ui/lib/utils"
 import { Fragment } from "react"
 
 import { tint } from "@/components/charts/heat-table"
+import { SortHead } from "@/components/sort-head"
 import { direction, pct } from "@/lib/format"
 import { useQueryState } from "@/lib/query"
 
-import { SortHead } from "./sort-head"
+import { following } from "./order"
 
 type Result = { cagr_pct: number; mdd_pct: number }
 export type RuleMarket = { key: string; name: string; index: string; result: Result; /** Settings tried, and how many of them beat the index. */ tried: number; beat: number; /** Why its numbers are too good, when they are. */ warning?: string }
@@ -28,9 +29,9 @@ export function RuleMatrix({ caption, markets, groups }: { caption: string; mark
         <TableHeader>
           <TableRow>
             <TableHead scope="col">규칙</TableHead>
-            {markets.map((m) => (
-              <SortHead key={m.key} id={m.key} sort={sort} onSort={setSort} className="px-1.5 text-right break-keep whitespace-normal sm:px-2 md:w-[14%]" note={m.warning && <span className="block pb-1 text-[0.7rem] font-normal text-muted-foreground">{m.warning}</span>}>
-                <span>{m.name}</span>
+            {markets.map((m, i) => (
+              <SortHead key={m.key} label={m.name} desc={by === i ? !sort.startsWith("-") : null} onSort={() => setSort(following(sort, m.key))} className="px-1.5 break-keep whitespace-normal sm:px-2 md:w-[14%]">
+                {m.warning && <span className="block pb-1 text-[0.7rem] font-normal text-muted-foreground">{m.warning}</span>}
               </SortHead>
             ))}
           </TableRow>
