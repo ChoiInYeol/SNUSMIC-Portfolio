@@ -225,7 +225,8 @@ def industries() -> pd.DataFrame:
 
 
 def _latest(table: str) -> pd.DataFrame:
-    return _read(f"SELECT * FROM {table} t WHERE date = (SELECT max(date) FROM {table} WHERE market = t.market)")
+    # Joined, not looked up per row: the table has no index, and a lookup reads all of it for every row it holds.
+    return _read(f"SELECT t.* FROM {table} t JOIN (SELECT market, max(date) AS date FROM {table} GROUP BY market) n ON t.market = n.market AND t.date = n.date")
 
 
 def holdings(book: dict) -> pd.DataFrame:
@@ -300,11 +301,20 @@ RS_FIELDS = ("market", "ticker", "name", "industry", "rs", "rs_month_ago", "rs_w
 INDUSTRY_FIELDS = ("market", "industry", "stage", "rs", "rs_month_ago", "return_1m", "return_3m")
 
 
+COMPLETE = 0.8  # publish only when at least this part of the shares rated last time is rated again
+
+
 def publish() -> None:
     """Write the computed results the website shows: no price, volume or bar leaves cache/naver."""
     ranked, groups = scores().reset_index(), industries().reset_index()
     ranked["name"] = ranked["name"].where(ranked["name"].fillna("") != "", ranked["ticker"])  # Naver leaves a few US names empty
     ranked = ranked.dropna(subset=["rs"]).sort_values(["market", "rs", "ticker"], ascending=[True, False, True])
+    if lake.GOLD_MARKET_RS.exists():
+        before = pd.Series([s["market"] for s in json.loads(lake.GOLD_MARKET_RS.read_text(encoding="utf-8"))["stocks"]]).value_counts()
+        short = [m for m, n in before.items() if (ranked["market"] == m).sum() < COMPLETE * n]
+        if short:  # a load that stopped halfway ranks the shares it has among themselves
+            print(f"::warning::{', '.join(short)}: far fewer rated shares than last time, the last publish stands")
+            return
     groups = groups.sort_values(["market", "rs", "industry"], ascending=[True, False, True])
     rows = {name: json.loads(frame[list(fields)].to_json(orient="records", force_ascii=False))
             for name, frame, fields in (("stocks", ranked, RS_FIELDS), ("industries", groups, INDUSTRY_FIELDS))}

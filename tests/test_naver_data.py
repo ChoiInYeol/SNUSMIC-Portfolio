@@ -122,6 +122,10 @@ def test_published_files_hold_computed_fields_only(tmp_path, monkeypatch):
     market, stocks = export_web.build_market(out, book)
     assert market["industries"][0]["spread"] == [70] and len(stocks["stocks"]) == 2
     assert [(p["name"], p["rs"], p["stage"]) for p in market["book"]["positions"]] == [("가", 70, "둔화"), ("NONE", None, None)]
+    full = json.dumps({"stocks": [{"market": "KR"}] * 10})
+    (tmp_path / "rs.json").write_text(full, encoding="utf-8")
+    nd.publish()  # one Korean share where ten were rated: the load stopped halfway
+    assert (tmp_path / "rs.json").read_text(encoding="utf-8") == full
 
 
 def test_no_daily_publish_step_reads_the_private_database():
