@@ -32,6 +32,16 @@ def test_industries_of_five_or_more_shares_and_every_ranked_share_are_told():
     assert out["dates"][-1] == "2026-12-18"
 
 
+def test_a_mean_return_is_told_only_for_weeks_in_which_five_shares_have_one():
+    """From the mean of four and three known returns a reader could work out the fourth."""
+    bars = _bars(520)
+    listed = (bars.index.get_level_values("ticker") != "000010") | (bars.index.get_level_values("date") >= "2026-06-05")
+    out = history.weekly(bars[listed], INDUSTRY)
+    change = dict(zip(out["dates"], out["industries"]["제약"]["change"], strict=True))
+    assert all((value is None) == (date <= "2026-06-05") for date, value in change.items()) and min(change) < "2026-06-05"
+    assert None not in out["industries"]["반도체"]["change"]
+
+
 def test_a_daily_run_adds_the_weeks_the_published_history_lacks_and_changes_none():
     bars = _bars(520)
     whole = history.weekly(bars, INDUSTRY)
