@@ -239,7 +239,7 @@ def targets(school: str, md_root: Path) -> tuple[Path, Path]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="va transcribe", description=__doc__)
     parser.add_argument("--school", choices=[*SCHOOLS, "legacy"], default=None)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--shard", default=None, help="i:n — 정렬된 대기열의 i번째 1/n만 처리")

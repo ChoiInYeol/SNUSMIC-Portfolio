@@ -406,7 +406,7 @@ def compose_message(metrics: dict, issues: list[str], blocking: bool = True) -> 
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="va health", description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="전송 없이 리포트만 출력")
     args = parser.parse_args(argv)
 

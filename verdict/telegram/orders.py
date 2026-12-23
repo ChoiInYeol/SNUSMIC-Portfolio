@@ -229,7 +229,7 @@ def utc_now() -> dt.datetime:
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(prog="va orders", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dry-run", action="store_true"); p.add_argument("--force", action="store_true")
     p.add_argument("--ideas-only", action="store_true", help="the mock account did not pass its check: send the candidates alone, and fail")
     p.add_argument("--data", type=Path, default=lake.GOLD_FUNDED_ACCOUNT)

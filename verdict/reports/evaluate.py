@@ -125,7 +125,7 @@ def grade(field: str, pred: dict, gold: dict) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="va evaluate", description=__doc__)
     parser.add_argument("--baseline-dir", type=Path, required=True, help="기존 엔진 전사본의 markdown 루트 사본 (구 data/markdown)")
     parser.add_argument("--kordoc-dir", type=Path, default=MD_ROOT,
                         help="kordoc 전사본 루트 (기본 data/silver/reports/markdown; 표지 캐시는 cache/kordoc_covers)")

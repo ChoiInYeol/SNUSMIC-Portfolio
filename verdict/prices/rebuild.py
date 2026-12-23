@@ -5,7 +5,7 @@ for a date fetched more than once the latest fetch wins. File names are not used
 normalisation the live fetchers apply, then goes through prices.store.write_silver_prices, so the
 validation and quarantine rules are identical to a pipeline run.
 
-Silver files written by verdict/backtest/frames.py keep only `close` for yfinance indices; a replay
+Silver files written by verdict/prices/indices.py keep only `close` for yfinance indices; a replay
 writes every OHLCV column the vendor returned. Readers select columns by name, so this is additive.
 
 Usage:

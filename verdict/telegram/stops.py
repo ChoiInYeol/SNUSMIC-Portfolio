@@ -67,7 +67,7 @@ def message(hits: list[dict], today: dt.date) -> list[str]:
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(prog="va stops", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dry-run", action="store_true", help="print instead of sending; also runs after the close")
     p.add_argument("--receipt", type=Path, default=lake.ROOT / "artifacts" / "telegram-stops" / "stops.json")
     args = p.parse_args(argv)

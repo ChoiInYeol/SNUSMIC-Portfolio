@@ -11,7 +11,7 @@
   * 피크 = 진입 후 최고 종가 기준 수익률.
   * 중복 제거 = 같은 티커가 7일 내 반복 신호되면 첫 신호만 기록.
 
-산출: data/gold/strategy/forward-record.json (site.export.py가 /strategy 페이지로 옮긴다)
+산출: data/gold/strategy/forward-record.json (site/export.py가 /strategy 페이지로 옮긴다)
 
 Usage:
     python -m verdict.portfolio.forward

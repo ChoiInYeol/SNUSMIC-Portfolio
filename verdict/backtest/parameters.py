@@ -10,7 +10,7 @@ grids (W's come from the 2020-2023 search in chandelier_params.json) and the res
 Strategies: S, W and B in KRW against the NASDAQ 100 in KRW with dividends. One share's weight is 1/slots; W keeps
 its ratio of 1.5 names allowed per slot, S has at least 1/cap names
 and looks back 18 months at most: some share listed within that time always cuts the common window shorter. Slot rotation: the pools of
-verdict/market/backtest.py (private prices; only statistics are written) against each pool's index.
+verdict/market/rotation.py (private prices; only statistics are written) against each pool's index.
 """
 from __future__ import annotations
 
@@ -190,7 +190,7 @@ def _rounded(value):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(prog="va params", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 4))
     parser.add_argument("--only", choices=("strategies", "slots"), help="keep the other half of the last file")
     args = parser.parse_args()

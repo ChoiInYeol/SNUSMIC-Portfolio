@@ -1,4 +1,4 @@
-"""What the slot rule looks at: a share's strength and Minervini's trend template (market/backtest.py, portfolio/ideas.py)."""
+"""What the slot rule looks at: a share's strength and Minervini's trend template (market/rotation.py, portfolio/ideas.py)."""
 from __future__ import annotations
 
 import pandas as pd
