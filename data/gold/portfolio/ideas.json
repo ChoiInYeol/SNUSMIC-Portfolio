@@ -2,8 +2,8 @@
  "schema_version": "1.0",
  "as_of": "2026-12-23",
  "strengths_as_of": {
-  "KR": "2026-12-22",
-  "US": "2026-12-21"
+  "KR": "2026-12-23",
+  "US": "2026-12-22"
  },
  "usdkrw": 1331.51,
  "stop_pct": 8.0,
@@ -131,7 +131,7 @@
      "stop": null,
      "reason": "KUVIC 매수 리포트 2026.11.06",
      "weight_pct": 5.0,
-     "rs": 96,
+     "rs": 97,
      "held": true,
      "traded_krw": 99740000000.0
     },
@@ -335,8 +335,8 @@
     "up": false,
     "decided": "2026-12-21",
     "next": "2026-12-30",
-    "gap": -15.7,
-    "as_of": "2026-12-22",
+    "gap": -14.9,
+    "as_of": "2026-12-23",
     "average": 100,
     "parts": [
      {
@@ -371,7 +371,7 @@
      "stop": null,
      "reason": "건설",
      "weight_pct": 5.0,
-     "rs": 96,
+     "rs": 97,
      "held": true,
      "traded_krw": 99740000000.0
     },
@@ -387,19 +387,6 @@
      "rs": 96,
      "held": false,
      "traded_krw": 28442000000.0
-    },
-    {
-     "market": "KR",
-     "ticker": "008930",
-     "name": "한미사이언스",
-     "price": 58100.0,
-     "quote_date": "2026-12-23",
-     "stop": null,
-     "reason": "제약",
-     "weight_pct": 5.0,
-     "rs": 93,
-     "held": false,
-     "traded_krw": 9828000000.0
     },
     {
      "market": "KR",
@@ -442,6 +429,32 @@
     },
     {
      "market": "KR",
+     "ticker": "282330",
+     "name": "BGF리테일",
+     "price": 141900.0,
+     "quote_date": "2026-12-23",
+     "stop": null,
+     "reason": "백화점과일반상점",
+     "weight_pct": 5.0,
+     "rs": 83,
+     "held": false,
+     "traded_krw": 5766000000.0
+    },
+    {
+     "market": "KR",
+     "ticker": "138040",
+     "name": "메리츠금융지주",
+     "price": 135300.0,
+     "quote_date": "2026-12-23",
+     "stop": null,
+     "reason": "증권",
+     "weight_pct": 5.0,
+     "rs": 83,
+     "held": false,
+     "traded_krw": 21359000000.0
+    },
+    {
+     "market": "KR",
      "ticker": "003490",
      "name": "대한항공",
      "price": 29800.0,
@@ -455,29 +468,16 @@
     },
     {
      "market": "KR",
-     "ticker": "138040",
-     "name": "메리츠금융지주",
-     "price": 135300.0,
+     "ticker": "001800",
+     "name": "오리온홀딩스",
+     "price": 26000.0,
      "quote_date": "2026-12-23",
      "stop": null,
-     "reason": "증권",
+     "reason": "식품",
      "weight_pct": 5.0,
-     "rs": 84,
+     "rs": 77,
      "held": false,
-     "traded_krw": 21359000000.0
-    },
-    {
-     "market": "KR",
-     "ticker": "282330",
-     "name": "BGF리테일",
-     "price": 141900.0,
-     "quote_date": "2026-12-23",
-     "stop": null,
-     "reason": "백화점과일반상점",
-     "weight_pct": 5.0,
-     "rs": 84,
-     "held": false,
-     "traded_krw": 5766000000.0
+     "traded_krw": 2113000000.0
     },
     {
      "market": "KR",
@@ -488,7 +488,7 @@
      "stop": null,
      "reason": "화학",
      "weight_pct": 5.0,
-     "rs": 73,
+     "rs": 71,
      "held": false,
      "traded_krw": 376000000.0
     }
@@ -513,8 +513,8 @@
     "up": false,
     "decided": "2026-11-30",
     "next": "2026-12-30",
-    "gap": -22.5,
-    "as_of": "2026-12-22",
+    "gap": -23.1,
+    "as_of": "2026-12-23",
     "average": 200,
     "parts": []
    },
