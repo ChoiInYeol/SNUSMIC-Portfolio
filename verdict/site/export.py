@@ -28,20 +28,21 @@ from verdict.site.factory import build_factory, build_growth
 from verdict.site.lab import build_lab, build_overfit, build_trend
 from verdict.site.market import build_market, build_rs_history, build_sectors, build_universe
 from verdict.site.page import SCHEMA_VERSION, load, write
-from verdict.site.reports import build_reports, build_stats
+from verdict.site.reports import build_reports, build_stats, share_names
 from verdict.site.strategy import build_nav, build_strategy
 
 
 def main() -> int:
+    rs, history = load(lake.GOLD_MARKET_RS), load(lake.GOLD_MARKET_HISTORY)
     dataset = load(lake.GOLD_REPORT_DATASET)
-    reports, clubs, rows = build_reports(dataset)
+    names = share_names(rs, dataset["records"])
+    reports, clubs, rows = build_reports(dataset, names)
     model = load(lake.GOLD_BACKTEST)
     funded = load(lake.GOLD_FUNDED_ACCOUNT) if lake.GOLD_FUNDED_ACCOUNT.exists() else None
     book = load(lake.GOLD_SOTA_PORTFOLIO)
     strategy = build_strategy(model, book, load(lake.GOLD_FORWARD_RECORD), load(lake.GOLD_ROBUSTNESS), funded)
     stats = build_stats(load(lake.GOLD_REPORT_STATS))
-    rs, history = load(lake.GOLD_MARKET_RS), load(lake.GOLD_MARKET_HISTORY)
-    market, stocks = build_market(rs, book)
+    market, stocks = build_market(rs, book, names)
     lab = build_lab(load(lake.GOLD_MARKET_TESTS))
     overfit = build_overfit(load(lake.GOLD_PARAMETERS))
     trend = build_trend(load(lake.GOLD_INDEX_TREND), load(lake.GOLD_MARKET_TESTS))
@@ -50,8 +51,7 @@ def main() -> int:
                           [json.loads(line) for line in lake.GOLD_REPORT_TRIALS.read_text(encoding="utf-8").splitlines()])
     ideas = {**load(lake.GOLD_IDEAS), "schema_version": SCHEMA_VERSION}
     ideas["lists"] = [{"decision": [], **group} for group in ideas["lists"]]
-    funds = [*trend["parked"], *(i for group in ideas["lists"] for i in (*group["items"], *group["waiting"]) if i["market"] == "US")]
-    universe = build_universe(rs, stocks["stocks"], rows, load(lake.SILVER_BOARDS), funds)
+    universe = build_universe(rs, stocks["stocks"], rows, names, load(lake.SILVER_BOARDS))
     sectors = build_sectors(history, market["industries"], universe["shares"], rows)
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy), ("nav.json", build_nav(load(lake.GOLD_NAV), funded)),

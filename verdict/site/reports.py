@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 
 from verdict import lake
 from verdict.site.catalog import CLUBS
@@ -9,15 +10,32 @@ from verdict.site.page import SCHEMA_VERSION, median, num, pct
 
 MODERN_START = "2019-07-01"
 SCORE_ONLY = ("return_1y_pct",)
+LEGAL_FORM = re.compile(r"[,\s]+(?:&\s*)?(?:inc|corp|corporation|co|company|ltd|limited|plc|n\.v)\.?$", re.I)
 
 
-def report_row(r: dict) -> dict:
+def written_name(r: dict) -> str:
+    """What a report calls its share: Progyny for Progyny, Inc."""
+    name = r["company"] if r["market"] == "US" else r["display_name"]
+    if not name:
+        return r["ticker"]
+    while (shorter := LEGAL_FORM.sub("", name)) != name:
+        name = shorter
+    return name
+
+
+def share_names(rs: dict, records: list[dict]) -> dict[tuple[str, str], str]:
+    """One name per share for every page: the market data's, or its reports' where that has only the code."""
+    names = {(r["market"], r["ticker"]): written_name(r) for r in records if r["ticker"]}
+    return names | {(s["market"], s["ticker"]): s["name"] for s in (*rs["stocks"], *rs["unranked"]) if s["name"] != s["ticker"] or (s["market"], s["ticker"]) not in names}
+
+
+def report_row(r: dict, names: dict[tuple[str, str], str]) -> dict:
     return {
         "id": hashlib.sha1(r["source_file"].encode("utf-8")).hexdigest()[:12],
         "club": r["school"],
         "date": r["report_date"],
         "modern": r["era"] == "modern",
-        "name": r["display_name"] or r["company"] or r["ticker"],
+        "name": names[r["market"], r["ticker"]],
         "ticker": r["ticker"],
         "market": r["market"],
         "stance": r["rating_class"],
@@ -56,11 +74,11 @@ def scorecard(rows: list[dict]) -> dict:
     }
 
 
-def build_reports(dataset: dict) -> tuple[dict, dict, list[dict]]:
+def build_reports(dataset: dict, names: dict[tuple[str, str], str]) -> tuple[dict, dict, list[dict]]:
     unknown = {r["school"] for r in dataset["records"]} - CLUBS.keys()
     if unknown:
         raise ValueError(f"clubs missing from site.catalog.CLUBS: {sorted(unknown)}")
-    rows = [report_row(r) for r in dataset["records"] if r["report_type"] == "company"]
+    rows = [report_row(r, names) for r in dataset["records"] if r["report_type"] == "company"]
     rows.sort(key=lambda r: (r["date"] or "", r["id"]), reverse=True)
     if len({r["id"] for r in rows}) != len(rows):
         raise ValueError("report ids collide")

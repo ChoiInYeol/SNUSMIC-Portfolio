@@ -147,10 +147,10 @@ def test_published_files_hold_computed_fields_only(gold):
     assert {s["ticker"]: s["name"] for s in out["stocks"]} == {"000001": "000001", "BRK-B": "BRK-B"}  # an empty name becomes the ticker
     assert out["unranked"] == [{"market": "KR", "ticker": "000009", "name": "작은제약", "industry": "제약"}]  # written about, too small to be ranked
     book = {"strategy": "S", "as_of": "2026-12-16", "positions": [
-        {"market": "KR", "ticker": "000001", "name": "가", "weight_pct": 60, "return_pct": 1},
+        {"market": "KR", "ticker": "000001", "name": "000001", "weight_pct": 60, "return_pct": 1},
         {"market": "US", "ticker": "NONE", "name": "NONE", "weight_pct": 40, "return_pct": 2}]}
-    market, stocks = market_page.build_market(out, book)
-    assert market["industries"][0]["spread"] == [70] and len(stocks["stocks"]) == 2
+    market, stocks = market_page.build_market(out, book, {("KR", "000001"): "가", ("US", "BRK-B"): "버크셔"})
+    assert market["industries"][0]["spread"] == [70] and [s["name"] for s in stocks["stocks"]] == ["가", "버크셔"]
     assert [(p["name"], p["rs"], p["stage"]) for p in market["book"]["positions"]] == [("가", 70, "둔화"), ("NONE", None, None)]
     lake.GOLD_MARKET_RS.write_text(json.dumps({"stocks": [{"market": "KR"}] * 10}), encoding="utf-8")
     assert publish.ranks() == {}  # one Korean share where ten were rated: the load stopped halfway

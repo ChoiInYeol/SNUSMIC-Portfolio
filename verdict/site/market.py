@@ -1,18 +1,21 @@
 """market.json, stocks.json, universe.json, sectors.json and rs-history.json: relative strength by share and industry."""
 from __future__ import annotations
 
+from verdict.backtest.allweather import SMALLER
 from verdict.prices import marcap
+from verdict.site.catalog import PARKED
 from verdict.site.page import SCHEMA_VERSION, num, pct
 from verdict.site.reports import scorecard
 
 LEADERS = 8
+FUNDS = PARKED | {small: PARKED[large] for large, small in SMALLER.items()}  # what the all-weather mix is bought with
 STANDINGS = ("size", "earnings", "book", "roe", "growth", "foreign", "dividend")  # market/publish.py standings()
 
 
-def build_market(rs: dict, book: dict) -> tuple[dict, dict]:
+def build_market(rs: dict, book: dict, names: dict[tuple[str, str], str]) -> tuple[dict, dict]:
     """Industries with the RS of every share in them, the model book's place among them, and the share list."""
     stocks = [{
-        "market": r["market"], "ticker": r["ticker"], "name": r["name"], "industry": r["industry"] or None, "rs": round(r["rs"]),
+        "market": r["market"], "ticker": r["ticker"], "name": names[r["market"], r["ticker"]], "industry": r["industry"] or None, "rs": round(r["rs"]),
         **{k: None if r[k] is None else round(r[k]) for k in ("rs_month_ago", "rs_12m", "rs_6m", "rs_3m", "rs_1m", *STANDINGS)},
         **{k: num(r[k], 1) for k in ("return_1m", "return_3m", "return_12m", "from_high")},
     } for r in rs["stocks"]]
@@ -35,7 +38,7 @@ def build_market(rs: dict, book: dict) -> tuple[dict, dict]:
     for p in sorted(book["positions"], key=lambda p: -p["weight_pct"]):
         s = by_ticker.get((p["market"], p["ticker"]), {})
         positions.append({
-            "market": p["market"], "ticker": p["ticker"], "name": s.get("name", p["name"]) if p["name"] == p["ticker"] else p["name"],
+            "market": p["market"], "ticker": p["ticker"], "name": names.get((p["market"], p["ticker"]), p["name"]),
             "weight_pct": num(p["weight_pct"]), "return_pct": num(p["return_pct"]), "rs": s.get("rs"), "rs_month_ago": s.get("rs_month_ago"),
             "industry": s.get("industry"), "stage": stage.get((p["market"], s.get("industry"))),
         })
@@ -45,8 +48,8 @@ def build_market(rs: dict, book: dict) -> tuple[dict, dict]:
     return market, {"schema_version": SCHEMA_VERSION, "as_of": as_of, "stocks": stocks}
 
 
-def build_universe(rs: dict, stocks: list[dict], rows: list[dict], boards: dict[str, str], funds: list[dict]) -> dict:
-    """Every share with a page, and the funds the site recommends. `symbol` is what Yahoo calls it; a Korean share
+def build_universe(rs: dict, stocks: list[dict], rows: list[dict], names: dict[tuple[str, str], str], boards: dict[str, str]) -> dict:
+    """Every share with a page, and the all-weather funds. `symbol` is what Yahoo calls it; a Korean share
     without one is no longer listed."""
     written: dict[tuple, list[dict]] = {}
     for r in rows:
@@ -56,15 +59,15 @@ def build_universe(rs: dict, stocks: list[dict], rows: list[dict], boards: dict[
     shares = []
     for market, ticker in [*ranked, *sorted(written.keys() - ranked.keys())]:
         calls = written.get((market, ticker), [])
-        known = ranked.get((market, ticker)) or small.get((market, ticker)) or {"name": calls[0]["name"], "industry": None}
+        known = ranked.get((market, ticker)) or small.get((market, ticker)) or {"industry": None}
         suffix = marcap.YAHOO_SUFFIX.get(boards.get(ticker, ""), None) if market == "KR" else ""
         shares.append({
-            "market": market, "ticker": ticker, "name": known["name"], "industry": known["industry"], "symbol": None if suffix is None else ticker + suffix,
+            "market": market, "ticker": ticker, "name": names[market, ticker], "industry": known["industry"], "symbol": None if suffix is None else ticker + suffix,
             "rs": known.get("rs"), "reports": len(calls), "since": min((c["date"] for c in calls if c["date"]), default=None),
         })
     known = {s["ticker"] for s in shares}
     shares += [{"market": "US", "ticker": t, "name": name, "industry": None, "symbol": t, "rs": None, "reports": 0, "since": None}
-               for t, name in sorted({f["ticker"]: f["name"] for f in funds}.items()) if t not in known]
+               for t, name in sorted(FUNDS.items()) if t not in known]
     if len({s["ticker"] for s in shares}) != len(shares):
         raise ValueError("a ticker stands for two shares: pages are addressed by ticker alone")
     return {"schema_version": SCHEMA_VERSION, "as_of": max(rs["as_of"].values()), "shares": shares}

@@ -30,8 +30,9 @@ function stateOf({ key, trend, items }: IdeaList): string {
 function listsOf(): SizerList[] {
   const lists = ideasData.lists.map((l): SizerList => {
     const place = (i: (typeof l.items)[number]) => {
-      const { name, industry, stage } = placeOf(i.market, i.ticker, i.name)
-      return { market: i.market, ticker: i.ticker, name, price: i.price, rs: i.rs, industry, stage, why: whyOf(i, industry), held: i.held }
+      const { name, industry, stage } = placeOf(i.market, i.ticker, i.name), why = whyOf(i, industry)
+      // A fund is called by what it holds, which is also why it is here: its code leads.
+      return { market: i.market, ticker: i.ticker, name: why === name ? i.ticker : name, price: i.price, rs: i.rs, industry, stage, why, held: i.held }
     }
     return {
       key: l.key, label: LIST_TEXT[l.key].title, changes: l.decision, how: LIST_TEXT[l.key].how, exit: EXIT_TEXT[l.key], evidence: l.evidence,
