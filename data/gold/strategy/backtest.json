@@ -1,13 +1,13 @@
 {
- "generated_at": "2026-12-23T23:21:35+00:00",
+ "generated_at": "2026-12-23T23:58:31+00:00",
  "metrics": {
   "start": "2020-01-02",
   "end": "2026-12-23",
   "initial_capital_krw": 100000000.0,
-  "final_nav_krw": 340807712.04,
-  "pnl_krw": 240807712.04,
-  "total_return_pct": 240.81,
-  "cagr_pct": 19.22,
+  "final_nav_krw": 340871169.54,
+  "pnl_krw": 240871169.54,
+  "total_return_pct": 240.87,
+  "cagr_pct": 19.23,
   "sharpe": 0.64,
   "mdd_pct": -46.55,
   "trades": 330,
@@ -65,10 +65,10 @@
      "start": "2020-01-02",
      "end": "2026-12-23",
      "initial_capital_krw": 100000000.0,
-     "final_nav_krw": 340807712.04,
-     "pnl_krw": 240807712.04,
-     "total_return_pct": 240.81,
-     "cagr_pct": 19.22,
+     "final_nav_krw": 340871169.54,
+     "pnl_krw": 240871169.54,
+     "total_return_pct": 240.87,
+     "cagr_pct": 19.23,
      "sharpe": 0.64,
      "mdd_pct": -46.55,
      "trades": 330,
@@ -78,10 +78,10 @@
     "in_sample": {
      "start": "2020-01-02",
      "end": "2023-12-29",
-     "total_return_pct": 114.11,
+     "total_return_pct": 114.15,
      "cagr_pct": 21.03,
      "sharpe": 0.8,
-     "mdd_pct": -33.74
+     "mdd_pct": -33.73
     },
     "out_of_sample": {
      "start": "2024-01-02",
@@ -138,7 +138,7 @@
    "applies": false,
    "state": "OFF",
    "kospi_close": 5223.44,
-   "kospi_ma200": 6466.83,
+   "kospi_ma200": 6483.34,
    "note": "레짐 필터 없는 전략 — 참고용 KOSPI 200MA 상태."
   },
   "slots": {
