@@ -15,7 +15,7 @@ from verdict import lake
 from verdict.files import replace_atomic
 from verdict.portfolio.account.bronze import load_backtest, load_bronze
 from verdict.portfolio.account.rules import (
-    ACCOUNT_ID, BACKTEST_LABEL, CONTRIBUTION_LEAD, KST, LIVE_LABEL, MARKETS, METHOD, PARKING_EXCLUSION, SCHEMA_VERSION, close_at,
+    ACCOUNT_ID, BACKTEST_LABEL, CONTRIBUTION_LEAD, KST, LIVE_LABEL, MARKETS, METHOD, MORE_SHARES, PARKING_EXCLUSION, SCHEMA_VERSION, close_at,
     contribution_amount, contribution_date, contribution_effective, first_installment, parse_instant, schedule_anchor,
 )
 from verdict.prices.calendars import market_open
@@ -44,6 +44,19 @@ def _signals(bronze: dict) -> dict[str, dict]:
     return out
 
 
+def _restate(pos: dict, ratio: float) -> float:
+    """The position on restated prices, worth the same. Returns the won that shares cannot hold: a fraction of one after a
+    split, the whole of a dividend or of rights."""
+    worth = pos["shares"] * pos["last_close"] * pos["fx"]
+    for key in ("entry_price", "highest", "stop", "last_close"):
+        pos[key] /= ratio
+    if not 1 < ratio < MORE_SHARES:
+        pos["shares"] = math.floor(pos["shares"] * ratio + 1e-6)
+    paid = worth - pos["shares"] * pos["last_close"] * pos["fx"]
+    pos["cost_krw"] -= paid
+    return paid
+
+
 def run_events(bronze: dict, until: dt.datetime | None = None) -> dict:
     g = bronze["genesis"]; cfg = g["config"]
     cost = cfg["cost_per_side"]; mult = cfg["atr_mult"]
@@ -56,9 +69,10 @@ def run_events(bronze: dict, until: dt.datetime | None = None) -> dict:
     events += [(contribution_effective(c), 0, "cash", {"kind": "contribution", **c}) for c in bronze["contributions"]]
     for market, day in bronze["sessions"]:
         d = dt.date.fromisoformat(day)
+        events.append((max(market_open(d, market), epoch), 1, "restated", (market, day)))
         if market_open(d, market) > epoch:
-            events.append((market_open(d, market), 1, "open", (market, day)))
-        events.append((max(close_at(d, market), epoch), 2, "close", (market, day)))
+            events.append((market_open(d, market), 2, "open", (market, day)))
+        events.append((max(close_at(d, market), epoch), 3, "close", (market, day)))
     events.sort(key=lambda e: (e[0], e[1], str(e[3].get("installment", "")) if isinstance(e[3], dict) else e[3]))
     if until is not None:
         events = [e for e in events if e[0] <= until]
@@ -111,7 +125,14 @@ def run_events(bronze: dict, until: dt.datetime | None = None) -> dict:
             continue
         market, day = payload
         session = bronze["sessions"][(market, day)]
-        bars = session["bars"]
+        bars, restated = session["bars"], session.get("restated", {})
+        if kind == "restated":
+            for ticker in restated.keys() & st["positions"].keys():
+                pos = st["positions"][ticker]
+                st["cash"] += _restate(pos, restated[ticker])
+                if not pos["shares"]:  # less than one share after a reverse split: all of it was paid out
+                    st["realized"] -= pos["cost_krw"]; del st["positions"][ticker]
+            continue
         if kind == "open":
             plan = active.get((market, day))
             if plan is None:
@@ -159,7 +180,7 @@ def run_events(bronze: dict, until: dt.datetime | None = None) -> dict:
                     else:
                         gross = shares * opening * fx_fill; fee = gross * cost
                         st["cash"] -= gross + fee; st["fees"] += fee
-                        atr = order.get("atr_prior") or 0
+                        atr = (order.get("atr_prior") or 0) / restated.get(ticker, 1)
                         st["positions"][ticker] = {
                             "ticker": ticker, "market": market, "name": order["name"], "instrument": order["instrument"],
                             "shares": shares, "cost_krw": gross + fee, "entry_price": opening, "entry_date": day,

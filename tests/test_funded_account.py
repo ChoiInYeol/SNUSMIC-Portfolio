@@ -260,6 +260,51 @@ def test_index_allweather_is_never_an_orderable_ticker(lake_tmp):
     assert doc["excluded_instruments"][0]["ticker"] == "INDEX:AllWeather"
 
 
+# ── splits, rights issues and dividends: the price source restates every earlier close ──────────────
+
+def held_through(change_on, restated_kr=10_000.0, restated_us=100.0, **bars):
+    """Evenings until the action, on the old prices, then the evening of it, when all prices are on the new basis."""
+    for day in ("2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23"):
+        run(at(day))
+    before = gold()
+    run(at(change_on), prices={"005930": frame("KR", restated_kr, bars.get("kr")), "AAPL": frame("US", restated_us, bars.get("us"))})
+    return before, gold(), lambda doc, ticker: next(p for p in doc["positions"] if p["ticker"] == ticker)
+
+
+def test_a_split_changes_the_share_count_and_not_the_value(lake_tmp):
+    before, after, of = held_through("2026-10-26", restated_kr=2_000.0)  # one share became five
+    old, new = of(before, "005930"), of(after, "005930")
+    assert new["shares"] == 5 * old["shares"] and new["value_krw"] == old["value_krw"] and new["cost_krw"] == old["cost_krw"]
+    assert new["stop"] == pytest.approx(old["stop"] / 5) and new["entry_price"] == pytest.approx(old["entry_price"] / 5)
+    assert not new["pending_exit"] and after["latest_plans"]["KR"]["orders"] == []  # it fell 80% on the screen, not in value
+    assert after["performance"]["nav_krw"] == pytest.approx(before["performance"]["nav_krw"])
+    replay.write(check=True)
+
+
+def test_a_reverse_split_pays_the_fraction_in_cash(lake_tmp):
+    before, after, of = held_through("2026-10-26", restated_kr=100_000.0)  # ten shares became one
+    old, new = of(before, "005930"), of(after, "005930")
+    assert new["shares"] == old["shares"] // 10 and old["shares"] % 10
+    paid = after["performance"]["cash_krw"] - before["performance"]["cash_krw"]
+    assert paid == pytest.approx(old["shares"] % 10 * 10_000) and new["cost_krw"] == pytest.approx(old["cost_krw"] - paid)
+    assert after["performance"]["nav_krw"] == pytest.approx(before["performance"]["nav_krw"])
+
+
+def test_a_dividend_is_cash_and_leaves_the_shares(lake_tmp):
+    before, after, of = held_through("2026-10-26", restated_us=99.0)  # 1 dollar on a share of 100
+    old, new = of(before, "AAPL"), of(after, "AAPL")
+    assert new["shares"] == old["shares"]
+    assert after["performance"]["cash_krw"] - before["performance"]["cash_krw"] == pytest.approx(old["shares"] * 1.0 * 1400)
+    assert after["performance"]["nav_krw"] == pytest.approx(before["performance"]["nav_krw"])
+
+
+def test_a_share_bought_on_the_day_of_its_split_gets_a_stop_on_the_new_prices(lake_tmp):
+    run(at("2026-10-20"))  # the order was planned with an ATR of 200 won; ten shares then became one
+    run(at("2026-10-21"), prices={"005930": frame("KR", 100_000.0), "AAPL": frame("US", 100.0)})
+    bought = next(p for p in gold()["positions"] if p["ticker"] == "005930")
+    assert bought["entry_price"] == 100_000.0 and bought["stop"] == pytest.approx(100_000.0 - 5.75 * 2_000.0)
+
+
 # ── dedupe, revision, cancellation, readiness ───────────────────────────────
 
 def test_plans_dedupe_and_revisions_are_explicit_and_frozen_after_open(lake_tmp):

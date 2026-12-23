@@ -16,7 +16,7 @@ from verdict.portfolio.account.bronze import bronze_folder, canonical_sha256, lo
 from verdict.portfolio.account.plans import build_plan, freeze_plan
 from verdict.portfolio.account.replay import write
 from verdict.portfolio.account.rules import (
-    ACCOUNT_ID, ATR_COLUMN, BENCHMARKS, CONFIG, CONTRIBUTION_LEAD, KST, MARKETS, SCHEMA_VERSION, contribution_amount, contribution_date,
+    ACCOUNT_ID, ATR_COLUMN, BENCHMARKS, CONFIG, CONTRIBUTION_LEAD, KST, MARKETS, RESTATED, SCHEMA_VERSION, contribution_amount, contribution_date,
     contribution_day_rule, expected_session, first_installment, parse_instant, schedule_anchor,
 )
 from verdict.prices.calendars import is_trading_day, market_open, next_trading_day
@@ -106,6 +106,21 @@ def _bar(frame: pd.DataFrame | None, day: dt.date, atr_column: str) -> dict | No
             "volume": num("volume"), "atr": num(atr_column)}
 
 
+def _restated(folder: Path, day: str, market: str, prices: dict) -> dict[str, float]:
+    """How many shares of today one share at the close of `day` has become, for each share whose close of that day now reads differently.
+
+    A price source puts every earlier close on the basis of the newest one: after a 5-for-1 split the 10,000 won written down
+    yesterday reads 2,000. Recorded bars stay as they were seen, so the ratio is written beside the session that follows."""
+    ratios = {}
+    for path in sorted(folder.glob(f"{day}*.json")):
+        for ticker, bar in read_json(path)["bars"].items():
+            frame = prices.get(ticker)
+            now = frame["close"].get(pd.Timestamp(day)) if bar and frame is not None else None
+            if now is not None and now > 0 and abs(bar["close"] / now - 1) > RESTATED[market]:
+                ratios[ticker] = bar["close"] / float(now)
+    return ratios
+
+
 def record_sessions(market: str, *, universe: list[str], prices: dict, benchmark: pd.Series, fx_series: pd.Series,
                     atr_column: str, now: dt.datetime, after: str | None = None) -> dict:
     """Record every completed, data-ready session up to this market's own cutoff. Never a future bar."""
@@ -126,6 +141,7 @@ def record_sessions(market: str, *, universe: list[str], prices: dict, benchmark
         while (day := next_trading_day(day, market)) <= cap:
             days.append(day)
     fx_cap = closed_bar_end("FX", now=now)
+    restated = _restated(folder, recorded[-1], market, prices) if recorded else {}
     written = []
     for day in days:
         if pd.Timestamp(day) not in bench.index:
@@ -134,6 +150,8 @@ def record_sessions(market: str, *, universe: list[str], prices: dict, benchmark
         doc = {"schema_version": SCHEMA_VERSION, "account_id": ACCOUNT_ID, "market": market,
                "session_date": day.isoformat(), "observed_at": now.isoformat(),
                "bars": {t: _bar(prices.get(t), day, atr_column) for t in sorted(universe)},
+               # Sessions written in one evening share one basis: the first of them carries the change.
+               "restated": restated if not written else {},
                "fx_usdkrw": [{"date": i.date().isoformat(), "value": float(v)} for i, v in rates.items()]}
         publish_json(folder / f"{day.isoformat()}.json", doc)
         written.append(day.isoformat())

@@ -21,6 +21,8 @@ MARKETS = ("KR", "US")
 BENCHMARKS = {"KR": "INDEX:KOSPI", "US": "INDEX:SP500"}  # presence of the session bar = market data ready
 CONTRIBUTION_LEAD = dt.timedelta(minutes=30)              # the deposit lands 30 minutes before the KR open
 ATR_COLUMN = {20: "atr20", 42: "atr", 63: "atr63"}
+RESTATED = {"KR": 0.005, "US": 0.0005}  # a close already written down is restated by more than this only after a split, a rights issue or, in Yahoo's US prices, a dividend
+MORE_SHARES = 1.2                       # a smaller restatement leaves the share count alone: what the price lost was paid out
 
 CONFIG = {
     "account_id": ACCOUNT_ID,
