@@ -19,7 +19,7 @@ The slot rule that chose from the reports before (`reports`: trend template, RS 
 shown as a list. It is still worked out each day, so that its record goes on beside the new one's (`compared`).
 There is no list of large US shares: that rule was tested only on today's large companies, which flatters it.
 Prices are the pipeline's own (never Naver's). The market's strengths come from the last naver-stock load
-(data/gold/market/strengths.json); trend and strength are worked out again on today's prices.
+(data/gold/market/strengths.json); trend and strength are worked out again on today's prices when they are newer.
 
     uv run python -m verdict.portfolio.ideas
 """
@@ -235,7 +235,8 @@ def build(records: list[dict]) -> tuple[dict, dict]:
     """The lists for the reader, and what portfolio/idea_record.py keeps of the day."""
     book, market, tests = _json(lake.GOLD_SOTA_PORTFOLIO), _json(lake.GOLD_MARKET_STRENGTHS), _json(lake.GOLD_MARKET_TESTS)
     today = dt.date.fromisoformat(book["as_of"])
-    trend, rated = _json(lake.GOLD_INDEX_TREND), _json(lake.GOLD_MARKET_RS)["stocks"]
+    trend, ranks = _json(lake.GOLD_INDEX_TREND), _json(lake.GOLD_MARKET_RS)
+    rated = ranks["stocks"]
     korean = {(s["market"], s["ticker"]): s["name"] for s in rated if s["market"] == "KR"}
     industries = {s["ticker"]: s["industry"] for s in rated if s["market"] == "KR"}
     known = {name: np.array(values) for name, values in market["strengths"].items()}
@@ -264,10 +265,13 @@ def build(records: list[dict]) -> tuple[dict, dict]:
     ]
     before = leaders(reports, known, today)
     held = {(p["market"], p["ticker"]) for p in book["positions"]}
+    published = {(s["market"], s["ticker"]): round(s["rs"]) for s in rated}
     for group in lists:
         for row in (*group["items"], *group["waiting"]):
             share = row["market"], row["ticker"]
             row["name"], row["held"], traded = korean.get(share, row["name"]), share in held, row.pop("traded")
+            if row["rs"] is not None and row["quote_date"] == ranks["as_of"][row["market"]]:
+                row["rs"] = published.get(share, row["rs"])  # of the same close: the number the other pages show
             row["traded_krw"] = None if traded is None else round(traded * (float(dollar.iloc[-1]) if row["market"] == "US" else 1), -6)
     ideas = {"schema_version": "1.0", "as_of": book["as_of"], "strengths_as_of": market["as_of"],
              "usdkrw": round(float(dollar.iloc[-1]), 2), "stop_pct": STOP * 100, "lists": lists}
