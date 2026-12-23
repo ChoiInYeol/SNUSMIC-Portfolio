@@ -22,6 +22,9 @@ export function startOf(dates: string[], key: RangeKey): number {
   return at < 0 ? 0 : at
 }
 
+/** From how many years on a change is given as a yearly rate. */
+export const A_YEAR = 0.95
+
 export type Stretch = { change: number; cagr: number | null; mdd: number }
 
 /** Change, yearly growth (from about a year up) and deepest fall between two indices, in %. Null where the series has no two values. */
@@ -37,5 +40,26 @@ export function measure(dates: string[], values: (number | null)[], from: number
   }
   if (first < 0 || last === first || !(values[first]! > 0)) return null
   const ratio = values[last]! / values[first]!, years = (Date.parse(dates[last]!) - Date.parse(dates[first]!)) / DAY / 365.25
-  return { change: (ratio - 1) * 100, cagr: years >= 0.95 ? (ratio ** (1 / years) - 1) * 100 : null, mdd: mdd * 100 }
+  return { change: (ratio - 1) * 100, cagr: years >= A_YEAR ? (ratio ** (1 / years) - 1) * 100 : null, mdd: mdd * 100 }
+}
+
+/** How far each value stands below the highest one since `from`, in %; null before it and where the series has no value. The lowest one is the MDD `measure` gives. */
+export function fallsFrom(values: (number | null)[], from: number): (number | null)[] {
+  let peak = 0
+  return values.map((value, i) => {
+    if (i < from || value == null) return null
+    peak = Math.max(peak, value)
+    return peak > 0 ? (value / peak - 1) * 100 : null
+  })
+}
+
+/** Indices of the last day of each year, quarter or month in view (whichever gives the most rows up to `most`), for a table of a chart. */
+export function periodEnds(dates: string[], from: number, to: number, most = 36): number[] {
+  const units = [(d: string) => d, (d: string) => d.slice(0, 7), (d: string) => `${d.slice(0, 4)}Q${Math.ceil(Number(d.slice(5, 7)) / 3)}`, (d: string) => d.slice(0, 4)]
+  for (const unit of units) {
+    const ends: number[] = []
+    for (let i = from; i <= to; i++) if (i === to || unit(dates[i]!) !== unit(dates[i + 1]!)) ends.push(i)
+    if (ends.length <= most || unit === units.at(-1)) return ends
+  }
+  return []
 }

@@ -1,149 +1,187 @@
 import { IconCheck, IconMinus, IconX } from "@tabler/icons-react"
 import type { Metadata } from "next"
-import Link from "next/link"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 
-import { FamilyGraph } from "@/components/growth/family-graph"
+import { DotKey, Dots, endsOf, toneOf } from "@/components/charts/dots"
+import { Deciles } from "@/components/growth/deciles"
+import { PeriodsChart, type Period } from "@/components/growth/periods-chart"
+import { EffectKey, EffectTable, type EffectColumn } from "@/components/lab/effect-table"
 import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
+import { StrategyNav } from "@/components/strategy/strategy-nav"
 import { growthData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
-import type { Growth } from "@/lib/schemas"
 
 export const metadata: Metadata = {
-  title: "리포트 전략 가계도",
-  description: "학회 리포트 신호를 묶는 모든 방법을 계산하고, 조건 하나만 다른 전략끼리 이은 그래프.",
+  title: "신호 조합",
+  description: "학회 리포트 신호와 매도 방법을 묶는 모든 조합을 세 기간에 계산한 결과.",
 }
 
-const years = ([from, to]: string[]) => `${from!.slice(0, 4)}~${to!.slice(0, 4)}년`
 const month = (value: string) => value.replace("-", ".")
-const tint = (v: number) => `color-mix(in oklch, var(${v > 0 ? "--up" : "--down"}) ${Math.round(Math.min(1, Math.abs(v) / 4) * 28)}%, transparent)`
 const ERAS = [{ key: "old", name: "2007~2018년" }, { key: "new", name: "2019년 이후" }] as const
-const WAYS = [{ key: "hold", name: "1년 보유" }, { key: "target", name: "목표가 매도" }, { key: "trend", name: "추세추종" }] as const
+const WAYS = [{ key: "hold", name: "1년 보유", look: "full" }, { key: "target", name: "목표가 매도", look: "hollow" }, { key: "trend", name: "추세추종", look: "tick" }] as const
+const PASS = 3 // the t value an idea needs, as scripts/factory/grow.py asks
+
+const COLUMNS: EffectColumn[] = [{ name: "그 전", look: "tick" }, { name: "고른 기간", look: "hollow" }, { name: "그 뒤", look: "full" }]
 
 export default function GrowthPage() {
-  const d = growthData
-  const windows = [
-    { value: "seen" as const, label: "앞 기간", span: `${month(d.periods.seen[0]!)}~${month(d.periods.seen[1]!)}` },
-    { value: "later" as const, label: "뒤 기간", span: `${month(d.periods.later[0]!)}~${month(d.periods.later[1]!)}` },
-    { value: "old" as const, label: "과거", span: years(d.periods.old) },
+  const d = growthData, most = d.bundles.at(-1)!
+  const periods: Period[] = [
+    { key: "old", role: "그 전", span: `${d.periods.old[0]!.slice(0, 4)}~${d.periods.old[1]!.slice(0, 4)}년` },
+    { key: "seen", role: "고른 기간", span: d.periods.seen.map(month).join("~") },
+    { key: "later", role: "그 뒤", span: d.periods.later.map(month).join("~") },
   ]
+  const combos = d.nodes.flatMap((n) => ("at" in n ? [{ kind: n.kind, at: n.at, old: n.old, seen: n.seen, later: n.later }] : []))
   const trials = d.nodes.flatMap((n) => ("at" in n ? [] : [n])).sort((a, b) => b.t - a.t)
-  const same = (e: Growth["effects"][number]) => (Math.min(e.seen, e.later, e.old) > 0 || Math.max(e.seen, e.later, e.old) < 0)
-  const axes = [...new Set(d.effects.map((e) => e.axis))]
-  const last = d.bundles.at(-1)!, first = d.bundles[0]!
+  // Two choices on a condition mirror each other: the one that helped says both.
+  const effects = d.effects.filter((e) => d.effects.filter((other) => other.axis === e.axis).length > 2 || e.chosen).map((e) => ({ group: e.axis, name: e.value, values: [e.old, e.seen, e.later] }))
+  effects.push({ group: "도움이 된 신호", name: `${most.signals}개를 함께 봄`, values: [most.old - d.average.old, most.seen - d.average.seen, most.later - d.average.later] })
+  const least = (values: number[]) => Math.min(...values.map(Math.abs))
+  const steady = effects.filter((e) => toneOf(e.values) !== "mixed").sort((a, b) => least(b.values) - least(a.values)), others = effects.filter((e) => !steady.includes(e))
+  const after = endsOf(d.groups.flatMap((g) => ERAS.flatMap((e) => WAYS.map((w) => g[e.key][w.key]))), 10)
 
   return (
     <>
-      <nav aria-label="경로" className="mb-3 text-xs text-muted-foreground">
-        <Link href="/strategy" className="tap-area underline-offset-4 hover:underline">전략</Link> / 리포트 전략 가계도
-      </nav>
+      <StrategyNav current="/strategy/growth" />
       <PageHeader
-        title="리포트 전략 가계도"
-        description={`리포트 신호와 매도 방법을 묶는 ${num(d.settings)}가지를 두 시기에 모두 계산하고, 조건 하나만 다른 것끼리 이었습니다.`}
+        title="신호 조합"
+        description={`리포트 신호와 매도 방법을 묶는 ${num(d.settings)}가지를 세 기간에 모두 계산했습니다. 전략은 가운데 기간의 성적만 보고 골랐습니다.`}
         meta={`${date(d.as_of)} 종가 기준 백테스트 ${num(d.runs)}회`}
       />
 
-      <Section id="tree" className="mt-0" title="가계도" description="점은 신호 조합이고, 큰 점은 조건을 하나씩 바꿔 가면 많은 조합이 모이는 곳입니다. 고른 기간의 초과수익이 전체 평균보다 높으면 붉은색, 낮으면 푸른색입니다.">
-        <figure>
-          <FamilyGraph nodes={d.nodes} bridges={d.bridges} families={d.families} axes={d.axes} average={d.average} windows={windows.map(({ value, label }) => ({ value, label }))} />
-          <figcaption className="mt-2 text-xs/relaxed break-keep text-muted-foreground">
-            모이는 조합이 많은 점부터 그렸고, 이 점들로 모이는 조합이 전체의 {pct(d.covered, 0, false)}입니다. 점선은 서로 다른 계열에서 조건이 가장 비슷한 조합끼리 이은 것이고, 속이 빈 작은 점은 신호 묶음에 더해 본 가설입니다.
-          </figcaption>
-        </figure>
+      <Section id="periods" className="mt-0" title="성적이 좋았던 조합의 전과 후" description={`선 하나가 조합 하나이고, 고른 기간에 지수를 연 ${Math.floor(Math.min(...combos.map((c) => c.seen)))}%p 넘게 앞선 조합입니다. 선을 고르면 조건과 비슷한 조합의 성적이 나옵니다.`}>
+        <PeriodsChart combos={combos} axes={d.axes} average={d.average} periods={periods} />
       </Section>
 
-      <Section id="found" title="신호를 묶은 효과" description={`도움이 된 신호를 ${first.signals}개에서 ${last.signals}개로 늘리면 세 기간 모두 나아졌습니다. 하지만 앞 기간에 성적이 좋았던 조합이 뒤에도 좋지는 않았습니다. 두 기간 성적의 상관은 ${d.agree.later.toFixed(2)}입니다.`}>
-        <div className="max-w-3xl rounded-xl border">
-          <Table>
-            <TableCaption className="sr-only">묶은 신호 수와 기간별 지수 대비 연 초과수익 평균</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">연 초과수익 평균</TableHead>
-                {windows.map((w) => <TableHead key={w.value} scope="col" className="text-right">{w.label}<span className="block text-[0.7rem] font-normal text-muted-foreground">{w.span}</span></TableHead>)}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {[{ name: "모든 조합", row: d.average }, ...d.bundles.map((b) => ({ name: `도움이 된 신호 ${b.signals}개`, row: b })), { name: "앞 기간 상위 0.1%", row: d.top }].map(({ name, row }) => (
-                <TableRow key={name}>
-                  <th scope="row" className="p-2 text-left font-medium break-keep">{name}</th>
-                  {windows.map((w) => <TableCell key={w.value} className="text-right"><Signed value={row[w.value]} />p</TableCell>)}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+      <Section id="ranks" title="전체 조합의 순위별 성적" description={`고른 기간의 성적순으로 10등분한 연 초과수익입니다. 두 기간 성적의 상관은 ${d.agree.later.toFixed(2)}로, 순위가 그 뒤의 성적을 알려 주지 못했습니다.`}>
+        <Deciles groups={d.deciles} periods={periods} />
       </Section>
 
-      <Section id="now" title="전략 비교" description="신호 묶음은 앞 기간에서 조건마다 평균이 높았던 쪽만 모은 전략입니다. 과거 기간의 리포트는 어떤 전략을 만들 때도 쓰지 않았습니다.">
-        <div className="rounded-xl border">
+      <Section id="now" title="리포트 전략 비교" description="신호 묶음은 조건마다 고른 기간의 평균이 높았던 쪽을 모은 전략입니다.">
+        <ul className="divide-y overflow-hidden rounded-xl border sm:hidden">
+          {d.strategies.map((s) => (
+            <li key={s.key} className="px-3 py-3 text-xs">
+              <h3 className="mb-2 text-sm font-medium break-keep">{s.name}</h3>
+              <dl className="grid grid-cols-3 gap-2 tabular-nums">
+                {periods.map((p) => (
+                  <div key={p.key}>
+                    <dt className="text-muted-foreground">{p.role}</dt>
+                    <dd className="text-sm font-semibold"><Signed value={s[p.key].gap} />p</dd>
+                    <dd className="text-[0.7rem] text-muted-foreground">CAGR {pct(s[p.key].cagr)}<br />MDD {pct(s[p.key].mdd)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-hidden rounded-xl border sm:block">
           <Table>
-            <TableCaption className="sr-only">리포트 전략별 기간별 CAGR과 MDD</TableCaption>
+            <TableCaption className="sr-only">리포트 전략의 기간별 연 초과수익, CAGR, MDD</TableCaption>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">CAGR / MDD</TableHead>
-                {windows.map((w) => <TableHead key={w.value} scope="col" className="text-right">{w.label}<span className="block text-[0.7rem] font-normal text-muted-foreground">{w.span}</span></TableHead>)}
+                <TableHead scope="col">연 초과수익</TableHead>
+                {periods.map((p) => <TableHead key={p.key} scope="col" className="text-right">{p.role}<span className="block text-[0.7rem] font-normal text-muted-foreground">{p.span}</span></TableHead>)}
               </TableRow>
             </TableHeader>
             <TableBody>
               {d.strategies.map((s) => (
                 <TableRow key={s.key}>
                   <th scope="row" className="p-2 text-left font-medium break-keep">{s.name}</th>
-                  {windows.map((w) => (
-                    <TableCell key={w.value} className="text-right whitespace-nowrap">
-                      <span className={s[w.value].cagr > s[w.value].index_cagr ? "font-semibold" : ""}><Signed value={s[w.value].cagr} /></span> <span className="text-muted-foreground">/ {pct(s[w.value].mdd)}</span>
+                  {periods.map((p) => (
+                    <TableCell key={p.key} className="text-right">
+                      <span className="text-sm font-semibold"><Signed value={s[p.key].gap} />p</span>
+                      <span className="block text-[0.7rem] text-muted-foreground">CAGR {pct(s[p.key].cagr)} <span className="ms-1">MDD {pct(s[p.key].mdd)}</span></span>
                     </TableCell>
                   ))}
                 </TableRow>
               ))}
-              <TableRow>
+              <TableRow className="border-t-2">
                 <th scope="row" className="p-2 text-left font-normal text-muted-foreground">코스피</th>
-                {windows.map((w) => <TableCell key={w.value} className="text-right whitespace-nowrap text-muted-foreground">{pct(d.strategies[0]![w.value].index_cagr)} / {pct(d.strategies[0]![w.value].index_mdd)}</TableCell>)}
+                {periods.map((p) => { const { index_cagr, index_mdd } = d.strategies[0]![p.key]; return <TableCell key={p.key} className="text-right text-[0.7rem] text-muted-foreground">CAGR {pct(index_cagr)} <span className="ms-1">MDD {pct(index_mdd)}</span></TableCell> })}
               </TableRow>
             </TableBody>
           </Table>
         </div>
-        <p className="mt-2 text-xs/relaxed break-keep text-muted-foreground">굵은 숫자는 지수보다 높은 CAGR입니다. 코스피는 배당을 포함하며, 2020년 7월 전은 KODEX 200의 분배금으로 계산했습니다. 과거 기간의 &ldquo;학회 리포트 RS 상위&rdquo;는 시장 전체 RS 자료가 없어 RS 70 이상 조건을 빼고 계산했습니다.</p>
         <h3 className="mt-6 mb-2 text-sm font-semibold">신호 묶음의 목표</h3>
-        <ul className="max-w-3xl divide-y rounded-xl border bg-card">
+        <ul className="grid gap-x-8 text-xs sm:grid-cols-2">
           {d.goals.map((g) => {
-            const [Icon, text] = g.now == null ? [IconMinus, "기록 전"] as const : g.reached ? [IconCheck, "달성"] as const : [IconX, "미달"] as const
+            const fall = g.name.includes("MDD"), [Icon, text] = g.now == null ? [IconMinus, "기록 전"] as const : g.reached ? [IconCheck, "달성"] as const : [IconX, "미달"] as const
             return (
-              <li key={g.name} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-2 text-sm">
+              <li key={g.name} className="grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b py-2">
                 <Icon aria-hidden className={g.reached ? "size-4" : "size-4 text-muted-foreground/60"} />
-                <span className="break-keep">{g.name} <span className="text-xs text-muted-foreground">목표 {pct(g.need)}{g.name.includes("MDD") ? " 이내" : "p"}</span></span>
-                <span className="text-right whitespace-nowrap tabular-nums">{g.now != null && `${pct(g.now)}${g.name.includes("MDD") ? "" : "p"} `}<span className="text-xs text-muted-foreground">{text}</span></span>
+                <span className="break-keep">{g.name} <span className="text-muted-foreground">목표 {pct(g.need)}{fall ? " 이내" : "p"}</span></span>
+                <span className="text-right font-medium whitespace-nowrap tabular-nums">{g.now != null && `${pct(g.now)}${fall ? "" : "p"} `}<span className="font-normal text-muted-foreground">{text}</span></span>
               </li>
             )
           })}
         </ul>
       </Section>
 
-      <Section id="groups" title="업종별 리포트 이후 1년" description="목표가가 있는 매수 리포트를 발표 다음 거래일 시가에 사서 1년간 추적한 평균입니다. 전체로 보면 두 시기 모두 목표가에 팔거나 추세를 따르기보다 1년 보유의 평균 수익이 높았습니다.">
-        <div className="rounded-xl border">
+      <Section
+        id="effects" title="조건별 효과" description="그 조건을 쓴 조합의 연 초과수익이 전체 평균과 얼마나 달랐는지입니다(%p). 세 기간 모두 같은 방향이었던 조건입니다."
+        action={<EffectKey columns={COLUMNS} />}
+      >
+        <EffectTable caption="세 기간의 방향이 같은 조건" columns={COLUMNS} rows={steady} ends={endsOf(steady.flatMap((e) => e.values), 1)} />
+        <details className="mt-3">
+          <summary className="tap-area w-fit cursor-pointer text-xs underline-offset-4 hover:underline">기간마다 방향이 달랐던 조건 {others.length}개</summary>
+          <div className="mt-3"><EffectTable caption="기간마다 방향이 다른 조건" columns={COLUMNS} rows={others} ends={endsOf(others.flatMap((e) => e.values), 1)} /></div>
+        </details>
+      </Section>
+
+      <Section id="ideas" title="더해 본 가설" description={`신호 묶음에 가설 ${d.tried}개를 하나씩 더해 봤고 ${d.kept ? `${d.kept}개를 채택했습니다` : "채택한 것은 없습니다"}. 세 기간 모두 나아지고 t값이 ${PASS} 이상이어야 채택합니다.`}>
+        <table className="w-full max-w-3xl text-xs tabular-nums">
+          <caption className="sr-only">t값이 높은 가설 {trials.length}개</caption>
+          <thead className="text-muted-foreground"><tr className="border-b [&>th]:pb-1.5 [&>th]:font-normal"><th scope="col" className="text-left">t값이 높은 {trials.length}개</th><td className="relative w-2/5"><span aria-hidden className="absolute bottom-1.5 -translate-x-1/2 whitespace-nowrap" style={{ left: `${(PASS / (PASS + 0.5)) * 100}%` }}>채택 기준 {PASS}</span></td><th scope="col" className="text-right">t값</th></tr></thead>
+          <tbody>
+            {trials.map((n) => (
+              <tr key={n.name} className="[&>*]:py-1.5">
+                <th scope="row" className="pe-3 text-left font-normal break-keep">{n.name}</th>
+                <td>
+                  <span aria-hidden className="relative block h-2.5">
+                    <span className="absolute inset-y-0 left-0 rounded-r-[3px] bg-muted-foreground/45" style={{ width: `${(Math.max(0, n.t) / (PASS + 0.5)) * 100}%` }} />
+                    <span className="absolute -inset-y-2 border-l border-foreground/70" style={{ left: `${(PASS / (PASS + 0.5)) * 100}%` }} />
+                  </span>
+                </td>
+                <td className="w-12 text-right">{n.t.toFixed(1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Section>
+
+      <Section
+        id="groups" title="업종별 매도 방법" description="목표가가 있는 매수 리포트를 발표 다음 거래일 시가에 사서 1년간 추적한 평균 수익률입니다."
+        action={<span className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">{WAYS.map((w) => <DotKey key={w.key} look={w.look}>{w.name}</DotKey>)}</span>}
+      >
+        <div className="overflow-hidden rounded-xl border">
           <Table>
             <TableCaption className="sr-only">업종별 목표가 도달률과 매도 방법별 평균 수익률</TableCaption>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">업종</TableHead><TableHead scope="col">발표 시기</TableHead>
-                <TableHead scope="col" className="text-right">리포트</TableHead>
-                <TableHead scope="col" className="text-right">목표가 도달</TableHead>
-                <TableHead scope="col" className="text-right">도달 후 6개월</TableHead>
-                {WAYS.map((w) => <TableHead key={w.key} scope="col" className="text-right">{w.name}</TableHead>)}
+                <TableHead scope="col">업종</TableHead>
+                <TableHead scope="col">발표 시기</TableHead>
+                <TableHead scope="col" className="w-1/3 min-w-32" aria-label="매도 방법별 평균 수익률" />
+                {WAYS.map((w) => <TableHead key={w.key} scope="col" className="hidden text-right md:table-cell">{w.name}</TableHead>)}
+                <TableHead scope="col" className="hidden text-right sm:table-cell">목표가 도달</TableHead>
+                <TableHead scope="col" className="hidden text-right sm:table-cell">리포트</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {d.groups.flatMap((g) => ERAS.map((e, i) => {
                 const row = g[e.key], best = Math.max(...WAYS.map((w) => row[w.key]))
                 return (
-                  <TableRow key={`${g.key}-${e.key}`} className={i ? "" : "border-b-0"}>
+                  <TableRow key={`${g.key}-${e.key}`} className={i ? undefined : "border-b-0"}>
                     {i === 0 && <th scope="rowgroup" rowSpan={2} className="p-2 text-left align-top font-medium break-keep">{g.name}</th>}
-                    <TableCell className="whitespace-nowrap text-muted-foreground">{e.name}</TableCell>
-                    <TableCell className="text-right">{num(row.reports)}건</TableCell>
-                    <TableCell className="text-right">{pct(row.hit, 0, false)}</TableCell>
-                    <TableCell className="text-right"><Signed value={row.after} digits={0} /></TableCell>
-                    {WAYS.map((w) => <TableCell key={w.key} className={row[w.key] === best ? "text-right font-semibold" : "text-right"}><Signed value={row[w.key]} digits={0} /></TableCell>)}
+                    <TableCell className="text-muted-foreground">{e.name}</TableCell>
+                    <TableCell>
+                      <Dots ends={after} dots={[...WAYS].reverse().map((w) => ({ value: row[w.key], look: w.look }))} />
+                      <span aria-hidden className="block text-[0.7rem] text-muted-foreground tabular-nums md:hidden">{WAYS.map((w) => pct(row[w.key], 0)).join(" / ")}</span>
+                      <span className="sr-only md:hidden">{WAYS.map((w) => `${w.name} ${pct(row[w.key], 0)}`).join(", ")}</span>
+                    </TableCell>
+                    {WAYS.map((w) => <TableCell key={w.key} className={row[w.key] === best ? "hidden text-right font-semibold md:table-cell" : "hidden text-right text-muted-foreground md:table-cell"}>{pct(row[w.key], 0)}</TableCell>)}
+                    <TableCell className="hidden text-right sm:table-cell">{pct(row.hit, 0, false)}</TableCell>
+                    <TableCell className="hidden text-right text-muted-foreground sm:table-cell">{num(row.reports)}건</TableCell>
                   </TableRow>
                 )
               }))}
@@ -152,57 +190,12 @@ export default function GrowthPage() {
         </div>
       </Section>
 
-      <Section id="effects" title="조건별 효과" description="다른 조건을 모두 고르게 섞은 상태에서 그 조건을 쓴 조합의 초과수익이 평균과 얼마나 달랐는지입니다. 색이 있는 줄은 세 기간의 방향이 같습니다.">
-        <div className="max-w-3xl rounded-xl border">
-          <Table>
-            <TableCaption className="sr-only">조건별 연 초과수익 차이</TableCaption>
-            <TableHeader>
-              <TableRow><TableHead scope="col">조건</TableHead><TableHead scope="col">값</TableHead>{windows.map((w) => <TableHead key={w.value} scope="col" className="text-right">{w.label}</TableHead>)}</TableRow>
-            </TableHeader>
-            <TableBody>
-              {axes.flatMap((axis) => {
-                // Two choices mirror each other, so one line says both.
-                const own = d.effects.filter((e) => e.axis === axis), rows = own.length === 2 ? own.filter((e) => e.chosen) : own
-                return rows.map((e, i) => (
-                  <TableRow key={`${axis}-${e.value}`}>
-                    {i === 0 && <th scope="rowgroup" rowSpan={rows.length} className="p-2 text-left align-top font-medium break-keep">{axis}</th>}
-                    <TableCell className={e.chosen ? "font-semibold break-keep" : "break-keep"}>{e.value}</TableCell>
-                    {windows.map((w) => <TableCell key={w.value} className={same(e) ? "text-right font-medium" : "text-right text-muted-foreground"} style={same(e) ? { background: tint(e[w.value]) } : undefined}>{pct(e[w.value]).replace("%", "")}</TableCell>)}
-                  </TableRow>
-                ))
-              })}
-            </TableBody>
-          </Table>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">단위는 연 %p, 굵은 값이 신호 묶음의 선택입니다. 선택지가 둘이면 고른 쪽만 적었습니다.</p>
-      </Section>
-
-      <Section id="ideas" title="더해 본 가설" description={`신호 묶음에 가설 ${d.tried}개를 하나씩 더해 봤고 ${d.kept ? `${d.kept}개를 채택했습니다` : "채택한 것은 없습니다"}. 세 기간 모두 나아지고 t값이 3 이상이어야 채택합니다.`}>
-        <div className="max-w-3xl rounded-xl border">
-          <Table>
-            <TableCaption className="sr-only">가설별 연 초과수익 차이와 t값</TableCaption>
-            <TableHeader>
-              <TableRow><TableHead scope="col">가설</TableHead>{windows.map((w) => <TableHead key={w.value} scope="col" className="text-right">{w.label}</TableHead>)}<TableHead scope="col" className="text-right">t값</TableHead></TableRow>
-            </TableHeader>
-            <TableBody>
-              {trials.slice(0, 12).map((n, i) => (
-                <TableRow key={i}>
-                  <th scope="row" className="p-2 text-left font-normal break-keep">{n.name}</th>
-                  {windows.map((w) => <TableCell key={w.value} className="text-right"><Signed value={n[w.value]} />p</TableCell>)}
-                  <TableCell className="text-right">{n.t.toFixed(1)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">t값이 높은 12개입니다. 나머지는 공개 저장소의 시험 기록에 있습니다.</p>
-      </Section>
-
       <Section id="notes" title="유의 사항">
         <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed break-keep text-muted-foreground">
           <li>신호 묶음은 {date(d.since)}에 확정했습니다. 실력은 그날 이후의 기록으로만 판단합니다.</li>
-          <li>거래세, 수수료, 슬리피지를 반영했고 개별 종목의 배당은 제외했습니다. 과거 기간은 국내 종목만 있습니다.</li>
-          <li>업종은 지금 분류를 과거에도 썼습니다. 2007~2018년 바이오 리포트는 27건뿐이라 참고용입니다.</li>
+          <li>그림의 조합은 조건을 하나씩 바꿔 고른 기간의 성적을 높일 때 가장 많이 거치는 120개와 신호 묶음, 고른 기간 1위입니다.</li>
+          <li>연 초과수익은 월 수익률의 차이를 연으로 환산한 값이라 CAGR의 차이와 조금 다릅니다. 코스피는 배당을 포함합니다.</li>
+          <li>거래세, 수수료, 슬리피지를 반영했고 개별 종목의 배당은 제외했습니다. 그 전 기간은 국내 종목만 있고, 업종은 지금 분류를 과거에도 썼습니다.</li>
         </ul>
       </Section>
     </>

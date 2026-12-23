@@ -4,96 +4,58 @@ import { SegmentedControl, SegmentedControlItem } from "@workspace/ui/components
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { cn } from "@workspace/ui/lib/utils"
 import dynamic from "next/dynamic"
-import { useRef, useState } from "react"
+import { useMemo, useState } from "react"
 
 import { Signed } from "@/components/signed"
-import { date, krw, num, pct } from "@/lib/format"
-import { measure, RANGES, rangesFor, startOf, type RangeKey } from "@/lib/ranges"
+import { date, pct } from "@/lib/format"
+import { fallsFrom, measure, RANGES, type RangeKey } from "@/lib/ranges"
 
-export type TimeSeries = {
-  key: string
+import { ChartTable, ChartTools, PLOT_HEIGHT } from "./chart-tools"
+import type { Mark } from "./marks"
+import { DASHES, isChange, textOf, valueOn, type Scale, type TimeFormat, type TimeSeries } from "./series"
+import { useTimeline, type Timeline } from "./use-timeline"
+
+export { formatOf, type TimeFormat, type TimeSeries } from "./series"
+
+type Drawing = {
+  /** What the chart shows; its name for screen readers and on a picture of it. */
   label: string
-  /** A theme token such as "--chart-1". */
-  color: string
-  values: (number | null)[]
-  width?: 1 | 2 | 3
-  dash?: "dashed" | "dotted"
-  /** Filled down to the axis. */
-  area?: boolean
-  /** Red above this value and blue below it, both filled. */
-  base?: number
-}
-
-const FORMATS = {
-  pct: (v: number) => pct(v),
-  share: (v: number) => pct(v, 0, false),
-  krw: (v: number) => krw(v),
-  times: (v: number) => `${v.toFixed(v >= 10 ? 1 : 2)}배`,
-  points: (v: number) => num(v, v >= 1000 ? 0 : 1),
-  rank: (v: number) => num(v),
-} as const
-export type TimeFormat = keyof typeof FORMATS
-export const formatOf = (format: TimeFormat) => FORMATS[format]
-
-export type TimeChartProps = {
-  /** What the chart shows; its name for screen readers. */
-  label: string
-  dates: string[]
   series: TimeSeries[]
   format: TimeFormat
   /** `percent` restarts every line at 0% on the first day in view, to compare from any day. */
-  scale?: "linear" | "log" | "percent"
+  scale?: Scale
+  /** A pane below with how far each line stands under its highest value since the first day in view. */
+  falls?: boolean
+  /** A line where something began, with a word. */
+  mark?: Mark
+  className?: string
+}
+export type PlotProps = Drawing & { timeline: Timeline; /** 1 on the days to shade, 0 on the others, in the colour of this token. */ shade?: number[]; tint?: string }
+
+export type TimeChartProps = Drawing & {
+  dates: string[]
   /** Yearly growth and deepest fall of each line over the days in view. Not for money that is paid in along the way. */
   stats?: boolean
   initial?: RangeKey
-  /** 1 on the dates to shade, 0 on the others, and what the shade means. */
-  shade?: { on: number[]; label: string }
-  className?: string
+  /** 1 on the dates to shade, 0 on the others, and what the shade means. Red unless it has a token of its own. */
+  shade?: { on: number[]; label: string; color?: string }
+  /** The buttons for a table and a picture of the chart. Off for a small chart beside its own numbers. */
+  tools?: boolean
 }
-
-export type Handle = { show: (from: number, to: number) => void; point: (index: number | null) => void }
-
-const Canvas = dynamic(() => import("./time-chart-canvas"), { ssr: false, loading: () => <Skeleton className="size-full rounded-lg" /> })
 
 /**
  * Lines over time, drawn by TradingView Lightweight Charts. The legend is the readout: it shows the last day, or the day
- * under the pointer or the arrow keys, so a finger never covers a tooltip.
+ * under the pointer or the arrow keys, so a finger never covers a tooltip. A page with its own readout or controls takes
+ * the parts (`useTimeline`, `Plot`, `RangePicker`, `ChartTools`) instead.
  */
-export function TimeChart(props: TimeChartProps) {
-  const { label, dates, series, format, scale = "linear", stats = false, shade, className } = props
-  const offered = rangesFor(dates)
-  const start = props.initial && offered.includes(props.initial) ? props.initial : "ALL"
-  const [range, setRange] = useState<RangeKey | null>(start)
-  const [view, setView] = useState(() => ({ from: startOf(dates, start), to: dates.length - 1 }))
-  const [point, setPoint] = useState<number | null>(null)
-  const [spoken, setSpoken] = useState(false) // read values aloud only when the arrow keys move the pointer
-  const handle = useRef<Handle | null>(null)
-
-  const at = point ?? view.to
-  const write = FORMATS[format]
-  const firstOf = (values: (number | null)[]) => values.slice(view.from, view.to + 1).find((v) => v != null)
-  const read = (s: TimeSeries) => {
-    const value = s.values[at]
-    if (value == null) return "–"
-    if (scale !== "percent") return write(value)
-    const first = firstOf(s.values)
-    return first ? <Signed value={(value / first - 1) * 100} /> : "–"
-  }
-
-  function choose(key: RangeKey) {
-    setRange(key)
-    handle.current?.show(startOf(dates, key), dates.length - 1)
-  }
-
-  function onKey(event: React.KeyboardEvent) {
-    const step = { ArrowLeft: -1, ArrowRight: 1, PageUp: -12, PageDown: 12 }[event.key]
-    const next = event.key === "Home" ? view.from : event.key === "End" ? view.to : event.key === "Escape" ? null : step ? Math.min(Math.max(at + step, view.from), view.to) : undefined
-    if (next === undefined) return
-    event.preventDefault()
-    setSpoken(true)
-    setPoint(next)
-    handle.current?.point(next)
-  }
+export function TimeChart({ label, dates, series, format, scale = "linear", stats = false, falls, mark, initial, shade, tools = true, className }: TimeChartProps) {
+  const timeline = useTimeline(dates, initial)
+  const { view, at, point } = timeline
+  const [asTable, setAsTable] = useState(false)
+  const measured = useMemo(() => (stats ? series.map((s) => (s.pane ? null : measure(dates, s.values, view.from, view.to))) : null), [stats, dates, series, view])
+  const fallen = useMemo(() => (falls ? series.map((s) => (s.pane ? null : fallsFrom(s.values, view.from))) : null), [falls, series, view.from])
+  const drawing = { label, series, format, scale, falls, timeline }
+  const said = (s: TimeSeries) => { const value = valueOn(s, at, view.from, scale); return value == null ? "–" : isChange(s, scale) ? <Signed value={value} /> : textOf(s, value, format) }
 
   return (
     <figure className="flex min-w-0 flex-col gap-3">
@@ -102,47 +64,85 @@ export function TimeChart(props: TimeChartProps) {
           <span className="text-xs text-muted-foreground tabular-nums">
             {date(dates[at])}{point == null && scale === "percent" && <> ({date(dates[view.from])}부터)</>}
           </span>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="범례" aria-live={spoken ? "polite" : "off"}>
-            {series.map((s) => {
-              const m = stats ? measure(dates, s.values, view.from, view.to) : null
-              return (
-                <li key={s.key} className="flex items-center gap-1.5">
-                  <Swatch color={s.color} dash={s.dash} />
-                  <span className={s.width === 3 ? "font-semibold" : "text-muted-foreground"}>{s.label}</span>
-                  <span className="font-medium tabular-nums">{read(s)}</span>
-                  {m && <span className="text-muted-foreground tabular-nums">{m.cagr == null ? `수익률 ${pct(m.change)}` : `CAGR ${pct(m.cagr)}`}, MDD {pct(m.mdd)}</span>}
-                </li>
-              )
-            })}
-            {shade && <li className="flex items-center gap-1.5 text-muted-foreground"><span aria-hidden className="h-3 w-4 rounded-[2px] bg-up/15" />{shade.label}</li>}
-          </ul>
+          {stats || falls ? (
+            <table className="w-fit text-xs [&_td]:ps-3 [&_td]:text-right [&_th]:ps-3 [&_th]:text-right [&_th]:font-normal [&_thead]:text-muted-foreground">
+              <caption className="sr-only">{label}, {date(dates[view.from])}부터 {date(dates[view.to])}까지</caption>
+              <thead>
+                <tr className="[&>th]:whitespace-nowrap"><td /><th scope="col">{scale === "percent" ? "수익률" : "값"}</th>{falls && <th scope="col">고점 대비</th>}{stats && <><th scope="col">CAGR</th><th scope="col">MDD</th></>}</tr>
+              </thead>
+              <tbody>
+                {series.map((s, i) => (
+                  <tr key={s.key}>
+                    <th scope="row" className="ps-0! text-left!"><Name of={s} /></th>
+                    <td className="font-medium">{said(s)}</td>
+                    {falls && <td>{!s.pane && pct(fallen![i]![at])}</td>}
+                    {stats && <><td>{!s.pane && <Signed value={measured![i]?.cagr} />}</td><td>{!s.pane && pct(measured![i]?.mdd)}</td></>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="범례">
+              {series.map((s) => <li key={s.key} className="flex items-center gap-1.5"><Name of={s} /><span className="font-medium tabular-nums">{said(s)}</span></li>)}
+            </ul>
+          )}
+          {shade && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><span aria-hidden className="h-3 w-4 rounded-[2px] opacity-15" style={{ background: `var(${shade.color ?? "--up"})` }} />{shade.label}</p>}
         </div>
-        {offered.length > 1 && (
-          <SegmentedControl value={range ?? ""} onValueChange={(value) => choose(value as RangeKey)} aria-label="기간">
-            {RANGES.filter((r) => offered.includes(r.key)).map((r) => <SegmentedControlItem key={r.key} value={r.key}>{r.label}</SegmentedControlItem>)}
-          </SegmentedControl>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <RangePicker timeline={timeline} />
+          {tools && <ChartTools {...drawing} asTable={asTable} onTable={setAsTable} />}
+        </div>
       </figcaption>
-      <div
-        role="img" tabIndex={0} onKeyDown={onKey} onBlur={() => { setSpoken(false); setPoint(null); handle.current?.point(null) }}
-        aria-label={`${label}. ${date(dates[view.from])}부터 ${date(dates[view.to])}까지. 화살표 키로 날짜를 옮깁니다.`}
-        className={cn("h-72 w-full rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-80", className)}
-      >
-        <Canvas
-          dates={dates} series={series} format={format} scale={scale} shade={shade?.on} view={view} handle={handle}
-          onPoint={setPoint} onView={(from, to, dragged) => { setView((v) => (v.from === from && v.to === to ? v : { from, to })); if (dragged) setRange(null) }}
-        />
-      </div>
+      {asTable ? <ChartTable {...drawing} className={className} /> : <Plot {...drawing} mark={mark} shade={shade?.on} tint={shade?.color} className={className} />}
     </figure>
   )
 }
 
-const DASH = { dashed: "5 3", dotted: "1.5 2.5" } as const
+const Name = ({ of: s }: { of: TimeSeries }) => (
+  <span className="inline-flex items-center gap-1.5"><Swatch color={s.color} dash={s.dash} /><span className={s.width === 3 ? "font-semibold" : "text-muted-foreground"}>{s.label}</span></span>
+)
+
+export function RangePicker({ timeline: { offered, starts, range, show } }: { timeline: Timeline }) {
+  if (offered.length < 2) return null
+  return (
+    <SegmentedControl value={range ?? ""} onValueChange={(key) => show(starts.get(key as RangeKey)!)} aria-label="기간">
+      {RANGES.filter((r) => offered.includes(r.key)).map((r) => <SegmentedControlItem key={r.key} value={r.key} className="max-[22rem]:px-1.5">{r.label}</SegmentedControlItem>)}
+    </SegmentedControl>
+  )
+}
+
+const Canvas = dynamic(() => import("./time-chart-canvas"), { ssr: false, loading: () => <Skeleton className="size-full rounded-lg" /> })
+
+/** The drawing alone. It is a slider over days: the arrow keys move the day whose values a readout shows. */
+export function Plot({ label, className, ...drawing }: PlotProps) {
+  const { series, format, scale, timeline: { dates, view, at, setPoint, chart } } = drawing
+  const move = (day: number | null) => { setPoint(day); chart.current?.point(day) }
+
+  function onKey(event: React.KeyboardEvent) {
+    const page = Math.max(1, Math.round((view.to - view.from) / 10))
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1, PageDown: -page, PageUp: page }[event.key]
+    const next = event.key === "Home" ? view.from : event.key === "End" ? view.to : event.key === "Escape" ? null : step ? Math.min(Math.max(at + step, view.from), view.to) : undefined
+    if (next === undefined) return
+    event.preventDefault()
+    move(next)
+  }
+
+  const said = series.map((s) => { const value = valueOn(s, at, view.from, scale); return `${s.label} ${value == null ? "없음" : textOf(s, value, format, scale)}` })
+  return (
+    <div
+      role="slider" tabIndex={0} onKeyDown={onKey} onBlur={() => move(null)}
+      aria-label={`${label}, 날짜`} aria-valuemin={view.from} aria-valuemax={view.to} aria-valuenow={at} aria-valuetext={`${date(dates[at])} ${said.join(", ")}`}
+      className={cn("w-full rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring", PLOT_HEIGHT, className)}
+    >
+      <Canvas {...drawing} />
+    </div>
+  )
+}
 
 export function Swatch({ color, dash }: { color: string; dash?: TimeSeries["dash"] }) {
   return (
     <svg aria-hidden width="16" height="4" className="shrink-0">
-      <line x1="0" y1="2" x2="16" y2="2" stroke={`var(${color})`} strokeWidth="2" strokeDasharray={dash && DASH[dash]} />
+      <line x1="0" y1="2" x2="16" y2="2" stroke={`var(${color})`} strokeWidth="2" strokeDasharray={dash && DASHES[dash].join(" ")} />
     </svg>
   )
 }

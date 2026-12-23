@@ -3,8 +3,8 @@ import type { TrendIndex } from "@/lib/schemas"
 
 const SERIES = [
   { key: "rule", label: "전략", color: "--chart-1", width: 3 },
-  { key: "index", label: "지수", color: "--chart-2" },
-  { key: "parked", label: "올웨더", color: "--muted-foreground", dash: "dashed" },
+  { key: "index", label: "지수", color: "--muted-foreground" },
+  { key: "parked", label: "올웨더", color: "--muted-foreground", dash: "dashed", width: 1 },
 ] as const
 
 /** What 1 grew into, on a log scale: equal heights are equal ratios. Months in shares are shaded. */

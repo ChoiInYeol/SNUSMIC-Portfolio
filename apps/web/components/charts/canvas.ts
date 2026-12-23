@@ -1,9 +1,22 @@
 import { ColorType, CrosshairMode, TickMarkType, type ChartOptions, type DeepPartial, type Time } from "lightweight-charts"
+import { useSyncExternalStore } from "react"
 
 /**
  * What every TradingView chart on the site shares: theme colours, Korean dates, and manners inside a scrolling page.
  * Import only from modules that are loaded on demand (next/dynamic), so pages do not carry the library.
  */
+
+function onTheme(notify: () => void) {
+  const watcher = new MutationObserver(notify)
+  watcher.observe(document.documentElement, { attributeFilter: ["class"] })
+  return () => watcher.disconnect()
+}
+
+/**
+ * Changes once the theme's class is on the page, so colours read then are the new ones. The theme provider's own state
+ * changes a moment earlier: a chart redrawn on that keeps the old colours.
+ */
+export const useThemeClass = () => useSyncExternalStore(onTheme, () => document.documentElement.className, () => "")
 
 const mixed = new Map<string, string>()
 let brush: CanvasRenderingContext2D | null = null
@@ -33,7 +46,7 @@ export function isoDay(time: Time): string {
 
 function tick(time: Time, type: TickMarkType): string {
   const [year, month, day] = isoDay(time).split("-")
-  return type === TickMarkType.Year ? year! : type === TickMarkType.Month ? `${Number(month)}월` : `${Number(day)}일`
+  return type === TickMarkType.Year ? year! : type === TickMarkType.Month ? `${Number(month)}월` : `${Number(month)}/${Number(day)}`
 }
 
 /** Dragging sideways moves the chart; the wheel and an upward swipe keep scrolling the page. */
