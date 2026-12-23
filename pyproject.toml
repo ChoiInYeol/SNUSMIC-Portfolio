@@ -33,7 +33,12 @@ module-root = ""
 dev = [
     "pytest>=8.3",
     "pytest-xdist>=3.9.0",
+    "ruff>=0.17",
 ]
+
+[tool.ruff.lint]
+select = ["E9", "F"]  # what cannot be right: names that do not exist, imports and values nobody uses
+per-file-ignores = { "tests/*" = ["F811"] }  # a fixture is imported and then named as an argument
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

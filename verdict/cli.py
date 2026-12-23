@@ -236,15 +236,17 @@ def web(port: int = typer.Option(3000, help="dev server port")) -> None:
 
 
 # What `check` runs, all lanes at once. The build empties apps/web/.next, which the type check reads, so those two take turns.
-CHECK_LANES = (("pytest",), ("test",), ("lint",), ("typecheck", "build"))
+CHECK_LANES = (("pytest",), ("test",), ("ruff", "lint"), ("typecheck", "build"))
 
 
 @app.command()
 def check() -> None:
-    """Run what CI runs, side by side: pytest, web tests, lint, types, production build. Each prints when it is done."""
-    commands = {name: npm_command("run", name) for lane in CHECK_LANES for name in lane if name != "pytest"}
-    # More than eight processes take longer to start than they save.
-    commands["pytest"] = [sys.executable, "-m", "pytest", "-n", "auto", "--maxprocesses", "8", "--dist", "worksteal"]
+    """Run what CI runs, side by side: pytest, web tests, both linters, types, production build. Only a failure prints what it said."""
+    python = {
+        "pytest": ("pytest", "-n", "auto", "--maxprocesses", "8", "--dist", "worksteal"),  # more take longer to start than they save
+        "ruff": ("ruff", "check"),
+    }
+    commands = {name: [sys.executable, "-m", *python[name]] if name in python else npm_command("run", name) for lane in CHECK_LANES for name in lane}
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "SKIP_TYPECHECK": "1"}  # the build need not check the types a second time
     out = threading.Lock()
     began = time.monotonic()
@@ -256,9 +258,9 @@ def check() -> None:
             done = subprocess.run(commands[name], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   text=True, encoding="utf-8", errors="replace")
             with out:
-                typer.echo(done.stdout.strip("\n"))
-                typer.secho(f"{'✖' if done.returncode else '✔'} {name} in {time.monotonic() - start:.0f}s\n",
-                            fg="red" if done.returncode else "green")
+                if done.returncode:
+                    typer.echo(done.stdout.strip("\n"))
+                typer.secho(f"{'✖' if done.returncode else '✔'} {name} in {time.monotonic() - start:.0f}s", fg="red" if done.returncode else "green")
             if done.returncode:
                 failed.append(name)
 

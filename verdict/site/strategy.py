@@ -65,7 +65,6 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
     if missing:
         raise ValueError(f"strategies missing from site.catalog.STRATEGIES: {sorted(missing)}")
 
-    base, cheap = sorted(model["cost_model"]["cases"], key=lambda case: not case["base"])
     wealth_sims = ms["strategy_wealth_sims"]
     strategies = []
     for s in ms["strategies"]:
@@ -111,6 +110,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
     }
 
     cost = model["cost_model"]
+    base = next(case for case in cost["cases"] if case["base"])
     return {
         "schema_version": SCHEMA_VERSION,
         "as_of": model["signals"]["as_of"],
