@@ -8,7 +8,7 @@
   "atr_mult": 5.75,
   "max_positions": 30
  },
- "input_fingerprint": "e3e2600aa6797bc52db5c82c1693d0dec6bec8f46cb40c3e9e9bc8a79982c521",
+ "input_fingerprint": "c3a0b0a3765e7c0fa72c8e29e4ddc3aec161f9aac14e88a04b8cac0f11eb3bb3",
  "reoptimized": false,
  "method": "동일 입력·고정 파라미터로 전 구간 재실행. 최고 수익 종목 제외는 사후 진단이며 실전 종목선택 규칙이 아님. 진입 지연은 기본 익일 시가에 해당 종목 거래일 1/3/5일을 추가. 기존 OOS는 이미 검토된 역사 구간임.",
  "ranking": [

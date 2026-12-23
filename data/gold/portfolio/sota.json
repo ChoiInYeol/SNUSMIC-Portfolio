@@ -3,8 +3,8 @@
  "mode": "sota_backtest",
  "strategy": "W_allweather_chandelier",
  "as_of": "2026-12-23",
- "generated_at": "2026-12-23T10:06:37+00:00",
- "source_sha256": "0dc1addb44d89578f53e95ab5d5fc3fdafa8f83b74baeae9e6492ba1da223996",
+ "generated_at": "2026-12-23T11:34:09+00:00",
+ "source_sha256": "11d815e4cb8c2781cfa68cdfa506e396bda07b971fd9ce18bfe8005ca9de60c2",
  "initial_capital_krw": 100000000.0,
  "nav_krw": 342284831.23,
  "return_pct": 242.28,
@@ -390,7 +390,29 @@
   "open": 19,
   "available": 11
  },
- "buy_candidates": [],
+ "buy_candidates": [
+  {
+   "ticker": "SDRL",
+   "market": "US",
+   "display_name": "SDRL",
+   "n_schools": 1,
+   "entry_basis_date": null,
+   "entry_basis_price": null,
+   "entry_pending": true,
+   "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: star 2026-12-21)",
+   "trigger_schools": [
+    "star"
+   ],
+   "trigger_reports": [
+    {
+     "school": "star",
+     "report_date": "2026-12-21",
+     "target_price": 63.31,
+     "stated_upside_pct": 39.2959
+    }
+   ]
+  }
+ ],
  "recent_window_start": "2026-11-26",
  "recent_closed_count": 1,
  "fills": [

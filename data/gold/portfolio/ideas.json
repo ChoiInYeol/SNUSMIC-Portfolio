@@ -29,27 +29,27 @@
      "market": "US",
      "ticker": "TLT",
      "name": "TLT",
-     "price": 79.88,
-     "quote_date": "2026-12-22",
+     "price": 79.98,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "미국 장기채, 비중 40%",
      "weight_pct": 40.0,
      "rs": null,
      "held": false,
-     "traded_krw": 3794270000000.0
+     "traded_krw": 3832735000000.0
     },
     {
      "market": "US",
      "ticker": "IEF",
      "name": "IEF",
-     "price": 90.76,
-     "quote_date": "2026-12-22",
+     "price": 90.72,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "미국 중기채, 비중 15%",
      "weight_pct": 15.0,
      "rs": null,
      "held": false,
-     "traded_krw": 1292000000000.0
+     "traded_krw": 1316198000000.0
     },
     {
      "market": "US",
@@ -68,8 +68,8 @@
      "market": "US",
      "ticker": "DBC",
      "name": "DBC",
-     "price": 28.65,
-     "quote_date": "2026-12-22",
+     "price": 28.46,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "원자재, 비중 7.5%",
      "weight_pct": 7.5,
@@ -139,14 +139,14 @@
      "market": "US",
      "ticker": "RBRK",
      "name": "RBRK",
-     "price": 140.37,
-     "quote_date": "2026-12-22",
+     "price": 139.4,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "SMIC 매수 리포트 2026.12.02",
      "weight_pct": 5.0,
      "rs": 97,
      "held": false,
-     "traded_krw": 653100000000.0
+     "traded_krw": 557775000000.0
     },
     {
      "market": "KR",
@@ -165,14 +165,14 @@
      "market": "US",
      "ticker": "PGNY",
      "name": "PGNY",
-     "price": 38.18,
-     "quote_date": "2026-12-22",
+     "price": 38.32,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "SMIC 매수 리포트 2026.12.02",
      "weight_pct": 5.0,
      "rs": 96,
      "held": true,
-     "traded_krw": 55176000000.0
+     "traded_krw": 56644000000.0
     },
     {
      "market": "KR",
@@ -185,7 +185,7 @@
      "weight_pct": 5.0,
      "rs": 94,
      "held": true,
-     "traded_krw": 3893000000.0
+     "traded_krw": 3870000000.0
     },
     {
      "market": "KR",
@@ -199,6 +199,19 @@
      "rs": 93,
      "held": false,
      "traded_krw": 3159000000.0
+    },
+    {
+     "market": "US",
+     "ticker": "RBLX",
+     "name": "RBLX",
+     "price": 78.08,
+     "quote_date": "2026-12-21",
+     "stop": null,
+     "reason": "SMIC 매수 리포트 2026.12.02",
+     "weight_pct": 5.0,
+     "rs": 94,
+     "held": true,
+     "traded_krw": 910895000000.0
     },
     {
      "market": "KR",
@@ -224,20 +237,7 @@
      "weight_pct": 5.0,
      "rs": 90,
      "held": true,
-     "traded_krw": 2547000000.0
-    },
-    {
-     "market": "KR",
-     "ticker": "068270",
-     "name": "셀트리온",
-     "price": 216000.0,
-     "quote_date": "2026-12-23",
-     "stop": null,
-     "reason": "SMIC 매수 리포트 2026.12.17",
-     "weight_pct": 5.0,
-     "rs": 86,
-     "held": true,
-     "traded_krw": 106957000000.0
+     "traded_krw": 2509000000.0
     }
    ],
    "evidence": {
@@ -282,27 +282,27 @@
      "market": "US",
      "ticker": "TLT",
      "name": "TLT",
-     "price": 79.88,
-     "quote_date": "2026-12-22",
+     "price": 79.98,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "미국 장기채, 비중 40%",
      "weight_pct": 40.0,
      "rs": null,
      "held": false,
-     "traded_krw": 3794270000000.0
+     "traded_krw": 3832735000000.0
     },
     {
      "market": "US",
      "ticker": "IEF",
      "name": "IEF",
-     "price": 90.76,
-     "quote_date": "2026-12-22",
+     "price": 90.72,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "미국 중기채, 비중 15%",
      "weight_pct": 15.0,
      "rs": null,
      "held": false,
-     "traded_krw": 1292000000000.0
+     "traded_krw": 1316198000000.0
     },
     {
      "market": "US",
@@ -321,8 +321,8 @@
      "market": "US",
      "ticker": "DBC",
      "name": "DBC",
-     "price": 28.65,
-     "quote_date": "2026-12-22",
+     "price": 28.46,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "원자재, 비중 7.5%",
      "weight_pct": 7.5,
@@ -386,7 +386,7 @@
      "weight_pct": 5.0,
      "rs": 96,
      "held": false,
-     "traded_krw": 28490000000.0
+     "traded_krw": 28442000000.0
     },
     {
      "market": "KR",
@@ -399,7 +399,7 @@
      "weight_pct": 5.0,
      "rs": 93,
      "held": false,
-     "traded_krw": 9860000000.0
+     "traded_krw": 9828000000.0
     },
     {
      "market": "KR",
@@ -412,7 +412,7 @@
      "weight_pct": 5.0,
      "rs": 89,
      "held": false,
-     "traded_krw": 4464000000.0
+     "traded_krw": 4359000000.0
     },
     {
      "market": "KR",
@@ -425,7 +425,7 @@
      "weight_pct": 5.0,
      "rs": 86,
      "held": true,
-     "traded_krw": 106957000000.0
+     "traded_krw": 110559000000.0
     },
     {
      "market": "KR",
@@ -438,7 +438,7 @@
      "weight_pct": 5.0,
      "rs": 84,
      "held": false,
-     "traded_krw": 21680000000.0
+     "traded_krw": 22034000000.0
     },
     {
      "market": "KR",
@@ -451,7 +451,7 @@
      "weight_pct": 5.0,
      "rs": 82,
      "held": false,
-     "traded_krw": 54585000000.0
+     "traded_krw": 61505000000.0
     },
     {
      "market": "KR",
@@ -464,7 +464,7 @@
      "weight_pct": 5.0,
      "rs": 84,
      "held": false,
-     "traded_krw": 21430000000.0
+     "traded_krw": 21359000000.0
     },
     {
      "market": "KR",
@@ -548,27 +548,27 @@
      "market": "US",
      "ticker": "TLT",
      "name": "TLT",
-     "price": 79.88,
-     "quote_date": "2026-12-22",
+     "price": 79.98,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "미국 장기채, 비중 40%",
      "weight_pct": 40.0,
      "rs": null,
      "held": false,
-     "traded_krw": 3794270000000.0
+     "traded_krw": 3832735000000.0
     },
     {
      "market": "US",
      "ticker": "IEF",
      "name": "IEF",
-     "price": 90.76,
-     "quote_date": "2026-12-22",
+     "price": 90.72,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "미국 중기채, 비중 15%",
      "weight_pct": 15.0,
      "rs": null,
      "held": false,
-     "traded_krw": 1292000000000.0
+     "traded_krw": 1316198000000.0
     },
     {
      "market": "US",
@@ -587,8 +587,8 @@
      "market": "US",
      "ticker": "DBC",
      "name": "DBC",
-     "price": 28.65,
-     "quote_date": "2026-12-22",
+     "price": 28.46,
+     "quote_date": "2026-12-21",
      "stop": null,
      "reason": "원자재, 비중 7.5%",
      "weight_pct": 7.5,
@@ -605,7 +605,21 @@
    "trend": null,
    "evidence": null,
    "waiting": [],
-   "items": [],
+   "items": [
+    {
+     "market": "US",
+     "ticker": "SDRL",
+     "name": "SDRL",
+     "price": 45.45,
+     "quote_date": "2026-12-21",
+     "stop": 33.8613,
+     "reason": "STAR 매수 리포트 2026.12.21",
+     "weight_pct": 5.0,
+     "rs": null,
+     "held": false,
+     "traded_krw": 28713000000.0
+    }
+   ],
    "record": null
   }
  ],
@@ -615,11 +629,11 @@
    "key": "reports",
    "record": {
     "since": "2026-12-21",
-    "scored": 12,
-    "waiting": 0,
-    "avg_return_pct": 0.39,
-    "avg_index_pct": 0.62,
-    "beat": 5,
+    "scored": 9,
+    "waiting": 3,
+    "avg_return_pct": 0.53,
+    "avg_index_pct": 0.97,
+    "beat": 3,
     "picks": [
      {
       "market": "KR",
@@ -648,11 +662,11 @@
       "ticker": "SXT",
       "name": "SXT",
       "listed": "2026-12-22",
-      "status": "held",
-      "entry_date": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
       "exit_date": null,
-      "return_pct": -0.0,
-      "index_pct": -0.42
+      "return_pct": null,
+      "index_pct": null
      },
      {
       "market": "KR",
@@ -670,11 +684,11 @@
       "ticker": "PGNY",
       "name": "PGNY",
       "listed": "2026-12-22",
-      "status": "held",
-      "entry_date": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
       "exit_date": null,
-      "return_pct": -1.4,
-      "index_pct": -0.42
+      "return_pct": null,
+      "index_pct": null
      },
      {
       "market": "KR",
@@ -692,11 +706,11 @@
       "ticker": "RBRK",
       "name": "루브릭",
       "listed": "2026-12-22",
-      "status": "held",
-      "entry_date": "2026-12-22",
+      "status": "waiting",
+      "entry_date": null,
       "exit_date": null,
-      "return_pct": 1.41,
-      "index_pct": -0.42
+      "return_pct": null,
+      "index_pct": null
      },
      {
       "market": "KR",
