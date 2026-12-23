@@ -106,23 +106,37 @@ def _bar(frame: pd.DataFrame | None, day: dt.date, atr_column: str) -> dict | No
             "volume": num("volume"), "atr": num(atr_column)}
 
 
-def _restated(folder: Path, day: str, market: str, prices: dict) -> dict[str, float]:
-    """How many shares of today one share at the close of `day` has become, for each share whose close of that day now reads differently.
+def _restated(folder: Path, market: str, prices: dict, held: list[dict]) -> dict[str, float]:
+    """How many shares of today one share has become since its last recorded close, for each share whose close of that day now reads differently.
 
     A price source puts every earlier close on the basis of the newest one: after a 5-for-1 split the 10,000 won written down
-    yesterday reads 2,000. Recorded bars stay as they were seen, so the ratio is written beside the session that follows."""
+    yesterday reads 2,000. Recorded bars stay as they were seen, so the ratio is written beside the session that follows.
+    A share's last close may be some sessions back (no bar since), or the one it was handed over with when the account
+    opened (`held`); a ratio already written after it is not counted again."""
+    last = {p["ticker"]: (p["quote_date"], p["last_close"]) for p in held}
+    for path in sorted(folder.glob("*.json")):
+        session = read_json(path)
+        last |= {t: (last[t][0], last[t][1] / ratio) for t, ratio in session.get("restated", {}).items() if t in last}
+        last |= {t: (session["session_date"], bar["close"]) for t, bar in session["bars"].items() if bar}
     ratios = {}
-    for path in sorted(folder.glob(f"{day}*.json")):
-        for ticker, bar in read_json(path)["bars"].items():
-            frame = prices.get(ticker)
-            now = frame["close"].get(pd.Timestamp(day)) if bar and frame is not None else None
-            if now is not None and now > 0 and abs(bar["close"] / now - 1) > RESTATED[market]:
-                ratios[ticker] = bar["close"] / float(now)
+    for ticker, (day, close) in last.items():
+        frame = prices.get(ticker)
+        now = frame["close"].get(pd.Timestamp(day)) if frame is not None else None
+        if now is not None and now > 0 and abs(close / now - 1) > RESTATED[market]:
+            ratios[ticker] = close / float(now)
     return ratios
 
 
+def _quoted(universe: list[str], prices: dict, day: dt.date) -> bool:
+    """Whether at least half of the shares that still trade have the bar of `day`. The index had one for 2026-12-22 when
+    Yahoo had none for any share, and the session went on record empty."""
+    last = [bars.index[-1].date() for t in universe if (frame := prices.get(t)) is not None and len(bars := frame.loc[:pd.Timestamp(day)])]
+    trading = [d for d in last if (day - d).days <= 7]
+    return 2 * sum(d == day for d in trading) >= len(trading)
+
+
 def record_sessions(market: str, *, universe: list[str], prices: dict, benchmark: pd.Series, fx_series: pd.Series,
-                    atr_column: str, now: dt.datetime, after: str | None = None) -> dict:
+                    atr_column: str, now: dt.datetime, after: str | None = None, held: list[dict] = ()) -> dict:
     """Record every completed, data-ready session up to this market's own cutoff. Never a future bar."""
     folder = bronze_folder() / "sessions" / market
     # Addenda ({date}~NN.json) are observations of the same session, not later dates.
@@ -141,10 +155,10 @@ def record_sessions(market: str, *, universe: list[str], prices: dict, benchmark
         while (day := next_trading_day(day, market)) <= cap:
             days.append(day)
     fx_cap = closed_bar_end("FX", now=now)
-    restated = _restated(folder, recorded[-1], market, prices) if recorded else {}
+    restated = _restated(folder, market, prices, held)
     written = []
     for day in days:
-        if pd.Timestamp(day) not in bench.index:
+        if pd.Timestamp(day) not in bench.index or not _quoted(universe, prices, day):
             break  # data not ready: later sessions wait too, so fills stay in order
         rates = fx_series.dropna().loc[:pd.Timestamp(min(day, fx_cap))].tail(5)
         doc = {"schema_version": SCHEMA_VERSION, "account_id": ACCOUNT_ID, "market": market,
@@ -218,11 +232,11 @@ def capture(*, as_of, positions, prices, core, reports, ticker_reports, policy, 
     atr_column = ATR_COLUMN[genesis["config"]["atr_period"]]
     readiness = {}
     for market in MARKETS:
-        universe = [s["ticker"] for s in genesis["bootstrap"] + bronze["signals"] if s["market"] == market] + \
-            [p["ticker"] for p in (genesis.get("seed") or {}).get("positions", []) if p["market"] == market]
+        held = [p for p in (genesis.get("seed") or {}).get("positions", []) if p["market"] == market]
+        universe = [s["ticker"] for s in genesis["bootstrap"] + bronze["signals"] if s["market"] == market] + [p["ticker"] for p in held]
         readiness[market] = record_sessions(market, universe=universe, prices=prices, benchmark=core[BENCHMARKS[market]],
                                             fx_series=fx.usdkrw, atr_column=atr_column, now=instant,
-                                            after=(genesis.get("seed") or {}).get("marks", {}).get(market))
+                                            after=(genesis.get("seed") or {}).get("marks", {}).get(market), held=held)
     bronze = load_bronze()
     targets = {}
     for market in MARKETS:

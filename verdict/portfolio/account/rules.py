@@ -18,7 +18,7 @@ BACKTEST_LABEL = "백테스트 구간 (simulated)"
 LIVE_LABEL = "실전 구간"
 CONFIRMED_LABEL = "사용자 확정"
 MARKETS = ("KR", "US")
-BENCHMARKS = {"KR": "INDEX:KOSPI", "US": "INDEX:SP500"}  # presence of the session bar = market data ready
+BENCHMARKS = {"KR": "INDEX:KOSPI", "US": "INDEX:SP500"}  # whose bar, with those of the shares, says the session's data is in
 CONTRIBUTION_LEAD = dt.timedelta(minutes=30)              # the deposit lands 30 minutes before the KR open
 ATR_COLUMN = {20: "atr20", 42: "atr", 63: "atr63"}
 RESTATED = {"KR": 0.005, "US": 0.0005}  # a close already written down is restated by more than this only after a split, a rights issue or, in Yahoo's US prices, a dividend

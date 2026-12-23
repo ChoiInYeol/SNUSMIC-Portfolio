@@ -298,6 +298,29 @@ def test_a_dividend_is_cash_and_leaves_the_shares(lake_tmp):
     assert after["performance"]["nav_krw"] == pytest.approx(before["performance"]["nav_krw"])
 
 
+def test_a_split_behind_a_session_without_a_bar_is_not_missed(lake_tmp):
+    for day in ("2026-10-20", "2026-10-21", "2026-10-22"):
+        run(at(day))
+    old = next(p for p in gold()["positions"] if p["ticker"] == "005930")
+    halted = {"2026-10-23": None}  # Friday: no bar; Monday: five shares for one
+    others = {"AAPL": frame("US", 100.0), "000660": frame("KR", 50_000.0), "035420": frame("KR", 50_000.0)}
+    more = [(dt.date(2026, 10, 20), t, f"{t}.md", 1) for t in ("000660", "035420")]
+    run(at("2026-10-23"), prices={"005930": frame("KR", 10_000.0, halted), **others}, reports=more)
+    run(at("2026-10-26"), prices={"005930": frame("KR", 2_000.0, halted), **others}, reports=more)
+    new = next(p for p in gold()["positions"] if p["ticker"] == "005930")
+    assert new["shares"] == 5 * old["shares"] and new["value_krw"] == old["value_krw"] and not new["pending_exit"]
+    run(at("2026-10-27"), prices={"005930": frame("KR", 2_000.0, halted), **others}, reports=more)
+    assert next(p for p in gold()["positions"] if p["ticker"] == "005930")["shares"] == new["shares"]  # counted once
+
+
+def test_a_session_that_only_the_index_has_waits(lake_tmp):
+    run(at("2026-10-20"))
+    empty = {"005930": frame("KR", 10_000.0), "AAPL": frame("US", 100.0, {"2026-10-20": None})}
+    assert run(at("2026-10-21"), prices=empty)["US"] | {"written": []} == {"market": "US", "expected_session": "2026-10-20",
+                                                                           "recorded_through": "2026-10-19", "ready": False, "written": []}
+    assert run(at("2026-10-22"))["US"]["written"] == ["2026-10-20", "2026-10-21"]
+
+
 def test_a_share_bought_on_the_day_of_its_split_gets_a_stop_on_the_new_prices(lake_tmp):
     run(at("2026-10-20"))  # the order was planned with an ATR of 200 won; ten shares then became one
     run(at("2026-10-21"), prices={"005930": frame("KR", 100_000.0), "AAPL": frame("US", 100.0)})
