@@ -131,7 +131,8 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
     return box
   }
   const SAMPLE = words.value(-10) // names keep their places when only the numbers change
-  const result = (v: number, bold = true): Piece => ({ text: words.value(v), color: v > 0 ? inks.up : inks.down, bold })
+  /** A result in the colour of the sign it is written with; what is rounded to zero has neither. */
+  const result = (v: number, bold = true): Piece => { const text = words.value(v); return { text, color: text[0] === "+" ? inks.up : text[0] === "-" ? inks.down : undefined, bold } }
   const points = () => (width < 480 ? 11 : 12)
 
   const spotOf = (i: number): Spot => ({ x: px(i), y: py(i), r: dot(i) })
