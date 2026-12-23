@@ -1,9 +1,11 @@
-import { MAX_KEYS, QuotesSchema, type Quote } from "./contract.ts"
+import type { Quote } from "./contract.ts"
+import { MAX_KEYS } from "./instruments.ts"
 
 /**
  * Latest prices for whatever is on the screen. Each component says which key it shows; the keys asked for within a
  * moment go out together, sorted so that readers of the same page share one answer at the CDN. Prices are asked for
  * again every minute while one of the markets is open and the tab is visible, and when the reader comes back to it.
+ * The schema that checks an answer comes with the first one: it weighs more than everything else here.
  */
 const GATHER = 40 // ms to wait for the page's other components
 const EVERY = 60_000
@@ -51,7 +53,7 @@ export function createQuotes(deps: Deps) {
   }
 
   async function load(keys: string[]) {
-    const response = await deps.fetch(`/api/quotes?of=${keys.map(encodeURIComponent).join(",")}`)
+    const [response, { QuotesSchema }] = await Promise.all([deps.fetch(`/api/quotes?of=${keys.map(encodeURIComponent).join(",")}`), import("./contract.ts")])
     if (!response.ok) throw new Error(`quotes: HTTP ${response.status}`)
     const { quotes } = QuotesSchema.parse(await response.json())
     for (const key of keys) {

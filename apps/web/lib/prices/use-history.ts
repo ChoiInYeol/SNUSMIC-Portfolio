@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react"
 
-import { HistorySchema, type History } from "@/lib/prices/contract"
+import type { History } from "@/lib/prices/contract"
 
 /** `none`: the price service does not know the share. `failed`: it did not answer, which another try may change. */
 type PastPrices = { state: "loading" | "none" | "failed"; history: null } | { state: "ready"; history: History }
@@ -23,7 +23,7 @@ async function load(key: string) {
   const before = known.get(key)?.value
   known.set(key, { value: before ?? LOADING, at: Date.now() })
   try {
-    const response = await fetch(`/api/prices/${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(WAIT) })
+    const [response, { HistorySchema }] = await Promise.all([fetch(`/api/prices/${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(WAIT) }), import("@/lib/prices/contract")])
     if (response.status === 404) return put(key, { state: "none", history: null })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     put(key, { state: "ready", history: HistorySchema.parse(await response.json()) })

@@ -23,5 +23,3 @@ export const HistorySchema = z.object({
   open: z.array(num), high: z.array(num), low: z.array(num), close: z.array(num), volume: z.array(num),
 })
 export type History = z.infer<typeof HistorySchema>
-
-export const MAX_KEYS = 40 // per request to /api/quotes

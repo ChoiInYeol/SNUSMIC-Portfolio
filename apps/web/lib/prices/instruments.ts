@@ -11,5 +11,7 @@ export const INSTRUMENTS = {
   USDKRW: { symbol: "KRW=X", name: "원/달러", market: "US" },
 } as const satisfies Record<string, { symbol: string; name: string; market: Market }>
 
+export const MAX_KEYS = 40 // shares and instruments in one request to /api/quotes
+
 export type InstrumentKey = keyof typeof INSTRUMENTS
 export const isInstrument = (key: string): key is InstrumentKey => key in INSTRUMENTS

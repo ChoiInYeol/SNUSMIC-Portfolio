@@ -210,6 +210,13 @@ export const StrategyPageSchema = z.object({
 })
 export type StrategyPage = z.infer<typeof StrategyPageSchema>
 
+/** One line of public/data/trades.json: a purchase the model book has sold again. The club is given by its key. */
+export const ClosedTradeSchema = z.object({
+  market, ticker: z.string(), name: z.string(), club: z.string(),
+  bought: day, sold: day, days: z.number().int(), entry: num, exit: num, return_pct: num, pnl_krw: num,
+})
+export type ClosedTrade = z.infer<typeof ClosedTradeSchema>
+
 export const NavSchema = z.object({
   ...envelope,
   dates: z.array(day).min(2),

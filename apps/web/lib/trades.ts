@@ -1,15 +1,9 @@
-import { z } from "zod"
-
-import type { Report, StrategyPage } from "@/lib/schemas"
+import type { ClosedTrade as Trade, Report, StrategyPage } from "@/lib/schemas"
 
 import { toRows, type Columns } from "./columns.ts"
 
-/** Every purchase the model book has sold again. scripts/publish-data.ts writes them all to a public file; the page itself carries the first few. */
-const Trade = z.object({
-  market: z.enum(["KR", "US"]), ticker: z.string(), name: z.string(), club: z.string(), // the club's key
-  bought: z.iso.date(), sold: z.iso.date(), days: z.number().int(), entry: z.number(), exit: z.number(), return_pct: z.number(), pnl_krw: z.number(),
-})
-export type Trade = z.infer<typeof Trade>
+export type { Trade }
+/** Every purchase the model book has sold again: scripts/publish-data.ts writes them to this public file, the page itself carries the first few. */
 export const TRADES_FILE = "trades"
 
 /** Newest sale first. The club is that of the last buy report before the purchase: the rule buys at the open after a report. */
@@ -53,11 +47,13 @@ export function summarize(trades: Trade[]): Summary | null {
 }
 
 let loading: Promise<Trade[]> | null = null
-/** All of them, once per visit. A failure can be tried again. */
+/** All of them, once per visit, with the schema that checks them. A failure can be tried again. */
 export function loadTrades(): Promise<Trade[]> {
-  loading ??= fetch(`/data/${TRADES_FILE}.json`)
-    .then((response) => { if (!response.ok) throw new Error(`trades: HTTP ${response.status}`); return response.json() as Promise<Columns> })
-    .then((columns) => z.array(Trade).parse(toRows(columns)))
+  loading ??= Promise.all([fetch(`/data/${TRADES_FILE}.json`), import("@/lib/schemas")])
+    .then(async ([response, { ClosedTradeSchema }]) => {
+      if (!response.ok) throw new Error(`trades: HTTP ${response.status}`)
+      return ClosedTradeSchema.array().parse(toRows(await response.json() as Columns))
+    })
     .catch((error: unknown) => { loading = null; throw error })
   return loading
 }

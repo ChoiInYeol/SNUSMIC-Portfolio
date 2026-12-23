@@ -11,6 +11,7 @@ import { Answer } from "@/components/today/answer"
 import { BookToday } from "@/components/today/book-today"
 import { DualStatus } from "@/components/today/dual-status"
 import { StrategyTable } from "@/components/today/strategy-table"
+import { WatchList } from "@/components/watch/watch-list"
 import { bookStrategy, clubLabel, clubsData, ideasData, reportsData, strategyData, trendData } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 import { BOOK_USDKRW, DAY_CHANGE, HELD, nextSession, PENDING, placeOf } from "@/lib/holdings"
@@ -49,6 +50,8 @@ export default function Home() {
           />
         </div>
       </Section>
+
+      <WatchList />
 
       <Section id="reports" title="새 리포트" action={<Link href="/reports" className={more}>리포트 성적표</Link>}>
         <ul className="grid gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-2">

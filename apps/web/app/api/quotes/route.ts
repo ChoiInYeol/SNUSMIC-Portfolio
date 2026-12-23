@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
-import { MAX_KEYS, type Quote } from "@/lib/prices/contract"
-import { INSTRUMENTS, isInstrument } from "@/lib/prices/instruments"
+import type { Quote } from "@/lib/prices/contract"
+import { INSTRUMENTS, isInstrument, MAX_KEYS } from "@/lib/prices/instruments"
 import { isMoving } from "@/lib/prices/session"
 import { quotes } from "@/lib/prices/yahoo"
 import { shareOf } from "@/lib/universe"

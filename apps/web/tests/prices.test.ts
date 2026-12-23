@@ -1,10 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import type { Quote } from "../lib/prices/contract.ts"
+import { QuotesSchema, type Quote } from "../lib/prices/contract.ts"
 import { createQuotes, type Deps } from "../lib/prices/store.ts"
 import { daily, joined } from "../lib/prices/yahoo.ts"
 
+QuotesSchema.parse({ quotes: {} }) // the store loads this module with its first answer; here it is loaded already, so that the clock below can count the steps
 const DAY = 86_400, SEOUL = 9 * 3600
 /** 09:00 in Seoul on the given day of 2026-12, as Yahoo stamps it. */
 const at = (day: number, minute = 0) => Date.UTC(2026, 11, day) / 1000 + minute * 60
@@ -61,7 +62,7 @@ function setup(answer: (keys: string[]) => Record<string, Quote> | null) {
       const next = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0]
       if (!next) break
       timers.delete(next[0]); now = next[1].at; next[1].run()
-      await new Promise((done) => setImmediate(done))
+      for (let i = 0; i < 3; i++) await new Promise((done) => setImmediate(done))
     }
     now = end
   }
