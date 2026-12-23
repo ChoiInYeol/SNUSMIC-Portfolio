@@ -2,10 +2,10 @@
 
 Every refresh keeps that day's lists in data/gold/portfolio/ideas/{as_of}.json, written once and never changed,
 with the instant they were recorded. A pick starts the first time a share appears on a list. It is bought at the
-first open after that instant (never one that had already passed), and sold as the list says. `steady` decides once a
-month: a share is sold at the first open after the day a list leaves it out. `reports`, the slot rule shown until
+first open after that instant (never one that had already passed), and sold as the list says. `steady` decides a
+quarter of its money at a time: a share is sold at the first open after the day no quarter wants it any more. `reports`, the slot rule shown until
 2026-12-23, sells at the open after a close 8% under the price paid, or under its 50-day average. While a share is held,
-appearing again changes nothing. `decided` keeps the month's decision itself, which build_ideas.py goes on from.
+appearing again changes nothing. `decided` keeps the decisions themselves, which build_ideas.py goes on from.
 Costs are taken both ways. Each pick is compared with its own market's index over the same days. The index is
 kept at the close only, so at an open it stands at the close before.
 """
@@ -36,6 +36,16 @@ def keep(day: dict, now: dt.datetime) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"as_of": day["as_of"], "recorded_at": now.isoformat(timespec="seconds"), "decided": day.get("decided", {}), "lists": lists},
                                ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def decided(records: list[dict], key: str, until: str) -> dict[int, dict]:
+    """The newest decision of each part of a list's money, recorded by `until`. Before 2026-12-24 there was one part."""
+    out: dict[int, dict] = {}
+    for record in records:
+        found = record.get("decided", {}).get(key, []) if record["as_of"] <= until else []
+        for part in [{"after": 0, **found}] if isinstance(found, dict) else found:
+            out[part["after"]] = part
+    return out
 
 
 def logs() -> list[dict]:

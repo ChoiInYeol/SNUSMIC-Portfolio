@@ -100,6 +100,8 @@ apps/web/data/{reports,clubs,stats,strategy,trend,market,stocks,lab,overfit,idea
   - **원자성·동시성**: gz 는 같은 폴더의 임시 파일에 쓴 뒤 하드링크로 게시한다(완전하거나 없거나, 기존 파일은 절대 덮지 않음).
     flush 가 실패하면 다음 flush 는 새 번호를 쓴다. `_ingest.jsonl`·rejects 는 블록 단위 1회 쓰기를 파일 잠금(POSIX `flock`,
     Windows `msvcrt.locking`) 아래 O_APPEND 로 해서 여러 프로세스가 동시에 써도 줄이 섞이지 않는다.
+- **거래량**: silver 의 국내 거래량은 그날의 종가 × 거래량을 수정종가로 나눈 값이라, 분할 앞뒤로 주가 × 거래량이 거래된 금액과 같다. 2026-12-23 전에는 분할 전 거래량을
+  수정하지 않았다. 시세 배치가 종목마다 이 관계를 확인하고(`kr_history_differs`), 어긋난 종목은 보관 파일로 전체를 다시 쓴다. 고친 뒤 첫 배치에서 약 310종목이 다시 써진다.
 - **silver** (`write_silver_prices`): 인덱스 헤더 `date`(구 파일의 `날짜`/`Date` 도 모든 리더가 `index_col=0` 으로 동일하게 읽음),
   소문자 OHLCV 열 순서, 날짜 중복 제거(마지막 값 유지), 정렬, 검증 후 원자적 쓰기(같은 폴더의 고유 임시 파일 → `os.replace`).
 

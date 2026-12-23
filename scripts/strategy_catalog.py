@@ -6,7 +6,7 @@ export_web.py fails when the backtest produces a strategy key that is missing he
 """
 from __future__ import annotations
 
-# The funds held while an index does not trend up (index_trend.PARKED), as a reader knows them.
+# The funds held while an index does not trend up (backtest/allweather.py), as a reader knows them.
 PARKED: dict[str, str] = {"SPY": "미국 주식", "TLT": "미국 장기채", "IEF": "미국 중기채", "GLD": "금", "DBC": "원자재"}
 
 CLUBS: dict[str, str] = {

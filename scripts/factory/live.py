@@ -2,17 +2,22 @@
 
     recent(day)                 the report shares as REPORTS has them, over the few years a formula looks back on
     decide(plan, quotes, held)  the same choice engine.py makes at a rebalance, for one day
+    decisions(plan, ...)        where each part of the money stands, going on from what was decided before
 
 Only files that decide at a period's end and never sell between two decisions can be followed this way: the shares held
 are then the last decision's, and need no simulation. Anything else is refused.
 """
 from __future__ import annotations
 
+import datetime as dt
 import re
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
+
+from market_calendars import month_ended
 
 from . import panel
 from .expr import Formulas
@@ -28,6 +33,11 @@ class Quotes:
     fields: dict[str, np.ndarray]
     member: np.ndarray
 
+    def until(self, day: dt.date) -> Quotes:
+        """As they stood at the close of `day`."""
+        n = int(self.days.searchsorted(pd.Timestamp(day), side="right"))
+        return replace(self, days=self.days[:n], fields={k: v[:n] for k, v in self.fields.items()}, member=self.member[:n])
+
 
 @dataclass(frozen=True)
 class Decision:
@@ -37,15 +47,21 @@ class Decision:
     ranked: tuple[str, ...]          # every share that passes, strongest first
 
 
-def recent(day: pd.Timestamp) -> Quotes:
-    """Everything known at the close of `day`."""
+def span(day: pd.Timestamp) -> tuple[list[str], pd.DatetimeIndex]:
+    """The shares with a report and the sessions of both countries, over the few years up to `day`."""
     from backtest.warehouse import load_kospi, load_sp500
     since = day - pd.DateOffset(years=YEARS)
-    kospi = load_kospi()
-    days = kospi.index.union(load_sp500().index)
-    days = days[(days > since) & (days <= day)]
+    days = load_kospi().index.union(load_sp500().index)
     reports = panel._reports()
-    names = sorted(set(reports.loc[(reports["day"] > since) & (reports["day"] <= day), "share"]))
+    names = set(reports.loc[(reports["day"] > since) & (reports["day"] <= day), "share"])
+    return sorted(names), days[(days > since) & (days <= day)]
+
+
+def recent(day: pd.Timestamp) -> Quotes:
+    """Everything known at the close of `day`."""
+    from backtest.warehouse import load_kospi
+    kospi = load_kospi()
+    names, days = span(day)
     fields, member, *_, shares = panel._quoted(names, days)
     return Quotes(days, shares, {**fields, "index": kospi.reindex(kospi.index.union(days)).ffill().reindex(days).to_numpy(np.float64)[:, None]}, member)
 
@@ -59,7 +75,7 @@ def average(plan: Plan) -> int:
 
 
 def decide(plan: Plan, quotes: Quotes, held: set[str] = frozenset()) -> Decision:
-    if plan.rebalance == "daily" or plan.check != "rebalance" or plan.refill or plan.when or plan.weight or plan.stop or plan.trail or plan.longest:
+    if plan.rebalance != "monthly" or plan.parked != "allweather" or plan.cooldown or plan.check != "rebalance" or plan.refill or plan.when or plan.weight or plan.stop or plan.trail or plan.longest:
         raise SpecError("a plan that trades between two decisions cannot be followed from its last one")
     f = Formulas(quotes.fields, quotes.member)
     ok = quotes.member[-1].copy()
@@ -74,3 +90,20 @@ def decide(plan: Plan, quotes: Quotes, held: set[str] = frozenset()) -> Decision
     stay = [s for s in ranked[:max(plan.hold, round(plan.hold * plan.keep))] if s in held][:plan.hold]
     chosen = {*stay, *[s for s in ranked if s not in held][:plan.hold - len(stay)]}
     return Decision(bool(gap > 0), float(gap), tuple(s for s in ranked if s in chosen) if gap > 0 else (), tuple(ranked))
+
+
+def decisions(plan: Plan, today: dt.date, quotes: Quotes, before: dict[int, dict], ready: Callable[[dt.date], bool]) -> list[dict]:
+    """The standing decision of each part of the money. One that was recorded is never worked out again: a report or a price
+    corrected later must not change what was already bought. Until a day's closes are in, the decision before it stands."""
+    out = []
+    for after in plan.after:
+        day, last = month_ended(today, after), before.get(after)
+        if last and last["day"] == day.isoformat():
+            out.append(last)
+        elif last and not ready(day):
+            print(f"::warning::the closes of {day} are not in yet; the decision of {last['day']} stands")
+            out.append(last)
+        else:
+            found = decide(plan, quotes.until(day), set(last["shares"]) if last else frozenset())
+            out.append({"after": after, "day": day.isoformat(), "up": found.up, "shares": list(found.shares), "ranked": list(found.ranked)})
+    return out

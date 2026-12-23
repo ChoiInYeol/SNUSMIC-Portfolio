@@ -1,7 +1,7 @@
-"""The evening message: next-open orders of the funded mock account, then the shares worth buying.
+"""The evening message: what the followed strategies hold and change, then the funded mock account's next-open orders.
 
-One message a day, sent when the evening refresh has published. Orders and holdings with their stops share one
-picture, the buy candidates are the next; each has a short caption, and text replaces a picture that cannot be drawn.
+One message a day, sent when the evening refresh has published. The buy candidates are one picture, the account's orders
+and holdings with their stops the next; each has a short caption, and text replaces a picture that cannot be drawn.
 
 A market's plan goes out only when it is today's: frozen from that market's latest completed session (own cutoff
 and holidays) and its targeted open has not started. A plan already delivered before its open needs nothing more.
@@ -35,6 +35,7 @@ SITE = "https://verdict-archive.vercel.app"
 EVENING = 16  # from this hour in Seoul the Korean close is in and both opens are ahead
 UNIT = 10_000_000  # the candidates count shares per 1,000만원; the bot does any other amount
 TREND_TITLES = {"steady": "리포트 종목", "KOSPI200": "코스피 200", "KOSDAQ150": "코스닥 150"}
+NAMES = {"steady": "리포트 듀얼 모멘텀", "KOSPI200": "코스피 200 듀얼 모멘텀"}
 IDEA_ROWS = 5
 
 
@@ -155,13 +156,14 @@ def _closes(ideas: dict) -> str:
 
 
 def _decision(ideas: dict) -> list[str]:
-    return next((g.get("decision", []) for g in ideas.get("lists", []) if g["key"] == "steady"), [])
+    """What is to be sold and bought tonight, list by list."""
+    changed = [g for g in ideas.get("lists", []) if g.get("decision")]
+    return [f"{NAMES[g['key']]}: {line}" if n == 0 and len(changed) > 1 else line for g in changed for n, line in enumerate(g["decision"])]
 
 
 def _parked(ideas: dict) -> list[dict]:
-    """Lists whose index does not trend up hold the same funds: one table for all that decide next on the same day."""
-    down = [g for g in ideas["lists"] if g["trend"] and not g["trend"]["up"]]
-    return [g for g in down if g["trend"]["next"] == down[0]["trend"]["next"]]
+    """Lists whose index does not trend up hold the same funds: one table for all, but for one still waiting for its data."""
+    return [g for g in ideas["lists"] if g["trend"] and not g["trend"]["up"] and g["trend"]["next"] >= ideas["as_of"]]
 
 
 def _count(item: dict, ideas: dict) -> int:
@@ -172,7 +174,7 @@ def ideas_text(ideas: dict) -> list[str]:
     """The candidates as text, for when the picture cannot be drawn."""
     lines = ["매수 후보", f"{_closes(ideas)}, 목록별 1,000만원 기준"]
     if words := _decision(ideas):
-        lines += ["", "오늘 판단: 리포트 듀얼 모멘텀", *words]
+        lines += ["", "오늘 판단", *words]
     parked = _parked(ideas)
     for group in [g for g in ideas["lists"] if g not in parked[1:]]:
         same = parked if group in parked else [group]
@@ -186,7 +188,7 @@ def ideas_card(ideas: dict) -> list:
     from telegram_card import Photo, e, render, table
     body = f'<h1>매수 후보</h1><p class="sub">{_closes(ideas)}, 목록별 1,000만원 기준</p>'
     if lines := _decision(ideas):
-        body += "<h2>오늘 판단: 리포트 듀얼 모멘텀</h2>" + "".join(f"<p>{e(line)}</p>" for line in lines)
+        body += "<h2>오늘 판단</h2>" + "".join(f"<p>{e(line)}</p>" for line in lines)
     parked = _parked(ideas)
     for group in [g for g in ideas["lists"] if g not in parked[1:]]:
         same = parked if group in parked else [group]
@@ -202,15 +204,15 @@ def ideas_card(ideas: dict) -> list:
             line = "이동평균선" if len({g["trend"]["average"] for g in same}) > 1 else f"{trend['average']}일선"
             note = f"지수가 {line} {'위라 RS 상위 종목' if trend['up'] else '아래라 올웨더'} 보유. "
             note += "변경 없음. " if group["key"] == "steady" and not _decision(ideas) and trend["next"] > ideas["as_of"] else ""
-            note += f"다음 판단 {_day(trend['next'])}" if trend["next"] >= ideas["as_of"] else "판단일이 지나 자료 갱신 대기 중"
+            note += f"다음 판단 {_day(min(g['trend']['next'] for g in same))}" if trend["next"] >= ideas["as_of"] else "판단일이 지나 자료 갱신 대기 중"
         else:
             title, note = "매수 신호", ""
         body += f"<h2>{e(title)}</h2>" + (f'<p class="muted">{e(note)}</p>' if note else "") + (table([("종목", False), ("수량", True), ("현재가", True)], rows) if rows else '<p class="muted">해당 없음</p>')
         for g in same if group["trend"] else ():
             if g["waiting"]:
-                body += f'<h2>상승장이 되면 살 {TREND_TITLES[g["key"]]}</h2><p class="muted">{_day(trend["next"])} 종가에 코스피가 {g["trend"]["average"]}일선 위면 매수</p>'
+                body += f'<h2>상승장이 되면 살 {TREND_TITLES[g["key"]]}</h2><p class="muted">{_day(trend["next"])} 종가에 {"코스피 200이" if g["key"] == "KOSPI200" else "코스피가"} {g["trend"]["average"]}일선 위면 매수</p>'
                 body += table([("종목", False), ("RS", True), ("현재가", True)], [[f"{e(i['name'])}<small>{e(i['reason'])}</small>", f"<b>{i['rs'] or '-'}</b>", _quote(i["price"], i["market"])] for i in g["waiting"][:IDEA_ROWS]])
-    body += "<footer>손절가가 있으면 종가가 그 아래일 때 다음 거래일 시가에 매도. 추세 목록은 매월 마지막 거래일에 교체</footer>"
+    body += "<footer>손절가가 있으면 종가가 그 아래일 때 다음 거래일 시가에 매도. 수량은 전체 목표이며 보유 수량과 다른 만큼만 주문</footer>"
     return [Photo(png, f"금액을 보내면 수량을 계산합니다. 예: 3000만\n{SITE}/ideas") for png in render([body])]
 
 
@@ -261,19 +263,19 @@ def main(argv=None) -> int:
         print("::warning::TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set — skipping delivery (nothing sent).")
         return 1 if problems else 0
     status = 0
+    if ideas:
+        chunks = pictures(lambda: ideas_card(ideas), lambda: ideas_text(ideas))
+        if args.dry_run:
+            preview(chunks)
+        elif chunks:
+            status = deliver(chunks, scope=f"ideas:{ideas['as_of']}", receipt=args.receipt, force=args.force)
     if unsent:
         missing = [problem[:2] for problem in problems]
         chunks = pictures(lambda: card(doc, unsent, missing), lambda: messages(doc, unsent, missing))
         if args.dry_run:
             preview(chunks)
         else:
-            status = deliver(chunks, scope=[f"orders:{plan['plan_id']}" for plan in unsent], receipt=args.receipt, force=args.force)
-    if ideas:
-        chunks = pictures(lambda: ideas_card(ideas), lambda: ideas_text(ideas))
-        if args.dry_run:
-            preview(chunks)
-        elif chunks:
-            status = max(status, deliver(chunks, scope=f"ideas:{ideas['as_of']}", receipt=args.receipt, force=args.force))
+            status = max(status, deliver(chunks, scope=[f"orders:{plan['plan_id']}" for plan in unsent], receipt=args.receipt, force=args.force))
     return 1 if problems else status
 
 

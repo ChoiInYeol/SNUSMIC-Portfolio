@@ -27,7 +27,7 @@ from backtest import costs
 from backtest.config import CASH_YIELD_DAILY
 
 from . import panel as panels
-from .engine import engine
+from .engine import VERSION, engine
 from .expr import FormulaError, Formulas
 from .spec import Plan, Spec, text
 
@@ -53,15 +53,23 @@ def _formulas(universe: str) -> Formulas:
 
 
 @functools.cache
-def _ends(universe: str, every: str) -> np.ndarray:
+def _ends(universe: str, every: str, after: int = 0) -> np.ndarray:
+    """The closes that decide: a period's last Korean session, as on the live list, or `after` sessions later."""
     days = panels.load(universe).days
     if every == "daily":
         return np.ones(len(days), bool)
-    period = days.to_period({"weekly": "W", "monthly": "M", "quarterly": "Q"}[every])
-    return np.append(period[1:] != period[:-1], False)  # the running period is not over
+    at = np.arange(len(days))
+    if universe.startswith("REPORTS"):  # its days are both countries', and the American ones go on after Seoul's year ends
+        from backtest.warehouse import load_kospi
+        at = np.flatnonzero(days.isin(load_kospi().index))
+    period = days[at].to_period({"weekly": "W", "monthly": "M", "quarterly": "Q"}[every])
+    ends = np.flatnonzero(period[1:] != period[:-1]) + after  # the running period is not over
+    out = np.zeros(len(days), bool)
+    out[at[ends[ends < len(at)]]] = True
+    return out
 
 
-def _market(plan: Plan, days: int) -> np.ndarray:
+def _market(plan: Plan, days: int, after: int = 0) -> np.ndarray:
     if plan.market is None:
         return np.ones(days)
     on = _formulas(plan.universe)(plan.market)
@@ -69,7 +77,7 @@ def _market(plan: Plan, days: int) -> np.ndarray:
         raise FormulaError(f"[market] must be about the index, not each share: {plan.market}")
     on = np.clip(np.nan_to_num(on[:, 0].astype(np.float64)), 0, 1)
     if plan.check == "rebalance":
-        at = np.flatnonzero(_ends(plan.universe, plan.rebalance))
+        at = np.flatnonzero(_ends(plan.universe, plan.rebalance, after))
         last = np.searchsorted(at, np.arange(days), side="right") - 1
         on = np.where(last >= 0, on[at[np.maximum(last, 0)]], 0.0)
     return on
@@ -87,14 +95,30 @@ def run(plan: Plan) -> dict:
     leave = np.broadcast_to(f.test(plan.when), shape) if plan.when else np.zeros(shape, bool)
     atr = _won(p, f(f"atr({plan.atr})")) if plan.trail else np.zeros(shape)
     raw = np.broadcast_to(f(plan.weight), shape) if plan.weight else np.full(shape, np.nan)
-    values, count, invested, turnover = engine()(
+    values, count, invested, turnover = _parts([engine()(
         np.asarray(p.trade_open), np.asarray(p.trade_close), score, np.ascontiguousarray(leave), np.asarray(p.dead), np.ascontiguousarray(atr),
-        np.ascontiguousarray(raw).astype(np.float64), _ends(plan.universe, plan.rebalance), _market(plan, shape[0]), np.asarray(p.parked[plan.parked]),
+        np.ascontiguousarray(raw).astype(np.float64), _ends(plan.universe, plan.rebalance, after), _market(plan, shape[0], after), np.asarray(p.parked[plan.parked]),
         plan.hold, plan.size, max(plan.hold, round(plan.hold * plan.keep)), plan.reweight, plan.refill, plan.stop, plan.trail, plan.longest, plan.cooldown,
-        costs.BASE.buy, costs.BASE.sell, 0.0 if plan.parked == "cash" else costs.BASE.park, p.first)
+        costs.BASE.buy, costs.BASE.sell, 0.0 if plan.parked == "cash" else costs.BASE.park, p.first) for after in plan.after], p.days[p.first:])
     held = count[count > 0]
     return {"values": values, "count": float(held.mean()) if len(held) else 0.0, "invested": 100 * float(invested.mean()), "turnover": 100 * turnover,
             "exposure": invested, "parked": plan.parked}
+
+
+def _parts(runs: list[tuple], days: pd.DatetimeIndex) -> tuple:
+    """Equal parts of the money that run side by side and are made equal again each new year."""
+    if len(runs) == 1:
+        return runs[0]
+    values, counts, invested = (np.array([r[k] for r in runs]) for k in range(3))
+    moves = values / np.concatenate([np.ones((len(runs), 1)), values[:, :-1]], axis=1)
+    part, total, exposure = np.full(len(runs), 1 / len(runs)), np.empty(len(days)), np.empty(len(days))
+    for t in range(len(days)):
+        if t and days[t].year != days[t - 1].year:
+            part[:] = part.sum() / len(part)
+        part *= moves[:, t]
+        total[t] = part.sum()
+        exposure[t] = part @ invested[:, t] / total[t]
+    return total, counts.max(axis=0), exposure, float(np.mean([r[3] for r in runs]))
 
 
 def _won(p: panels.Panel, own: np.ndarray) -> np.ndarray:
@@ -318,7 +342,7 @@ def study(spec: Spec, workers: int | None = None) -> dict:
     drop = ("values",)
     days, bench = _bench(spec.doc["universe"])
     found = {
-        "key": spec.key, "name": spec.doc["name"], "source": spec.doc["source"], "idea": spec.doc.get("idea", ""), "universe": spec.doc["universe"],
+        "key": spec.key, "digest": spec.digest, "name": spec.doc["name"], "source": spec.doc["source"], "idea": spec.doc.get("idea", ""), "universe": spec.doc["universe"],
         "start": str(days[0].date()), "cut": str(days[int(len(days) * SEEN)].date()), "end": str(days[-1].date()),
         "space": spec.size, "tried": len(s.tried), "seconds": 0.0,
         "signal": signal(spec.plan(at)),
@@ -347,15 +371,15 @@ def _curve(values: np.ndarray, bench: np.ndarray, days: pd.DatetimeIndex) -> dic
 # ── Ledger ───────────────────────────────────────────────────────────────────
 
 def _record(spec: Spec, s: Search) -> None:
-    """Add what was tried. The same setting on the same file counts once."""
+    """Add what was tried. The same setting is kept once for each data and engine it ran on, and counted once in all."""
     import polars as pl
     body = text({k: v for k, v in spec.doc.items() if k != "search"})
     rows = pl.DataFrame([{
         "id": hashlib.sha256((body + text(spec.say(at))).encode()).hexdigest()[:16], "strategy": spec.key, "universe": spec.doc["universe"], "setting": text(spec.say(at)),
-        "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), **{f"{w}_{k}": float(r[w][k]) for w in ("seen", "later", "all") for k in ("cagr", "mdd", "sharpe", "gap", "t")},
+        "panel": panels.load(spec.doc["universe"]).id, "engine": VERSION, "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), **{f"{w}_{k}": float(r[w][k]) for w in ("seen", "later", "all") for k in ("cagr", "mdd", "sharpe", "gap", "t")},
         "pick": r["all"]["pick"], "pick_t": r["all"]["pick_t"], "turnover": r["turnover"], "invested": r["invested"], "valid": bool(r["valid"])} for at, r in s.tried.items()])
     if LEDGER.exists():
-        rows = pl.concat([pl.read_parquet(LEDGER), rows]).unique("id", keep="first", maintain_order=True)
+        rows = pl.concat([pl.read_parquet(LEDGER), rows], how="diagonal").unique(["id", "panel", "engine"], keep="first", maintain_order=True)
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
     rows.write_parquet(LEDGER.with_suffix(".tmp"), compression="zstd")
     os.replace(LEDGER.with_suffix(".tmp"), LEDGER)
@@ -363,4 +387,4 @@ def _record(spec: Spec, s: Search) -> None:
 
 def total_tried() -> int:
     import polars as pl
-    return pl.scan_parquet(LEDGER).select(pl.len()).collect().item() if LEDGER.exists() else 0
+    return pl.scan_parquet(LEDGER).select(pl.col("id").n_unique()).collect().item() if LEDGER.exists() else 0

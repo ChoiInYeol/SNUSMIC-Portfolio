@@ -108,7 +108,7 @@ test("a share is found by code or name, and an unclear name asks back", () => {
   assert.match(stockCard("삼성", null, shelf), /^종목을 골라[^]*삼성전자 005930/)
   assert.ok(stockCard("없는회사", null, shelf).includes("없습니다"))
   const waiting = ideas.lists.flatMap((l) => l.waiting)[0]
-  if (waiting) assert.match(stockCard(waiting.ticker, null, shelf), /일선 위면 매수합니다/)
+  if (waiting) assert.match(stockCard(waiting.ticker, null, shelf), /일선 위면 .*매수합니다/)
   const idea = ideas.lists.flatMap((l) => l.items)[0]!
   assert.match(stockCard(idea.ticker, 3e7, shelf), /3,000만원이면 [\d,]+주/)
 })

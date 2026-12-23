@@ -1,8 +1,10 @@
-"""Every setting of one file, however many: the engine of engine.py inside one compiled loop over settings.
+"""Every setting of one file, however many: the rules of engine.py inside one compiled loop over settings.
 
 A million settings share a few hundred formulas, so each formula is computed once and a setting is a row of numbers
-saying which ones it uses. What comes back per setting is its value at each month end, its deepest fall and how it was
-held; that is enough for every table below and small enough to keep (cache/factory/sweeps).
+saying which ones it uses. A score's order is sorted once for every setting that uses it, and a day costs only the shares
+held or waiting. engine.py stays the reference: tests/test_factory.py holds the two to the same bits, and what this one does
+not know (parts decided on different days) is run by it. What comes back per setting is its value at each month end, its
+deepest fall and how it was held; that is enough for every table below and small enough to keep (cache/factory/sweeps).
 
 Reading a sweep. Written before the first one was run, 2026-12-23:
 
@@ -15,8 +17,11 @@ Reading a sweep. Written before the first one was run, 2026-12-23:
 """
 from __future__ import annotations
 
+import dataclasses
 import functools
+import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pandas as pd
@@ -24,14 +29,163 @@ import pandas as pd
 from backtest import costs
 
 from . import panel as panels
-from .engine import _simulate
+from .engine import VERSION, WAIT
 from .spec import Spec
-from .study import SEEN, _ends, _formulas, _market, _won
+from .study import SEEN, _ends, _formulas, _market, _won, measure
+from .study import run as one
 
 FOLDER = panels.FOLDER / "sweeps"
 OLD = {"REPORTS": "REPORTS_OLD"}
 CHUNK = 65536
 TOP = 0.001  # the best thousandth, for `best`
+
+
+def _simulate(opened, close, order, ranked, tests, filters, leave, dead, atr, raw, rebalance, on, parked, hold, size, keep_rank, reweight, refill, stop, trail, longest,
+              cooldown, buy_cost, sell_cost, park_cost, first):
+    """engine._simulate with its loops over all shares replaced by `live`, the ones held or waiting. The score comes as `order`: the
+    shares of each day best first, `ranked` of them, of which those failing a filter take no place."""
+    days, shares = close.shape
+    quantity, paid, peak, floor, last = np.zeros(shares), np.zeros(shares), np.zeros(shares), np.zeros(shares), np.zeros(shares)
+    since, barred, asked, place = np.zeros(shares, np.int64), np.full(shares, -1), np.zeros(shares, np.int64), np.zeros(shares, np.int64)
+    goal, chosen = np.full(shares, np.nan), np.zeros(shares, np.bool_)
+    live, n, listed, passed = np.zeros(shares, np.int64), 0, np.zeros(shares, np.bool_), np.zeros(shares, np.int64)
+    idle, turnover, total = 1.0, 0.0, 1.0
+    values, count, invested = np.zeros(days - first), np.zeros(days - first), np.zeros(days - first)
+    for t in range(first - 1, days):
+        if t >= first:
+            idle *= 1 + parked[t]
+            worth = idle
+            for i in live[:n]:
+                if quantity[i] > 0:
+                    worth += quantity[i] * (opened[t, i] if opened[t, i] > 0 else last[i])
+            need = 0.0
+            for i in live[:n]:
+                if goal[i] == goal[i]:
+                    price = opened[t, i]
+                    if not price > 0:
+                        if quantity[i] == 0:
+                            asked[i] += 1
+                            if asked[i] >= WAIT:
+                                goal[i] = np.nan
+                        continue
+                    change = goal[i] * worth - quantity[i] * price
+                    if change < 0:
+                        amount = -change
+                        idle += amount * (1 - sell_cost - park_cost)
+                        turnover += amount / worth
+                        quantity[i] = goal[i] * worth / price if goal[i] > 0 else 0.0
+                        goal[i] = np.nan
+                    elif change > 0:
+                        need += change * (1 + buy_cost + park_cost)
+                    else:
+                        goal[i] = np.nan
+            part = min(1.0, idle / need) if need > 0 else 0.0
+            for i in live[:n]:
+                if goal[i] == goal[i] and opened[t, i] > 0:
+                    price = opened[t, i]
+                    amount = (goal[i] * worth - quantity[i] * price) * part
+                    if quantity[i] == 0:
+                        paid[i], peak[i], since[i], floor[i] = price, price, t, 0.0
+                    quantity[i] += amount / price
+                    idle -= amount * (1 + buy_cost + park_cost)
+                    turnover += amount / worth
+                    goal[i] = np.nan
+            stocks, held = 0.0, 0
+            for i in live[:n]:
+                if close[t, i] > 0:
+                    last[i] = close[t, i]
+                if quantity[i] > 0:
+                    stocks += quantity[i] * last[i]
+                    held += 1
+                    peak[i] = max(peak[i], last[i])
+            total = idle + stocks
+            values[t - first], count[t - first], invested[t - first] = total, held, stocks / total
+
+        # ── Decide at this close ──
+        held = 0
+        for i in live[:n]:
+            if quantity[i] > 0:
+                if goal[i] == goal[i] and goal[i] == 0:
+                    continue
+                out = dead[t, i] or leave[t, i]
+                out = out or (stop > 0 and last[i] < paid[i] * (1 - stop))
+                if trail > 0 and atr[t, i] > 0:
+                    floor[i] = max(floor[i], peak[i] - trail * atr[t, i])
+                out = out or last[i] < floor[i]
+                out = out or (longest > 0 and t - since[i] >= longest)
+                if out:
+                    goal[i], barred[i] = 0.0, t + cooldown
+                elif on[t] <= 0:
+                    goal[i] = 0.0
+                else:
+                    held += 1
+            elif on[t] <= 0 or dead[t, i] or leave[t, i]:
+                goal[i] = np.nan
+        fresh = rebalance[t] or (t > 0 and on[t - 1] <= 0) or t == first - 1
+        if on[t] > 0 and (fresh or (refill and held < hold)):
+            for i in live[:n]:
+                if quantity[i] == 0:
+                    goal[i] = np.nan
+                place[i], chosen[i] = shares, False
+            good = 0
+            for i in order[t, :ranked[t]]:
+                ok = True
+                for q in filters:
+                    if q >= 0 and not tests[q, t, i]:
+                        ok = False
+                        break
+                if ok:
+                    place[i], passed[good] = good, i
+                    good += 1
+            filled = 0
+            for i in live[:n]:
+                if quantity[i] > 0 and not (goal[i] == 0.0):
+                    if not fresh or place[i] < keep_rank:
+                        chosen[i] = True
+                        filled += 1
+                    else:
+                        goal[i] = 0.0
+            while filled > hold:
+                worst = -1
+                for i in live[:n]:
+                    if chosen[i] and (worst < 0 or place[i] > place[worst]):
+                        worst = i
+                chosen[worst] = False
+                goal[worst] = 0.0
+                filled -= 1
+            before = n
+            for i in passed[:good]:
+                if filled >= hold:
+                    break
+                if not chosen[i] and quantity[i] == 0 and barred[i] < t and not dead[t, i]:
+                    chosen[i] = True
+                    filled += 1
+                    goal[i], asked[i] = on[t] * size, 0
+                    if not listed[i]:
+                        day = t
+                        while day >= first and not close[day, i] > 0:
+                            day -= 1
+                        last[i], listed[i], live[n] = close[day, i], True, i
+                        n += 1
+            if n > before:
+                live[:n].sort()  # sums run in the order of the shares, as in engine.py
+            if fresh and (reweight or on[t] != on[t - 1]):
+                weigh = 0.0
+                for i in live[:n]:
+                    if chosen[i] and raw[t, i] > 0:
+                        weigh += raw[t, i]
+                for i in live[:n]:
+                    if chosen[i]:
+                        goal[i] = on[t] * size if not weigh > 0 else (on[t] * filled * size * raw[t, i] / weigh if raw[t, i] > 0 else 0.0)
+        kept = 0
+        for i in live[:n]:
+            if quantity[i] > 0 or goal[i] == goal[i]:
+                live[kept] = i
+                kept += 1
+            else:
+                listed[i] = chosen[i] = False
+        n = kept
+    return values, count, invested, turnover / 2 / (len(values) / 252)
 
 
 @functools.cache
@@ -40,27 +194,14 @@ def _kernel():
     simulate = nb.njit(nogil=True)(_simulate)
 
     @nb.njit(parallel=True, nogil=True)
-    def many(opened, close, dead, scores, tests, leaves, ends, markets, parked, swings, raws, use, filters, numbers, switches, month_end, buy, sell, park, first):
-        n, days, shares = len(use), close.shape[0], close.shape[1]
-        monthly = np.zeros((n, len(month_end)), np.float32)
-        held = np.zeros((n, 4), np.float32)
+    def many(opened, close, dead, orders, ranked, tests, leaves, ends, markets, parked, swings, raws, use, filters, numbers, switches, month_end, buy, sell, park, first):
+        n = len(use)
+        monthly, held = np.zeros((n, len(month_end)), np.float32), np.zeros((n, 4), np.float32)
         for k in nb.prange(n):
             s, leave, end, market, idle, swing, raw = use[k]
-            rebalance, on, refill = ends[end], markets[market], switches[k, 1]
-            score = np.full((days, shares), np.nan)
-            for t in range(first - 1, days):
-                if refill or rebalance[t] or t == first - 1 or (t > 0 and on[t - 1] <= 0):  # the days the engine may look
-                    for i in range(shares):
-                        ok = True
-                        for q in filters[k]:
-                            if q >= 0 and not tests[q, t, i]:
-                                ok = False
-                                break
-                        if ok:
-                            score[t, i] = scores[s, t, i]
             hold, size, keep, stop, longest, cooldown, trail = numbers[k]
-            values, count, invested, turnover = simulate(opened, close, score, leaves[leave], dead, swings[swing], raws[raw], rebalance, on, parked[idle], int(hold), size, int(keep), switches[k, 0], refill,
-                                                         stop, trail, int(longest), int(cooldown), buy, sell, park[idle], first)
+            values, count, invested, turnover = simulate(opened, close, orders[s], ranked[s], tests, filters[k], leaves[leave], dead, swings[swing], raws[raw], ends[end], markets[market], parked[idle],
+                                                         int(hold), size, int(keep), switches[k, 0], switches[k, 1], stop, trail, int(longest), int(cooldown), buy, sell, park[idle], first)
             peak, fall, names, some = 1.0, 0.0, 0.0, 0
             for t in range(len(values)):
                 peak = max(peak, values[t])
@@ -74,13 +215,32 @@ def _kernel():
     return many
 
 
-def run(spec: Spec, universe: str, settings: list[tuple[int, ...]] | None = None, say=lambda done, of: None) -> dict[str, np.ndarray]:
-    """Monthly values and holdings of every setting, in the order of `settings` (all that are allowed unless given)."""
-    import numba
-    numba.set_num_threads(max(1, (os.cpu_count() or 2) - 2))
-    settings = settings or spec.grid()
-    p, f = panels.load(universe), _formulas(universe)
-    shape = p.member.shape
+@functools.cache
+def _sorter():
+    import numba as nb
+
+    @nb.njit(parallel=True, nogil=True)
+    def sort(score, days):
+        order, ranked = np.zeros(score.shape, np.int16), np.zeros(len(score), np.int64)
+        for t in nb.prange(len(score)):
+            if days[t]:
+                ok = np.flatnonzero(np.isfinite(score[t]))
+                ranked[t] = len(ok)
+                order[t, :len(ok)] = ok[np.argsort(-score[t][ok], kind="mergesort")]
+        return order, ranked
+    return sort
+
+
+@functools.lru_cache(maxsize=128)
+def _order(universe: str, score: str, days: bytes) -> tuple[np.ndarray, np.ndarray]:
+    """The members of each of those days, best first, and how many have a score."""
+    p = panels.load(universe)
+    member = np.asarray(p.member)
+    return _sorter()(np.where(member, np.broadcast_to(_formulas(universe)(score), member.shape), np.nan), np.frombuffer(days, bool))
+
+
+def _rows(spec: Spec, settings: list[tuple[int, ...]]) -> tuple:
+    """What each setting uses, as places in `tables`, and its numbers. The same for every list of shares."""
     tables: dict[str, dict] = {name: {} for name in ("score", "test", "leave", "end", "market", "parked", "swing", "raw")}
 
     def at(table: str, key) -> int:
@@ -94,39 +254,69 @@ def run(spec: Spec, universe: str, settings: list[tuple[int, ...]] | None = None
         numbers.append((plan.hold, plan.size, max(plan.hold, round(plan.hold * plan.keep)), plan.stop, plan.longest, plan.cooldown, plan.trail))
         switches.append((plan.reweight, plan.refill))
     widest = max(map(len, filters))
-    filters = np.array([row + [-1] * (widest - len(row)) for row in filters], np.int64)
-    use, numbers, switches = np.array(use, np.int64), np.array(numbers, np.float64), np.array(switches, bool)
-    texts = sorted(tables["score"])  # in one order whoever asks, so that runs in a row share the largest table
-    use[:, 0] = np.array([texts.index(t) for t in tables["score"]])[use[:, 0]]
-    scores = _scores(universe, tuple(texts))
-    tests = np.stack([np.broadcast_to(f.test(t), shape) for t in tables["test"]]) if tables["test"] else np.ones((1, *shape), bool)
-    leaves = np.stack([np.broadcast_to(f.test(t), shape) if t else np.zeros(shape, bool) for t in tables["leave"]])
+    return tables, np.array(use, np.int64), np.array([row + [-1] * (widest - len(row)) for row in filters], np.int64).reshape(len(filters), widest), np.array(numbers, np.float64), np.array(switches, bool)
+
+
+@functools.lru_cache(maxsize=1)
+def _whole(doc: str) -> tuple:
+    """Every setting of a file: read once for the two lists of years."""
+    spec = Spec("", json.loads(doc))
+    settings = spec.grid()
+    return settings, _rows(spec, settings)
+
+
+def run(spec: Spec, universe: str, settings: list[tuple[int, ...]] | None = None, say=lambda done, of: None) -> dict[str, np.ndarray]:
+    """Monthly values and holdings of every setting, in the order of `settings` (all that are allowed unless given)."""
+    p = panels.load(universe)
+    days = p.days[p.first:]
+    month_end = np.append(np.flatnonzero(days.month[1:] != days.month[:-1]), len(days) - 1)
+    settings, rows = (settings, None) if settings else _whole(json.dumps(spec.doc))
+    if spec.plan().after != (0,):
+        monthly, held = _reference(spec, universe, settings, month_end)
+    else:
+        monthly, held = _fast(universe, rows or _rows(spec, settings), month_end, say)
+    bench = np.asarray(p.bench)
+    return {"settings": np.array(settings, np.int8), "monthly": monthly, "held": held,
+            "index": bench[p.first:][month_end] / bench[p.first - 1], "months": np.array([f"{d:%Y-%m-%d}" for d in days[month_end]]), "made": _made(spec, universe)}
+
+
+def _fast(universe: str, rows: tuple, month_end: np.ndarray, say) -> tuple[np.ndarray, np.ndarray]:
+    import numba
+    numba.set_num_threads(max(1, (os.cpu_count() or 2) - 2))
+    p, f = panels.load(universe), _formulas(universe)
+    shape = p.member.shape
+    tables, use, filters, numbers, switches = rows
     ends = np.stack([_ends(universe, t) for t in tables["end"]])
     markets = np.stack([_market(_Asked(universe, *key), shape[0]) for key in tables["market"]])
+    asked = ends.any(axis=0) | switches[:, 1].any()  # the days a setting may look at its score
+    asked[p.first - 1] = True
+    asked[1:] |= ((markets[:, :-1] <= 0) & (markets[:, 1:] > 0)).any(axis=0)
+    orders, ranked = (np.stack(own) for own in zip(*(_order(universe, t, asked.tobytes()) for t in tables["score"])))
+    tests = np.stack([np.broadcast_to(f.test(t), shape) for t in tables["test"]]) if tables["test"] else np.ones((1, *shape), bool)
+    leaves = np.stack([np.broadcast_to(f.test(t), shape) if t else np.zeros(shape, bool) for t in tables["leave"]])
     parked = np.stack([np.asarray(p.parked[t]) for t in tables["parked"]])
     swings = np.stack([np.zeros(shape) if n is None else _won(p, f(f"atr({n})")) for n in tables["swing"]])
     raws = np.stack([np.full(shape, np.nan) if t is None else np.broadcast_to(f(t), shape).astype(np.float64) for t in tables["raw"]])
     park = np.array([0.0 if t == "cash" else costs.BASE.park for t in tables["parked"]])
-    days = p.days[p.first:]
-    month_end = np.append(np.flatnonzero(days.month[1:] != days.month[:-1]), len(days) - 1)
-    monthly, held = [], []
-    for k in range(0, len(settings), CHUNK):
+    done = []
+    for k in range(0, len(use), CHUNK):
         cut = slice(k, k + CHUNK)
-        m, h = _kernel()(np.asarray(p.trade_open), np.asarray(p.trade_close), np.asarray(p.dead), scores, tests, leaves, ends, markets, parked, swings, raws,
-                         use[cut], filters[cut], numbers[cut], switches[cut], month_end, costs.BASE.buy, costs.BASE.sell, park, p.first)
-        monthly.append(m)
-        held.append(h)
-        say(min(k + CHUNK, len(settings)), len(settings))
-    bench = np.asarray(p.bench)
-    return {"settings": np.array(settings, np.int8), "monthly": np.concatenate(monthly), "held": np.concatenate(held),
-            "index": bench[p.first:][month_end] / bench[p.first - 1], "months": np.array([f"{d:%Y-%m-%d}" for d in days[month_end]])}
+        done.append(_kernel()(np.asarray(p.trade_open), np.asarray(p.trade_close), np.asarray(p.dead), orders, ranked, tests, leaves, ends, markets, parked, swings, raws,
+                              use[cut], filters[cut], numbers[cut], switches[cut], month_end, costs.BASE.buy, costs.BASE.sell, park, p.first))
+        say(min(k + CHUNK, len(use)), len(use))
+    monthly, held = (np.concatenate(part) for part in zip(*done))
+    return monthly, held
 
 
-@functools.lru_cache(maxsize=4)
-def _scores(universe: str, texts: tuple[str, ...]) -> np.ndarray:
-    p, f = panels.load(universe), _formulas(universe)
-    member = np.asarray(p.member)
-    return np.stack([np.where(member, np.broadcast_to(f(t), member.shape), np.nan) for t in texts])
+def _reference(spec: Spec, universe: str, settings: list[tuple[int, ...]], month_end: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The same from engine.py, one setting at a time."""
+    def each(setting) -> tuple:
+        r = one(_swap(spec.plan(setting), universe))
+        fall = (r["values"] / np.maximum.accumulate(np.maximum(r["values"], 1.0)) - 1).min()
+        return r["values"][month_end], (100 * min(fall, 0.0), r["count"], r["invested"], r["turnover"])
+    with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) - 2)) as pool:
+        monthly, held = zip(*pool.map(each, settings))
+    return np.array(monthly, np.float32), np.array(held, np.float32)
 
 
 class _Asked:
@@ -135,10 +325,26 @@ class _Asked:
         self.universe, self.market, self.check, self.rebalance = universe, market, check, rebalance
 
 
+# ── Kept on disk ─────────────────────────────────────────────────────────────
+
+def _made(spec: Spec, universe: str) -> np.ndarray:
+    """What a sweep came from: the file, the arrays with the costs, and the engine."""
+    return np.array([json.dumps({k: v for k, v in spec.doc.items() if k not in ("name", "source", "idea", "note")}, ensure_ascii=False), panels.load(universe).id, str(VERSION)])
+
+
 def save(spec: Spec, universe: str, found: dict[str, np.ndarray]) -> None:
     FOLDER.mkdir(parents=True, exist_ok=True)
     np.savez(FOLDER / f"{spec.key}-{universe}.tmp.npz", **found)
     os.replace(FOLDER / f"{spec.key}-{universe}.tmp.npz", FOLDER / f"{spec.key}-{universe}.npz")
+
+
+def kept(spec: Spec, universe: str) -> dict[str, np.ndarray]:
+    """The sweep on disk, if it is one of this file on these prices."""
+    with np.load(FOLDER / f"{spec.key}-{universe}.npz") as stored:
+        found = dict(stored)
+    if not np.array_equal(found.get("made"), _made(spec, universe)):
+        raise ValueError(f"the sweep of {spec.key} on {universe} came from another file, other prices or another engine; run: uv run scripts/va.py factory sweep {spec.key}")
+    return found
 
 
 def total() -> int:
@@ -161,9 +367,8 @@ def _gaps(found: dict[str, np.ndarray]) -> np.ndarray:
 
 def read(spec: Spec) -> dict:
     """The tables described at the top, from the sweeps on disk."""
-    from .study import measure, run as one
     universe = spec.doc["universe"]
-    new, old = (dict(np.load(FOLDER / f"{spec.key}-{u}.npz")) for u in (universe, OLD[universe]))
+    new, old = (kept(spec, u) for u in (universe, OLD[universe]))
     settings, limits = new["settings"], spec.limits
     assert np.array_equal(settings, old["settings"])
     gaps, before = _gaps(new), _gaps(old)
@@ -214,5 +419,4 @@ def read(spec: Spec) -> dict:
 
 
 def _swap(plan, universe: str):
-    import dataclasses
     return dataclasses.replace(plan, universe=universe)

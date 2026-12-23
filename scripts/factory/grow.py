@@ -104,6 +104,7 @@ class Trial:
     settings: int
     versions: list = field(default_factory=list)
     engine: int = 1
+    panel: str = ""  # the arrays and costs of both lists of years
 
 
 # ── A strategy and its changes ───────────────────────────────────────────────
@@ -210,14 +211,15 @@ def verdict(versions: list[dict]) -> dict:
 def attempt(now: specs.Spec, idea: Idea, known: dict[str, dict]) -> Trial:
     """One idea in, one verdict out. Both sides write the entry, so that both have the same axes left."""
     data = str(panels.load(now.doc["universe"]).days[-1].date())
-    trial = name_of(asdict(now.plan()), now.axes, idea.path, idea.values, data, CROWD, SURE, FALL, SEED, VERSION)
+    panel = "+".join(panels.load(u).id for u in (now.doc["universe"], sweep.OLD[now.doc["universe"]]))
+    trial = name_of(asdict(now.plan()), now.axes, idea.path, idea.values, panel, CROWD, SURE, FALL, SEED, VERSION)
     if trial in known:
         return Trial(**known[trial])
     was = present(now, idea.path)
     before = fixed(now, {idea.path: was})
     versions = [difference(before, fixed(now, {idea.path: value})) for value in idea.values if value != was or isinstance(value, bool) != isinstance(was, bool)]
     return Trial(id=trial, strategy=identity(now), path=idea.path, values=list(idea.values), was=was, data=data, **verdict(versions), settings=sum(v["settings"] for v in versions),
-                 versions=[{k: v[k] for k in ("gap", "t", *WINDOWS, "fall")} for v in versions], engine=VERSION)
+                 versions=[{k: v[k] for k in ("gap", "t", *WINDOWS, "fall")} for v in versions], engine=VERSION, panel=panel)
 
 
 def holds(evidence: tuple, look: Callable[[str], dict]) -> bool:

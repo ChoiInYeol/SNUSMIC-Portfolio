@@ -1,4 +1,7 @@
 """scripts/factory: formulas that cannot see ahead, a file that says everything, one engine that trades as written."""
+from dataclasses import fields, replace
+
+import numba
 import numpy as np
 import pandas as pd
 import pytest
@@ -152,10 +155,11 @@ def small(monkeypatch):
     p = panel.Panel("T", days, [f"KR_{i}" for i in range(30)], {"close": close, "high": close, "low": close, "index": level[:, None]}, np.ones(close.shape, bool), close, close,
                     np.zeros(close.shape, bool), level, {"cash": np.zeros(900)}, 260)
     monkeypatch.setattr(panel, "load", lambda name: p)
-    for cached in (study._formulas, study._ends, study._list_moves):
+    caches = (study._formulas, study._ends, study._list_moves, sweep._order)
+    for cached in caches:
         cached.cache_clear()
     yield p
-    for cached in (study._formulas, study._ends, study._list_moves):
+    for cached in caches:
         cached.cache_clear()
 
 
@@ -168,7 +172,11 @@ def test_a_real_edge_is_found_and_its_source_named(small, tmp_path, monkeypatch)
     assert parts["timing"] + parts["list"] + parts["pick"] == pytest.approx(parts["gap"], abs=0.5)
     assert found["tried"] == 6 == study.total_tried()
     study.study(s, workers=2)
-    assert study.total_tried() == 6  # the same settings are not counted twice
+    assert len(pd.read_parquet(study.LEDGER)) == 6 == study.total_tried()  # the same settings are not counted twice
+    pd.read_parquet(study.LEDGER).drop(columns=["panel", "engine"]).to_parquet(study.LEDGER)  # as rows were before 2026-12-23
+    study.study(s, workers=2)
+    kept = pd.read_parquet(study.LEDGER)
+    assert len(kept) == 12 and kept["engine"].isna().sum() == 6 == study.total_tried()  # other data or another engine: kept beside the old, still one setting
 
 
 def test_a_rule_made_from_the_results_is_not_judged_by_them(small, tmp_path, monkeypatch):
@@ -177,7 +185,7 @@ def test_a_rule_made_from_the_results_is_not_judged_by_them(small, tmp_path, mon
     assert all(g["value"] is None and not g["passed"] for g in study.study(s, workers=1)["gates"].values())
 
 
-def test_a_sweep_gives_what_one_run_gives(small, tmp_path):
+def test_a_sweep_gives_what_one_run_gives(small, tmp_path, monkeypatch):
     s = spec.load(write(tmp_path, '''rebalance = "monthly"
 [params]
 fast = 1
@@ -203,18 +211,110 @@ rebalance = ["monthly", "quarterly"]
 "market.on" = [false, "index > mean(index, 100)"]
 "portfolio.weight" = ["equal", "1 / std(change(close, 1), 60)"]
 "exit.trail" = [false, 4.0]
+"exit.refill" = [false, true]
+"filters.quiet" = [false, "rank(std(change(close, 1), 60)) < 0.6"]
 [limits]
 some = ["fast", "slow"]
 '''))
     grid = s.grid()
-    assert len(grid) == 3 * 2 ** 6  # both signals off is not a strategy
+    assert len(grid) == 3 * 2 ** 8  # both signals off is not a strategy
     found = sweep.run(s, "T")
-    days = small.days[small.first:]
-    ends = np.append(np.flatnonzero(days.month[1:] != days.month[:-1]), len(days) - 1)
-    for k, at in enumerate(grid):
-        one = study.run(s.plan(at))
-        assert found["monthly"][k] == pytest.approx(one["values"][ends], rel=1e-6)
-        assert found["held"][k, 1:] == pytest.approx([one["count"], one["invested"], one["turnover"]], rel=1e-5)
+    monthly, held = sweep._reference(s, "T", grid, ends(small))
+    np.testing.assert_array_equal(found["monthly"], monthly)
+    np.testing.assert_allclose(found["held"], held, rtol=1e-6)
+    monkeypatch.setattr(sweep, "FOLDER", tmp_path)
+    sweep.save(s, "T", found)
+    assert sweep.kept(s, "T").keys() == found.keys()
+    renamed, other = (spec.Spec(s.key, {**s.doc, **change}) for change in ({"name": "z"}, {"params": {**s.doc["params"], "fast": 2}}))
+    assert sweep.kept(renamed, "T")
+    with pytest.raises(ValueError):
+        sweep.kept(other, "T")
+    monkeypatch.setattr(panel, "load", lambda name: replace(small, id="other prices"))
+    with pytest.raises(ValueError):
+        sweep.kept(s, "T")
+
+
+def ends(p):
+    days = p.days[p.first:]
+    return np.append(np.flatnonzero(days.month[1:] != days.month[:-1]), len(days) - 1)
+
+
+def test_what_the_sweep_does_not_know_is_run_by_the_engine(small, tmp_path):
+    known = {"universe", "score", "filters", "rebalance", "market", "check", "hold", "size", "keep", "weight", "parked", "reweight", "stop", "trail", "atr", "when", "longest", "refill", "cooldown"}
+    assert {f.name for f in fields(spec.Plan)} - known == {"after"}  # a new choice is written into sweep.py, or into what it leaves to engine.py
+    s = spec.load(write(tmp_path, 'after = [0, 5]\n[signal]\nscore = "change(close, 120)"\n[portfolio]\nhold = 5\n[search]\n"portfolio.hold" = [3, 5]'))
+    found = sweep.run(s, "T")
+    for k, at in enumerate(s.grid()):
+        np.testing.assert_array_equal(found["monthly"][k], study.run(s.plan(at))["values"][ends(small)].astype(np.float32))
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_the_sweep_trades_as_the_engine_does_to_the_last_bit(seed):
+    """Two markets with their own holidays, halts, shares not listed yet or delisted, ties, filters, and every way to hold and to sell."""
+    rng = np.random.default_rng(seed)
+    days, shares, first = 260, 24, 20
+    close = 50 * np.exp(rng.normal(0, 0.03, (days, shares)).cumsum(axis=0))
+    opened = close * np.exp(rng.normal(0, 0.01, close.shape))
+    for own in (slice(0, 12), slice(12, 24)):
+        shut = np.flatnonzero(rng.random(days) < 0.06)
+        opened[shut, own] = np.nan
+    opened[rng.random(close.shape) < 0.03] = np.nan
+    for t in range(20, days, 42):
+        opened[t:t + 8, rng.permutation(shares)[:12]] = np.nan  # longer than a purchase waits, from a day that decides
+    dead = np.zeros(close.shape, bool)
+    for i, end in ((3, 90), (15, 140), (20, 200)):
+        dead[end:, i], close[end:, i] = True, close[end - 1, i]
+        opened[end:, i] = close[end:, i]
+    close[:60, 7], opened[:60, 7], close[:21, 8] = np.nan, np.nan, np.nan
+    score = np.where(rng.random(close.shape) < 0.85, rng.normal(size=close.shape).round(1), np.nan)
+    score[~np.isfinite(close)] = np.nan
+    close[rng.random(close.shape) < 0.02] = np.nan
+    tests, leave = rng.random((2, *close.shape)) < 0.8, rng.random(close.shape) < 0.02
+    atr, raw = np.where(rng.random(close.shape) < 0.9, close * 0.03, np.nan), np.where(rng.random(close.shape) < 0.8, rng.random(close.shape), np.nan)
+    raw[rng.random(close.shape) < 0.1] = 0
+    rebalance, parked = np.arange(days) % 21 == 20, rng.normal(0, 0.005, days)
+    order, ranked = sweep._sorter()(score, np.ones(days, bool))
+    simulate = numba.njit(sweep._simulate)
+    for _ in range(60):
+        hold, pick = int(rng.integers(1, 9)), lambda *values: values[rng.integers(len(values))]
+        filters = np.array(pick([-1, -1], [0, -1], [0, 1]))
+        on = pick(np.ones(days), np.repeat(rng.random(days // 20) < 0.7, 20).astype(float), np.repeat(rng.choice([0, 0.5, 1.0], days // 5), 5))
+        rule = (pick(np.ones(days, bool), rebalance), on, parked, hold, pick(1 / hold, 0.5 / hold), pick(hold, 2 * hold), pick(True, False), pick(True, False),
+                pick(0.0, 0.05), pick(0.0, 2.0), pick(0, 15), pick(0, 10), costs.BASE.buy, costs.BASE.sell, pick(0.0, costs.BASE.park), first)
+        weight = pick(raw, np.full(close.shape, np.nan))
+        allowed = np.where(np.all([tests[q] for q in filters if q >= 0] or [np.ones(close.shape, bool)], axis=0), score, np.nan)
+        wanted = engine()(opened, close, allowed, leave, dead, atr, weight, *rule)
+        found = simulate(opened, close, order, ranked, tests, filters, leave, dead, atr, weight, *rule)
+        assert wanted[1].max() > 0
+        for a, b in zip(wanted, found):
+            np.testing.assert_array_equal(a, b)
+
+
+def test_a_panel_ends_where_the_prices_do_and_knows_its_own_numbers(small, tmp_path, monkeypatch):
+    traded = np.ones((900, 30))
+    traded[-1, 5:20] = traded[-2, :3] = 0  # half of one market is missing on the last day, a few halts the day before
+    p = replace(small, shares=[f"{'KR' if i < 20 else 'US'}_{i}" for i in range(30)], fields={**small.fields, "volume": traded})
+    assert len(panel._complete(p).days) == 899 == len(panel._complete(p).fields["close"]) == len(panel._complete(p).parked["cash"])
+    assert len(panel._complete(replace(p, fields={**p.fields, "volume": np.ones((900, 30))})).days) == 900
+    monkeypatch.undo()
+    monkeypatch.setattr(panel, "FOLDER", tmp_path)
+    monkeypatch.setattr(panel, "_index_list", lambda name: p)
+    read = panel.load.__wrapped__
+    panel.build("KOSPI200")
+    name = read("KOSPI200").id
+    (tmp_path / "KOSPI200" / "field.gone.npy").write_bytes(b"left by older code")
+    panel.build("KOSPI200")
+    assert read("KOSPI200").id == name and len(name) == 12  # the same numbers, the same name
+    p.fields["close"][400, 3] *= 1.0001
+    panel.build("KOSPI200")
+    assert read("KOSPI200").id != name
+    np.save(tmp_path / "KOSPI200" / "bench.npy", small.bench[:899] * 2)  # a build that stopped half way
+    with pytest.raises(ValueError):
+        read("KOSPI200")
+    panel.build("KOSPI200")
+    monkeypatch.setattr(panel, "VERSION", panel.VERSION + 1)
+    with pytest.raises(ValueError):
+        read("KOSPI200")
 
 
 def test_a_target_is_reached_from_the_report_on_and_a_new_report_starts_again(monkeypatch):

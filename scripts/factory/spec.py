@@ -57,7 +57,7 @@
 """
 from __future__ import annotations
 
-import copy
+import hashlib
 import itertools
 import json
 import math
@@ -69,7 +69,7 @@ from pathlib import Path
 import lake
 
 FOLDER = lake.ROOT / "strategies"
-KNOWN = {"": {"name", "source", "idea", "note", "made", "aim", "universe", "rebalance", "params", "words", "off", "signal", "filters", "market", "portfolio", "exit", "search", "limits"},
+KNOWN = {"": {"name", "source", "idea", "note", "made", "aim", "universe", "rebalance", "after", "params", "words", "off", "signal", "filters", "market", "portfolio", "exit", "search", "limits"},
          "signal": {"score"}, "market": {"on", "check"}, "portfolio": {"hold", "size", "keep", "weight", "parked", "reweight"},
          "exit": {"stop", "trail", "atr", "when", "days", "refill", "cooldown"}, "limits": {"filters", "invested", "names", "some"}}
 REBALANCE = ("daily", "weekly", "monthly", "quarterly")
@@ -102,6 +102,7 @@ class Plan:
     longest: int
     refill: bool
     cooldown: int
+    after: tuple[int, ...] = (0,)  # equal parts of the money, each decided this many sessions after the period's end
 
 
 @dataclass(frozen=True)
@@ -112,6 +113,12 @@ class Spec:
     @property
     def axes(self) -> dict[str, list]:
         return self.doc.get("search", {})
+
+    @property
+    def digest(self) -> str:
+        """Changes with what the file does, not with how it is called."""
+        rule = {k: v for k, v in self.doc.items() if k not in ("name", "source", "idea", "note")}
+        return hashlib.sha256(json.dumps(rule, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
 
     @property
     def size(self) -> int:
@@ -149,7 +156,7 @@ class Spec:
         return tuple(at)
 
     def plan(self, at: tuple[int, ...] | None = None) -> Plan:
-        doc = copy.deepcopy({k: v for k, v in self.doc.items() if k not in ("search", "limits", "off")})
+        doc = {k: dict(v) if isinstance(v, dict) else v for k, v in self.doc.items() if k not in ("search", "limits", "off")}
         for path in self.doc.get("off", []):
             if path not in self.axes:
                 _set(doc, path, False)
@@ -206,6 +213,9 @@ def _plan(key: str, doc: dict) -> Plan:
     rebalance, parked = doc.get("rebalance", "monthly"), book.get("parked", "cash")
     if rebalance not in REBALANCE or parked not in PARKED:
         raise SpecError(f"{key}: rebalance is one of {REBALANCE} and parked one of {PARKED}")
+    after = tuple(doc.get("after", [0]))
+    if list(after) != sorted({n for n in after if isinstance(n, int) and 0 <= n < 21}) or (after != (0,) and rebalance not in ("monthly", "quarterly")):
+        raise SpecError(f"{key}: after lists different sessions from 0 to 20, first to last, for a monthly or quarterly rule")
     weight = book.get("weight", "equal")
     slow = rebalance in ("monthly", "quarterly", "weekly")
     return Plan(
@@ -215,7 +225,7 @@ def _plan(key: str, doc: dict) -> Plan:
         hold=int(book.get("hold", 20)), size=float(book.get("size", 1 / int(book.get("hold", 20)))), keep=float(book.get("keep", 1.0)), weight=None if weight == "equal" else _fill(weight, params), parked=parked,
         reweight=bool(book.get("reweight", slow)), stop=float(leave.get("stop", 0)), trail=float(leave.get("trail", 0)), atr=int(leave.get("atr", 42)),
         when=_fill(leave["when"], params) if leave.get("when") else None, longest=int(leave.get("days", 0)),
-        refill=bool(leave.get("refill", rebalance == "daily")), cooldown=int(leave.get("cooldown", 0)))
+        refill=bool(leave.get("refill", rebalance == "daily")), cooldown=int(leave.get("cooldown", 0)), after=after)
 
 
 def load(key: str) -> Spec:

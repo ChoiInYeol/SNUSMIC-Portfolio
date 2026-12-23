@@ -10,7 +10,7 @@ import { Held } from "@/components/market/stage"
 import { StockName } from "@/components/stock/stock-name"
 import { date, num, pct, price } from "@/lib/format"
 import type { Ideas } from "@/lib/schemas"
-import { amountText, order, parseAmount } from "@/lib/sizing"
+import { amountText, order, parseAmount, thin } from "@/lib/sizing"
 
 export type SizerList = {
   key: string
@@ -19,7 +19,7 @@ export type SizerList = {
   exit: string
   evidence: Ideas["lists"][number]["evidence"]
   waiting: { when: string; items: { ticker: string; name: string; note: string; linked: boolean }[] } | null
-  items: { market: "KR" | "US"; ticker: string; name: string; price: number; stop: number | null; weight_pct: number; note: string; held: boolean; linked: boolean }[]
+  items: { market: "KR" | "US"; ticker: string; name: string; price: number; stop: number | null; weight_pct: number; note: string; held: boolean; linked: boolean; traded_krw: number | null }[]
 }
 
 // "/ideas?list=steady" opens that list; the page itself stays static.
@@ -61,7 +61,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
         <p>{list.how} {list.exit}</p>
         {list.evidence && (
           <p className="text-xs/relaxed text-muted-foreground">
-            {list.evidence.start.slice(0, 4)}년 이후 백테스트: CAGR {pct(list.evidence.cagr_pct)} (지수 {pct(list.evidence.index_cagr_pct)}), MDD {pct(list.evidence.mdd_pct)} (지수 {pct(list.evidence.index_mdd_pct)}).{list.evidence.low <= 0 && " 지수를 이긴다고 입증된 것은 아닙니다."}{list.evidence.made && ` ${date(list.evidence.made)}에 만든 규칙이라 그 전 성과는 참고용입니다.`}
+            {list.evidence.start.slice(0, 4)}년 이후 백테스트: CAGR {pct(list.evidence.cagr_pct)} (지수 {pct(list.evidence.index_cagr_pct)}), MDD {pct(list.evidence.mdd_pct)} (지수 {pct(list.evidence.index_mdd_pct)}).{list.evidence.low <= 0 && " 지수를 이긴다고 입증된 것은 아닙니다."}{list.evidence.made && ` ${date(list.evidence.made)}에 만든 규칙이라 그 전 성과는 참고용입니다.`} 환전 비용과 해외주식 양도세는 빠져 있어 실제 수익률은 연 1~4%p 낮을 수 있습니다.
           </p>
         )}
       </div>
@@ -86,7 +86,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
                 {rows.map((r) => (
                   <TableRow key={`${r.market}-${r.ticker}`}>
                     <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><StockName name={r.name} ticker={r.ticker} linked={r.linked} /> {r.held && <Held />}</th>
-                    <TableCell className="text-muted-foreground">{r.note}</TableCell>
+                    <TableCell className="text-muted-foreground">{r.note}{thin(r) && ", 거래가 적어 나눠 매수"}</TableCell>
                     <TableCell className="text-right text-base font-semibold whitespace-nowrap">{r.shares ? `${num(r.shares)}주` : <span className="text-xs font-normal text-muted-foreground">1주 미만</span>}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">{r.shares ? `${num(r.cost_krw)}원` : "–"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">{price(r.price, r.market)}</TableCell>
@@ -102,7 +102,7 @@ export function OrderSizer({ lists, usdkrw, initial }: { lists: SizerList[]; usd
               <li key={`${r.market}-${r.ticker}`} className="flex items-start justify-between gap-3 p-3 text-sm">
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="font-medium"><StockName name={r.name} ticker={r.ticker} linked={r.linked} /> {r.held && <Held />}</span>
-                  <span className="text-xs text-muted-foreground">{r.note}</span>
+                  <span className="text-xs text-muted-foreground">{r.note}{thin(r) && ", 거래가 적어 나눠 매수"}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">현재가 {price(r.price, r.market)}{stops && `, 손절가 ${price(r.stop, r.market)}`}</span>
                 </div>
                 <div className="flex shrink-0 flex-col items-end tabular-nums">

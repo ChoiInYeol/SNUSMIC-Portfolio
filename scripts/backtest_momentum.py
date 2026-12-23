@@ -66,12 +66,24 @@ def point_in_time_school_counts(perf: pd.DataFrame) -> dict[tuple[str, dt.date],
             counts[(str(ticker), report_date)] = len(schools)
     return counts
 
+HEADLINE, LEAD = "W_allweather_chandelier", 0.05
+
+
 def headline_rank(item: tuple[str, dict]) -> tuple[float, str]:
     """Deterministic IS-only headline rank; OOS flips cannot alter selection."""
     key, result = item
     value = result.get("in_sample", {}).get("sharpe")
     score = float(value) if value is not None and math.isfinite(float(value)) else float("-inf")
     return score, key
+
+
+def choose_headline(results: dict[str, dict]) -> str:
+    """HEADLINE stays until another's in-sample Sharpe is LEAD higher: two that are level would trade places from day to day,
+    and with them the whole model portfolio."""
+    best, result = max(results.items(), key=headline_rank)
+    if HEADLINE not in results or best == HEADLINE:
+        return best
+    return best if headline_rank((best, result))[0] >= headline_rank((HEADLINE, results[HEADLINE]))[0] + LEAD else HEADLINE
 
 
 def align_causal_quotes(series: pd.Series, index: pd.DatetimeIndex, name: str) -> pd.Series:
@@ -740,9 +752,10 @@ def main() -> int:
             "aw_is_ratio": is_ratios["allweather"],
         }
 
-    # ── Headline: in-sample Sharpe, then OOS Sharpe, then wealth ratio. OOS and full-period values are
+    # ── Headline: the one in place unless another leads clearly in sample (choose_headline). OOS and full-period values are
     # descriptive: they were seen during earlier research, so they are not an untouched holdout.
-    headline_key, headline = max(all_strategies.items(), key=headline_rank)
+    headline_key = choose_headline(all_strategies)
+    headline = all_strategies[headline_key]
     headline_label = headline_key
     print(f"\nHeadline: {headline_key}  IS sharpe={headline['in_sample'].get('sharpe')}  "
           f"OOS sharpe={headline['out_of_sample'].get('sharpe')}", flush=True)
@@ -755,7 +768,7 @@ def main() -> int:
         is_s, oos_s = r["in_sample"].get("sharpe"), r["out_of_sample"].get("sharpe")
         ratio = kospi_dca_ratios[key]["full_ratio"]
         if key == headline_key:
-            chip, reason = "SOTA", (f"타이브레이크(IS 샤프 → OOS 샤프 → 부의 비율) 1위 — "
+            chip, reason = "SOTA", (f"대표 전략 (다른 전략의 IS 샤프가 {LEAD} 이상 높아지면 교체) — "
                                     f"IS {_vf(is_s)} · OOS {_vf(oos_s)} · vs KOSPI DCA {_vf(ratio)}x")
         else:
             chip, reason = "채택", f"비교 세트 — IS {_vf(is_s)} · OOS {_vf(oos_s)} · vs KOSPI DCA {_vf(ratio)}x"

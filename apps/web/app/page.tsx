@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
 import { Scoreboard } from "@/components/strategy/scoreboard"
+import { DualStatus } from "@/components/today/dual-status"
 import { ReportStrategy } from "@/components/today/report-strategy"
 import { TrendState } from "@/components/trend/trend-state"
 import { clubLabel, clubsData, ideasData, reportsData, trendData } from "@/lib/data"
@@ -26,7 +27,10 @@ export default function Home() {
       />
 
       <Section id="report-strategy" className="mt-0" title="리포트 전략" action={<Link href="/strategy" className="tap-area text-xs underline-offset-4 hover:underline">전략 비교</Link>}>
-        <ReportStrategy />
+        <div className="flex flex-col gap-4">
+          <DualStatus />
+          <ReportStrategy />
+        </div>
       </Section>
 
       <Section id="reports" title="새 리포트" action={<Link href="/reports" className="tap-area text-xs underline-offset-4 hover:underline">리포트 성적표</Link>}>
@@ -56,7 +60,7 @@ export default function Home() {
         )}
         <div className="grid gap-4 md:grid-cols-2">
           {trendData.indexes.map((i) => (
-            <TrendState key={i.key} index={i} action={<Link href={`/ideas?list=${i.key}`} className="tap-area font-medium text-foreground underline-offset-4 hover:underline">{i.up ? "RS 상위 종목" : "올웨더"} 보유 중</Link>} />
+            <TrendState key={i.key} index={i} action={<Link href={i.key === "KOSPI200" ? `/strategy/trend#${i.key}` : `/ideas?list=${i.key}`} className="tap-area font-medium text-foreground underline-offset-4 hover:underline">{i.up ? "RS 상위 종목" : "올웨더"} 보유 중</Link>} />
           ))}
         </div>
       </Section>

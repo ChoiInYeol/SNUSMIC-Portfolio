@@ -3,13 +3,14 @@
 On the last session of each month, for each index on its own:
 - index above its 200-day average: hold the HELD strongest of the shares then in the index (RS ranked among those
   shares only) that have an RS of STRONG or more and trade above their own 50- and 200-day averages, equal weights;
-- otherwise hold PARKED, the usual all-weather mix of US funds.
+- otherwise hold backtest/allweather.py, the usual all-weather mix of US funds.
 
 Members are the lists of the time: quarter ends from KRX (naver-stock's release `index`, 2007 and 2015 onwards), then
 the holdings of the fund that copies the index, which naver-stock stores every evening. Shares since delisted are
 priced from the marcap archive and sold at their last close.
 
     now()      today's state and shares, from the nightly database alone -> data/gold/market/index_trend.json
+               `dual` is strategies/kospi200-dual.toml decided on the same data, for build_ideas.py to list
     backtest() the rule and what each half of it adds -> data/gold/market/tests.json (naver_backtest.py runs it)
 
 The backtest trades a change between shares and funds one session later than the live rule (decided at a close,
@@ -26,7 +27,7 @@ import pandas as pd
 
 import naver_backtest as nb
 import naver_data as nd
-from backtest import costs
+from backtest import allweather, costs
 from backtest.config import CASH_YIELD_DAILY
 from market_calendars import month_end
 
@@ -34,9 +35,10 @@ FUNDS = {"KOSPI200": "069500", "KOSDAQ150": "229200"}  # hold every share of the
 AVERAGE = 200
 HELD = 20
 STRONG = 80
-PARKED = {"SPY": 0.30, "TLT": 0.40, "IEF": 0.15, "GLD": 0.075, "DBC": 0.075}
 SWEEP = {"average": (100, 150, 200, 250), "held": (10, 15, 20, 30, 40), "strong": (0, STRONG), "daily": (False, True)}
 CHART_YEARS = 3
+DUAL = {"KOSPI200": "kospi200-dual"}  # the strategy file each list of build_ideas.py follows
+WAITING = 10
 
 
 # ── Data ─────────────────────────────────────────────────────────────────────
@@ -127,23 +129,8 @@ def strongest(s: nb.Signals, held: int = HELD, strong: int = STRONG) -> list[str
 
 
 def parked(days: pd.DatetimeIndex) -> pd.Series:
-    """Daily KRW return of PARKED, rebalanced monthly. A Korean day sees the US close of the night before."""
-    won = _won()
-    prices = pd.DataFrame({name: _yahoo(name) for name in PARKED})
-    known = prices.index.union(days)
-    values = prices.reindex(known).ffill().shift(1).mul(won.reindex(known).ffill().shift(1), axis=0).reindex(days)
-    moves = values.pct_change().fillna(0.0).to_numpy()
-    weights = np.array(list(PARKED.values()))
-    months = days.to_period("M")
-    hold, out = weights.copy(), []
-    for at in range(len(days)):
-        hold = hold * (1 + moves[at])
-        worth = hold.sum()
-        if at + 1 < len(days) and months[at + 1] != months[at]:
-            worth -= np.abs(hold - worth * weights).sum() * costs.BASE.park
-            hold = worth * weights
-        out.append(worth)
-    return pd.Series(out, index=days).pct_change().fillna(0.0)
+    """Daily KRW return of the all-weather mix, over all the years Yahoo has."""
+    return allweather.returns(days, _yahoo, _won())
 
 
 def _won() -> pd.Series:
@@ -228,11 +215,28 @@ def decide(m: nb.Market) -> Decision:
     return Decision(day, bool(m.index[day] > average[day]), signals[day].rs.loc[picks].to_frame("rs"))
 
 
+def follow(m: nb.Market, index: str, names: pd.Series) -> dict:
+    """The strategy file's standing decisions, going on from those build_ideas.py has recorded."""
+    import idea_record
+    from factory import live, spec
+    plan = spec.load(DUAL[index]).plan()
+    days, close = m.close.index, m.close.ffill(limit=nb.STALE)
+    member = (m.size <= nb.LARGEST) & close.notna() & (m.volume.fillna(0).rolling(nb.STALE).sum() > 0)
+    quotes = live.Quotes(days, [f"KR_{c}" for c in m.close.columns], {**{k: getattr(m, k).to_numpy(float) for k in ("open", "high", "low", "volume")},
+                         "close": close.to_numpy(float), "index": m.index.to_numpy(float)[:, None]}, member.to_numpy())
+    today = days[-1].date()
+    parts = live.decisions(plan, today, quotes, idea_record.decided(idea_record.logs(), index, today.isoformat()), lambda day: pd.Timestamp(day) in days)
+    ahead = live.decide(plan, quotes)
+    shares = {s for p in parts for s in p["shares"]} | set(ahead.ranked[:WAITING])
+    return {"as_of": today.isoformat(), "gap": round(ahead.gap, 1), "parts": parts, "waiting": list(ahead.ranked[:WAITING]),
+            "names": {s: names.get(s.removeprefix("KR_")) or s.removeprefix("KR_") for s in sorted(shares)}}
+
+
 def now() -> dict:
     bars = nd.recent_daily("KR")
     wide = {name: bars[name].unstack("ticker") for name in ("open", "high", "low", "close", "volume")}
     names = nd.scores().loc["KR"]["name"]
-    out = {}
+    out, dual = {}, {}
     for index in FUNDS:
         lists, own = members(index), level(index)
         days = wide["close"].index
@@ -240,6 +244,8 @@ def now() -> dict:
         frames = {name: frame[codes] for name, frame in wide.items()}
         m = nb.Market(index, *(frames[name] for name in ("open", "high", "low", "close", "volume")), own.reindex(days).ffill(),
                       pd.Series(np.nan, index=codes), belongs(lists, days, pd.Index(codes)))
+        if index in DUAL:
+            dual[index] = follow(m, index, names)
         d = decide(m)
         gap = 100 * (own / own.rolling(AVERAGE).mean() - 1)
         weekly = gap[gap.index > gap.index[-1] - pd.DateOffset(years=CHART_YEARS)].resample("W-FRI").last().dropna()
@@ -250,4 +256,4 @@ def now() -> dict:
             "chart": {"dates": [str(day.date()) for day in weekly.index], "gap": [round(float(v), 1) for v in weekly]},
             "shares": [{"ticker": code, "name": names.get(code) or code, "rs": round(float(row["rs"]))} for code, row in d.shares.iterrows()],
         }
-    return {"parked": PARKED, "held": HELD, "indexes": out}
+    return {"parked": allweather.WEIGHTS, "held": HELD, "indexes": out, "dual": dual}

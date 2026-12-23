@@ -1322,19 +1322,24 @@ KR_RECHECK_DAYS = 400
 
 
 def kr_history_differs(ticker: str, cached: pd.DataFrame, as_of: dt.date) -> bool:
-    """Whether the last ~year of cached KR closes disagrees with marcap.quotes, adjusted to today's basis.
+    """Whether the cached rows disagree with what marcap.adjust makes of the held quotes today.
 
-    Those rows are already in memory, so this costs no request. It catches a corporate action since the
-    last bar, and closes stored before the switch to the archive: pykrx served something other than
-    the regular-session close from 2026-09-14 (AUDIT D-17).
+    Those rows are already in memory, so this costs no request. The closes of the last ~year catch a corporate
+    action since the last bar, and closes stored before the switch to the archive: pykrx served something other
+    than the regular-session close from 2026-09-14 (AUDIT D-17). Over the whole history price times volume must be the
+    value traded: until 2026-12-23 volumes before a split were stored unadjusted beside adjusted prices.
     """
     since = max(cached.index[0].date(), as_of - dt.timedelta(days=KR_RECHECK_DAYS))
     fresh = marcap.adjust(marcap.quotes(ticker, since, closed_bar_end("KR", as_of)))["close"]
-    if fresh.empty or fresh.index[-1] < cached.index[-1]:
+    if cached.index[-1] > (pd.Timestamp(marcap.ARCHIVE_END) if fresh.empty else fresh.index[-1]):
         return False  # sessions after the archive were not served this run; replacing the cache would lose them
     old = pd.to_numeric(cached["close"], errors="coerce")
     common = fresh.index.intersection(old.index)
-    return bool(len(common)) and bool(((fresh[common] / old[common] - 1).abs() > 0.001).any())
+    if ((fresh[common] / old[common] - 1).abs() > 0.001).any():
+        return True
+    held = marcap.held(ticker)
+    traded = (cached["close"] * cached["volume"] / (held["Close"] * held["Volume"])).dropna()
+    return bool(((traded - 1).abs() > 0.01).any())
 
 
 def fetch_prices(market: str, ticker: str, start: dt.date, end: dt.date) -> pd.DataFrame:

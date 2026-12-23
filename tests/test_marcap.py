@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime as dt
 import sys
 from pathlib import Path
 
@@ -26,6 +27,41 @@ def test_a_split_scales_every_earlier_price_by_the_base_ratio():
     out = marcap.adjust(raw([("2026-01-01", 100, 0), ("2026-01-02", 104, 4), ("2026-01-05", 54, 2)]))
     assert out["close"].tolist() == [50.0, 52.0, 54.0]
     assert out["open"].tolist() == out["close"].tolist()
+    assert (out["close"] * out["volume"]).tolist() == [100_000, 104_000, 54_000]  # the value traded, whatever the basis
+    assert marcap.adjust(raw([("2026-01-01", 97, 0), ("2026-01-02", 98.7, 1.7)]))["volume"].tolist() == [1000, 1000]
+
+
+@pytest.fixture
+def archive(tmp_path, monkeypatch):
+    """Two years of files, a session after them, and one listing."""
+    rows = pd.DataFrame([("000001", "KOSPI", "2025-12-30", 104.0, 10.0), ("000001", "KOSPI", "2026-12-11", 54.0, 20.0), ("000002", "KONEX", "2026-12-11", 7.0, 1.0),
+                         ("000003", "KOSDAQ", "2026-12-10", 0.0, 0.0), ("000003", "KOSDAQ", "2026-12-11", 9.0, 5.0)], columns=["Code", "Market", "Date", "Close", "Volume"])
+    rows = rows.assign(Date=pd.to_datetime(rows["Date"]), Name="", Open=1.0, High=1.0, Low=1.0, Changes=0.0, Marcap=rows["Close"] * 10)
+    for y, own in rows.groupby(rows["Date"].dt.year):
+        own[marcap.COLUMNS].to_parquet(tmp_path / f"marcap-{y}.parquet")
+    pd.DataFrame({"Code": ["000001"], "Date": ["2026-12-14"], **{c: [55] for c in marcap.RAW_COLUMNS}}).to_csv(tmp_path / "recent.csv", index=False)
+    (tmp_path / "listing").mkdir()
+    pd.DataFrame({"Code": ["000001"], "Name": "", "Market": "KOSPI", "Close": 60, "Changes": 5, "Stocks": 11}).to_csv(tmp_path / "listing" / "2026-12-14.csv", index=False)
+    monkeypatch.setattr(marcap.lake, "MARCAP_CACHE", tmp_path)
+    monkeypatch.setattr(marcap, "ARCHIVE_START", 2025)
+    caches = (marcap.year, marcap._rows, marcap.listing, marcap._held, marcap._held_recent)
+    for cache in caches:
+        cache.cache_clear()
+    yield
+    for cache in caches:
+        cache.cache_clear()
+
+
+def test_the_held_closes_are_those_of_the_quotes_and_the_sessions_after(archive):
+    assert marcap.closes("000001").to_dict() == {pd.Timestamp("2025-12-30"): 104, pd.Timestamp("2026-12-11"): 54, pd.Timestamp("2026-12-14"): 55}
+    quoted = marcap.quotes("000003", dt.date(2025, 1, 1), marcap.ARCHIVE_END)["Close"]
+    pd.testing.assert_series_equal(marcap.closes("000003"), quoted[quoted > 0], check_index_type=False)
+    assert marcap.closes("000002").empty and marcap.closes("999999").empty  # KONEX is not scored
+
+
+def test_market_value_goes_on_after_the_archive(archive):
+    worth = marcap.worth(pd.DatetimeIndex(["2025-12-30", "2026-12-11", "2026-12-14"]))
+    assert worth["000001"].tolist() == [1040, 540, 660] and worth["000003"].iloc[1] == 90
 
 
 def test_a_base_price_implying_a_move_past_the_daily_limit_is_ignored():

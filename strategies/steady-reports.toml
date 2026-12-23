@@ -5,6 +5,7 @@ note = "결과를 본 뒤에 만든 규칙이다. 여기 적힌 과거 성과는
 made = "2026-12-23"
 universe = "REPORTS"
 rebalance = "monthly"
+after = [0, 5, 10, 15]
 
 [signal]
 score = "0.4 * change(close, 63) + 0.2 * change(close, 126) + 0.2 * change(close, 189) + 0.2 * change(close, 252)"

@@ -25,8 +25,9 @@ Fields a formula may use (docs/ALPHA-FACTORY.md lists them for a reader):
 from __future__ import annotations
 
 import functools
+import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -34,12 +35,15 @@ import pandas as pd
 
 import lake
 import report_sectors
+from backtest import costs
 from backtest.config import CASH_YIELD_DAILY, SIM_START
 from backtest.trend import YEAR, strength
 
 FOLDER = lake.ROOT / "cache" / "factory"
 UNIVERSES = ("REPORTS", "REPORTS_OLD", "KOSPI200", "KOSDAQ150")
+VERSION = 1  # raised when the same prices would give other arrays, so that arrays built before are not taken as current
 STALE = 5
+COMPLETE = 0.8  # of the shares traded lately must have traded on the last day
 OLD = pd.Timestamp("2008-01-02"), pd.Timestamp("2020-01-01")
 REPORT_YEARS = 2  # a share stays in REPORTS this long after its newest buy report
 
@@ -57,6 +61,7 @@ class Panel:
     bench: np.ndarray                # the index with distributions reinvested
     parked: dict[str, np.ndarray]    # daily returns: cash, allweather, four, index
     first: int                       # the first day anything may be traded
+    id: str = ""                     # names every number above and the costs; two results with one name saw the same data
 
 
 def _reports() -> pd.DataFrame:
@@ -147,25 +152,35 @@ def _quoted(names: list[str], days: pd.DatetimeIndex) -> tuple:
     return fields, member, bars, close, rate, since, shares
 
 
+def _fills(fields: dict[str, np.ndarray], close: pd.DataFrame, rate: pd.DataFrame, since: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """What orders are filled at in won, the closes in won, and which shares are gone."""
+    dead = (since > 21).to_numpy() & np.isfinite(close.to_numpy())
+    won = (close * rate).to_numpy()
+    opened = np.where((fields["open"] > 0) & (fields["volume"] > 0), fields["open"], np.nan) * rate.shift(1).to_numpy()  # Yahoo repeats a price on some holidays
+    return np.where(dead, won, opened), won, dead
+
+
+def fills(names: list[str], days: pd.DatetimeIndex) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray]:
+    """The same for a few shares, from the public prices alone."""
+    fields, _, _, close, rate, since, shares = _quoted(names, days)
+    return shares, *_fills(fields, close, rate, since)
+
+
 def _report_list(old: bool = False) -> Panel:
     import index_trend
-    import naver_backtest as nb
     from backtest.warehouse import load_kospi, load_kospi_total_return
     kospi, total = load_kospi(), load_kospi_total_return()
     reports = _reports()
     names = sorted(set(reports.loc[(reports["market"] == "KR") & (reports["day"] < OLD[1]), "share"] if old else reports["share"]))
     begin = pd.Timestamp(SIM_START) - pd.DateOffset(years=2)
-    markets = {} if old else {market: nb.load(market) for market in ("KR", "US")}
+    markets = {} if old else {market: _whole(market) for market in ("KR", "US")}
     days = kospi.index[kospi.index < OLD[1]] if old else pd.DatetimeIndex(sorted(set().union(*(m.close.loc[begin:].index for m in markets.values()))))
     fields, member, bars, close, rate, since, shares = _quoted(names, days)
-    rs = [_market_rs(pd.DataFrame({s.split("_", 1)[1]: bars[s]["close"] for s in shares if s.startswith(market)}), market, markets[market]).rename(
+    rs = [_market_rs(pd.DataFrame({s.split("_", 1)[1]: bars[s]["close"] for s in shares if s.startswith(market)}), market).rename(
         columns=lambda c, market=market: f"{market}_{c}") for market in markets]
     ranks = close * np.nan if old else pd.concat([r.reindex(r.index.union(days)).ffill(limit=STALE).reindex(days) for r in rs], axis=1)
     arrays = fields | {"cap": np.full((len(days), len(shares)), np.nan), "rs": ranks.reindex(index=days, columns=shares).to_numpy(np.float64)} | _groups(shares, len(days))
-    dead = (since > 21).to_numpy() & np.isfinite(close.to_numpy())
-    won = (close * rate).to_numpy()
-    opened = np.where((fields["open"] > 0) & (fields["volume"] > 0), fields["open"], np.nan) * rate.shift(1).to_numpy()  # Yahoo repeats a price on some holidays
-    opened = np.where(dead, won, opened)
+    opened, won, dead = _fills(fields, close, rate, since)
     level, bench = (s.reindex(s.index.union(days)).ffill().reindex(days).to_numpy(np.float64) for s in (kospi, total))
     arrays |= _levels(member, won, {g: arrays[g] for g in report_sectors.GROUPS}) | _club_records(days, shares, opened, won, bench)
     return Panel("REPORTS_OLD" if old else "REPORTS", days, shares, {**arrays, "index": level[:, None]}, member, opened, won, dead, bench,
@@ -218,15 +233,22 @@ def _club_records(days: pd.DatetimeIndex, shares: list[str], opened: np.ndarray,
 
 
 def _caps(days: pd.DatetimeIndex, codes: list[str]) -> pd.DataFrame:
-    """Market value by day; after the archive it moves with the price."""
+    """Market value by day; a day without one keeps the last."""
     import marcap
-    return marcap.panel(codes, days[0].date())["Marcap"].reindex(index=days, columns=codes).ffill()
+    return marcap.worth(days).reindex(columns=codes).ffill()
 
 
-def _market_rs(close: pd.DataFrame, market: str, m=None) -> pd.DataFrame:
+@functools.cache
+def _whole(market: str):
+    """The whole market, which three lists rank their shares in."""
+    import naver_backtest as nb
+    return nb.load(market)
+
+
+def _market_rs(close: pd.DataFrame, market: str) -> pd.DataFrame:
     """Where each share's strength stands among the market's 1,000 largest that day, 0-99."""
     import naver_backtest as nb
-    m = m or nb.load(market)
+    m = _whole(market)
     power = strength(close)
     known = m.among(strength(m.close.ffill(limit=STALE)))
     out = pd.DataFrame(np.nan, index=close.index, columns=close.columns)
@@ -262,16 +284,44 @@ def _parked(days: pd.DatetimeIndex, kospi: pd.Series) -> dict[str, np.ndarray]:
 
 # ── Kept on disk ─────────────────────────────────────────────────────────────
 
+def _complete(p: Panel) -> Panel:
+    """Without the last days on which most of a market has no trade yet: a calendar can be ahead of the prices."""
+    traded, end = p.fields["volume"] > 0, len(p.days)
+
+    def ready(t: int, market: str) -> bool:
+        lately = p.member[t - 1] & traded[t - STALE:t].any(axis=0) & [s.startswith(market) for s in p.shares]
+        return traded[t, lately].sum() >= COMPLETE * lately.sum()
+    while end > p.first and not (ready(end - 1, "KR_") and ready(end - 1, "US_")):
+        end -= 1
+    if end < len(p.days):
+        print(f"{p.name} ends on {p.days[end - 1]:%Y-%m-%d}: the prices of {p.days[end]:%Y-%m-%d} are not in yet")
+    return replace(p, days=p.days[:end], **{k: getattr(p, k)[:end] for k in ("member", "trade_open", "trade_close", "dead", "bench")},
+                   **{k: {name: v[:end] for name, v in getattr(p, k).items()} for k in ("fields", "parked")})
+
+
+def _identity(about: dict, arrays: dict[str, np.ndarray]) -> str:
+    name = hashlib.sha256(json.dumps([VERSION, asdict(costs.BASE), about["days"], about["shares"], about["first"]]).encode())
+    for key in sorted(arrays):
+        name.update(f"{key} {arrays[key].dtype} {arrays[key].shape}".encode())
+        name.update(arrays[key])
+    return name.hexdigest()[:12]
+
+
 def build(name: str) -> Path:
-    p = _report_list(name == "REPORTS_OLD") if name.startswith("REPORTS") else _index_list(name)
+    p = _complete(_report_list(name == "REPORTS_OLD") if name.startswith("REPORTS") else _index_list(name))
     folder = FOLDER / name
     folder.mkdir(parents=True, exist_ok=True)
     arrays = {**{f"field.{k}": v for k, v in p.fields.items()}, "member": p.member, "trade_open": p.trade_open, "trade_close": p.trade_close,
               "dead": p.dead, "bench": p.bench, **{f"parked.{k}": v for k, v in p.parked.items()},
               "parked.index": np.nan_to_num(p.bench / np.concatenate([p.bench[:1], p.bench[:-1]]) - 1)}
+    arrays = {key: np.ascontiguousarray(value) for key, value in arrays.items()}
+    for old in folder.glob("*.npy"):
+        if old.stem not in arrays:
+            old.unlink()
     for key, value in arrays.items():
-        np.save(folder / f"{key}.npy", np.ascontiguousarray(value))
-    (folder / "about.json").write_text(json.dumps({"days": [f"{d:%Y-%m-%d}" for d in p.days], "shares": p.shares, "first": p.first}), encoding="utf-8")
+        np.save(folder / f"{key}.npy", value)
+    about = {"days": [f"{d:%Y-%m-%d}" for d in p.days], "shares": p.shares, "first": p.first}
+    (folder / "about.json").write_text(json.dumps({**about, "id": _identity(about, arrays)}), encoding="utf-8")
     return folder
 
 
@@ -285,8 +335,10 @@ def load(name: str) -> Panel:
         raise FileNotFoundError(f"{lake.rel(folder)} is missing; run: uv run scripts/va.py factory build")
     about = json.loads((folder / "about.json").read_text(encoding="utf-8"))
     arrays = {p.stem: np.load(p, mmap_mode="r") for p in folder.glob("*.npy")}
+    if about.get("id") != _identity(about, arrays):
+        raise ValueError(f"{lake.rel(folder)} was built by other code or at other costs, or only half of it was; run: uv run scripts/va.py factory build")
 
     def named(prefix: str) -> dict[str, np.ndarray]:
         return {k.removeprefix(prefix): v for k, v in arrays.items() if k.startswith(prefix)}
     return Panel(name, pd.DatetimeIndex(about["days"]), about["shares"], named("field."), arrays["member"], arrays["trade_open"], arrays["trade_close"],
-                 arrays["dead"], arrays["bench"], named("parked."), about["first"])
+                 arrays["dead"], arrays["bench"], named("parked."), about["first"], about["id"])

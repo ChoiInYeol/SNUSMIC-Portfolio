@@ -1,7 +1,7 @@
 import type { Ideas, Report, Stock } from "@/lib/schemas"
 
 import { date, num, pct, price } from "../format.ts"
-import { amountText, DEFAULT_CAPITAL, EXIT_TEXT, LIST_TEXT, noteOf, nowText, order, orders, parseAmount, waitingText, type IdeaList, type Order, type Priced } from "../sizing.ts"
+import { amountText, DEFAULT_CAPITAL, EXIT_TEXT, LIST_TEXT, noteOf, nowText, order, orders, parseAmount, thin, waitingText, type IdeaList, type Order, type Priced } from "../sizing.ts"
 import { SITE, type Book } from "./ledger.ts"
 
 export const ORDER_COMMANDS = ["/buy", "/follow"] as const
@@ -98,8 +98,8 @@ export function orderSheets(command: OrderCommand, capital: number, ideas: Ideas
       how: [book.strategy, book.parked_weight_pct >= 1 && `${book.parking_name} ${pct(book.parked_weight_pct, 0, false)}는 현금으로 유지`, leaving && `매도 대기 ${leaving}종목 제외`].filter(Boolean).join(", "),
     }]
   }
-  // Lists whose index does not trend up hold the same funds: one picture for all that decide next on the same day.
-  const down = ideas.lists.filter((l) => l.trend && !l.trend.up), parked = down.filter((l) => l.trend!.next === down[0]!.trend!.next)
+  // Lists whose index does not trend up hold the same funds: one picture for all, but for one still waiting for its data.
+  const parked = ideas.lists.filter((l) => l.trend && !l.trend.up && l.trend.next >= ideas.as_of)
   return ideas.lists.filter((l) => !parked.slice(1).includes(l)).map((l) => {
     const sheet = ideaSheet(l, capital, ideas.usdkrw)
     return parked.length > 1 && l === parked[0] ? { ...sheet, title: "하락장: 올웨더", how: [parked.map((p) => LIST_TEXT[p.key].title).join(", "), ...l.decision].join(". "), proof: null, waiting: parked.map(waiting).find(Boolean) ?? null } : sheet
@@ -148,7 +148,7 @@ export function stockCard(query: string, capital: number | null, shelf: Shelf): 
     const item = list.items.find((i) => i.ticker === ticker)
     if (!item) continue
     const o = order(item, item.weight_pct, capital ?? DEFAULT_CAPITAL, shelf.ideas.usdkrw)
-    lines.push(`${LIST_TEXT[list.key].title}: ${amountText(capital ?? DEFAULT_CAPITAL)}이면 ${num(o.shares)}주${o.stop == null ? "" : `, 손절가 ${price(o.stop, o.market)}`}`)
+    lines.push(`${LIST_TEXT[list.key].title}: ${amountText(capital ?? DEFAULT_CAPITAL)}이면 ${num(o.shares)}주${o.stop == null ? "" : `, 손절가 ${price(o.stop, o.market)}`}${thin(o) ? ". 거래가 적어 나눠 매수" : ""}`)
   }
   if (reports.length) {
     lines.push("", `학회 리포트 ${reports.length}건${scored.length ? `, 목표가 도달 ${scored.filter((r) => r.target_hit).length}/${scored.length}` : ""}`)

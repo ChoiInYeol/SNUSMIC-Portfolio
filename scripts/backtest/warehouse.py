@@ -88,10 +88,19 @@ def load_gld() -> pd.Series:
 # series that reinvest dividends. Regime filters and parking keep the price indices above.
 KOSPI_TR_ETF = "359210.KS"  # KODEX 코스피TR: tracks the KOSPI total-return index, listed 2020-07-21
 KOSPI_TR_LISTED_BY = dt.date(2020, 8, 1)
+# Before that: what KODEX 200 (069500) paid out, in % of its price on the day it went ex (Yahoo; nothing on record before
+# 2009). The KOSPI's own dividends are not published as a series; the 200 stand in for it.
+KOSPI_PAID = {
+    "2009-04-29": 1.19, "2009-07-30": 0.25, "2010-04-29": 1.32, "2010-07-29": 0.22, "2011-04-28": 1.36,
+    "2011-07-28": 0.18, "2012-04-27": 1.18, "2012-07-30": 0.08, "2013-04-29": 0.78, "2013-07-30": 0.12,
+    "2014-04-29": 0.92, "2015-04-29": 1.19, "2016-04-28": 1.84, "2017-04-27": 1.66, "2017-07-28": 0.31,
+    "2017-10-30": 0.09, "2018-04-27": 1.45, "2018-07-30": 0.22, "2018-10-30": 0.31, "2019-04-29": 1.65,
+    "2019-07-30": 0.22, "2019-10-30": 0.25, "2020-01-30": 0.17, "2020-04-28": 1.67,
+}
 
 
 def load_kospi_total_return() -> pd.Series:
-    """KOSPI with dividends reinvested: the TR ETF, extended back with the price index before its listing."""
+    """KOSPI with dividends reinvested: the TR ETF, extended back with the price index and KOSPI_PAID before its listing."""
     etf = _fetch_index_yf(KOSPI_TR_ETF, "KOSPI_TR")
     if etf.index[0].date() > KOSPI_TR_LISTED_BY:
         raise RuntimeError(f"KOSPI TR history is truncated: starts {etf.index[0].date()}")
@@ -99,7 +108,9 @@ def load_kospi_total_return() -> pd.Series:
     before = price.loc[price.index < etf.index[0]]
     if before.empty:
         return etf
-    anchor = float(price.loc[:etf.index[0]].iloc[-1])
+    paid = pd.Series(KOSPI_PAID).rename(pd.Timestamp)
+    before = before * [float((1 + paid[paid.index <= day] / 100).prod()) for day in before.index]
+    anchor = float(price.loc[:etf.index[0]].iloc[-1]) * float((1 + paid / 100).prod())
     return pd.concat([before * (float(etf.iloc[0]) / anchor), etf]).sort_index()
 
 

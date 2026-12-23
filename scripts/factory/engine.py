@@ -12,7 +12,7 @@ import functools
 import numpy as np
 
 WAIT = 5
-VERSION = 2  # raised when the same setting would give another result, so that older trials are not taken as known
+VERSION = 3  # raised when the same setting would give another result, so that older trials are not taken as known
 
 
 @functools.cache

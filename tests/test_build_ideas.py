@@ -2,6 +2,7 @@
 import datetime as dt
 
 import build_ideas as ideas
+import idea_record as record
 import lake
 import numpy as np
 import pandas as pd
@@ -38,30 +39,56 @@ def test_an_index_list_holds_its_shares_or_the_parked_funds(monkeypatch):
     state = {"up": True, "shares": [{"ticker": "000001", "name": "가", "rs": 97}]}
     (share,) = ideas.index_items(state, trend, {"000001": "은행"}, TODAY)
     assert (share["market"], share["weight_pct"], share["rs"], share["stop"], share["reason"]) == ("KR", 5, 97, None, "은행")
-    (fund,) = ideas.index_items({**state, "up": False}, trend, {}, TODAY)  # the one without a price is left out, not guessed
-    assert (fund["market"], fund["ticker"], fund["weight_pct"], fund["rs"]) == ("US", "SPY", 30, None)
+    fund, *rest = ideas.index_items({**state, "up": False}, trend, {}, TODAY)  # the one without a price is left out, not guessed
+    assert (fund["market"], fund["ticker"], fund["weight_pct"], fund["rs"]) == ("US", "SPYM", 30, None) and "DBC" not in {i["ticker"] for i in rest}
 
 
-def test_a_month_is_decided_once_and_the_next_one_goes_on_from_it(monkeypatch):
-    asked = []
+def test_each_part_is_decided_once_on_its_own_day(monkeypatch):
+    plan, asked = spec.load("steady-reports").plan(), []
 
     def decide(plan, quotes, held=frozenset()):
         asked.append((quotes, set(held)))
-        return live.Decision(True, 3.0, ("KR_000002",), ("KR_000002",))
-    monkeypatch.setattr(live, "recent", lambda day: day)
+        return live.Decision(True, 3.0, ("KR_2",), ("KR_2", "KR_3"))
     monkeypatch.setattr(live, "decide", decide)
-    november = {"day": "2026-11-30", "up": True, "shares": ["KR_000001"]}
-    records = [{"as_of": "2026-11-30", "decided": {"steady": november}}, {"as_of": "2026-12-01"}]
-    pool = [{"market": "KR", "ticker": str(n)} for n in range(5)]
+    quotes = type("Q", (), {"until": lambda self, day: day.isoformat()})()
+    old = {"day": "2026-11-30", "up": True, "shares": ["KR_1"]}  # recorded before the money had parts
+    before = record.decided([{"as_of": "2026-12-23", "decided": {"steady": old}}, {"as_of": "2026-12-24"}], "steady", "2026-12-24")
+    parts = live.decisions(plan, dt.date(2026, 12, 24), quotes, before, lambda day: True)
+    assert [(p["after"], p["day"]) for p in parts] == [(0, "2026-11-30"), (5, "2026-12-07"), (10, "2026-12-14"), (15, "2026-12-21")]
+    assert parts[0]["shares"] == ["KR_1"] and [a[0] for a in asked] == ["2026-12-07", "2026-12-14", "2026-12-21"]
+    before = {p["after"]: p for p in parts}
+    asked.clear()
+    late = live.decisions(plan, dt.date(2026, 12, 30), quotes, before, lambda day: False)
+    assert late == parts and not asked  # that day's closes are not in: what was decided before stands
+    again = live.decisions(plan, dt.date(2026, 12, 30), quotes, before, lambda day: True)
+    assert asked == [("2026-12-30", {"KR_1"})] and again[0]["ranked"] == ["KR_2", "KR_3"] and again[1:] == parts[1:]
+    assert record.decided([{"as_of": "2026-12-30", "decided": {"steady": again}}], "steady", "2026-12-29") == {}
+
+
+def test_a_month_is_not_decided_before_its_closes_are_in(monkeypatch):
+    pool, day = [{"market": "KR", "ticker": str(n)} for n in range(5)], dt.date(2026, 12, 30)
     monkeypatch.setattr(ideas, "load_kospi", lambda: pd.Series(1.0, index=pd.to_datetime(["2026-12-29", "2026-12-30"])))
     monkeypatch.setattr(ideas, "quote", lambda market, ticker, today: bars(1.0, "2026-12-29"))
-    assert ideas.steady(None, TODAY, records, pool) is november and not asked
-    assert ideas.steady(None, dt.date(2026, 12, 30), records, pool) is november and not asked  # the shares' closes are a day old
+    assert not ideas.priced(day, day, pool)
     monkeypatch.setattr(ideas, "quote", lambda market, ticker, today: bars(1.0, "2026-12-30"))
-    assert ideas.steady(None, dt.date(2026, 12, 30), records, pool) == {"day": "2026-12-30", "up": True, "shares": ["KR_000002"]}
-    assert asked == [(pd.Timestamp("2026-12-30"), {"KR_000001"})]
-    ideas.steady(None, dt.date(2026, 11, 27), records, pool)  # an earlier day never reads a later decision
-    assert asked[-1] == (pd.Timestamp("2026-10-30"), set())
+    assert ideas.priced(day, day, pool)
+
+
+def test_the_list_is_the_sum_of_its_parts(monkeypatch):
+    plan = spec.load("steady-reports").plan()
+    monkeypatch.setattr(ideas, "quote", lambda market, ticker, today: None if ticker == "GLDM" else bars(1.0, "2026-12-30"))
+    parts = [{"after": a, "day": d, "up": bool(s), "shares": s} for a, d, s in
+             ((0, "2026-12-30", ["KR_1", "KR_2"]), (5, "2026-12-07", ["KR_1"]), (10, "2026-12-14", []), (15, "2026-12-21", []))]
+    before = {p["after"]: {**p, "day": "2026-11-30", "up": False, "shares": []} if p["after"] == 0 else p for p in parts}
+    pool = {"KR_1": {"name": "가", "reason": ""}, "KR_2": {"name": "나", "reason": ""}}
+    day = dt.date(2026, 12, 30)
+    out = ideas.dual("steady", plan, parts, before, 2.0, ["KR_2"], pool, {"KR": np.arange(99.0)}, day, day)
+    weights = {i["ticker"]: i["weight_pct"] for i in out["items"]}
+    assert (weights["1"], weights["2"]) == (2.5, 1.25) and sum(weights.values()) == pytest.approx(100, abs=0.05)
+    assert "SPYM" in weights and "SPY" not in weights and "GLD" in weights  # the cheaper share where it has a price
+    assert out["decision"][0] == "자금의 4분의 1을 새로 판단했습니다." and "새로 살 종목: 가, 나" in out["decision"]
+    assert out["trend"]["up"] and out["trend"]["next"] == "2027-01-08" and [p["up"] for p in out["trend"]["parts"]] == [True, True, False, False]
+    assert [i["ticker"] for i in out["waiting"]] == ["2"]
 
 
 def test_the_decision_says_what_to_sell_and_buy():

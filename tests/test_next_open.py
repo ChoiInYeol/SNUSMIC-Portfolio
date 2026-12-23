@@ -41,3 +41,9 @@ def test_an_index_list_is_decided_on_the_evening_of_the_months_last_session(monk
     m = nb.Market("KOSPI200", close, close, close, close, size * 1000, close["A"], pd.Series(np.nan, index=close.columns), size)
     assert str(max(nb.targets(m, today=True)).date()) == decided
     assert max(nb.targets(m)) < days[-1]  # a backtest has no session after it to trade in
+
+
+def test_the_headline_changes_only_for_a_clear_lead():
+    def of(w, s):
+        return bm.choose_headline({bm.HEADLINE: {"in_sample": {"sharpe": w}}, "S_msharpe": {"in_sample": {"sharpe": s}}})
+    assert of(0.80, 0.80) == of(0.79, 0.80) == bm.HEADLINE and of(0.80, 0.86) == "S_msharpe"

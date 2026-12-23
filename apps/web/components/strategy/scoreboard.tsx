@@ -11,16 +11,19 @@ function rows(): Row[] {
   const check = (key: string) => overfitData.rules.find((r) => r.key === key)
   const trends = trendData.indexes.map((i): Row => {
     const rule = i.test.rows.find((r) => r.key === "rule")!, index = i.test.rows.find((r) => r.key === "index")!
-    return { name: LIST_TEXT[i.key].title, href: `/strategy/trend#${i.key}`, since: i.test.start, cagr: rule.cagr_pct, mdd: rule.mdd_pct, index: i.name, indexCagr: index.cagr_pct, low: rule.low, high: rule.high }
+    return { name: `${i.name} 추세`, href: `/strategy/trend#${i.key}`, since: i.test.start, cagr: rule.cagr_pct, mdd: rule.mdd_pct, index: i.name, indexCagr: index.cagr_pct, low: rule.low, high: rule.high }
   })
-  const steady = ideasData.lists.find((l) => l.key === "steady")!.evidence
+  const duals = ideasData.lists.flatMap((l): Row[] => {
+    const e = l.key === "steady" || l.key === "KOSPI200" ? l.evidence : null
+    return e ? [{ name: LIST_TEXT[l.key].title, href: `/ideas?list=${l.key}`, since: e.start, cagr: e.cagr_pct, mdd: e.mdd_pct, index: l.key === "steady" ? "코스피" : "코스피 200", indexCagr: e.index_cagr_pct, low: e.low, high: e.high }] : []
+  })
   const strategies = [...strategyData.strategies].sort((a, b) => Number(b.key === strategyData.headline) - Number(a.key === strategyData.headline)).flatMap((s): Row[] => {
     const tested = check(s.key)
     return tested ? [{ name: s.name, href: "/strategy#top", since: s.in_sample.start, cagr: s.full.cagr_pct, mdd: s.full.mdd_pct, index: tested.index, indexCagr: tested.index_cagr, low: tested.bootstrap.low, high: tested.bootstrap.high }] : []
   })
   return [
+    ...duals,
     ...strategies,
-    ...(steady ? [{ name: LIST_TEXT.steady.title, href: "/lab/factory", since: steady.start, cagr: steady.cagr_pct, mdd: steady.mdd_pct, index: "코스피", indexCagr: steady.index_cagr_pct, low: steady.low, high: steady.high }] : []),
     ...trends,
   ]
 }

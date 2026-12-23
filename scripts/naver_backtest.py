@@ -101,16 +101,10 @@ def _korea(bars: pd.DataFrame) -> Market:
 
     naver-stock goes on loading a share that drops out of its list, so the days after the archive stay complete.
     """
-    seam = pd.Timestamp(marcap.ARCHIVE_END)
     recent = {name: bars[name].unstack("ticker") for name in ("open", "high", "low", "close", "volume")}
     index = recent["close"][INDEX_ETF["KR"]].dropna()
     sessions = index.index
-    held = pd.concat([marcap.year(y)[["Date", "Code", "Marcap"]] for y in range(sessions[0].year, seam.year + 1)])
-    worth = held.pivot(index="Date", columns="Code", values="Marcap").astype(float)
-    later = {day: listing for day in sessions[sessions > seam] if (listing := marcap.listing(day.date())) is not None}
-    if later:
-        worth = pd.concat([worth, pd.DataFrame({day: (x["Close"] * x["Stocks"]).astype(float) for day, x in later.items()}).T])
-    worth = worth.reindex(sessions).ffill(limit=STALE)
+    worth = marcap.worth(sessions).ffill(limit=STALE)
     size = worth.rank(axis=1, ascending=False)
     codes = [code for code, best in size.min().items() if best <= LARGEST]
     wide = joined(codes, sessions, recent)

@@ -139,11 +139,16 @@ def test_kr_history_check_compares_closes_on_the_archive_basis(monkeypatch):
     raw = pd.DataFrame({"Open": [100, 54], "High": [100, 54], "Low": [100, 54], "Close": [100, 54],
                         "Changes": [0, 4], "Volume": [1, 1]}, index=pd.to_datetime(["2026-12-10", "2026-12-11"]))
     monkeypatch.setattr(perf.marcap, "quotes", lambda ticker, start, end: raw)
+    monkeypatch.setattr(perf.marcap, "held", lambda ticker: raw[["Close", "Volume"]])
     monkeypatch.setattr(perf, "closed_bar_end", lambda market, requested: requested)
     as_of = dt.date(2026, 12, 11)
-    adjusted = pd.DataFrame({"close": [50.0, 54.0]}, index=raw.index)  # 2:1 split already applied
+    adjusted = pd.DataFrame({"close": [50.0, 54.0], "volume": [2.0, 1.0]}, index=raw.index)  # 2:1 split already applied
     assert not perf.kr_history_differs("X", adjusted, as_of)
     assert perf.kr_history_differs("X", adjusted.assign(close=[100.0, 54.0]), as_of)  # split not applied
+    assert perf.kr_history_differs("X", adjusted.assign(volume=[1.0, 1.0]), as_of)  # to the prices, not to the volume
     # Yahoo served nothing after the archive: the stored later session must survive.
-    stored = pd.DataFrame({"close": [25.0, 27.0, 28.0]}, index=raw.index.append(pd.DatetimeIndex(["2026-12-14"])))
+    stored = pd.DataFrame({"close": [25.0, 27.0, 28.0], "volume": 1.0}, index=raw.index.append(pd.DatetimeIndex(["2026-12-14"])))
     assert not perf.kr_history_differs("X", stored, dt.date(2026, 12, 14))
+    # A share delisted long ago has no recent quotes to compare, but its volumes.
+    monkeypatch.setattr(perf.marcap, "quotes", lambda ticker, start, end: raw.iloc[:0])
+    assert not perf.kr_history_differs("X", adjusted, as_of) and perf.kr_history_differs("X", adjusted.assign(volume=[1.0, 1.0]), as_of)

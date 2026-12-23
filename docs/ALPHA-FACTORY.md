@@ -7,7 +7,7 @@ uv run scripts/va.py factory build                    # 새 시세가 온 뒤 �
 uv run scripts/va.py factory check momentum-12-1      # 파일이 읽히는지, 적힌 그대로 돌리면 어떤지
 uv run scripts/va.py factory study momentum-12-1      # 설정을 탐색하고 판정
 uv run scripts/va.py factory study                    # 모든 파일
-uv run scripts/va.py factory sweep report-signals     # 리포트 전략 파일 하나의 모든 설정 (100만 개 이상, 약 45분)
+uv run scripts/va.py factory sweep report-signals     # 리포트 전략 파일 하나의 모든 설정 (100만 개 이상, 약 3분)
 uv run scripts/va.py factory grow report              # 가설을 하나씩 더해 전략을 키움 (멈춘 곳에서 이어감)
 uv run scripts/va.py factory try idea.json            # 가설 JSON 하나를 넣으면 판정 JSON 하나가 나옴
 uv run scripts/va.py factory graph                    # 전수 시험과 키운 전략을 그래프로
@@ -24,6 +24,7 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 | 시장 상황 조건 | `[market] on` | `index > mean(index, 200)` |
 | 몇 종목, 어떤 비중 | `[portfolio]` | `hold = 20`, `weight = "1 / std(change(close, 1), 60)"` |
 | 얼마나 자주 바꾸나 | `rebalance` | `monthly` |
+| 자금을 나눠 다른 날 판단하나 | `after` | `[0, 5, 10, 15]` |
 | 언제 파나 | `[exit]` | `stop = 0.08`, `trail = 5.75`, `when = "close < mean(close, 50)"` |
 | 저자가 바꿔 본 값 | `[search]` | `past = [105, 168, 231]` |
 
@@ -34,7 +35,7 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 
 ### 쓸 수 있는 자료
 
-`open high low close volume value`(분할 반영, 배당 제외), `cap`(시가총액, 국내 지수만), `index`(지수), `rs`(시장 1,000종목 대비 0~99, 지수 목록은 2017년부터),
+`open high low close volume value`(분할 반영, 배당 제외. 거래대금 `value`는 그날의 종가 × 거래량으로 분할과 관계없다), `cap`(시가총액, 국내 지수만. 2026-12-11 뒤는 그날 KRX 목록의 주가 × 주식 수), `index`(지수), `rs`(시장 1,000종목 대비 0~99, 지수 목록은 2017년부터),
 `report_age`(최근 매수 리포트 뒤 거래일 수), `report_count`(1년 안의 매수 리포트 수), `report_upside`(그 리포트가 제시한 상승여력 %), `target`(그 리포트의 목표가), `reached`(그 뒤 종가가 목표가에
 닿았는지), `bio tech industry consumer`(업종 묶음, 리포트 목록만).
 
@@ -52,8 +53,16 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 
 ## 전략을 매수 후보로 쓰기
 
-`scripts/factory/live.py`가 파일을 읽어 엔진과 같은 규칙으로 지금 보유할 종목을 정한다. 공개 시세만 쓰므로 매일 저녁 갱신에서 돈다. 월말이나 분기 말에만
-사고파는 파일만 쓸 수 있다. 지금은 `steady-reports`가 `/ideas`와 텔레그램의 "리포트 듀얼 모멘텀"다. 2020년부터 다달이 이어 붙인 결과가 엔진과 정확히 같다.
+`scripts/factory/live.py`가 파일을 읽어 엔진과 같은 규칙으로 지금 보유할 종목을 정한다. 월별로 판단하고 대기 자산이 올웨더인 파일만 쓸 수 있고, 판단 사이에 사고파는 항목이 있으면 거절한다.
+
+- `steady-reports`: `/ideas`와 텔레그램의 "리포트 듀얼 모멘텀". 공개 시세만 쓰므로 매일 저녁 갱신에서 판단한다.
+- `kospi200-dual`: "코스피 200 듀얼 모멘텀". 같은 규칙이고, 비공개 시세가 필요해 시장 자료를 게시할 때 판단한다(`index_trend.follow`).
+
+`after = [0, 5, 10, 15]`는 자금을 같은 크기로 나눠 월말과 그 5·10·15거래일 뒤에 따로 판단한다는 뜻이다. 거래일은 국내 거래일로 세고, 나눈 자금은 해가 바뀔 때 다시 같게 맞춘다.
+내린 판단은 `portfolio/ideas/{date}.json`에 남기고 다시 계산하지 않는다. 파일의 규칙을 고치면 `factory study`를 다시 돌리기 전까지 화면에 백테스트 성과가 나오지 않는다(`Spec.digest`).
+
+공개 뒤의 성과는 `scripts/factory/track.py`가 기록된 판단만으로 매일 다시 계산한다. 비교 기준은 조건을 통과한 전 종목 동일 비중(RS로 고른 효과), 종목 대신 코스피(목록과 고르기를 합한 효과),
+코스피 계속 보유다.
 
 ## 탐색과 판정
 
@@ -78,12 +87,20 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 초과수익은 셋으로 나눈다. **시장**은 주식 비중을 조절한 효과와 대기 자산의 수익, **목록**은 지수 대신 그 목록을 고르게 산 효과, **종목 선택**은 목록 안에서
 고른 효과다. 비용은 종목 선택에 들어간다.
 
-시험한 설정은 모두 `cache/factory/ledger.parquet`에 한 번씩 남는다. 시험이 늘수록 우연히 좋아 보이는 것도 늘기 때문이다.
+시험한 설정은 모두 `cache/factory/ledger.parquet`에 남는다. 시험이 늘수록 우연히 좋아 보이는 것도 늘기 때문이다. 자료나 엔진이 바뀌면 같은 설정도 새 줄로 남기고, 시험한 수에는 한 번만 센다.
+
+## 어떤 자료로 계산했나
+
+`factory build`는 만든 숫자 전체와 비용으로 이름(해시) 하나를 정해 배열 옆에 적는다. 숫자가 하나라도 다르면 이름이 다르고, 같은 자료로 다시 만들면 이름도 같다.
+이름이 맞지 않는 배열(예전 코드로 만들었거나 만들다 멈춘 것)은 읽지 않고 다시 만들라고 알린다. 전수 시험 파일에는 전략 파일의 내용, 자료 이름, 엔진 번호가 들어 있고 하나라도 다르면
+`read`와 `graph`가 거절한다. 가설 시험의 ID와 설정 기록에도 자료 이름과 엔진 번호가 들어간다. 배열을 만드는 방법을 고치면 `panel.VERSION`을 올린다.
+
+마지막 날은 한국과 미국에서 각각 최근 거래된 종목의 80% 이상이 거래된 날이다. 달력만 앞서고 시세가 아직 없는 날, 한쪽 시장만 연 마지막 날은 넣지 않는다.
 
 ## 전수 시험
 
-`va factory sweep KEY`는 뽑지 않고 모든 설정을 돌린다. 식은 한 번만 계산하고 설정마다 번호로 불러 쓰기 때문에 100만 개를 한 시간 안에 끝낸다. 아래 방법은
-첫 결과가 나오기 전(2026-12-23)에 정했다.
+`va factory sweep KEY`는 뽑지 않고 모든 설정을 돌린다. 식과 종목 순서는 한 번만 계산하고 설정마다 번호로 불러 쓰며, 하루 계산은 보유하거나 사려는 종목만
+본다. 규칙의 기준은 `engine.py`이고 두 계산이 끝자리까지 같은지 테스트가 확인한다. `after`를 쓴 파일은 `engine.py`로 돌려 훨씬 느리다. 아래 방법은 첫 결과가 나오기 전(2026-12-23)에 정했다.
 
 1. **조건은 넓게 잡는다.** 업종은 네 묶음(`scripts/report_sectors.py`), 숫자는 흔히 쓰는 값만 쓴다.
 2. **가장 좋은 설정을 고르지 않는다.** 조건마다 그 조건을 쓴 설정 전체의 평균을 비교하고, 앞 60% 기간에 평균이 높았던 쪽을 골라 규칙 하나를 만든다.
@@ -115,7 +132,7 @@ uv run scripts/va.py factory list                     # 지난 판정과 지금�
 근거가 성립하지 않는 가설은 시험하지 않는다. 같은 시험은 ID가 같아 다시 계산하지 않는다. 세 기간을 모두 채택에 쓰므로 그 성적은 증거가 아니고, 마지막 조건을
 더한 날 뒤의 기록만 증거다. 통과할 때까지 가설을 바꿔 가며 돌리지 않는다. 새 가설은 새 자료나 새 근거가 생겼을 때 더한다.
 
-가설 53개를 시험해 채택한 것은 없다. 가장 큰 t값은 1.9다. 엔진을 고치면 `engine.VERSION`을 올린다. 예전 엔진의 시험은 기록에 남고 다시 쓰이지 않는다.
+가설 49개를 시험해 채택한 것은 없다. 가장 큰 t값은 2.1이다. 엔진을 고치면 `engine.VERSION`을 올린다. 예전 엔진의 시험은 기록에 남고 다시 쓰이지 않는다.
 
 ## 업종 순환과 스위칭 (2026-12-23, 채택하지 않음)
 

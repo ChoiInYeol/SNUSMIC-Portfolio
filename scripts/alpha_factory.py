@@ -3,7 +3,7 @@
     uv run scripts/va.py factory build            # the price arrays, after new data (about a minute; private, cache/factory)
     uv run scripts/va.py factory check KEY        # can the file be read, and what does it do as written?
     uv run scripts/va.py factory study [KEY ...]  # search and judge; all files when none is named
-    uv run scripts/va.py factory sweep KEY        # every setting of one report strategy, a million or more (about 45 minutes)
+    uv run scripts/va.py factory sweep KEY        # every setting of one report strategy, a million or more (about 3 minutes)
     uv run scripts/va.py factory grow KEY         # go on growing strategies/growth/KEY.toml until no idea passes
     uv run scripts/va.py factory graph            # the sweep and the grown strategy as one graph, for the site
     uv run scripts/va.py factory try FILE         # one idea as JSON (- reads standard input) in, its trial as JSON out

@@ -258,21 +258,44 @@ def quotes(code: str, start: dt.date, end: dt.date) -> pd.DataFrame:
     return out
 
 
+def _archive(fields: list[str], start: dt.date):
+    """Those columns of the archive from `start` on, still to be read: the files are column stores, so polars takes only what is asked."""
+    import polars as pl
+    return pl.concat([  # the years differ in number and time types
+        pl.scan_parquet(lake.MARCAP_CACHE / f"marcap-{y}.parquet")
+        .select(pl.col("Code").cast(pl.String), pl.col("Date").cast(pl.Date), pl.col("Market").cast(pl.String), pl.col(fields).cast(pl.Float64))
+        for y in range(start.year, ARCHIVE_END.year + 1)]).filter(pl.col("Market").is_in(list(MARKETS)), pl.col("Date") >= start)
+
+
 @functools.cache
-def _stored_closes() -> dict[str, pd.Series]:
-    return {code: rows.set_index("Date")["Close"] for code, rows in _stored_recent().groupby("Code")}
+def _held() -> tuple[dict[str, tuple[int, int]], pd.DataFrame]:
+    """The unadjusted close and volume of every session of every share, and the rows of each code."""
+    import polars as pl
+    rows = _archive(["Close", "Volume"], dt.date(ARCHIVE_START, 1, 1)).filter(pl.col("Close") > 0).sort("Code", "Date", maintain_order=True).collect()
+    spans = rows.with_row_index("row").group_by("Code").agg(pl.col("row").min(), pl.len())
+    frame = pd.DataFrame({name: rows[name].to_numpy() for name in ("Close", "Volume")}, index=pd.DatetimeIndex(rows["Date"].to_numpy(), name="date").as_unit("ns"))
+    return {code: (first, first + n) for code, first, n in spans.iter_rows()}, frame
+
+
+@functools.cache
+def _held_recent() -> dict[str, pd.DataFrame]:
+    return {code: rows.set_index("Date")[["Close", "Volume"]].astype(float) for code, rows in _stored_recent().groupby("Code")}
+
+
+def held(code: str) -> pd.DataFrame:
+    """Every held unadjusted Close and Volume of one share, without a request."""
+    spans, rows = _held()
+    out, recent = rows.iloc[slice(*spans.get(code, (0, 0)))], _held_recent().get(code)
+    return out if recent is None else pd.concat([out, recent[recent["Close"] > 0]]).rename_axis("date")
 
 
 def closes(code: str) -> pd.Series:
-    """Every held unadjusted close of one share, without a request."""
-    held = quotes(code, dt.date(ARCHIVE_START, 1, 1), ARCHIVE_END)["Close"]
-    recent = _stored_closes().get(code)
-    out = held if recent is None else pd.concat([held, recent])
-    return out[out > 0].astype(float)
+    return held(code)["Close"]
 
 
 def adjust(raw: pd.DataFrame) -> pd.DataFrame:
-    """Raw rows -> open/high/low/close/volume adjusted to the last row's basis, as KRX does."""
+    """Raw rows -> open/high/low/close/volume adjusted to the last row's basis, as KRX does. The volume is the value traded over
+    the adjusted close, so that price times volume stays the value across a split."""
     if raw.empty:
         return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
     num = raw[RAW_COLUMNS].apply(pd.to_numeric, errors="coerce")
@@ -283,42 +306,49 @@ def adjust(raw: pd.DataFrame) -> pd.DataFrame:
     later = ratio[::-1].cumprod()[::-1].shift(-1, fill_value=1.0)  # product of every later day's ratio
     out = num[["Open", "High", "Low", "Close"]].mul(later, axis=0).round(2)
     out.columns = ["open", "high", "low", "close"]
-    out["volume"] = num["Volume"]
+    out["volume"] = num["Volume"] * num["Close"] / out["close"]
     # A halted day carries open/high/low as 0; they stay 0 so silver's halt rule still sees them.
     return out[out["close"] > 0]
 
 
 def panel(codes: list[str], start: dt.date) -> dict[str, pd.DataFrame]:
-    """adjust(quotes(code, start, ARCHIVE_END)) of many shares at once, as sessions by codes: open, high, low, close,
-    volume and Marcap. The yearly files are column stores, so polars reads only these columns and splits the work
-    over the cores; volume is value traded over the adjusted close, so that price times volume stays the value."""
+    """adjust(quotes(code, start, ARCHIVE_END)) of many shares at once, as sessions by codes: open, high, low, close and volume."""
     import polars as pl
     price = ["Open", "High", "Low", "Close"]
-    fields = [*price, "Changes", "Volume", "Marcap"]
-    rows = pl.concat([  # the years differ in number and time types
-        pl.scan_parquet(lake.MARCAP_CACHE / f"marcap-{y}.parquet")
-        .select(pl.col("Code").cast(pl.String), pl.col("Date").cast(pl.Date), pl.col("Market").cast(pl.String), pl.col(fields).cast(pl.Float64))
-        for y in range(start.year, ARCHIVE_END.year + 1)])
     base = pl.col("Close") - pl.col("Changes")
     ratio = base / pl.col("Close").shift(1).over("Code", order_by="Date")
     sane = (ratio > 0) & ((pl.col("Close") / base - 1).abs() <= SCALE_LIMIT)
     later = pl.col("ratio").cum_prod(reverse=True).shift(-1, fill_value=1.0).over("Code", order_by="Date")
-    table = (rows
-             .filter(pl.col("Market").is_in(list(MARKETS)), pl.col("Code").is_in(codes), pl.col("Date") >= start)
+    table = (_archive([*price, "Changes", "Volume"], start)
+             .filter(pl.col("Code").is_in(codes))
              .with_columns(ratio=pl.when(sane).then(ratio).otherwise(1.0).fill_null(1.0).fill_nan(1.0))
              .with_columns(later=later, traded=pl.col("Volume") * pl.col("Close"))
              .with_columns((pl.col(price) * pl.col("later")).round(2))
              .filter(pl.col("Close") > 0)
-             .select("Code", "Date", *price, (pl.col("traded") / pl.col("Close")).alias("Volume"), "Marcap")
+             .select("Code", "Date", *price, (pl.col("traded") / pl.col("Close")).alias("Volume"))
              .collect(engine="streaming"))
-    # One look-up of where each row goes, then six columns poured into place: far quicker than six pivots.
+    return {name.lower(): frame for name, frame in _wide(table).items()}
+
+
+def worth(days: pd.DatetimeIndex) -> pd.DataFrame:
+    """Market value of every share on `days`: the archive's, then price times shares in the listing of each later day."""
+    table = _wide(_archive(["Marcap"], days[0].date()).select("Code", "Date", "Marcap").collect(engine="streaming"))["Marcap"]
+    later = {day: found for day in days[days > pd.Timestamp(ARCHIVE_END)] if (found := listing(day.date())) is not None}
+    if later:
+        table = pd.concat([table, pd.DataFrame({day: (x["Close"] * x["Stocks"]).astype(float) for day, x in later.items()}).T])
+    return table.reindex(days)
+
+
+def _wide(table) -> dict[str, pd.DataFrame]:
+    """Sessions by codes for every other column. One look-up of where each row goes, then the columns poured into place:
+    far quicker than a pivot each."""
     days, at_day = np.unique(table["Date"].to_numpy(), return_inverse=True)
     shares, at_share = np.unique(table["Code"].to_numpy().astype(str), return_inverse=True)
     out = {}
-    for name in [*price, "Volume", "Marcap"]:
+    for name in table.columns[2:]:
         wide = np.full((len(days), len(shares)), np.nan)
         wide[at_day, at_share] = table[name].to_numpy()
-        out[name if name == "Marcap" else name.lower()] = pd.DataFrame(wide, index=pd.DatetimeIndex(days).as_unit("ns"), columns=shares)
+        out[name] = pd.DataFrame(wide, index=pd.DatetimeIndex(days).as_unit("ns"), columns=shares)
     return out
 
 

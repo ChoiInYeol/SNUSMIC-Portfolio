@@ -19,7 +19,7 @@ import hashlib
 import numpy as np
 
 from .spec import Spec, text
-from .sweep import FOLDER, OLD, SEEN, _gaps
+from .sweep import OLD, SEEN, _gaps, kept
 
 
 def key(setting: dict) -> str:
@@ -87,7 +87,7 @@ def draw(spec: Spec, marks: dict[str, dict], hubs: int = 120) -> dict:
 
     A parent always has more below it than its child, so the largest hubs make whole trees with nothing cut off."""
     universe = spec.doc["universe"]
-    new, old = (dict(np.load(FOLDER / f"{spec.key}-{u}.npz")) for u in (universe, OLD[universe]))
+    new, old = (kept(spec, u) for u in (universe, OLD[universe]))
     settings = new["settings"].astype(np.int64)
     shape = tuple(len(v) for v in spec.axes.values())
     places = np.ravel_multi_index(settings.T, shape)

@@ -137,14 +137,30 @@ def _last_of_month(day: dt.date) -> dt.date:
     return previous_trading_day(after, "KR")
 
 
-def month_end(today: dt.date) -> dt.date:
-    """The next close that decides a monthly rule: this month's last session, or next month's when `today` is it."""
-    return _last_of_month(today) if _last_of_month(today) > today else _last_of_month(next_trading_day(today, "KR"))
+def _decision(month: dt.date, after: int) -> dt.date:
+    """The close that decides for `month`: its last session, or `after` sessions later."""
+    day = _last_of_month(month)
+    for _ in range(after):
+        day = next_trading_day(day, "KR")
+    return day
 
 
-def month_ended(today: dt.date) -> dt.date:
+def _months(today: dt.date) -> list[dt.date]:
+    """The first day of the months whose decision can be the last or the next one: two back to the present one."""
+    this = today.replace(day=1)
+    before = (this - dt.timedelta(days=1)).replace(day=1)
+    return [(before - dt.timedelta(days=1)).replace(day=1), before, this]
+
+
+def month_end(today: dt.date, after: int = 0) -> dt.date:
+    """The next close that decides a monthly rule: a month's last session, or `after` sessions past it. Never `today`."""
+    ahead = [day for month in _months(today) if (day := _decision(month, after)) > today]
+    return ahead[0] if ahead else _decision(next_trading_day(_last_of_month(today), "KR"), after)
+
+
+def month_ended(today: dt.date, after: int = 0) -> dt.date:
     """The last close that decided one, `today` included."""
-    return _last_of_month(today) if _last_of_month(today) <= today else previous_trading_day(today.replace(day=1), "KR")
+    return [day for month in _months(today) if (day := _decision(month, after)) <= today][-1]
 
 
 def skipped_closures(after: dt.date, until: dt.date, market: Market) -> list[str]:

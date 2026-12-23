@@ -259,6 +259,7 @@ export type IdeaRecord = z.infer<typeof IdeaRecord>
 const IdeaItem = z.object({
   market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, stop: num.nonnegative().nullable(),
   reason: z.string(), weight_pct: num.positive(), rs: rs.nullable(), held: z.boolean(),
+  traded_krw: num.nullable(), // the middle day's trading value over 20 sessions
 })
 
 export const IdeasSchema = z.object({
@@ -266,13 +267,15 @@ export const IdeasSchema = z.object({
   strengths_as_of: z.object({ KR: day, US: day }), usdkrw: num.positive(), stop_pct: num,
   lists: z.array(z.object({
     key: z.enum(["signal", "steady", "KOSPI200", "KOSDAQ150"]),
-    trend: z.object({ up: z.boolean(), decided: day, next: day, gap: num, as_of: day, average: z.number().int() }).nullable(),
+    trend: z.object({ up: z.boolean(), decided: day, next: day, gap: num, as_of: day, average: z.number().int(),
+      parts: z.array(z.object({ decided: day, up: z.boolean(), next: day })) }).nullable(), // equal parts of the money, each decided on its own day
     evidence: z.object({ start: day, end: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num, low: num, high: num, made: day.nullable() }).nullable(),
     record: IdeaRecord.nullable(),
     decision: z.array(z.string()), // what to sell and buy, on the evening the month is decided and only then
     items: z.array(IdeaItem),
     waiting: z.array(IdeaItem), // what would be bought if the index were up today; empty while it is
   })).length(4),
+  track: z.object({ since: day, dates: z.array(day), rule: z.array(num), basket: z.array(num), switch: z.array(num), index: z.array(num) }).nullable(), // % since the first published decision
   compared: z.array(z.object({ key: z.literal("reports"), record: IdeaRecord })), // rules no longer recommended from, still scored
 })
 export type Ideas = z.infer<typeof IdeasSchema>
