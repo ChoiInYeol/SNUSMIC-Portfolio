@@ -1,12 +1,13 @@
 """Daily bars from Yahoo: the one place that asks for them.
 
-Since 2026-12-23 Yahoo leaves the daily bar of the last finished session empty, often until the next one is over, while its
-hourly bars hold that session whole. Such a day is put together from the hours here and stands until the official bar is
-served: whoever keeps prices asks for the last OVERLAP days again and lets the answer replace what is stored.
+Since 2026-12-23 Yahoo leaves the daily bar of the last finished session or of the one before it empty, while its hourly
+bars hold that session whole. Such a day is put together from the hours here and stands until the official bar is served:
+whoever keeps prices asks for the last OVERLAP days again and lets the answer replace what is stored.
 
-On 24 shares of 2026-12-22 the hours gave the official open, high and low (at most 0.24% off) and 82% of the volume, for the
-closing auction is not in them. The close is the one Yahoo states beside the hours. A dividend that goes ex on the next
-session is not taken off such a day.
+On 73 shares of 2026-12-22 the hours gave the official open, the high and low at most 0.75% off (0.03% for nine shares in
+ten) and 81% of the volume, for the closing auction is not in them. The close is the one Yahoo states beside the hours. The
+hours are on the basis of the last split, not of the last dividend: an adjusted answer needs each dividend taken off the days
+before it, as Yahoo itself does.
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from verdict.prices.store import PRICE_COLUMNS, record_raw_prices
 OVERLAP = dt.timedelta(days=7)
 WAITS = (0, 20, 90)  # seconds before each round of hourly requests: the refused ones are asked for again
 GIVE_UP = 20         # refusals after which a round stops asking
-A_DAY = {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}
+A_DAY = {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum", "Dividends": "sum"}
 
 _waited_in_vain = False  # once every wait was used up, later calls of the process ask one time only
 
@@ -58,7 +59,7 @@ def daily(symbols: list[str], start: dt.date, end: dt.date, *, held: dict[str, d
     empty = {symbol: days for symbol in symbols if (days := _empty_sessions(bars, symbol, held.get(symbol, end - OVERLAP), end))}
     if not empty:
         return bars
-    answers = _hours(empty)
+    answers = _hours(empty, adjusted)
     built, refused = {symbol: days for symbol, days in answers.items() if len(days)}, sorted(empty.keys() - answers.keys())
     print(f"Yahoo left the last sessions of {len(empty)} of {len(symbols)} symbols empty; {len(built)} built from hourly bars", flush=True)
     if refused:
@@ -95,7 +96,7 @@ def _empty_sessions(bars: pd.DataFrame, symbol: str, after: dt.date, end: dt.dat
     return [day for day in pd.bdate_range(first, end) if day not in served and is_trading_day(day.date(), market)]
 
 
-def _hours(empty: dict[str, list[pd.Timestamp]]) -> dict[str, pd.DataFrame]:
+def _hours(empty: dict[str, list[pd.Timestamp]], adjusted: bool) -> dict[str, pd.DataFrame]:
     """The days of each symbol built from its hours: no rows for a share that did not trade, no entry for one Yahoo refused every time."""
     global _waited_in_vain
     answers: dict[str, pd.DataFrame] = {}
@@ -104,7 +105,7 @@ def _hours(empty: dict[str, list[pd.Timestamp]]) -> dict[str, pd.DataFrame]:
         refusals: list[str] = []
 
         def ask(symbol: str) -> pd.DataFrame | None:
-            days = None if len(refusals) >= GIVE_UP else _from_hours(symbol, empty[symbol])
+            days = None if len(refusals) >= GIVE_UP else _from_hours(symbol, empty[symbol], adjusted)
             if days is None:
                 refusals.append(symbol)
             return days
@@ -117,7 +118,7 @@ def _hours(empty: dict[str, list[pd.Timestamp]]) -> dict[str, pd.DataFrame]:
     return answers
 
 
-def _from_hours(symbol: str, days: list[pd.Timestamp]) -> pd.DataFrame | None:
+def _from_hours(symbol: str, days: list[pd.Timestamp], adjusted: bool) -> pd.DataFrame | None:
     """Those of `days` that the hourly bars hold. None when Yahoo refuses, or states a trade on one of them that its bars lack."""
     import yfinance as yf
 
@@ -126,14 +127,14 @@ def _from_hours(symbol: str, days: list[pd.Timestamp]) -> pd.DataFrame | None:
         hours = ticker.history(period="5d", interval="60m", auto_adjust=False)
         stated = ticker.history_metadata
         traded = pd.Timestamp(stated["regularMarketTime"], unit="s", tz=stated["exchangeTimezoneName"]).tz_localize(None).normalize()
-        found = day_bars(hours, stated) if len(hours) else hours
+        found = day_bars(hours, stated, adjusted) if len(hours) else hours
     except Exception:  # noqa: BLE001 - asked again, and reported by daily()
         return None
     found = found.loc[found.index.intersection(days)] if len(found) else pd.DataFrame()
     return None if traded in days and traded not in found.index else found
 
 
-def day_bars(hours: pd.DataFrame, stated: dict) -> pd.DataFrame:
+def day_bars(hours: pd.DataFrame, stated: dict, adjusted: bool) -> pd.DataFrame:
     """Hourly bars as one bar a day. The last two closes are the ones Yahoo states: the hours end before the auction."""
     days = hours.groupby(hours.index.tz_localize(None).normalize()).agg(A_DAY).astype(float).rename_axis("Date")
     today = pd.Timestamp(stated["regularMarketTime"], unit="s", tz=hours.index.tz).tz_localize(None).normalize()
@@ -142,4 +143,10 @@ def day_bars(hours: pd.DataFrame, stated: dict) -> pd.DataFrame:
         days.loc[today, "Close"] = stated["regularMarketPrice"]
     if len(before) and stated.get("previousClose"):
         days.loc[before[-1], "Close"] = stated["previousClose"]
-    return days.assign(High=days[["High", "Close"]].max(axis=1), Low=days[["Low", "Close"]].min(axis=1))
+    days = days.assign(High=days[["High", "Close"]].max(axis=1), Low=days[["Low", "Close"]].min(axis=1))
+    dividends = days.pop("Dividends")
+    if adjusted:
+        taken = 1 - dividends / days["Close"].shift()  # off every price before the ex-day
+        prices = ["Open", "High", "Low", "Close"]
+        days[prices] = days[prices].mul(taken[::-1].cumprod()[::-1].shift(-1, fill_value=1.0), axis=0)
+    return days

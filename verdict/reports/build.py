@@ -21,8 +21,9 @@ from verdict.collect.manifest import SCHOOLS
 from verdict.portfolio.universe import index_members, recommended_shares, recorded_shares
 from verdict.prices import marcap
 from verdict.prices.clock import closed_bar_end
-from verdict.prices.fetch import fetch_index_cached, fetch_prices_cached, prefetch_us_prices
-from verdict.prices.store import flush_bronze, save_price_frames
+from verdict.prices.fetch import fetch_prices_cached, prefetch_us_prices
+from verdict.prices.indices import load_kosdaq, load_kospi, load_sp500
+from verdict.prices.store import flush_bronze, read_price_csv, save_price_frames
 from verdict.reports.corrections import apply_corrections, dedup_reports, load_corrections
 from verdict.reports.dataset import write_csv, write_web_json
 from verdict.reports.dates import date_from_string, guard_implausible_dates
@@ -96,12 +97,13 @@ def share_prices(wanted: dict[Share, list[ParsedReport]], as_of: dt.date, *, cac
     return prices
 
 
-def index_prices(since: dt.date, as_of: dt.date, *, cached_only: bool) -> dict[str, pd.DataFrame]:
+def index_prices(as_of: dt.date, *, cached_only: bool) -> dict[str, pd.DataFrame]:
     """The indices reports are measured against. A report whose index is missing is scored without its gap to it."""
     out = {}
-    for name in ("KOSPI", "KOSDAQ", "US"):
+    for name, load in (("KOSPI", load_kospi), ("KOSDAQ", load_kosdaq), ("US", load_sp500)):
         try:
-            out[name] = fetch_index_cached(name, since, as_of, cache_only=cached_only)
+            closes = read_price_csv(lake.SILVER_PRICES / f"IDX_{name}.csv")["close"] if cached_only else load()
+            out[name] = closes.loc[: pd.Timestamp(as_of)].to_frame()
         except Exception as exc:  # noqa: BLE001
             print(f"index error {name}: {exc}", file=sys.stderr)
             out[name] = pd.DataFrame()
@@ -174,9 +176,8 @@ def main() -> int:
             wanted.setdefault((r.market or "", r.ticker), []).append(r)
     for share in sorted(recorded_shares() | recommended_shares() | (index_members() if args.fetch_prices_only else set())):
         wanted.setdefault(share, [])
-    since = first_day(company, as_of) - dt.timedelta(days=10)
     if args.fetch_prices_only:  # indices before the Korean batch, whose ~700 requests can use up Yahoo's allowance
-        index_prices(since, as_of, cached_only=False)
+        index_prices(as_of, cached_only=False)
     prices = share_prices(wanted, as_of, cached_only=args.cached_prices_only, sleep=args.sleep)
     if args.fetch_prices_only:
         print(f"price batch: {len(wanted)} tickers and 3 indices current through {as_of}")
@@ -184,7 +185,7 @@ def main() -> int:
 
     apply_market_prices_to_parsed(company, prices)
     apply_target_sanity(company, rescale_targets(company, prices))
-    benchmarks = index_prices(since, as_of, cached_only=args.cached_prices_only)
+    benchmarks = index_prices(as_of, cached_only=args.cached_prices_only)
     rows = [evaluate_report(r, prices.get((r.market or "", r.ticker or ""), pd.DataFrame()), as_of, benchmarks) for r in company]
     rows.sort(key=lambda x: (x.report_date or "9999-99-99", x.market or "", x.ticker or "", x.source_file))
     compute_target_sequences(rows)

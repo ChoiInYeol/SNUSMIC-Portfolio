@@ -18,9 +18,10 @@ def answer(closes: dict[str, dict[pd.Timestamp, float]], volume=1000.0) -> pd.Da
     return pd.concat({field: close * 0 + volume if field == "Volume" else close for field in sorted(FIELDS)}, axis=1, names=["Price", "Ticker"])
 
 
-def hours(day: pd.Timestamp, *closes: float) -> pd.DataFrame:
+def hours(day: pd.Timestamp, *closes: float, dividend: float = 0.0) -> pd.DataFrame:
     at = pd.date_range(day + pd.Timedelta(hours=9.5), periods=len(closes), freq="h", tz="America/New_York")
-    return pd.DataFrame({"Open": closes[0], "High": max(closes), "Low": min(closes), "Close": closes, "Volume": 100.0}, index=at)
+    return pd.DataFrame({"Open": closes[0], "High": max(closes), "Low": min(closes), "Close": closes, "Volume": 100.0,
+                         "Dividends": [dividend, *[0.0] * (len(closes) - 1)]}, index=at)
 
 
 @pytest.fixture
@@ -81,8 +82,30 @@ def test_an_empty_last_session_is_built_from_hours_with_the_stated_close(vendor)
 
 
 def test_the_close_before_a_running_session_is_the_previous_one_stated():
-    days = yahoo.day_bars(pd.concat([hours(D22, 12, 13), hours(D23, 14, 15)]), stated(D23, 15.2, 12.9))
+    days = yahoo.day_bars(pd.concat([hours(D22, 12, 13), hours(D23, 14, 15)]), stated(D23, 15.2, 12.9), adjusted=True)
     assert days["Close"].tolist() == [12.9, 15.2] and days["Low"].tolist() == [12, 14]
+
+
+def test_a_dividend_comes_off_the_built_days_before_it_and_off_no_unadjusted_answer(vendor):
+    """TLT as Yahoo served it: 0.326 dollars went ex on 2026-12-18 and the close of the 17th, 80.57, became 80.244."""
+    D17 = pd.Timestamp("2026-12-17")
+    vendor.daily = {"TLT": {pd.Timestamp("2026-12-16"): 80.0, D18: 80.34}}
+    vendor.hourly = {"TLT": pd.concat([hours(D17, 80.85, 80.565), hours(D18, 80.315, 80.345, dividend=0.326)])}
+    vendor.stated = stated(D18, 80.34, 80.57)
+    built = yahoo.rows(yahoo.daily(["TLT"], dt.date(2026, 12, 16), D18.date()), "TLT").loc[D17]
+    assert built["close"] == pytest.approx(80.57 - 0.326) and built["open"] == pytest.approx(80.85 * (1 - 0.326 / 80.57)) and built["volume"] == 200
+    assert yahoo.rows(yahoo.daily(["TLT"], dt.date(2026, 12, 16), D18.date(), adjusted=False), "TLT")["close"][D17] == 80.57
+
+
+def test_a_restated_history_keeps_the_stored_session_it_lacks(vendor, monkeypatch):
+    held = pd.DataFrame({field.lower(): [100.0, 110.0, 120.0] for field in FIELDS}, index=[D18, D21, D22])
+    held.to_csv(lake.SILVER_PRICES / "US_AAA.csv")
+    monkeypatch.setattr(fetch, "closed_bar_end", lambda market, requested: requested)
+    later = pd.Timestamp("2027-02-01")  # too long after for the hours
+    monkeypatch.setattr(yahoo, "OVERLAP", dt.timedelta(days=1))
+    vendor.daily = {"AAA": {D18: 99.0, D21: 108.9, later: 130.0}}  # a dividend of 1%, and the 22nd is empty again
+    frame = fetch.fetch_prices_cached("US", "AAA", D18.date(), later.date(), 0)
+    assert frame.index.tolist() == [D18, D21, D22, later] and frame["close"].tolist() == pytest.approx([99.0, 108.9, 118.8, 130.0])
 
 
 def test_a_share_that_does_not_answer_a_holiday_or_a_refusal_builds_nothing(vendor):
@@ -140,3 +163,18 @@ def test_a_held_korean_session_that_the_answer_lacks_fakes_no_corporate_action()
     listing = pd.DataFrame({"Close": 104.0, "Changes": 2.0, "Volume": 1000.0}, index=codes)
     out = marcap.raw_rows(bars, {after: listing}, pd.Series(100.0, index=codes), {code: held for code in codes})
     assert out[codes[0]].loc[after, ["Close", "Changes"]].tolist() == [104, 2]  # from the 23rd's 102, not the 22nd's 97
+
+
+def test_the_kospi_has_the_days_yahoo_lacks_or_misstates_and_no_filled_holiday(vendor, monkeypatch):
+    days = dict(zip(pd.to_datetime(["2021-05-04", "2021-05-06", "2021-12-30", "2022-01-04"]), [3147.37, 3160.43, 2977.65, 2989.24], strict=True))
+    pd.DataFrame({"close": days}).to_csv(lake.SILVER_PRICES / "IDX_KOSPI.csv")  # as built from Yahoo alone
+    quiet, holiday = pd.to_datetime(["2022-01-05", "2022-01-06"])
+    monkeypatch.setattr(indices, "closed_bar_end", lambda market: holiday.date())
+    monkeypatch.setattr(yahoo, "_empty_sessions", lambda *_: [])
+    download = answer({"^KS11": {pd.Timestamp("2021-12-30"): 2977.65, pd.Timestamp("2022-01-04"): 2989.24, quiet: 2953.97, holiday: 2953.97}})
+    download.loc[[quiet, holiday], "Volume"] = 0  # a session without its volume, and the close before it repeated
+    import yfinance
+    monkeypatch.setattr(yfinance, "download", lambda *_, **__: download)
+    closes = indices.load_kospi()
+    assert closes.loc["2021-05-04":].to_dict() == days | {pd.Timestamp("2021-05-06"): 3178.74, pd.Timestamp("2022-01-03"): 2988.77, quiet: 2953.97}
+    assert pd.read_csv(lake.SILVER_PRICES / "IDX_KOSPI.csv", index_col=0, parse_dates=True)["close"].to_dict() == closes.to_dict()

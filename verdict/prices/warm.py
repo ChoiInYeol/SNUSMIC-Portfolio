@@ -13,12 +13,12 @@ from verdict.backtest import frames
 from verdict.files import replace_atomic
 from verdict.prices import marcap
 from verdict.prices.indices import (
-    load_gld, load_kosdaq150_fund, load_kospi, load_kospi_total_return, load_nasdaq, load_nasdaq_total_return, load_sp500,
-    load_sp500_total_return, load_usdkrw,
+    load_gld, load_kosdaq, load_kosdaq150_fund, load_kospi, load_kospi_total_return, load_nasdaq, load_nasdaq100, load_nasdaq_total_return,
+    load_sp500, load_sp500_total_return, load_usdkrw,
 )
 from verdict.prices.store import flush_bronze, read_price_csv, save_price_frames
 
-INDEX_LOADERS = (load_kospi, load_sp500, load_nasdaq, load_gld,
+INDEX_LOADERS = (load_kospi, load_kosdaq, load_sp500, load_nasdaq100, load_nasdaq, load_gld,
                  load_kospi_total_return, load_sp500_total_return,
                  load_nasdaq_total_return, load_kosdaq150_fund, load_usdkrw)
 

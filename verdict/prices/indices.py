@@ -16,6 +16,15 @@ from verdict.prices.fetch import topped_up
 from verdict.prices.store import read_price_csv, write_silver_prices
 
 FIRST_DAY = dt.date(2007, 1, 1)
+# What the exchange closed at on the days that Yahoo's history lacks or misstates (2021-04-23 and 2021-05-06), and on
+# 2026-12-22, for which Yahoo stated the KOSDAQ's close of two sessions before. Found on 2026-12-24 against closes from
+# another source since 2007, and checked with the news of the day and the value of all shares.
+KRX_CLOSES = {
+    "KOSPI": {"2011-10-04": 1706.19, "2017-09-22": 2388.71, "2017-12-20": 2472.37, "2021-04-23": 3186.10, "2021-05-06": 3178.74,
+              "2022-01-03": 2988.77, "2022-05-09": 2610.81, "2024-09-12": 2572.09, "2026-06-29": 8394.65},
+    "KOSDAQ": {"2017-09-22": 648.95, "2017-12-20": 755.27, "2022-01-03": 1037.83, "2022-05-09": 860.84, "2026-06-29": 920.57,
+               "2026-12-22": 744.27},
+}
 
 
 @functools.cache
@@ -30,11 +39,13 @@ def with_dividends(symbol: str) -> pd.Series:
 
 def fetch_yahoo_index(ticker: str, cache_name: str) -> pd.Series:
     """Daily closes of an index, a fund or the dollar, stored as IDX_{cache_name} and brought up to the last finished session."""
-    key, end = f"IDX_{cache_name}", closed_bar_end(yahoo.market_of(ticker))
-    path = lake.SILVER_PRICES / f"{key}.csv"
+    key, market = f"IDX_{cache_name}", yahoo.market_of(ticker)
+    path, end = lake.SILVER_PRICES / f"{key}.csv", closed_bar_end(market)
 
     def ask(since: dt.date) -> pd.DataFrame:
-        return yahoo.rows(yahoo.daily([ticker], since, end, names={ticker: key}), ticker)
+        days = yahoo.rows(yahoo.daily([ticker], since, end, names={ticker: key}), ticker)
+        # A Korean holiday unknown to Yahoo repeats the close before, without volume. A real session may lack its volume too.
+        return days[(days["volume"] > 0) | (days["close"] != days["close"].shift())] if market == "KR" else days
 
     stored = read_price_csv(path) if path.exists() else pd.DataFrame()
     stored = stored.loc[stored.index <= pd.Timestamp(end)] if len(stored) else stored
@@ -45,6 +56,10 @@ def fetch_yahoo_index(ticker: str, cache_name: str) -> pd.Series:
         stored = write_silver_prices(key, whole[["close"]], out_dir=lake.SILVER_PRICES)
     elif stored.index[-1].date() < end:
         stored = topped_up(key, stored, FIRST_DAY, ask)
+    known = pd.Series(KRX_CLOSES.get(cache_name, {}), dtype=float).rename(pd.Timestamp)
+    known = known[(stored["close"].reindex(known.index) != known) & (known.index <= stored.index[-1])]
+    if len(known):
+        stored = write_silver_prices(key, pd.concat([stored, known.to_frame("close")]), out_dir=lake.SILVER_PRICES)
     if (end - stored.index[-1].date()).days > 10:
         raise RuntimeError(f"benchmark {cache_name} is stale after refresh (requested through {end})")
     return stored["close"].sort_index()
@@ -54,8 +69,16 @@ def load_kospi() -> pd.Series:
     return fetch_yahoo_index("^KS11", "KOSPI")
 
 
+def load_kosdaq() -> pd.Series:
+    return fetch_yahoo_index("^KQ11", "KOSDAQ")
+
+
 def load_sp500() -> pd.Series:
     return fetch_yahoo_index("^GSPC", "US")
+
+
+def load_nasdaq100() -> pd.Series:
+    return fetch_yahoo_index("^NDX", "NASDAQ100")
 
 
 def load_nasdaq() -> pd.Series:

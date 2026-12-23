@@ -142,7 +142,7 @@ def korea(tmp_path, monkeypatch):
     monkeypatch.setattr(marcap, "listing", lambda day: None)
     monkeypatch.setattr(marcap, "RETRY_WAITS", (0, 0))
     monkeypatch.setattr(marcap.yahoo, "WAITS", (0,))
-    monkeypatch.setattr(marcap.yahoo, "_from_hours", lambda symbol, days: None)  # refused
+    monkeypatch.setattr(marcap.yahoo, "_from_hours", lambda symbol, days, adjusted: None)  # refused
     monkeypatch.setattr(lake, "MARCAP_CACHE", tmp_path)
 
     def update(closes: dict[str, list], through=DAYS[-1]) -> dict[str, pd.DataFrame]:

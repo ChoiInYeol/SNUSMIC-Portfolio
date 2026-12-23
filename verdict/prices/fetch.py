@@ -34,17 +34,6 @@ def fetch_kr_prices(ticker: str, start: dt.date, end: dt.date) -> pd.DataFrame:
     return marcap.adjust(raw)
 
 
-INDEX_SYMBOLS = {"US": "^GSPC", "KOSPI": "^KS11", "KOSDAQ": "^KQ11"}
-
-
-def fetch_index(name: str, start: dt.date, end: dt.date) -> pd.DataFrame:
-    df = fetch_us_prices(INDEX_SYMBOLS[name], start, end, symbol=f"IDX_{name}", market="US" if name == "US" else "KR")
-    if name == "US":
-        return df
-    # Yahoo fills a missing Korean session with the previous close and zero volume; drop those days.
-    return df.loc[df["volume"] > 0, ["close"]] if "volume" in df else df[["close"]]
-
-
 def _history_requested(symbol: str, start: dt.date, cached: pd.DataFrame) -> bool:
     """Remember exhausted pre-IPO history requests instead of re-downloading them daily."""
     path = lake.GOLD_CACHE / "price_coverage" / f"{symbol}.json"
@@ -81,32 +70,17 @@ def topped_up(key: str, stored: pd.DataFrame, start: dt.date, ask: Callable[[dt.
     if len(seen) and abs(float(fresh["close"][seen[0]]) / float(stored["close"][seen[0]]) - 1) > tolerance:
         whole = ask(min(start, stored.index[0].date()))
         # Empty: keep what is there and ask again tomorrow; splicing would store the jump for good.
-        return stored if whole.empty else write_silver_prices(key, whole.reindex(columns=stored.columns), out_dir=lake.SILVER_PRICES)
+        return stored if whole.empty else write_silver_prices(key, _with_lost_days(whole, stored), out_dir=lake.SILVER_PRICES)
     return write_silver_prices(key, pd.concat([stored, fresh.reindex(columns=stored.columns)]), out_dir=lake.SILVER_PRICES)
 
 
-def fetch_index_cached(name: str, start: dt.date, as_of: dt.date, *, cache_only: bool = False) -> pd.DataFrame:
-    as_of = closed_bar_end("US" if name == "US" else "KR", as_of)
-    cache_path = lake.SILVER_PRICES / f"IDX_{name}.csv"
-    cached: pd.DataFrame | None = None
-    if cache_path.exists():
-        try:
-            cached = read_price_csv(cache_path)
-            cached = cached.loc[cached.index <= pd.Timestamp(as_of)]
-        except Exception:  # noqa: BLE001
-            cached = None
-    if cache_only:
-        return cached if cached is not None else pd.DataFrame()
-    if cached is not None and not cached.empty and (cached.index[0].date() <= start + dt.timedelta(days=12)
-                                                    or _history_requested(f"IDX_{name}", start, cached)):
-        if cached.index[-1].date() >= as_of:
-            return cached
-        return topped_up(f"IDX_{name}", cached, start, lambda since: fetch_index(name, since, as_of))
-    df = fetch_index(name, start, as_of)
-    if not df.empty:
-        df = write_silver_prices(f"IDX_{name}", df, out_dir=lake.SILVER_PRICES)
-        _remember_history(f"IDX_{name}", start, df)
-    return df
+def _with_lost_days(whole: pd.DataFrame, stored: pd.DataFrame) -> pd.DataFrame:
+    """A restated history with the stored sessions it lacks, each on the new basis of the session before it: Yahoo may leave
+    a day empty that it once served."""
+    whole = whole.reindex(columns=stored.columns)
+    lost = stored.index[~stored.index.isin(whole.index) & (stored.index > whole.index[0])]
+    basis = (whole / stored).replace(math.inf, math.nan).ffill()
+    return pd.concat([whole, stored.loc[lost] * basis.loc[lost]]).sort_index()
 
 
 KR_RECHECK_DAYS = 400
@@ -233,11 +207,10 @@ def prefetch_us_prices(starts: dict[str, dt.date], as_of: dt.date) -> None:
     print(f"US prices: {len(_US_PREFETCH)} windows prefetched in {len(windows)} batches", flush=True)
 
 
-def fetch_us_prices(ticker: str, start: dt.date, end: dt.date, symbol: str | None = None,
-                    market: str = "US") -> pd.DataFrame:
-    end = closed_bar_end(market, end)
-    if symbol is None and (rows := _US_PREFETCH.pop((ticker, start, end), None)) is not None:
+def fetch_us_prices(ticker: str, start: dt.date, end: dt.date) -> pd.DataFrame:
+    end = closed_bar_end("US", end)
+    if (rows := _US_PREFETCH.pop((ticker, start, end), None)) is not None:
         return rows
     if start > end:
         return yahoo.rows(pd.DataFrame(), ticker)
-    return yahoo.rows(yahoo.daily([ticker], start, end, names={ticker: symbol or f"US_{ticker}"}), ticker)
+    return yahoo.rows(yahoo.daily([ticker], start, end, names={ticker: f"US_{ticker}"}), ticker)

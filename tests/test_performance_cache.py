@@ -7,7 +7,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from verdict import lake
 from verdict.backtest import chandelier, msharpe
@@ -15,8 +14,7 @@ from verdict.prices import fetch as price_fetch, marcap
 from verdict.reports import parse
 
 
-@pytest.mark.parametrize("index", [False, True])
-def test_pre_listing_history_is_requested_once_then_only_the_missing_tail(tmp_path, monkeypatch, index):
+def test_pre_listing_history_is_requested_once_then_only_the_missing_tail(tmp_path, monkeypatch):
     monkeypatch.setattr(lake, "SILVER_PRICES", tmp_path / "prices")
     monkeypatch.setattr(lake, "GOLD_CACHE", tmp_path / "cache")
     monkeypatch.setattr(price_fetch, "closed_bar_end", lambda market, requested: requested)
@@ -26,9 +24,9 @@ def test_pre_listing_history_is_requested_once_then_only_the_missing_tail(tmp_pa
         calls.append((start, end))
         dates = pd.bdate_range(max(start, dt.date(2023, 12, 1)), end)
         return pd.DataFrame({"close": 100.0}, index=dates)
-    monkeypatch.setattr(price_fetch, "fetch_index" if index else "fetch_prices", fetch)
+    monkeypatch.setattr(price_fetch, "fetch_prices", fetch)
     def load(start, end):
-        return price_fetch.fetch_index_cached("US", start, end) if index else price_fetch.fetch_prices_cached("US", "IPO", start, end, 0)
+        return price_fetch.fetch_prices_cached("US", "IPO", start, end, 0)
     start = dt.date(2000, 1, 1)
     first = load(start, dt.date(2024, 1, 3))
     pd.testing.assert_frame_equal(first, load(start, dt.date(2024, 1, 3)), check_freq=False)
