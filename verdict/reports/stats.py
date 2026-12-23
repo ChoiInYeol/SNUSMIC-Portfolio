@@ -68,16 +68,6 @@ def load_index(name: str) -> pd.Series:
     return df["close"].astype(float)
 
 
-def trailing_return(close: pd.Series, k: int) -> float:
-    """k거래일 수익률(%). 데이터가 k의 90% 미만이면 NaN."""
-    if len(close) < int(k * 0.9) + 1:
-        return float("nan")
-    base = close.iloc[max(0, len(close) - 1 - k)]
-    if base <= 0:
-        return float("nan")
-    return (close.iloc[-1] / base - 1.0) * 100.0
-
-
 class _Bars:
     """A frame's columns as arrays, so each as-of window is a binary search instead of a frame filter."""
     __slots__ = ("ns", "close", "high", "low", "volume")
@@ -107,7 +97,7 @@ def _bars(frame: pd.DataFrame | pd.Series) -> _Bars:
 
 
 def _trailing(close: np.ndarray, k: int) -> float:
-    """trailing_return on an array."""
+    """Return over k sessions in percent, NaN with less than nine tenths of them."""
     if len(close) < int(k * 0.9) + 1:
         return float("nan")
     base = close[max(0, len(close) - 1 - k)]

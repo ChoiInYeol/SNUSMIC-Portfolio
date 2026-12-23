@@ -45,7 +45,7 @@ def run_fixed_hold(
             if q is None or float(q["open"]) <= 0:
                 continue
             exit_price = float(q["open"])
-            cash += pos["shares"] * exit_price * fx.rate(pos.get("market", "KR"), day) * (1 - costs.current().sell)
+            cash += pos["shares"] * exit_price * fx.rate(pos.get("market", "KR"), day) * (1 - costs.BASE.sell)
             trades.append(close_trade(ticker, pos, day, exit_price, f"{hold_months}개월_만기",
                                       ticker_reports, record_full_trades, None))
             del positions[ticker]

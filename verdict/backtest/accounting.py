@@ -255,7 +255,7 @@ def try_enter(
 
     # v19 FX: shares = KRW_budget / (local_price × USDKRW). KR: fx=1 → unchanged.
     entry_fx = fx.rate(market, day)
-    shares = budget * (1 - costs.current().buy) / (entry_price * entry_fx)
+    shares = budget * (1 - costs.BASE.buy) / (entry_price * entry_fx)
     cash -= budget
 
     pos = {
@@ -302,7 +302,7 @@ def liquidate_unquoted(positions: dict, prices: dict[str, pd.DataFrame], day: dt
     for ticker, pos in list(positions.items()):
         if not quotes_stopped(prices.get(ticker), day):
             continue
-        cash += pos["shares"] * pos["last_close"] * fx.rate(pos.get("market", "KR"), day) * (1 - costs.current().sell)
+        cash += pos["shares"] * pos["last_close"] * fx.rate(pos.get("market", "KR"), day) * (1 - costs.BASE.sell)
         trades.append(close_trade(ticker, pos, day, pos["last_close"], UNQUOTED_EXIT_REASON,
                                   ticker_reports, record_full_trades, None))
         del positions[ticker]
@@ -332,7 +332,7 @@ def close_trade(
     if fx_rate is None:
         fx_rate = fx.rate(pos.get("market", "KR"), exit_date)
     exit_price_krw = exit_price * fx_rate
-    proceeds = shares * exit_price_krw * (1 - costs.current().sell)
+    proceeds = shares * exit_price_krw * (1 - costs.BASE.sell)
     trade: dict = {
         "ticker": ticker,
         "market": pos.get("market", "KR"),

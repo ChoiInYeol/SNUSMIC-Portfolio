@@ -1,12 +1,10 @@
 """SOTA Telegram book: engine quantities, FX accounting, signal timing and source isolation."""
 
 import copy
-import json
 
 import pandas as pd
 import pytest
 
-from verdict import lake
 from verdict.portfolio import book
 
 
@@ -137,16 +135,3 @@ def test_sold_quantities_and_cash_flows_cannot_be_fabricated(inputs):
     sale["shares"] *= 2
     with pytest.raises(ValueError):
         book.validate(doc)
-
-
-def test_the_check_rejects_a_book_from_another_backtest(inputs, tmp_path, monkeypatch):
-    monkeypatch.setattr(lake, "GOLD_SOTA_PORTFOLIO", tmp_path / "sota.json")
-    monkeypatch.setattr(lake, "GOLD_BACKTEST", tmp_path / "backtest.json")
-    model, result, prices, calendar = inputs
-    (tmp_path / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
-    book.write(model, result, prices=prices, calendar=calendar)
-    assert book.main(["--check"]) == 0
-    model["generated_at"] = "2026-10-28T10:00:00+00:00"
-    (tmp_path / "backtest.json").write_text(json.dumps(model), encoding="utf-8")
-    with pytest.raises(ValueError, match="differs from current backtest"):
-        book.main(["--check"])

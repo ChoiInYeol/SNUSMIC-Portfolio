@@ -255,7 +255,6 @@ def run_portfolio_opt(
 
             new_positions: dict[str, dict] = {}
             new_cash = 0.0
-            total_turnover = 0.0
 
             # Close positions not in new targets (or weight drops to 0)
             for ticker, pos in list(positions.items()):
@@ -264,9 +263,8 @@ def run_portfolio_opt(
                     q = get_quote(prices, ticker, day)
                     exit_price = float(q["open"]) if (q is not None and float(q["open"]) > 0) else pos["last_close"]
                     _fx_s = fx.rate(pos.get("market", "KR"), day)
-                    proceeds = pos["shares"] * exit_price * _fx_s * (1 - costs.current().sell)
+                    proceeds = pos["shares"] * exit_price * _fx_s * (1 - costs.BASE.sell)
                     new_cash += proceeds
-                    total_turnover += pos["shares"] * exit_price * _fx_s / nav_now
                     trades.append(close_trade(ticker, pos, day, exit_price, "s_rebalance_exit",
                                               ticker_reports, record_full_trades, None))
 
@@ -298,8 +296,6 @@ def run_portfolio_opt(
                     continue
 
                 delta_value = target_value - cur_value
-                turnover_frac = abs(delta_value) / nav_now
-                total_turnover += turnover_frac
 
                 if cur_pos:
                     # v20: delta-only resize — 비용은 실제 체결된 델타에만 부과하고,
@@ -309,7 +305,7 @@ def run_portfolio_opt(
                         sell_value = min(-delta_value, cur_pos["shares"] * trade_price * fx_t)
                         sell_shares = sell_value / (trade_price * fx_t) if trade_price * fx_t > 0 else 0.0
                         if sell_shares > 0 and cur_pos["shares"] > 0:
-                            proceeds = sell_shares * trade_price * fx_t * (1 - costs.current().sell)
+                            proceeds = sell_shares * trade_price * fx_t * (1 - costs.BASE.sell)
                             cash_after_close += proceeds
                             trades.append(close_trade(ticker, cur_pos, day, trade_price,
                                                       "s_rebalance_trim",
@@ -324,7 +320,7 @@ def run_portfolio_opt(
                         if add_budget < 0:
                             add_budget = 0.0
                         cash_after_close -= add_budget
-                        add_shares = add_budget * (1 - costs.current().buy) / (trade_price * fx_t)
+                        add_shares = add_budget * (1 - costs.BASE.buy) / (trade_price * fx_t)
                         new_shares = cur_pos["shares"] + add_shares
                         new_cost = cur_pos["cost"] + add_budget
                     if new_shares <= 0:
@@ -357,7 +353,7 @@ def run_portfolio_opt(
                         if past:
                             dn = past[-1]["display_name"]
                             mkt = past[0].get("market", "KR")
-                    act_shares = buy_budget * (1 - costs.current().buy) / (trade_price * fx.rate(mkt, day))
+                    act_shares = buy_budget * (1 - costs.BASE.buy) / (trade_price * fx.rate(mkt, day))
                     new_positions[ticker] = {
                         "shares": act_shares,
                         "entry_price": trade_price,

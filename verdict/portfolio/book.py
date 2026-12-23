@@ -2,12 +2,9 @@
 
 The backtest calls write() with its raw result: quantities, FX marks and parking balances are
 the engine's actual state, never reconstructed from the published default 5% entry weights.
-The CLI can bootstrap the artifact by replaying a published parking-family winner from cached
-inputs only; it refuses to publish if the replay differs from the published backtest.
 """
 from __future__ import annotations
 
-import argparse
 import datetime as dt
 import hashlib
 import json
@@ -16,8 +13,7 @@ import math
 import pandas as pd
 
 from verdict import lake
-from verdict.backtest.inputs import load
-from verdict.backtest.parking import purchase, run_parking_core_chandelier
+from verdict.backtest.parking import purchase
 from verdict.files import replace_atomic
 
 SCHEMA_VERSION = "2.1"
@@ -241,27 +237,3 @@ def write(model: dict, result: dict, *, prices: dict, calendar: list) -> dict:
     doc = build(model, result, prices=prices, calendar=calendar)
     replace_atomic(lake.GOLD_SOTA_PORTFOLIO, lambda fh: json.dump(doc, fh, ensure_ascii=False, indent=1, allow_nan=False))
     return doc
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true")
-    args = parser.parse_args(argv)
-    model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
-    if args.check:
-        validate(json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8")), model)
-        return 0
-    key = model["multi_strategy"]["headline_key"]
-    if key != "W_allweather_chandelier":
-        raise ValueError("bootstrap replay supports the W headline; run backtest/run.py for other winners")
-    inputs = load(model["metrics"]["end"])
-    result = run_parking_core_chandelier(inputs["prices"], inputs["reports"], inputs["calendar"], key,
-        inputs["parking"], **inputs["policy"], ticker_reports=inputs["metadata"], record_full_trades=True,
-        regime_index=inputs["kospi"], parking_name="올웨더")
-    write(model, result, prices=inputs["prices"], calendar=inputs["calendar"])
-    print(f"SOTA portfolio: {key}, {model['metrics']['end']}")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

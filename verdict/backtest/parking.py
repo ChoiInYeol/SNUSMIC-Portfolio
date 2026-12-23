@@ -38,7 +38,7 @@ def run_parking_core_chandelier(prices, reports, calendar, label, parking, atr_p
     atr_column = {20: "atr20", 42: "atr", 63: "atr63"}[atr_period]
     pending = entry_schedule if entry_schedule is not None else build_pending_entries(reports, calendar, False, prices)
     positions = {}; exits = set(); trades = []; fills = []; navs = []; snapshots = []
-    parked = initial_capital * (1 - costs.current().park)
+    parked = initial_capital * (1 - costs.BASE.park)
     fees = initial_capital - parked
     previous_park = None
     regime_source = regime_index if regime_index is not None else parking
@@ -73,8 +73,8 @@ def run_parking_core_chandelier(prices, reports, calendar, label, parking, atr_p
                 pos = positions[ticker]
                 rate = fx.rate(market, prior)
                 gross = pos["shares"] * price * rate
-                stock_net = gross * (1 - costs.current().sell)
-                net = stock_net * (1 - costs.current().park)
+                stock_net = gross * (1 - costs.BASE.sell)
+                net = stock_net * (1 - costs.BASE.park)
                 fees += gross - net
                 newly_parked += net
                 trade = close_trade(ticker, pos, day, price,
@@ -107,9 +107,9 @@ def run_parking_core_chandelier(prices, reports, calendar, label, parking, atr_p
                     continue
                 # Purchases consume the overnight balance first (conservative parking attribution).
                 used = min(overnight, budget); overnight -= used; newly_parked -= budget - used
-                stock_budget = budget * (1 - costs.current().park)
+                stock_budget = budget * (1 - costs.BASE.park)
                 rate = fx.rate(market, prior)
-                shares = stock_budget * (1 - costs.current().buy) / (price * rate)
+                shares = stock_budget * (1 - costs.BASE.buy) / (price * rate)
                 fee = budget - shares * price * rate
                 fees += fee
                 if atr_column not in df.columns:
@@ -160,7 +160,7 @@ def run_parking_core_chandelier(prices, reports, calendar, label, parking, atr_p
                            "fees_krw": fees, "fills": fills, "snapshots": snapshots, "pending_exits": sorted(exits)}
     result["kospi_parking_note"] = (f"{parking_name} 합성지수 파킹. 전일 잔고·ATR·환율로 시가 체결, KR→US 순서. "
         "당일 매수로 인출하지 않은 전일 파킹 잔액만 당일 지수 수익을 받으며 당일 매도 유입금은 다음 날부터 반영. "
-        f"주식 매수 {costs.current().buy:.2%}·매도 {costs.current().sell:.2%}, 파킹 전환 {costs.current().park:.2%}. 지수 시가가 없는 보수적 프록시이며 실제 ETF 체결과 다름.")
+        f"주식 매수 {costs.BASE.buy:.2%}·매도 {costs.BASE.sell:.2%}, 파킹 전환 {costs.BASE.park:.2%}. 지수 시가가 없는 보수적 프록시이며 실제 ETF 체결과 다름.")
     return result
 
 
