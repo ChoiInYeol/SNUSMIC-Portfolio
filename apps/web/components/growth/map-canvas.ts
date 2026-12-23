@@ -73,10 +73,10 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
   let width = 0, height = 0, ratio = 1, unit = 0, upright: boolean | null = null
   let home = places, springs = createSprings(home, far, radius), half = { x: 1, y: 1 }, field: ReturnType<typeof createField> | null = null
   let zoom = 1, shift: Point = { x: 0, y: 0 }, named = 1
-  let spots: (Point & { sign: Sign })[] = [], signBoxes: (Box & { key: string })[] = [], sides = new Map<number, number>()
+  let spots: (Point & { sign: Sign })[] = [], signBoxes: (Box & { key: string })[] = []
 
   const shown = new Float64Array(n), light = new Float64Array(n).fill(1), soil = new Float64Array(n).fill(1), size = new Float64Array(n).fill(1)
-  const waiting = new Set<number>() // landmarks whose name has no room yet
+  const sides = new Map<number, number>(), waiting = new Set<number>() // where each name stands beside its node, and the landmarks whose name has no room yet
   let frame = 0, before = 0, opening: number | null = null, pulling = false, stale = true, calm = 1 // 0 while one stands out from the rest
   let turning: { from: Float64Array; start: number } | null = null
   let gliding: { zoom: number; shift: Point; toZoom: number; to: Point; start: number } | null = null
