@@ -34,7 +34,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.NAVER_STOCK_TOKEN }}
         run: |
-          newest="$(gh release view db -R ChoiInYeol/naver-stock --json assets --jq '[.assets[].name | select(startswith("tables-"))] | max')"
+          # An expired token or a refused request is reported by the evening's health check, which sees the age of the data.
+          newest="$(gh release view db -R ChoiInYeol/naver-stock --json assets --jq '[.assets[].name | select(startswith("tables-"))] | max')" \
+            || { echo "::warning::naver-stock cannot be read; check NAVER_STOCK_TOKEN"; exit 0; }
           published="$(jq -r .db data/gold/market/rs.json)"
           echo "newest $newest, published $published"
           [ "$newest" = "$published" ] || echo "newer=true" >> "$GITHUB_OUTPUT"
