@@ -17,22 +17,22 @@ import { SortHead } from "@/components/sort-head"
 import { StockName } from "@/components/stock/stock-name"
 import { date, num, pct, price } from "@/lib/format"
 import { useNear } from "@/lib/near"
-import { useQueryState } from "@/lib/query"
+import { useOrder, useQueryState } from "@/lib/query"
 import { byReturn, loadTrades, matches, RESULTS, summarize, type Summary, type Trade } from "@/lib/trades"
 
 const PAGE = 10
 const ORDERS = { sold: (a: Trade, b: Trade) => b.sold.localeCompare(a.sold), return: (a: Trade, b: Trade) => b.return_pct - a.return_pct, days: (a: Trade, b: Trade) => b.days - a.days }
-type Order = keyof typeof ORDERS
+type Column = keyof typeof ORDERS
+const COLUMNS = Object.keys(ORDERS) as Column[]
 const day = (value: string) => date(value).slice(2)
 
 /** What the model book bought and sold again. `first` and `summary` are in the page; the whole list loads when it comes into view. */
 export function ClosedTrades({ first, summary, years, clubs }: { first: Trade[]; summary: Summary; years: string[]; clubs: { key: string; label: string }[] }) {
   const [all, setAll] = useState<Trade[] | null>(null), [failed, setFailed] = useState(false)
   const [result, setResult] = useQueryState("result", "all"), [year, setYear] = useQueryState("year", "all"), [club, setClub] = useQueryState("club", "all")
-  const [order, setOrder] = useQueryState("order", "sold"), [typed, setTyped] = useState(""), word = useDeferredValue(typed)
-  const key = (order.replace("-", "") in ORDERS ? order.replace("-", "") : "sold") as Order, reversed = order.endsWith("-")
+  const { key, turned, press } = useOrder("order", COLUMNS, "sold"), [typed, setTyped] = useState(""), word = useDeferredValue(typed)
   // A page number belongs to one view: another filter or order starts again at the first.
-  const view = [result, year, club, word, order].join("|"), [paged, setPaged] = useState({ view, page: 0 })
+  const view = [result, year, club, word, key, turned].join("|"), [paged, setPaged] = useState({ view, page: 0 })
   const box = useRef<HTMLDivElement>(null), near = useNear(box)
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export function ClosedTrades({ first, summary, years, clubs }: { first: Trade[];
 
   const found = useMemo(() => all?.filter((t) => matches(t, { result, year, club, word })) ?? null, [all, result, year, club, word])
   const ranked = useMemo(() => found && byReturn(found), [found])
-  const sorted = useMemo(() => found && [...found].sort((a, b) => ORDERS[key](a, b) * (reversed ? -1 : 1)), [found, key, reversed])
+  const sorted = useMemo(() => found && [...found].sort((a, b) => ORDERS[key](a, b) * (turned ? -1 : 1)), [found, key, turned])
   const stats = found ? summarize(found) : summary
   const pages = sorted ? Math.max(1, Math.ceil(sorted.length / PAGE)) : Math.ceil(summary.n / PAGE), page = paged.view === view ? Math.min(paged.page, pages - 1) : 0
   const rows = sorted?.slice(page * PAGE, (page + 1) * PAGE) ?? first
@@ -52,9 +52,7 @@ export function ClosedTrades({ first, summary, years, clubs }: { first: Trade[];
   const place = `${num(stats?.n ?? 0)}건, ${page + 1} / ${pages} 페이지`
   /** The button that clears goes away with the empty list, so the keyboard's place moves to the list as a whole. */
   const clear = () => { setResult(null); setYear(null); setClub(null); setTyped(""); setPaged({ view: "", page: 0 }); box.current?.focus({ preventScroll: true }) }
-  const head = (column: Order, label: string) => (
-    <SortHead label={label} onSort={() => setOrder(column === key && !reversed ? `${column}-` : column)} desc={column !== key ? null : !reversed} />
-  )
+  const head = (column: Column, label: string) => <SortHead label={label} onSort={() => press(column)} desc={column !== key ? null : !turned} />
   const choice = (label: string, value: string, set: (next: string | null) => void, every: string, options: { value: string; label: string }[]) => (
     <Select value={value} disabled={!all} onValueChange={(next) => set(next ? String(next) : null)} items={[{ value: "all", label: every }, ...options]}>
       <SelectTrigger aria-label={label} className="min-w-28"><SelectValue /></SelectTrigger>

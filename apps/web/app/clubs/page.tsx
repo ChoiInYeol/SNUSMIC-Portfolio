@@ -1,100 +1,56 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 
 import { PageHeader } from "@/components/page-header"
+import { ClubTable } from "@/components/reports/club-table"
+import { Interval } from "@/components/reports/interval"
+import { LATER } from "@/components/reports/later"
+import { SpectrumLegend } from "@/components/reports/spectrum"
+import { WithoutBest } from "@/components/reports/without-best"
+import { YearPanels } from "@/components/reports/year-panels"
 import { Section } from "@/components/section"
-import { Signed } from "@/components/signed"
-import { clubsData } from "@/lib/data"
-import { date, num, pct } from "@/lib/format"
+import { clubScores, verdictOf, yearScores } from "@/lib/club-scores"
+import { clubsData, reportsData } from "@/lib/data"
+import { date } from "@/lib/format"
+import { wallRows } from "@/lib/wall"
 
 export const metadata: Metadata = {
   title: "학회 비교",
-  description: "대학 투자학회 6곳의 목표가 도달률과 수익률 비교.",
+  description: "대학 투자학회의 목표가 도달률과 수익률 비교.",
 }
 
 export default function ClubsPage() {
-  const clubs = [...clubsData.clubs].sort((a, b) => b.score.reports - a.score.reports)
-  const years = [...new Set(clubs.flatMap((c) => c.yearly.map((y) => y.year)))].sort()
+  const rows = wallRows(reportsData.reports), published = new Map(clubsData.clubs.map((c) => [c.key, c.score]))
+  const clubs = clubScores(rows, clubsData.clubs.map((c) => ({ key: c.key, label: c.label })))
+  const lead = (c: (typeof clubs)[number]) => (c.hit?.mid ?? 0) - (c.usual ?? 0), order = [...clubs].sort((a, b) => lead(b) - lead(a))
+  const good = order.filter((c) => verdictOf(c) > 0).map((c) => c.label)
 
   return (
     <>
       <PageHeader
         title="학회 비교"
-        description="2019년 7월 이후 매수 리포트만 채점합니다. 리포트가 적은 학회는 수치 변동이 큽니다."
-        meta={<>{date(clubsData.as_of)} 종가 기준. <Link href="/stats" className="tap-area underline underline-offset-4">2배 상승 종목 분석 보기</Link></>}
+        description="2019년 7월 이후 매수 리포트를 비교합니다."
+        meta={<>{date(clubsData.as_of)} 종가 기준. <Link href="/reports?group=club" className="tap-area underline underline-offset-4">리포트 한 건씩 보기</Link></>}
       />
 
-      <Section title="학회별 성적" className="mt-0">
-        <div className="rounded-xl border">
-          <Table>
-            <TableCaption className="sr-only">학회별 매수 리포트 성적 비교</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">학회</TableHead>
-                <TableHead scope="col" className="text-right">리포트</TableHead>
-                <TableHead scope="col" className="text-right">목표가 도달률</TableHead>
-                <TableHead scope="col" className="text-right">승률</TableHead>
-                <TableHead scope="col" className="text-right">수익률 중앙값</TableHead>
-                <TableHead scope="col" className="text-right">1년 수익률 중앙값</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {clubs.map((c) => (
-                <TableRow key={c.key}>
-                  <th scope="row" className="p-2 text-left font-medium whitespace-nowrap">
-                    <Link href={`/clubs/${c.key}`} className="underline-offset-4 hover:underline">{c.label}</Link>
-                  </th>
-                  <TableCell className="text-right tabular-nums">{num(c.score.reports)}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{pct(c.score.hit_rate_pct, 1, false)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{pct(c.score.win_rate_pct, 1, false)}</TableCell>
-                  <TableCell className="text-right"><Signed value={c.score.median_return_pct} /></TableCell>
-                  <TableCell className="text-right"><Signed value={c.score.median_return_1y_pct} /></TableCell>
-                </TableRow>
-              ))}
-              <TableRow className="bg-muted/40">
-                <th scope="row" className="p-2 text-left font-medium">전체</th>
-                <TableCell className="text-right tabular-nums">{num(clubsData.all.reports)}</TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">{pct(clubsData.all.hit_rate_pct, 1, false)}</TableCell>
-                <TableCell className="text-right tabular-nums">{pct(clubsData.all.win_rate_pct, 1, false)}</TableCell>
-                <TableCell className="text-right"><Signed value={clubsData.all.median_return_pct} /></TableCell>
-                <TableCell className="text-right"><Signed value={clubsData.all.median_return_1y_pct} /></TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
+      <Section
+        title="학회별 성적" className="mt-0"
+        description={`같은 해 평균보다 목표가 도달률이 뚜렷이 높은 학회는 ${good.length ? `${good.join(", ")}입니다` : "없습니다"}.`}
+      >
+        <ul aria-label="범례" className="mb-3 flex gap-x-3 text-[0.6875rem] text-muted-foreground">
+          <li className="flex items-center gap-1.5"><Interval span={{ mid: 50, range: [0, 100] }} domain={[0, 100]} className="h-3 min-h-0 w-6" />95% 신뢰구간</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="h-3 w-0.5 rounded-full bg-foreground/70" />같은 해 전체 평균</li>
+        </ul>
+        <ClubTable clubs={clubs.map((c) => ({ ...c, year: published.get(c.key)?.median_return_1y_pct ?? null }))} />
+        <SpectrumLegend label="현재 수익률 구간" className="mt-3" />
       </Section>
 
-      <Section title="연도별 목표가 도달률" description="괄호는 리포트 수입니다. 최근 연도는 목표가에 도달할 시간이 짧아 낮게 나옵니다.">
-        <div className="rounded-xl border">
-          <Table>
-            <TableCaption className="sr-only">학회와 발간 연도별 목표가 도달률</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">학회</TableHead>
-                {years.map((y) => <TableHead key={y} scope="col" className="text-right tabular-nums">{y}</TableHead>)}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {clubs.map((c) => {
-                const byYear = new Map(c.yearly.map((y) => [y.year, y]))
-                return (
-                  <TableRow key={c.key}>
-                    <th scope="row" className="p-2 text-left font-medium whitespace-nowrap">{c.label}</th>
-                    {years.map((y) => {
-                      const s = byYear.get(y)
-                      return (
-                        <TableCell key={y} className="text-right whitespace-nowrap tabular-nums">
-                          {s && s.reports > 0 ? <>{pct(s.hit_rate_pct, 0, false)} <span className="text-muted-foreground">({s.reports})</span></> : <span className="text-muted-foreground">–</span>}
-                        </TableCell>
-                      )
-                    })}
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </div>
+      <Section className={LATER} title="급등 종목을 뺀 수익률" description="학회마다 가장 많이 오른 5%를 빼고 평균 수익률을 다시 계산했습니다.">
+        <WithoutBest clubs={clubs} />
+      </Section>
+
+      <Section className={LATER} title="연도별 목표가 도달률" description="최근 리포트는 목표가에 도달할 시간이 짧아 낮게 나옵니다.">
+        <YearPanels panels={order.map(({ key, label, years }) => ({ key, label, years }))} all={yearScores(rows)} caption="학회와 발간 연도별 목표가 도달률" className="grid-cols-2 lg:grid-cols-3" />
       </Section>
     </>
   )

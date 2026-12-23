@@ -9,10 +9,9 @@ import { Fragment, useState } from "react"
 import { GapBar } from "@/components/charts/spread"
 import { SortHead } from "@/components/sort-head"
 import { date, direction, num, pct } from "@/lib/format"
-import { useQueryState } from "@/lib/query"
+import { useOrder, useQueryState } from "@/lib/query"
 import type { Factory } from "@/lib/schemas"
 
-import { following } from "./order"
 
 type Strategy = Factory["strategies"][number]
 type GateKey = keyof Strategy["gates"]
@@ -75,16 +74,16 @@ function Story({ s, source }: { s: Strategy; source: string }) {
 
 /** Every strategy file with its verdict. The lead in the years the search never saw comes first; the whole period, which holds the years it was picked on, stays quiet. */
 export function StrategyFiles({ strategies, source }: { strategies: Strategy[]; source: string }) {
-  const [asked, setList] = useQueryState("list", "all"), list = LISTS.some((l) => l.key === asked) ? asked : "all", [sort, setSort] = useQueryState("sort", "passed")
+  const [asked, setList] = useQueryState("list", "all"), list = LISTS.some((l) => l.key === asked) ? asked : "all"
   const [open, setOpen] = useState<string | null>(null)
-  const by = SORTS.find((o) => o.key === sort.replace("-", "")) ?? SORTS[0]!, turn = sort.startsWith("-") ? -1 : 1
-  const rows = strategies.filter((s) => list === "all" || s.universe === list).sort((a, b) => (by.of(b) - by.of(a)) * turn)
+  const { key: sort, turned, press, pick } = useOrder("sort", SORTS.map((o) => o.key), "passed"), by = SORTS.find((o) => o.key === sort)!
+  const rows = strategies.filter((s) => list === "all" || s.universe === list).sort((a, b) => (by.of(b) - by.of(a)) * (turned ? -1 : 1))
   const groups = [
     { key: "judged", name: "판정한 전략", note: "", rows: rows.filter((s) => !s.made) },
     { key: "made", name: "기록을 쌓는 전략", note: "위 결과를 본 뒤 만들어, 과거 성적은 인정하지 않고 만든 날 이후로 판정합니다.", rows: rows.filter((s) => s.made) },
   ].filter((g) => g.rows.length > 0)
   const judged = groups.find((g) => g.key === "judged")?.rows ?? []
-  const head = (key: string, label: string, className?: string) => <SortHead label={label} desc={sort.replace("-", "") === key ? !sort.startsWith("-") : null} onSort={() => setSort(following(sort, key))} className={className} />
+  const head = (key: string, label: string, className?: string) => <SortHead label={label} desc={sort === key ? !turned : null} onSort={() => press(key)} className={className} />
   const toggle = (s: Strategy) => setOpen(open === s.key ? null : s.key)
   const Name = ({ s }: { s: Strategy }) => (
     <button type="button" aria-expanded={open === s.key} onClick={() => toggle(s)} className="tap-area flex w-full items-start gap-1.5 rounded-sm py-1 text-left font-medium break-keep outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -101,7 +100,7 @@ export function StrategyFiles({ strategies, source }: { strategies: Strategy[]; 
         </SegmentedControl>
         <div className="flex items-center gap-2 text-xs text-muted-foreground md:hidden">
           정렬
-          <SegmentedControl value={by.key} onValueChange={(value) => setSort(value as string)} aria-label="정렬">
+          <SegmentedControl value={by.key} onValueChange={(value) => pick(value as string)} aria-label="정렬">
             {SORTS.map((o) => <SegmentedControlItem key={o.key} value={o.key}>{o.name}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>

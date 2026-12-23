@@ -11,7 +11,7 @@ import { StageMark } from "@/components/market/stage"
 import { Signed } from "@/components/signed"
 import { SortHead } from "@/components/sort-head"
 import { num, pct } from "@/lib/format"
-import { useQueryState } from "@/lib/query"
+import { useOrder } from "@/lib/query"
 import { decode, type Rotation, type RotationRow } from "@/lib/rotation"
 
 const FIRST = 15
@@ -34,25 +34,24 @@ function Value({ row, of }: { row: RotationRow; of: Key }) {
 
 /** The map as a table: the same industries with everything the dots cannot say. */
 export function IndustryList({ year }: { year: Rotation }) {
-  const [by, setBy] = useQueryState("by", "rs") // a minus in front turns it round
-  const { key: sort, of } = COLUMNS.find((c) => c.key === by.replace("-", "")) ?? COLUMNS[0], desc = !by.startsWith("-")
+  const { key: sort, turned, press, pick } = useOrder("by", COLUMNS.map((c) => c.key), "rs"), { of } = COLUMNS.find((c) => c.key === sort)!
   const [all, setAll] = useState(false)
   const list = useRef<HTMLDivElement>(null)
   const rows = [...year.rows].sort((a, b) => {
     const x = of(a), y = of(b)
-    return x == null ? (y == null ? 0 : 1) : y == null ? -1 : (desc ? y - x : x - y) || b.rs - a.rs
+    return x == null ? (y == null ? 0 : 1) : y == null ? -1 : (turned ? x - y : y - x) || b.rs - a.rs
   }).slice(0, all ? undefined : FIRST)
   const line = (r: RotationRow) => <span className="text-primary"><Sparkline values={[...decode(r.path).slice(-52).flatMap((v) => v ?? []), r.rs]} base={50} className="w-24" /></span>
   return (
     <div ref={list} className="flex flex-col items-start gap-3">
-      <SortPick value={sort} items={COLUMNS.map((c) => ({ value: c.key, label: c.label }))} onSort={setBy} />
+      <SortPick value={sort} items={COLUMNS.map((c) => ({ value: c.key, label: c.label }))} onSort={pick} />
       <div className="hidden w-full rounded-xl border bg-card md:block">
         <Table>
           <TableCaption className="sr-only">업종별 RS와 수익률</TableCaption>
           <TableHeader>
             <TableRow>
               <TableHead scope="col">업종</TableHead><TableHead scope="col">상태</TableHead><TableHead scope="col">1년 RS</TableHead>
-              {COLUMNS.map((c) => <SortHead key={c.key} label={c.label} desc={sort === c.key ? desc : null} onSort={() => setBy(sort === c.key && desc ? `-${c.key}` : c.key)} />)}
+              {COLUMNS.map((c) => <SortHead key={c.key} label={c.label} desc={sort === c.key ? !turned : null} onSort={() => press(c.key)} />)}
             </TableRow>
           </TableHeader>
           <TableBody>

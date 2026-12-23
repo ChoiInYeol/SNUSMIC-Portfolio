@@ -29,6 +29,7 @@
     --color-verdict-multi: var(--verdict-multi);
     --color-verdict-ten: var(--verdict-ten);
     --color-verdict-none: var(--verdict-none);
+    --color-stage: var(--stage);
     --color-down: var(--down);
     --color-highlight: var(--highlight);
     --color-highlight-foreground: var(--highlight-foreground);
@@ -89,19 +90,20 @@
     --ring: oklch(0.55 0.09 182);
     /* Korean market convention: up is red, down is blue. Never use these for anything but direction. */
     --up: oklch(0.55 0.2 27);
-    /* Verdict wall: diverging blue (loss) to red (gain) around zero, gold above +300%. */
-    --verdict-wrecked: oklch(0.42 0.15 258);
-    --verdict-drawdown: oklch(0.78 0.07 255);
-    --verdict-positive: oklch(0.86 0.06 20);
-    --verdict-winner: oklch(0.65 0.17 22);
-    --verdict-double: oklch(0.46 0.18 25);
-    --verdict-multi: oklch(0.8 0.15 82);
-    --verdict-multi-hi: oklch(0.93 0.09 95);
-    --verdict-multi-lo: oklch(0.7 0.15 72);
-    --verdict-ten: oklch(0.84 0.17 88);
-    --verdict-ten-hi: oklch(0.98 0.06 100);
-    --verdict-ten-lo: oklch(0.74 0.17 70);
-    --verdict-none: oklch(0.89 0.01 90);
+    /* A report's result: blue for a loss, red for a gain, gold from four times the price. On paper, for small marks. */
+    --verdict-wrecked: oklch(0.45 0.15 258);
+    --verdict-drawdown: oklch(0.73 0.09 252);
+    --verdict-positive: oklch(0.83 0.075 30);
+    --verdict-winner: oklch(0.65 0.18 26);
+    --verdict-double: oklch(0.48 0.18 27);
+    --verdict-multi: oklch(0.76 0.155 76);
+    --verdict-multi-hi: oklch(0.9 0.11 92);
+    --verdict-multi-lo: oklch(0.66 0.14 68);
+    --verdict-ten: oklch(0.9 0.17 98);
+    --verdict-ten-hi: oklch(1 0 0);
+    --verdict-ten-rim: oklch(0.7 0.15 78);
+    --verdict-none: oklch(0.7 0.01 90);
+    --stage: oklch(0.155 0.012 255);
     --down: oklch(0.5 0.16 258);
     /* Chart series, fixed order (validated: dataviz validate_palette, light surface). */
     --chart-1: #00897a;
@@ -143,18 +145,20 @@
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.6 0.09 182);
     --up: oklch(0.7 0.17 25);
-    --verdict-wrecked: oklch(0.62 0.16 258);
-    --verdict-drawdown: oklch(0.42 0.08 255);
-    --verdict-positive: oklch(0.43 0.08 20);
-    --verdict-winner: oklch(0.6 0.15 22);
-    --verdict-double: oklch(0.73 0.17 25);
-    --verdict-multi: oklch(0.78 0.14 82);
-    --verdict-multi-hi: oklch(0.9 0.1 92);
-    --verdict-multi-lo: oklch(0.64 0.14 72);
-    --verdict-ten: oklch(0.88 0.16 92);
-    --verdict-ten-hi: oklch(0.99 0.05 100);
-    --verdict-ten-lo: oklch(0.76 0.17 75);
-    --verdict-none: oklch(0.3 0.01 250);
+    /* On the wall's stage and in the dark theme a result is a temperature: ice, ember, red, orange, gold, white heat.
+       Neighbours differ by 15 or more in OKLab for full colour vision, 10 or more for protan and deutan. */
+    --verdict-wrecked: oklch(0.57 0.145 254);
+    --verdict-drawdown: oklch(0.41 0.08 253);
+    --verdict-positive: oklch(0.44 0.08 30);
+    --verdict-winner: oklch(0.6 0.19 26);
+    --verdict-double: oklch(0.74 0.165 48);
+    --verdict-multi: oklch(0.86 0.155 90);
+    --verdict-multi-hi: oklch(0.97 0.08 100);
+    --verdict-multi-lo: oklch(0.7 0.14 70);
+    --verdict-ten: oklch(0.93 0.13 96);
+    --verdict-ten-hi: oklch(1 0 0);
+    --verdict-ten-rim: oklch(0.98 0.07 100);
+    --verdict-none: oklch(0.45 0.01 250);
     --down: oklch(0.7 0.13 255);
     --chart-1: #14a594;
     --chart-2: #e76624;
@@ -196,40 +200,57 @@
     cursor: pointer;
     }
 }
-/* Verdict wall: multibaggers are gold, tenbaggers shine. Motion stops for reduced-motion readers. */
+/*
+ * The verdict wall's materials. Losses are cold and matte, gains warm up. Only what doubled gives off light, and only a
+ * tenbagger moves: by opacity and transform alone, so a thousand squares at rest cost the main thread nothing.
+ */
 @layer components {
-  .verdict-gold {
-    background: linear-gradient(135deg, var(--verdict-multi-hi), var(--verdict-multi) 50%, var(--verdict-multi-lo));
-    }
-  .verdict-shine {
+  .verdict-grid { --square: 11px; --gap: 2px; forced-color-adjust: none; }
+  .verdict-grid [role="gridcell"] { border-radius: 27%; outline: none; scroll-margin-top: 4.5rem; }
+  /* The card of the chosen square stands over the lower part of the screen. */
+  .verdict-grid[data-open] [role="gridcell"] { scroll-margin-bottom: 26rem; }
+  .verdict-grid .verdict-dim { opacity: 0.14; }
+  @media (width >= 48rem) {
+    .verdict-grid { --square: 15px; --gap: 3px; }
+    .verdict-grid[data-open] [role="gridcell"] { scroll-margin-bottom: 16rem; }
+  }
+  .verdict-wrecked { background: var(--verdict-wrecked); }
+  .verdict-drawdown { background: var(--verdict-drawdown); }
+  .verdict-positive { background: var(--verdict-positive); }
+  .verdict-winner { background: var(--verdict-winner); }
+  .verdict-double { background: var(--verdict-double); }
+  .verdict-multi { background: linear-gradient(135deg, var(--verdict-multi-hi), var(--verdict-multi) 42%, var(--verdict-multi-lo) 80%, var(--verdict-multi)); }
+  .verdict-none { box-shadow: inset 0 0 0 1px var(--verdict-none); }
+  .verdict-ten {
     position: relative;
-    overflow: hidden;
-    background: linear-gradient(120deg, var(--verdict-ten-lo), var(--verdict-ten) 30%, var(--verdict-ten-hi) 50%, var(--verdict-ten) 70%, var(--verdict-ten-lo));
-    background-size: 250% 100%;
-    box-shadow: 0 0 0 1px var(--verdict-ten-lo), 0 0 6px 1px color-mix(in oklch, var(--verdict-ten) 65%, transparent);
-    animation: verdict-sweep 3.2s ease-in-out infinite;
+    background: radial-gradient(circle at 50% 45%, var(--verdict-ten-hi) 18%, var(--verdict-ten) 85%);
+    box-shadow: 0 0 0 1px var(--verdict-ten-rim);
     }
-  .verdict-shine::after {
+  .verdict-ten::after {
     content: "";
     position: absolute;
-    top: 14%;
-    right: 14%;
-    width: 30%;
-    aspect-ratio: 1;
-    background: white;
-    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-    animation: verdict-twinkle 2.4s ease-in-out infinite;
+    inset: -45%;
+    background: var(--verdict-ten-hi);
+    clip-path: polygon(50% 0, 54% 46%, 100% 50%, 54% 54%, 50% 100%, 46% 54%, 0 50%, 46% 46%);
+    opacity: 0.8;
     }
-  @keyframes verdict-sweep {
-    0%, 100% { background-position: 100% 0; }
-    50% { background-position: 0 0; }
+  .dark .verdict-winner { background: linear-gradient(color-mix(in oklch, var(--verdict-winner) 88%, white), var(--verdict-winner) 50%); }
+  .dark .verdict-double {
+    background: radial-gradient(circle at 35% 20%, color-mix(in oklch, var(--verdict-double) 70%, white), var(--verdict-double) 65%);
+    box-shadow: 0 0 8px color-mix(in oklch, var(--verdict-double) 42%, transparent);
     }
-  @keyframes verdict-twinkle {
-    0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
-    45% { opacity: 1; transform: scale(1) rotate(45deg); }
+  .dark .verdict-multi { box-shadow: 0 0 10px color-mix(in oklch, var(--verdict-multi) 55%, transparent); }
+  .dark .verdict-ten {
+    z-index: 1;
+    box-shadow: 0 0 0 1px var(--verdict-ten-rim), 0 0 14px 3px color-mix(in oklch, var(--verdict-ten) 70%, transparent), 0 0 34px 8px color-mix(in oklch, var(--verdict-multi) 30%, transparent);
     }
-  @media (prefers-reduced-motion: reduce) {
-    .verdict-shine, .verdict-shine::after { animation: none; }
-    .verdict-shine::after { opacity: 0.9; }
+  @media (prefers-reduced-motion: no-preference) {
+    .verdict-alive .verdict-ten::after { animation: verdict-glint 5.2s ease-in-out infinite; }
+    .verdict-alive .verdict-ten:nth-of-type(3n)::after { animation-delay: -1.9s; }
+    .verdict-alive .verdict-ten:nth-of-type(3n + 1)::after { animation-delay: -3.4s; }
+    }
+  @keyframes verdict-glint {
+    0%, 58%, 100% { opacity: 0.55; transform: scale(0.7); }
+    74% { opacity: 1; transform: scale(1.35) rotate(12deg); }
     }
 }

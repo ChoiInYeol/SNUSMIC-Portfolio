@@ -1,129 +1,67 @@
 "use client"
 
-import { ChartContainer, ChartTooltip, type ChartConfig } from "@workspace/ui/components/chart"
 import { SegmentedControl, SegmentedControlItem } from "@workspace/ui/components/segmented-control"
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
-import { useState } from "react"
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts"
+import { useMemo, useState } from "react"
 
+import { ChartTabs } from "@/components/reports/chart-tabs"
+import { Dot, Plot, stepsOf, useReading } from "@/components/reports/plot"
 import { num, pct } from "@/lib/format"
 import type { Stats } from "@/lib/schemas"
 
 type Study = Stats["event_study"]
 type Group = Study["groups"][number]
+const THIRDS: Record<Group["key"], string> = { all: "전체", low: "낮은 ⅓", mid: "중간 ⅓", high: "높은 ⅓" }
 
-const config: ChartConfig = {
-  mean: { label: "평균", color: "var(--chart-1)" },
-  band: { label: "평균의 95% 신뢰구간", color: "var(--chart-1)" },
-  median: { label: "중앙값", color: "var(--muted-foreground)" },
-}
-
-function Legend() {
-  return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="범례">
-      <li className="flex items-center gap-1.5">
-        <svg aria-hidden width="16" height="4"><line x1="0" y1="2" x2="16" y2="2" stroke="var(--chart-1)" strokeWidth="2" /></svg>평균
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span aria-hidden className="h-2.5 w-4 rounded-[2px] bg-chart-1/20" />95% 신뢰구간
-      </li>
-      <li className="flex items-center gap-1.5">
-        <svg aria-hidden width="16" height="4"><line x1="0" y1="2" x2="16" y2="2" stroke="var(--muted-foreground)" strokeWidth="2" strokeDasharray="4 3" /></svg>중앙값
-      </li>
-    </ul>
-  )
-}
-
-/** Mean excess return after publication with its band and the median, by stated-upside third (line-chart pattern). */
+/** What reports returned against the market in the year after publication: mean with its band, and median. */
 export function ExcessPath({ study }: { study: Study }) {
   const [key, setKey] = useState<Group["key"]>("all")
-  const group = study.groups.find((g) => g.key === key) ?? study.groups[0]!
-  const data = study.days.map((day, i) => ({
-    day, mean: group.mean[i], median: group.median[i], band: [group.lo[i], group.hi[i]] as [number, number], n: group.n[i],
-  }))
-  const last = data.at(-1)!
-  const summary = `${group.label}: 발간 후 ${study.horizon}거래일이 지난 리포트 ${num(last.n)}건의 평균 초과수익 ${pct(last.mean)}p, `
-    + `95% 구간 ${pct(last.band[0])}p에서 ${pct(last.band[1])}p, 중앙값 ${pct(last.median)}p.`
+  const group = study.groups.find((g) => g.key === key) ?? study.groups[0]!, { days, horizon } = study, last = days.length - 1
+
+  // One scale for all four, so that choosing another third moves the lines and not the axis.
+  const { y, levels } = useMemo(() => {
+    const all = study.groups.flatMap((g) => [...g.lo, ...g.hi, ...g.median]), low = Math.min(...all), high = Math.max(...all)
+    const y = (value: number) => 97 - ((value - low) / (high - low)) * 94
+    return { y, levels: stepsOf(low, high).map((v) => ({ at: y(v), text: v === 0 ? "시장" : pct(v, 0), strong: v === 0 })) }
+  }, [study])
+  const x = (day: number) => (day / horizon) * 100
+  const path = (values: number[]) => values.map((v, i) => `${i ? "L" : "M"}${x(days[i]!).toFixed(2)} ${y(v).toFixed(2)}`).join("")
+  const band = `${path(group.hi)}${[...group.lo].map((v, i) => [v, i] as const).reverse().map(([v, i]) => `L${x(days[i]!).toFixed(2)} ${y(v).toFixed(2)}`).join("")}Z`
+
+  const { at: read, live, bind } = useReading({ last, leap: 5, find: (share) => days.reduce((best, d, i) => (Math.abs(d - share * horizon) < Math.abs(days[best]! - share * horizon) ? i : best), 0) })
+  const at = read ?? last, range = (i: number) => `${pct(group.lo[i])} ~ ${pct(group.hi[i])}p`
 
   return (
-    <figure className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
-          <span id="excess-group" className="text-xs text-muted-foreground">제시 상승여력</span>
-          <SegmentedControl aria-labelledby="excess-group" value={key} onValueChange={(v) => v && setKey(v as Group["key"])} className="max-w-full overflow-x-auto">
-            {study.groups.map((g) => (
-              <SegmentedControlItem key={g.key} value={g.key} title={g.range ? `${pct(g.range[0], 0, false)} ~ ${pct(g.range[1], 0, false)}` : undefined}>
-                {g.key === "all" ? "전체" : g.key === "low" ? "하위 ⅓" : g.key === "mid" ? "중위 ⅓" : "상위 ⅓"}
-              </SegmentedControlItem>
-            ))}
+    <ChartTabs
+      title="시장 대비 초과수익" caption={`${group.label}: 발간 후 거래일별 시장 대비 초과수익`} head={["발간 후", "리포트", "평균", "95% 구간", "중앙값"]}
+      rows={days.map((d, i) => [`${d}거래일`, num(group.n[i]), `${pct(group.mean[i])}p`, range(i), `${pct(group.median[i])}p`])}
+    >
+      <figure className="flex flex-col gap-3">
+        <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-muted-foreground tabular-nums">
+          <span aria-live={live} className="flex flex-wrap gap-x-3 gap-y-0.5">
+            <span className="min-w-22">발간 후 {days[at]}일</span>
+            <span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-3.5 rounded-full bg-chart-1" />평균 <b className="font-semibold text-foreground">{pct(group.mean[at])}p</b><span className="hidden sm:inline">({range(at)})</span></span>
+            <span className="flex items-center gap-1.5"><span aria-hidden className="w-3.5 border-t-2 border-dashed border-foreground/60" />중앙값 <b className="font-semibold text-foreground">{pct(group.median[at])}p</b></span>
+          </span>
+        </figcaption>
+        <Plot
+          label={`${group.label}: 발간 후 ${horizon}거래일이 지난 리포트 ${num(group.n[last])}건의 평균 초과수익 ${pct(group.mean[last])}p, 95% 구간 ${range(last)}, 중앙값 ${pct(group.median[last])}p. 화살표 키로 날짜를 옮깁니다.`}
+          levels={levels} bind={bind} className="h-56 sm:h-64"
+          stops={[{ text: "발간", at: 0, align: "start" }, { text: "3개월", at: x(62) }, { text: "6개월", at: x(125) }, { text: "9개월", at: x(187) }, { text: "1년", at: 100, align: "end" }]}
+          over={<><Dot x={x(days[at]!)} y={y(group.mean[at]!)} className="bg-chart-1 ring-background" /><Dot x={x(days[at]!)} y={y(group.median[at]!)} className="bg-foreground/60 ring-background" /></>}
+        >
+          <path d={band} fill="var(--chart-1)" fillOpacity="0.16" />
+          {read != null && <line x1={x(days[read]!)} x2={x(days[read]!)} y1="0" y2="100" stroke="var(--foreground)" strokeOpacity="0.3" vectorEffect="non-scaling-stroke" />}
+          <path d={path(group.median)} fill="none" stroke="var(--foreground)" strokeOpacity="0.6" strokeWidth="1.75" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+          <path d={path(group.mean)} fill="none" stroke="var(--chart-1)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </Plot>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span id="excess-group">목표 상승여력</span>
+          <SegmentedControl aria-labelledby="excess-group" value={key} onValueChange={(v) => v && setKey(v as Group["key"])}>
+            {study.groups.map((g) => <SegmentedControlItem key={g.key} value={g.key}>{THIRDS[g.key]}</SegmentedControlItem>)}
           </SegmentedControl>
+          {group.range && <span className="tabular-nums">{pct(group.range[0], 0, false)} ~ {pct(group.range[1], 0, false)}</span>}
         </div>
-        <Legend />
-      </div>
-
-      <Tabs defaultValue="chart">
-        <TabsList>
-          <TabsTrigger value="chart">그래프</TabsTrigger>
-          <TabsTrigger value="table">표</TabsTrigger>
-        </TabsList>
-        <TabsContent value="chart">
-          <ChartContainer config={config} className="aspect-auto h-72 w-full sm:h-80" role="img" aria-label={summary}>
-            <ComposedChart data={data} margin={{ left: 4, right: 12, top: 8, bottom: 0 }}>
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="day" type="number" domain={[0, study.horizon]} ticks={[0, 50, 100, 150, 200, 250]} tickLine={false} axisLine={false}
-                tickFormatter={(d: number) => (d === 0 ? "발간" : `${d}일`)} />
-              <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => `${v > 0 ? "+" : ""}${v}%`} />
-              <ReferenceLine y={0} stroke="var(--border)" strokeWidth={1.5} />
-              <ChartTooltip
-                cursor={{ stroke: "var(--border)" }}
-                content={({ active, payload }) => {
-                  const p = active ? payload?.[0]?.payload as (typeof data)[number] | undefined : undefined
-                  if (!p) return null
-                  return (
-                    <div className="grid min-w-44 gap-1 rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-xl">
-                      <span className="font-medium">발간 후 {p.day}거래일, {num(p.n)}건</span>
-                      <span className="flex justify-between gap-4"><span className="text-muted-foreground">평균</span><span className="tabular-nums">{pct(p.mean)}p</span></span>
-                      <span className="flex justify-between gap-4"><span className="text-muted-foreground">95% 구간</span><span className="tabular-nums">{pct(p.band[0])} ~ {pct(p.band[1])}</span></span>
-                      <span className="flex justify-between gap-4"><span className="text-muted-foreground">중앙값</span><span className="tabular-nums">{pct(p.median)}p</span></span>
-                    </div>
-                  )
-                }}
-              />
-              <Area dataKey="band" type="linear" stroke="none" fill="var(--color-band)" fillOpacity={0.18} isAnimationActive={false} activeDot={false} />
-              <Line dataKey="median" type="linear" dot={false} stroke="var(--color-median)" strokeWidth={1.5} strokeDasharray="4 3" isAnimationActive={false} />
-              <Line dataKey="mean" type="linear" dot={false} stroke="var(--color-mean)" strokeWidth={2} isAnimationActive={false} />
-            </ComposedChart>
-          </ChartContainer>
-        </TabsContent>
-        <TabsContent value="table">
-          <div className="max-h-80 overflow-y-auto rounded-xl border">
-            <Table>
-              <TableCaption className="sr-only">{group.label}: 발간 후 거래일별 시장 대비 초과수익</TableCaption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">발간 후</TableHead>
-                  <TableHead scope="col" className="text-right">건수</TableHead>
-                  <TableHead scope="col" className="text-right">평균</TableHead>
-                  <TableHead scope="col" className="text-right">95% 구간</TableHead>
-                  <TableHead scope="col" className="text-right">중앙값</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.map((p) => (
-                  <TableRow key={p.day}>
-                    <TableHead scope="row">{p.day}거래일</TableHead>
-                    <TableCell className="text-right">{num(p.n)}</TableCell>
-                    <TableCell className="text-right">{pct(p.mean)}p</TableCell>
-                    <TableCell className="text-right">{pct(p.band[0])} ~ {pct(p.band[1])}</TableCell>
-                    <TableCell className="text-right">{pct(p.median)}p</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </TabsContent>
-      </Tabs>
-    </figure>
+      </figure>
+    </ChartTabs>
   )
 }

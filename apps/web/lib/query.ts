@@ -3,6 +3,8 @@
 import { useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useSyncExternalStore } from "react"
 
+import { pressed, readOrder, writeOrder } from "@/lib/order"
+
 /**
  * Filters kept in the address, so a view can be linked, reloaded and gone back to. The server's HTML shows the default
  * view; the address is read once the page runs, which is why pages stay static. <QuerySync> in the layout reports the
@@ -45,4 +47,10 @@ export function useQueryState(key: string, fallback: string): [string, (next: st
   const value = useSyncExternalStore(subscribe, read, () => fallback)
   const set = useCallback((next: string | null) => setQuery({ [key]: next === fallback ? null : next }), [key, fallback])
   return [value, set]
+}
+
+/** A table's order, kept in the address. `press` is a press on a column's title; `pick` takes a column in its own order. */
+export function useOrder<K extends string>(param: string, keys: readonly K[], first: K) {
+  const [text, pick] = useQueryState(param, first), order = readOrder(text, keys, first)
+  return { ...order, pick, press: (key: K) => pick(writeOrder(pressed(order, key))) }
 }

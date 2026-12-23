@@ -15,7 +15,7 @@ import { StockName } from "@/components/stock/stock-name"
 import { moveOf, returnNow, roomTo } from "@/lib/book"
 import { date, krw, num, pct, price } from "@/lib/format"
 import type { HeldShare } from "@/lib/holdings"
-import { useQueryState } from "@/lib/query"
+import { useOrder } from "@/lib/query"
 
 /** `owned` is set for the paper account, which holds whole shares. */
 export type HoldingRow = HeldShare & { owned?: { shares: number; value: number; pnl: number } }
@@ -30,19 +30,17 @@ type SortKey = keyof typeof SORTS
 // Fixed widths, so that a new price never moves a column; the names get what is left.
 const WIDTH: Record<SortKey, string> = { weight: "w-18", day: "w-18", return: "w-20", room: "w-40" }
 const KEYS = Object.keys(SORTS) as SortKey[]
-const isKey = (key: string): key is SortKey => key in SORTS
 
 const won = (value: number) => <span className={value > 0 ? "text-up" : value < 0 ? "text-down" : undefined}>{value > 0 && "+"}{krw(value)}</span>
 
-/** Shares held, at the latest prices: a sortable table, and cards on a phone. `param` keeps the order in the address; "weight-" sorts the other way. */
+/** Shares held, at the latest prices: a sortable table, and cards on a phone. `param` keeps the order in the address; "-weight" sorts the other way. */
 export function Holdings({ rows, usdkrw, caption, param, cards, lines = rows.length }: {
   rows: HoldingRow[]; usdkrw: number; caption: string; param: string
   /** How many are shown at first, on a phone and in the table; the rest is one press away. */
   cards: number; lines?: number
 }) {
   const quotes = useFreshQuotes([...rows.map((r) => r.ticker), "USDKRW"])
-  const [sort, setSort] = useQueryState(param, "weight"), [all, setAll] = useState(false)
-  const reversed = sort.endsWith("-"), asked = sort.replace("-", ""), key = isKey(asked) ? asked : "weight"
+  const { key, turned, press, pick } = useOrder(param, KEYS, "weight"), [all, setAll] = useState(false)
 
   const live = rows.map((r) => {
     const quote = quotes[r.ticker], { since } = moveOf(r, quotes, usdkrw), now = quote?.price ?? r.price
@@ -54,18 +52,18 @@ export function Holdings({ rows, usdkrw, caption, param, cards, lines = rows.len
   }).sort((a, b) => {
     const [x, y] = [a[key], b[key]]
     if (x == null || y == null) return Number(x == null) - Number(y == null)
-    return (key === "room" ? x - y : y - x) * (reversed ? -1 : 1)
+    return (key === "room" ? x - y : y - x) * (turned ? -1 : 1)
   })
   const account = rows.some((r) => r.owned)
   const head = (column: SortKey) => (
-    <SortHead key={column} className={WIDTH[column]} label={SORTS[column].head} onSort={() => setSort(column === key && !reversed ? `${column}-` : column)}
-      desc={column !== key ? null : (column === "room") === reversed} />
+    <SortHead key={column} className={WIDTH[column]} label={SORTS[column].head} onSort={() => press(column)}
+      desc={column !== key ? null : (column === "room") === turned} />
   )
 
   return (
     <div className="flex flex-col gap-2">
       <div className="self-end md:hidden">
-        <Select value={key} onValueChange={(value) => value && setSort(String(value))} items={KEYS.map((k) => ({ value: k, label: SORTS[k].text }))}>
+        <Select value={key} onValueChange={(value) => value && pick(String(value))} items={KEYS.map((k) => ({ value: k, label: SORTS[k].text }))}>
           <SelectTrigger aria-label="정렬" className="min-w-36"><SelectValue /></SelectTrigger>
           <SelectContent>{KEYS.map((k) => <SelectItem key={k} value={k}>{SORTS[k].text}</SelectItem>)}</SelectContent>
         </Select>

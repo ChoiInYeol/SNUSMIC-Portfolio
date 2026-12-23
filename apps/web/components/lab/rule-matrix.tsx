@@ -7,9 +7,8 @@ import { Fragment } from "react"
 import { tint } from "@/components/charts/heat-table"
 import { SortHead } from "@/components/sort-head"
 import { direction, pct } from "@/lib/format"
-import { useQueryState } from "@/lib/query"
+import { useOrder } from "@/lib/query"
 
-import { following } from "./order"
 
 type Result = { cagr_pct: number; mdd_pct: number }
 export type RuleMarket = { key: string; name: string; index: string; result: Result; /** Settings tried, and how many of them beat the index. */ tried: number; beat: number; /** Why its numbers are too good, when they are. */ warning?: string }
@@ -19,9 +18,9 @@ const FULL = 20 // %p at which a cell is fully tinted
 
 /** Rules down, markets across: how far each ended above or below that market's index, with its growth and deepest fall. */
 export function RuleMatrix({ caption, markets, groups }: { caption: string; markets: RuleMarket[]; groups: RuleGroup[] }) {
-  const [sort, setSort] = useQueryState("sort", "none"), by = markets.findIndex((m) => m.key === sort.replace("-", ""))
+  const { key: sort, turned, press, pick } = useOrder("sort", ["none", ...markets.map((m) => m.key)], "none"), by = markets.findIndex((m) => m.key === sort)
   const lead = (row: RuleGroup["rows"][number], i: number) => { const r = row.results[i]; return r && r.cagr_pct - markets[i]!.result.cagr_pct }
-  const shown = by < 0 ? groups : [{ name: "", note: "", rows: groups.flatMap((g) => g.rows).sort((a, b) => ((lead(b, by) ?? -Infinity) - (lead(a, by) ?? -Infinity)) * (sort.startsWith("-") && lead(a, by) != null && lead(b, by) != null ? -1 : 1)) }]
+  const shown = by < 0 ? groups : [{ name: "", note: "", rows: groups.flatMap((g) => g.rows).sort((a, b) => ((lead(b, by) ?? -Infinity) - (lead(a, by) ?? -Infinity)) * (turned && lead(a, by) != null && lead(b, by) != null ? -1 : 1)) }]
   return (
     <div className="overflow-hidden rounded-xl border">
       <Table>
@@ -30,7 +29,7 @@ export function RuleMatrix({ caption, markets, groups }: { caption: string; mark
           <TableRow>
             <TableHead scope="col">규칙</TableHead>
             {markets.map((m, i) => (
-              <SortHead key={m.key} label={m.name} desc={by === i ? !sort.startsWith("-") : null} onSort={() => setSort(following(sort, m.key))} className="px-1.5 break-keep whitespace-normal sm:px-2 md:w-[14%]">
+              <SortHead key={m.key} label={m.name} desc={by === i ? !turned : null} onSort={() => (by === i && turned ? pick("none") : press(m.key))} className="px-1.5 break-keep whitespace-normal sm:px-2 md:w-[14%]">
                 {m.warning && <span className="block pb-1 text-[0.7rem] font-normal text-muted-foreground">{m.warning}</span>}
               </SortHead>
             ))}

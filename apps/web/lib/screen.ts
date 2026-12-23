@@ -1,3 +1,4 @@
+import { readOrder, writeOrder } from "./order.ts"
 import type { Market, Stock } from "./schemas.ts"
 
 /**
@@ -91,11 +92,11 @@ export type Screen = {
   page: number // from 1
 }
 
-/** A sort is a measure, best first; a minus in front turns it round. */
-export const sortText = ({ key, desc }: Sort) => `${desc === !measure(key).low ? "" : "-"}${key}`
+/** A measure's own order is best first. */
+export const sortText = ({ key, desc }: Sort) => writeOrder({ key, turned: desc === !!measure(key).low })
 export function parseSort(text: string | null, market: Market): Sort {
-  const back = text?.startsWith("-") ?? false, key = (back ? text!.slice(1) : text) as MeasureKey
-  return Object.hasOwn(MEASURES, key) && known(key, market) ? { key, desc: !measure(key).low !== back } : { key: "rs", desc: true }
+  const { key, turned } = readOrder(text, MEASURE_KEYS.filter((k) => known(k, market)), "rs")
+  return { key, desc: !measure(key).low !== turned }
 }
 
 /** What the address asks for. Anything misspelled, or not known in this market, is as good as not there. */

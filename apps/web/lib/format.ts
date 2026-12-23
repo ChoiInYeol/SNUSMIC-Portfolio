@@ -8,7 +8,7 @@ export const rounded = (value: number, digits: number) => Number(value.toFixed(d
 export function pct(value: number | null | undefined, digits = 1, signed = true): string {
   if (value == null) return DASH
   const seen = rounded(value, digits)
-  return `${seen < 0 ? "-" : seen > 0 && signed ? "+" : ""}${Math.abs(seen).toFixed(digits)}%`
+  return `${seen < 0 ? "-" : seen > 0 && signed ? "+" : ""}${num(Math.abs(seen), digits)}%`
 }
 
 export function num(value: number | null | undefined, digits = 0): string {
@@ -36,6 +36,12 @@ export function ratio(value: number | null | undefined, digits = 2): string {
 
 export function date(value: string | null | undefined): string {
   return value ? value.replaceAll("-", ".") : DASH
+}
+
+/** A gain as a multiple of the price paid, as investors say it: +2,733% is 28배. */
+export function times(gain: number): string {
+  const multiple = 1 + gain / 100
+  return `${multiple >= 10 ? num(Math.floor(multiple)) : multiple.toFixed(1)}배`
 }
 
 export type Direction = "up" | "down" | "flat"

@@ -1,16 +1,30 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
+import { Suspense } from "react"
+import { cn } from "@workspace/ui/lib/utils"
 
 import { KpiList } from "@/components/kpi"
-import { PageHeader } from "@/components/page-header"
 import { ReportTable } from "@/components/report-table"
+import { IndustryScores } from "@/components/reports/industry-scores"
+import { LATER } from "@/components/reports/later"
+import { Swatch } from "@/components/reports/swatch"
+import { YearPanels } from "@/components/reports/year-panels"
 import { Section } from "@/components/section"
 import { Signed } from "@/components/signed"
+import { StockName } from "@/components/stock/stock-name"
 import { VerdictWall } from "@/components/verdict-wall"
-import { clubsData, reportPreview, reportsData } from "@/lib/data"
+import { beatShare, byReturn, clubScores, verdictOf, yearScores } from "@/lib/club-scores"
+import { clubsData, reportPreview, reportsData, shareOf } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
+import { storiesOf } from "@/lib/report-filter"
+import { industriesOf, industryLookup, industryScores } from "@/lib/report-industries"
+import type { Report } from "@/lib/schemas"
+import { resultOf, seedOf, tally, wallRows } from "@/lib/wall"
+
+type Props = PageProps<"/clubs/[club]">
+const FEW = 5 // one club writes less about an industry than all six: fewer reports than this say nothing
+const CALLS = 5
 
 export function generateStaticParams() {
   return clubsData.clubs.map((c) => ({ club: c.key }))
@@ -18,73 +32,98 @@ export function generateStaticParams() {
 
 const findClub = (key: string) => clubsData.clubs.find((c) => c.key === key)
 
-export async function generateMetadata({ params }: PageProps<"/clubs/[club]">): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const club = findClub((await params).club)
   if (!club) return { title: "학회" }
   return { title: club.label, description: `${club.label} 매수 리포트 ${num(club.score.reports)}건의 목표가 도달률과 발간 후 수익률.` }
 }
 
-export default async function ClubPage({ params }: PageProps<"/clubs/[club]">) {
+export default function ClubPage({ params }: Props) {
+  return <Suspense fallback={<div className="-mx-4 -mt-8 h-svh bg-stage sm:mx-0 sm:mt-0 sm:rounded-2xl" />}><ClubReport params={params} /></Suspense>
+}
+
+async function ClubReport({ params }: Pick<Props, "params">) {
   const club = findClub((await params).club)
   if (!club) notFound()
-  const s = club.score
-  const reports = reportsData.reports.filter((r) => r.club === club.key)
+  const everyone = wallRows(reportsData.reports), reports = reportsData.reports.filter((r) => r.club === club.key), wall = wallRows(reports)
+  const industries = industriesOf(reports, shareOf), own = [{ key: club.key, label: club.label }]
+  const score = clubScores(everyone, own)[0]!, lead = score.hit && score.usual !== null ? score.hit.mid - score.usual : null, calls = byReturn(wall)
+  const worth = { 1: "뚜렷이 높음", 0: "오차 범위 안", [-1]: "뚜렷이 낮음" }[verdictOf(score)], usual = new Map(yearScores(everyone).map((y) => [y.year, y]))
 
   return (
     <>
-      <nav aria-label="경로" className="mb-3 text-xs text-muted-foreground">
-        <Link href="/clubs" className="underline-offset-4 hover:underline">학회 비교</Link> / {club.label}
-      </nav>
-      <PageHeader
-        title={club.label}
-        description={`${date(club.first_date)}부터 발간한 리포트 ${num(club.total_reports)}건${club.archive_reports ? ` 중 2019년 7월 이전 ${num(club.archive_reports)}건은 채점하지 않았습니다` : "입니다"}.`}
-        meta={`${date(clubsData.as_of)} 종가 기준`}
-      />
-
-      <KpiList
-        items={[
-          { label: "채점한 매수 리포트", value: `${num(s.reports)}건`, detail: `시세 확보 ${num(s.priced)}건` },
-          { label: "목표가 도달률", value: pct(s.hit_rate_pct, 1, false), detail: `전체 학회 ${pct(clubsData.all.hit_rate_pct, 1, false)}` },
-          { label: "발간 후 수익률 (중앙값)", value: <Signed value={s.median_return_pct} />, detail: `승률 ${pct(s.win_rate_pct, 1, false)}` },
-          { label: "1년 수익률 (중앙값)", value: <Signed value={s.median_return_1y_pct} />, detail: `1년이 지난 ${num(s.matured_1y)}건 기준` },
-        ]}
-      />
-
-      <Section id="wall" title="리포트별 수익률" description="한 칸이 리포트 한 건입니다.">
-        <VerdictWall club={club.key} clubs={[{ key: club.key, label: club.label }]} />
-      </Section>
-
-      <Section title="연도별 성적" description="최근 연도는 목표가에 도달할 시간이 짧아 도달률이 낮게 나옵니다.">
-        <div className="rounded-xl border">
-          <Table>
-            <TableCaption className="sr-only">{club.label} 연도별 성적</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">연도</TableHead>
-                <TableHead scope="col" className="text-right">리포트</TableHead>
-                <TableHead scope="col" className="text-right">목표가 도달률</TableHead>
-                <TableHead scope="col" className="text-right">승률</TableHead>
-                <TableHead scope="col" className="text-right">수익률 중앙값</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {[...club.yearly].reverse().map((y) => (
-                <TableRow key={y.year}>
-                  <th scope="row" className="p-2 text-left font-medium tabular-nums">{y.year}</th>
-                  <TableCell className="text-right tabular-nums">{num(y.reports)}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{pct(y.hit_rate_pct, 1, false)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{pct(y.win_rate_pct, 1, false)}</TableCell>
-                  <TableCell className="text-right"><Signed value={y.median_return_pct} /></TableCell>
-                </TableRow>
+      <VerdictWall
+        club={club.key} seed={seedOf(wall)} stories={storiesOf(wall)} score={{ now: tally(wall, "now"), peak: tally(wall, "peak") }} clubs={own} industries={industries}
+        heading={
+          <header className="flex flex-col gap-3">
+            <nav aria-label="학회" className="-mx-3.5 flex gap-1 overflow-x-auto px-1 text-xs [scrollbar-width:none] sm:-mx-2.5 sm:flex-wrap sm:px-0">
+              <Link href="/clubs" className="shrink-0 rounded-full px-2.5 py-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">학회 비교</Link>
+              {clubsData.clubs.map((c) => (
+                <Link key={c.key} href={`/clubs/${c.key}`} aria-current={c.key === club.key ? "page" : undefined} className={cn("shrink-0 rounded-full px-2.5 py-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", c.key === club.key && "bg-muted font-medium text-foreground")}>{c.label}</Link>
               ))}
-            </TableBody>
-          </Table>
+            </nav>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{club.label}</h1>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {date(club.first_date)}부터 리포트 {num(club.total_reports)}건{club.archive_reports > 0 && `, 2019년 7월 이전 ${num(club.archive_reports)}건은 채점하지 않음`}. {date(clubsData.as_of)} 종가 기준
+              </p>
+            </div>
+          </header>
+        }
+      />
+
+      <Section title="다른 학회와 비교">
+        <KpiList
+          items={[
+            { label: "목표가 도달률", value: pct(score.hit?.mid, 1, false), detail: <span className="break-keep">같은 해 평균 대비 <span className="whitespace-nowrap"><Signed value={lead} />p</span>, {worth}</span> },
+            { label: "지수보다 많이 오른 리포트", value: pct(score.beat?.mid, 1, false), detail: `전체 학회 ${pct(beatShare(everyone), 1, false)}` },
+            { label: "1년 수익률 중앙값", value: <Signed value={club.score.median_return_1y_pct} />, detail: `전체 학회 ${pct(clubsData.all.median_return_1y_pct)}` },
+            { label: "평균 수익률", value: <Signed value={score.mean} />, detail: <span className="break-keep">가장 많이 오른 {num(score.left)}건을 빼면 <Signed value={score.rest} /></span> },
+          ]}
+        />
+        <div className="mt-6">
+          <YearPanels
+            panels={[{ key: club.key, label: "연도별 목표가 도달률", years: score.years }]} all={[...usual.values()]} name="이 학회" caption={`${club.label} 연도별 성적`}
+            table={{
+              head: ["연도", "리포트", "목표가 도달률", "전체 학회", "수익률 중앙값", "1년 수익률 중앙값"],
+              rows: club.yearly.map((y) => {
+                const all = usual.get(y.year)
+                return [String(y.year), `${num(y.reports)}건`, pct(y.hit_rate_pct, 0, false), pct(all?.n ? (all.hits / all.n) * 100 : null, 0, false), <Signed key="now" value={y.median_return_pct} />, <Signed key="year" value={y.median_return_1y_pct} />]
+              }),
+            }}
+          />
         </div>
       </Section>
 
-      <Section id="reports" title="전체 리포트">
-        <ReportTable {...reportPreview(reports)} clubs={[{ key: club.key, label: club.label }]} caption={`${club.label} 리포트 목록과 발간 후 성적`} onlyClub={club.key} />
+      <Section className={LATER} title="가장 많이 오르고 내린 리포트">
+        <div className="grid gap-6 md:grid-cols-2">
+          <Calls label="가장 많이 오른 리포트" rows={calls.slice(0, CALLS)} />
+          <Calls label="가장 많이 내린 리포트" rows={calls.slice(-CALLS).reverse()} />
+        </div>
+      </Section>
+
+      <Section className={LATER} title="업종별 성적" description="세로선은 이 학회의 평균, 가는 선은 95% 신뢰구간입니다. 빈 점은 10건 미만입니다.">
+        <IndustryScores rows={industryScores(wall, industryLookup(industries))} few={FEW} average={score.hit?.mid ?? null} caption={`${club.label} 업종별 목표가 도달률과 수익률`} />
+      </Section>
+
+      <Section id="reports" className={LATER} title="전체 리포트">
+        <ReportTable {...reportPreview(reports)} clubs={own} industries={industries} caption={`${club.label} 리포트 목록과 발간 후 성적`} onlyClub={club.key} />
       </Section>
     </>
+  )
+}
+
+function Calls({ label, rows }: { label: string; rows: Report[] }) {
+  return (
+    <ol aria-label={label} className="flex flex-col divide-y rounded-xl border text-sm">
+      {rows.map((r) => (
+        <li key={r.id} className="flex items-center gap-2.5 px-3 py-2">
+          <Swatch look={resultOf(r, "now")} />
+          <span className="min-w-0 flex-1 truncate font-medium"><StockName name={r.name} ticker={r.ticker} /></span>
+          <span className="text-xs text-muted-foreground tabular-nums">{date(r.date)}</span>
+          <Signed value={r.return_pct} className="min-w-18 text-right font-medium" />
+        </li>
+      ))}
+    </ol>
   )
 }
