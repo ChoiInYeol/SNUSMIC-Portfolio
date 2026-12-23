@@ -56,6 +56,9 @@ flowchart LR
 
 나머지 gold와 `apps/web/data`는 언제든 다시 만든다.
 
+**다른 저장소가 읽는 파일**: naver-stock은 이 저장소의 `apps/web/data/reports.json`에서 최근 1년 리포트의 종목(`market`, `ticker`, `date`)을 읽어 적재 목록에 더한다.
+파일 이름이나 이 세 값을 바꾸면 그쪽 `tools/daily.py`도 고친다.
+
 **공개하지 않는 것**: 네이버의 가격, 거래량, 재무 수치. 저장소와 사이트에는 계산한 순위와 백분위, 5종목 이상의 평균과 중앙값만 싣는다.
 종목 차트의 시세는 저장하지 않고 요청할 때 Yahoo에서 받는다.
 
