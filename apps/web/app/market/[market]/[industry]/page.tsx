@@ -42,7 +42,7 @@ export default function IndustryPage({ params }: Props) {
 
 /** A share too small to be ranked is listed with its name and price alone. */
 const listed = ({ market, ticker, name, industry }: Share): Listed => stockOf(ticker) ?? {
-  market, ticker, name, industry, rs: null, rs_month_ago: null, rs_weighted: null, rs_12m: null, rs_6m: null, rs_3m: null, rs_1m: null, size: null,
+  market, ticker, name, industry, rs: null, rs_month_ago: null, rs_12m: null, rs_6m: null, rs_3m: null, rs_1m: null, size: null,
   earnings: null, book: null, roe: null, growth: null, foreign: null, dividend: null, return_1m: null, return_3m: null, return_12m: null, from_high: null,
 }
 

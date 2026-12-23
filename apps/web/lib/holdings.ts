@@ -17,9 +17,8 @@ export const HELD = portfolio.positions.map((p) => ({
 }))
 export type HeldShare = (typeof HELD)[number]
 
-// The book does not state the rate its US shares were valued at. The paper account, valued the same evening, tells it by its numbers.
-const dollar = account?.positions.find((p) => p.market === "US" && p.shares > 0)
-export const BOOK_USDKRW = dollar ? dollar.value_krw / (dollar.shares * dollar.price) : ideasData.usdkrw
+/** The rate the book's US shares were valued at. Without any, no return depends on it. */
+export const BOOK_USDKRW = portfolio.usdkrw ?? ideasData.usdkrw
 
 // The book's own last day, in %, for before the first prices arrive and when none do.
 const line = navData.dates.at(-1) === portfolio.as_of ? navData.lines.find((l) => l.key === portfolio.strategy)?.values : undefined

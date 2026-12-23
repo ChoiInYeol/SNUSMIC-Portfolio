@@ -61,7 +61,7 @@ def summarize(rows: list[dict], group: str) -> dict:
     }
 
 
-GITHUB_RAW_BASE = "https://github.com/ChoiInYeol/SNUSMIC-Portfolio/blob/main"
+GITHUB_RAW_BASE = "https://github.com/ChoiInYeol/verdict-archive/blob/main"
 
 
 def _url_encode_path(path_str: str) -> str:

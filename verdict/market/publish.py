@@ -20,7 +20,7 @@ from verdict import lake
 from verdict.files import replace_atomic
 from verdict.market import history, index_trend, naver
 
-RS_FIELDS = ("market", "ticker", "name", "industry", "rs", "rs_month_ago", "rs_weighted", "rs_12m", "rs_6m", "rs_3m", "rs_1m",
+RS_FIELDS = ("market", "ticker", "name", "industry", "rs", "rs_month_ago", "rs_12m", "rs_6m", "rs_3m", "rs_1m",
              "return_1m", "return_3m", "return_12m", "from_high", "size", "earnings", "book", "roe", "growth", "foreign", "dividend")
 INDUSTRY_FIELDS = ("market", "industry", "stage", "rs", "rs_month_ago", "return_1m", "return_3m")
 

@@ -91,6 +91,7 @@ def build_strategy(model: dict, book: dict, forward: dict, robustness: dict, fun
         "nav_krw": book["nav_krw"], "return_pct": book["return_pct"],
         "stocks_weight_pct": round(100 - book["parked_weight_pct"] - book["cash_weight_pct"], 2),
         "parked_weight_pct": book["parked_weight_pct"], "parking_name": book["parking_name"], "cash_weight_pct": book["cash_weight_pct"],
+        "usdkrw": next((p["fx"] for p in positions if p["market"] == "US"), None),  # what its US shares were valued at
         "slots": book["slots"],
         "positions": [{
             "ticker": p["ticker"], "market": p["market"], "name": p["name"], "entry_date": p["entry_date"],

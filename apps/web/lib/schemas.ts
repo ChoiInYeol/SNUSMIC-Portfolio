@@ -167,6 +167,7 @@ export const StrategyPageSchema = z.object({
     strategy: z.string(), stale: z.boolean(),
     as_of: day, start: day, initial_krw: num, nav_krw: num, return_pct: num,
     stocks_weight_pct: num, parked_weight_pct: num, parking_name: z.string(), cash_weight_pct: num,
+    usdkrw: num.positive().nullable(), // the rate its US shares were valued at; null when it holds none
     slots: z.object({ max_positions: z.number().int(), open: z.number().int(), available: z.number().int() }),
     positions: z.array(Position),
     buy_candidates: z.array(z.object({ ticker: z.string(), market, name: z.string(), basis_date: day.nullable(), reason: z.string() })),
@@ -259,7 +260,7 @@ export type BookPosition = z.infer<typeof MarketSchema>["book"]["positions"][num
 const rank = z.number().int().min(1).max(99).nullable() // percentile in the market: 99 is cheapest, most profitable, fastest growing…
 const StockSchema = z.object({
   market, ticker: z.string(), name: z.string(), industry: z.string().nullable(), rs, rs_month_ago: rs.nullable(),
-  rs_weighted: rs.nullable(), rs_12m: rs.nullable(), rs_6m: rs.nullable(), rs_3m: rs.nullable(), rs_1m: rs.nullable(),
+  rs_12m: rs.nullable(), rs_6m: rs.nullable(), rs_3m: rs.nullable(), rs_1m: rs.nullable(),
   size: z.number().int().positive().nullable(), // rank by market value, 1 is the largest
   earnings: rank, book: rank, roe: rank, growth: rank, foreign: rank, dividend: rank,
   return_1m: maybe, return_3m: maybe, return_12m: maybe, from_high: maybe,

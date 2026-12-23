@@ -98,7 +98,7 @@ export default function FactoryPage() {
       <Section id="notes" title="유의 사항">
         <ul className="flex max-w-3xl list-disc flex-col gap-1 ps-4 text-sm/relaxed break-keep text-muted-foreground">
           <li>그 뒤 기간도 연구하며 이미 본 기간이라 완전히 새로운 시험은 아닙니다.</li>
-          <li>리포트 신호 묶음은 여기서 고른 설정의 성적입니다. <Link href="/strategy/growth" className="tap-area underline underline-offset-4">신호 조합</Link>의 신호 묶음은 조건별 평균으로 정한 다른 설정입니다.</li>
+          <li>리포트 신호 조합은 고른 기간의 성적으로 뽑은 설정입니다. <Link href="/strategy/growth" className="tap-area underline underline-offset-4">신호 조합</Link> 화면의 신호 묶음은 조건별 평균으로 정한 다른 설정입니다.</li>
           <li>거래세, 수수료, 슬리피지를 반영했고 개별 종목의 배당은 제외했습니다. 상장폐지된 종목도 포함합니다.</li>
           <li>논문 전략은 상위 종목을 사는 쪽만 옮겼습니다. 재무제표 자료가 없어 가치와 수익성 전략은 시험하지 못했습니다.</li>
         </ul>

@@ -105,9 +105,9 @@ def main():
         print(f"Vercel root directory set to {WEB_ROOT}.", flush=True)
     secret = secrets.token_urlsafe(32)
     env = {"TELEGRAM_BOT_TOKEN": bot, "TELEGRAM_CHAT_ID": chat, "TELEGRAM_ALLOWED_USER_ID": owner,
-           "TELEGRAM_WEBHOOK_SECRET": secret, "TELEGRAM_GITHUB_REPOSITORY": repo,
+           "TELEGRAM_WEBHOOK_SECRET": secret,
            "TELEGRAM_REFRESH_ENABLED": "false" if read_only else "true",
-           # Vercel Cron sends this as a bearer token to /api/cron/refresh (vercel.json).
+           # Vercel's schedules send this as a bearer token to /api/cron/* (apps/web/vercel.json).
            "CRON_SECRET": secrets.token_urlsafe(32)}
     # A nonempty sentinel disables additional rooms when the allowlist is empty; the route ignores it.
     env["TELEGRAM_ALLOWED_CHAT_IDS"] = rooms or "none"

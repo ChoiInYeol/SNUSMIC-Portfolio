@@ -131,9 +131,6 @@ def compute_wealth_simulation_multi(
     def gain_pct(final: float) -> float | None:
         return round((final - final_contrib) / final_contrib * 100, 1) if final_contrib else None
 
-    wealth_vals = pd.Series([s["strategy_value"] for s in series])
-    sim_mdd = round(float((wealth_vals / wealth_vals.cummax() - 1).min()) * 100, 2) if len(wealth_vals) > 1 else 0.0
-
     bench_finals = {name: series[-1].get(f"{name}_value", 0) for name in benchmarks}
 
     return {
@@ -153,6 +150,5 @@ def compute_wealth_simulation_multi(
         "final_benchmark_values": bench_finals,
         "strategy_gain_on_contributed_pct": gain_pct(final_strat),
         "benchmark_gain_on_contributed_pct": {name: gain_pct(v) for name, v in bench_finals.items()},
-        "strategy_mdd_pct": sim_mdd,
         "series": series,
     }
