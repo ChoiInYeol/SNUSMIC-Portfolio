@@ -61,7 +61,7 @@ def daily(symbols: list[str], start: dt.date, end: dt.date, *, after: dt.date | 
         if symbol in names:
             record_raw_prices("yfinance_hours", names[symbol], days, library="yfinance",
                               request={"ticker": symbol, "interval": "60m", "period": "5d", "close": "as stated beside the hours"})
-    return pd.concat(built, axis=1).swaplevel(axis=1).combine_first(bars)[bars.columns]
+    return pd.concat(built, axis=1, names=bars.columns.names[::-1]).swaplevel(axis=1).combine_first(bars)[bars.columns]
 
 
 def rows(bars: pd.DataFrame, symbol: str) -> pd.DataFrame:

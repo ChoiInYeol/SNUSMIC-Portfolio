@@ -13,9 +13,9 @@ FIELDS = ["Open", "High", "Low", "Close", "Volume"]
 
 
 def answer(closes: dict[str, dict[pd.Timestamp, float]], volume=1000.0) -> pd.DataFrame:
-    """What yf.download returns: (field, symbol) columns, no row for a day nobody has."""
+    """What yf.download returns: (field, symbol) columns in its own order and under its own names, no row for a day nobody has."""
     close = pd.DataFrame(closes).sort_index()
-    return pd.concat({field: close * 0 + volume if field == "Volume" else close for field in FIELDS}, axis=1)
+    return pd.concat({field: close * 0 + volume if field == "Volume" else close for field in sorted(FIELDS)}, axis=1, names=["Price", "Ticker"])
 
 
 def hours(day: pd.Timestamp, *closes: float) -> pd.DataFrame:
