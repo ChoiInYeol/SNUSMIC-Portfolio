@@ -21,10 +21,7 @@ from verdict import lake
 
 WEBHOOK_URL = "https://verdict-archive.vercel.app/api/telegram/webhook"
 PUBLIC_COMMANDS = [
-    {"command": "buy", "description": "매수 후보와 수량 (예: /buy 3000만)"},
-    {"command": "follow", "description": "모델 비중대로 매수할 때 수량"},
-    {"command": "holdings", "description": "모델 보유와 손절가"},
-    {"command": "trades", "description": "체결 내역"},
+    {"command": "buy", "description": "보유 종목과 수량 (예: /buy 3000만)"},
     {"command": "help", "description": "도움말"},
 ]
 ADMIN_COMMANDS = PUBLIC_COMMANDS + [{"command": "refresh", "description": "데이터 갱신"}]

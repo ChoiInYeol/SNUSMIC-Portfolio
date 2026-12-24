@@ -4,19 +4,17 @@
 
 [![Daily Refresh](https://github.com/ChoiInYeol/verdict-archive/actions/workflows/refresh-daily.yml/badge.svg)](https://github.com/ChoiInYeol/verdict-archive/actions/workflows/refresh-daily.yml)
 
-여섯 대학 투자학회(서울대 SMIC, 연세대 YIG, 성균관대 STAR, 고려대 KUVIC, 이화여대 EIA, 홍익대 VOERA)가 공개한 리서치 리포트에서 목표가와 투자의견을 뽑아, 발간 뒤의 실제 주가로 채점한다. 같은 리포트를 신호로 쓰는 전략과 지수가 추세장일 때만 개별 종목을 사는 전략을 백테스트하고, 매일 저녁 매수 후보를 싣는다.
+여섯 대학 투자학회(서울대 SMIC, 연세대 YIG, 성균관대 STAR, 고려대 KUVIC, 이화여대 EIA, 홍익대 VOERA)가 공개한 리서치 리포트에서 목표가와 투자의견을 뽑아, 발간 뒤의 실제 주가로 채점한다. 이 리포트를 신호로 쓰는 전략 하나를 매일 저녁 판단하고, 그 기록을 고치지 않고 쌓는다.
 
 **사이트: [verdict-archive.vercel.app](https://verdict-archive.vercel.app)** · 건수와 수익률은 매일 바뀌므로 여기 적지 않는다.
 
 | 화면 | 볼 수 있는 것 |
 |---|---|
-| 오늘 | 지금 사고팔 것이 있는지, 두 전략이 다음 판단까지 얼마나 남았는지 |
-| 매수 후보 | 투자금을 넣으면 현재가로 계산한 주수와 손절가 |
-| 보유 | 모델 포트폴리오와 모의 계좌의 현재가, 손절가까지 남은 거리, 끝난 매매 전체 |
-| 전략 | 원하는 날부터 지수와 비교한 성과, 지수 추세, 신호 조합 지도, 실험, 알파 팩토리 |
-| 시장 | 업종 이동 지도와 업종별 페이지, 13가지 조건으로 종목 찾기 |
-| 종목 | 국내·미국 2,272종목의 캔들 차트와 그 위의 리포트·목표가·모델 매매, RS, 시장 안 순위 |
-| 리포트 | 리포트 한 건이 한 칸인 성적표, 학회 비교, 두 배 오른 종목의 특징 |
+| 오늘 | 오늘 사고팔 것이 있는지, 리포트 한 건이 한 칸인 성적표 |
+| 리포트 | 전체 목록, 업종별 성적, 학회 비교, 두 배 오른 종목의 특징 |
+| 전략 | 리포트 듀얼 모멘텀의 보유와 수량, 지수와 비교한 성과, 모의 계좌. 지수 추세, 신호 조합 지도, 실험, 알파 팩토리 |
+| 종목 (검색) | 국내·미국 2,272종목의 캔들 차트와 그 위의 리포트·목표가, RS, 시장 안 순위 |
+| 시장과 업종 (검색, 화면 아래 링크) | 업종 이동 지도와 업종별 페이지, 13가지 조건으로 종목 찾기 |
 
 ## 읽는 법과 한계
 
@@ -29,7 +27,7 @@
 - **시장과 업종**: 비공개로 모은 네이버 증권 자료에서 계산한 순위, 백분위, 평균만 싣는다. 원래 수치는 싣지 않는다. 과거의 업종 흐름도 지금의 분류로 계산한다.
 - **생존 편향**: 미국 종목은 지금 큰 회사만 있어 과거 성적이 실제보다 좋게 나온다.
 - **자동 추출**: 목표가와 의견은 자동으로 읽으므로 오류가 있다. 사람이 원문과 대조한 교정은 `data/silver/reference/corrections.json`에 있다.
-- **모의 계좌**: 대표 전략을 따르는 납입식 계좌다([docs/FUNDED-ACCOUNT.md](docs/FUNDED-ACCOUNT.md)). 2026-12-22부터 실제 시세로 기록하고 그 전은 백테스트다.
+- **전략**: 과거 결과를 보고 2026-12-23에 만든 규칙이다. 그 전의 성과는 백테스트이고, 그 뒤의 기록만 증거다([docs/STRATEGY.md](docs/STRATEGY.md)).
 
 그 밖의 알려진 한계는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#알려진-한계)에 있다.
 
@@ -54,7 +52,7 @@ npm install && npm run dev        # http://localhost:3000. 커밋된 데이터�
 uv sync
 uv run va check                   # pytest, 웹 테스트, lint, 타입, 빌드를 동시에
 uv run va steps                   # 저녁 갱신의 단계
-uv run va refresh --from backtest # 저장된 시세로 백테스트부터 다시
+uv run va refresh --from reports  # 저장된 시세로 채점부터 다시
 ```
 
 계정이나 키는 필요 없다. 다만 2026-12-11까지의 국내 시세 아카이브(`cache/marcap/`, 약 400MB)는 원본이 삭제돼 비공개 백업에서 복원해야 처음부터 계산할 수 있다([docs/OPS.md](docs/OPS.md)).
@@ -67,7 +65,7 @@ uv run va refresh --from backtest # 저장된 시세로 백테스트부터 다�
 | [OPS](docs/OPS.md) | 예약, 배포, 비밀 값, 장애 대응 |
 | [DATA-LAYERS](docs/DATA-LAYERS.md) | 데이터 배치 |
 | [ALPHA-FACTORY](docs/ALPHA-FACTORY.md) | 전략 파일 쓰는 법과 실험 결과 |
-| [PORTFOLIO](docs/PORTFOLIO.md), [FUNDED-ACCOUNT](docs/FUNDED-ACCOUNT.md), [TELEGRAM-COMMANDS](docs/TELEGRAM-COMMANDS.md) | 모델 포트폴리오, 모의 계좌, 봇 |
+| [STRATEGY](docs/STRATEGY.md), [TELEGRAM-COMMANDS](docs/TELEGRAM-COMMANDS.md) | 전략의 규칙과 증거, 모의 계좌, 저녁 알림, 봇 |
 | [CHANGELOG](docs/CHANGELOG.md) | 변경 이력 |
 
 각 PDF는 한 번만 내려받고 공개된 게시물만 모은다.

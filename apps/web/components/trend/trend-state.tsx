@@ -2,7 +2,7 @@ import { GapChart } from "@/components/trend/gap-chart"
 import type { TrendIndex } from "@/lib/schemas"
 import { monthDay, stateWord } from "@/lib/trend"
 
-import { DaysLeft, GapNow, ToAverage } from "./gap-now"
+import { GapNow, NextDecision, ToAverage } from "./gap-now"
 
 /** One index: what the last month end decided, how far it stands from its 200-day average now, and when it is decided again. */
 export function TrendState({ index: i, action }: { index: TrendIndex; action?: React.ReactNode }) {
@@ -20,7 +20,7 @@ export function TrendState({ index: i, action }: { index: TrendIndex; action?: R
       <GapChart name={i.name} dates={i.chart.dates} gap={i.chart.gap} />
       <dl className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t pt-3 text-xs [&_dd]:inline [&_dd]:font-medium [&_dt]:me-1.5 [&_dt]:inline [&_dt]:text-muted-foreground">
         <div><dt>200일선까지</dt><dd className="tabular-nums"><ToAverage index={now} /></dd></div>
-        <div><dt>다음 판단</dt><dd>{monthDay(i.next)} 종가<DaysLeft day={i.next} /></dd></div>
+        <div><dt>다음 판단</dt><dd><NextDecision day={i.next} /></dd></div>
         {action ? <div>{action}</div> : <div><dt>보유</dt><dd>{i.up ? `RS 상위 ${i.shares.length}종목` : "올웨더"}</dd></div>}
       </dl>
     </article>

@@ -5,8 +5,7 @@ import { useMemo } from "react"
 
 import { useNow } from "@/components/live/use-now"
 import { Signed } from "@/components/signed"
-import { NEAR, returnNow, roomTo, type Returned } from "@/lib/book"
-import { pct, price as money } from "@/lib/format"
+import { price as money } from "@/lib/format"
 import { stampOf } from "@/lib/moments"
 import type { Quote } from "@/lib/prices/contract"
 import { useQuote, useQuotes } from "@/lib/prices/use-quote"
@@ -48,35 +47,6 @@ export function LiveDayChange({ ticker, fallback = null, className }: { ticker: 
   const quote = useFresh(ticker)
   const value = quote?.previous ? (quote.price / quote.previous - 1) * 100 : fallback
   return <Tick value={value}><Signed value={value} className={className} /></Tick>
-}
-
-/** The return of a share the model holds. `usdkrw` is the exchange rate its return was published at. */
-export function LiveReturn({ held, usdkrw, className }: { held: Returned; usdkrw: number; className?: string }) {
-  const value = returnNow(held, useFreshQuotes([held.ticker, "USDKRW"]), usdkrw)
-  return <Tick value={value}><Signed value={value} className={className} /></Tick>
-}
-
-/** How far the price may still fall before the stop, in % of the price. At or below it the text says so. */
-export function LiveToStop({ ticker, stop, close, className }: { ticker: string; stop: number; close: number; className?: string }) {
-  const quote = useFresh(ticker)
-  const room = roomTo(stop, quote?.price ?? close)
-  return <Tick value={room} className={cn(room <= 0 && "font-semibold text-down", className)}>{room <= 0 ? "손절가 이탈" : pct(-room)}</Tick>
-}
-
-const WIDE = 40 // % of the price: a bar this long or longer is full
-
-/** The same, with a bar as long as the room: a short one is close to being sold. */
-export function LiveStopScale({ ticker, stop, close, className }: { ticker: string; stop: number; close: number; className?: string }) {
-  const quote = useFresh(ticker)
-  const room = roomTo(stop, quote?.price ?? close)
-  return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      <span aria-hidden className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-muted">
-        <span className={cn("block h-full rounded-full motion-safe:transition-[width]", room <= NEAR ? "bg-down" : "bg-foreground/35")} style={{ width: `${Math.min(Math.max(room / WIDE, 0.04), 1) * 100}%` }} />
-      </span>
-      <LiveToStop ticker={ticker} stop={stop} close={close} className="w-16 text-right" />
-    </span>
-  )
 }
 
 /** One stamp for each market among the shares shown, taken from the latest trade: a single halted share says nothing about the rest. */

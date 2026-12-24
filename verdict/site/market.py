@@ -12,8 +12,8 @@ FUNDS = PARKED | {small: PARKED[large] for large, small in SMALLER.items()}  # w
 STANDINGS = ("size", "earnings", "book", "roe", "growth", "foreign", "dividend")  # market/publish.py standings()
 
 
-def build_market(rs: dict, book: dict, names: dict[tuple[str, str], str]) -> tuple[dict, dict]:
-    """Industries with the RS of every share in them, the model book's place among them, and the share list."""
+def build_market(rs: dict, names: dict[tuple[str, str], str]) -> tuple[dict, dict]:
+    """Industries with the RS of every share in them, and the share list."""
     stocks = [{
         "market": r["market"], "ticker": r["ticker"], "name": names[r["market"], r["ticker"]], "industry": r["industry"] or None, "rs": round(r["rs"]),
         **{k: None if r[k] is None else round(r[k]) for k in ("rs_month_ago", "rs_12m", "rs_6m", "rs_3m", "rs_1m", *STANDINGS)},
@@ -32,12 +32,8 @@ def build_market(rs: dict, book: dict, names: dict[tuple[str, str], str]) -> tup
             "spread": [s["rs"] for s in own],
             "leaders": [{"ticker": s["ticker"], "name": s["name"], "rs": s["rs"]} for s in own[:LEADERS]],
         })
-    industry = {(s["market"], s["ticker"]): s["industry"] for s in stocks}
-    positions = [{"market": p["market"], "ticker": p["ticker"], "industry": industry.get((p["market"], p["ticker"]))}
-                 for p in sorted(book["positions"], key=lambda p: -p["weight_pct"])]
     as_of = max(rs["as_of"].values())
-    market = {"as_of": as_of, "as_of_by_market": rs["as_of"], "industries": industries, "book": {"as_of": book["as_of"], "positions": positions}}
-    return market, {"as_of": as_of, "stocks": stocks}
+    return {"as_of": as_of, "as_of_by_market": rs["as_of"], "industries": industries}, {"as_of": as_of, "stocks": stocks}
 
 
 def build_universe(rs: dict, stocks: list[dict], rows: list[dict], names: dict[tuple[str, str], str], boards: dict[str, str]) -> dict:

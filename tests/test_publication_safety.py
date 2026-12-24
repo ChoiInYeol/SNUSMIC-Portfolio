@@ -2,46 +2,10 @@
 from __future__ import annotations
 
 import datetime as dt
-import json
 
-import pandas as pd
 import pytest
 
-from verdict import lake
-from verdict.backtest import compare, fx
 from verdict.ops import health
-from verdict.portfolio import forward
-
-
-@pytest.mark.parametrize("open_price", [None, float("nan"), float("inf"), -float("inf"), 0.0, -1.0])
-def test_invalid_open_never_becomes_nonfinite_return(monkeypatch, open_price):
-    frame = pd.DataFrame({"open": [open_price], "close": [100.0]}, index=pd.to_datetime(["2024-01-03"]))
-    monkeypatch.setattr(forward, "_load_price", lambda *args: frame)
-    scored = forward._score_entry({"ticker": "TEST", "market": "KR"}, dt.date(2024, 1, 2))
-    assert scored is not None
-    # Either explicitly unavailable or the documented finite close proxy, never NaN.
-    json.dumps(scored, allow_nan=False)
-    if scored["entry_price"] is not None:
-        assert scored["entry_price"] == 100.0
-        assert scored["return_pct"] == 0.0
-
-
-@pytest.mark.parametrize("bad_close", [None, float("nan"), float("inf"), 0.0, -1.0])
-def test_missing_valuation_is_retained_as_unavailable(monkeypatch, bad_close):
-    frame = pd.DataFrame({"open": [100.0], "close": [bad_close]}, index=pd.to_datetime(["2024-01-03"]))
-    monkeypatch.setattr(forward, "_load_price", lambda *args: frame)
-    scored = forward._score_entry({"ticker": "TEST", "market": "KR"}, dt.date(2024, 1, 2))
-    assert scored is not None
-    assert scored["return_pct"] is None
-    json.dumps(scored, allow_nan=False)
-
-
-def test_missing_price_file_does_not_remove_signal_from_coverage(monkeypatch):
-    monkeypatch.setattr(forward, "_load_price", lambda *args: None)
-    scored = forward._score_entry({"ticker": "MISSING", "market": "KR"}, dt.date(2024, 1, 2))
-    assert scored is not None
-    assert scored["ticker"] == "MISSING"
-    assert scored["return_pct"] is None
 
 
 def test_csv_health_count_handles_quoted_multiline_records(tmp_path):
@@ -80,38 +44,34 @@ def test_strict_publication_json_rejects_nonfinite_and_malformed(tmp_path, text)
     assert not health._strict_json(path)
 
 
-@pytest.fixture(scope="module")
-def published_texts():
-    return (lake.GOLD_BACKTEST.read_text(encoding="utf-8"), (lake.GOLD_SIGNALS / "latest.json").read_text(encoding="utf-8"))
+def evening(**changes) -> dict:
+    ideas = {"as_of": "2026-12-24", "trend": {"next": "2026-12-30"}, "items": [{"weight_pct": 60.0}, {"weight_pct": 40.0}]}
+    return {**ideas, **changes}
 
 
-@pytest.fixture
-def published_shapes(published_texts, tmp_path, monkeypatch):
-    back, latest = (json.loads(text) for text in published_texts)  # fresh copies: each case mutates them
-    back_path = tmp_path / "back.json"
-    latest_path = tmp_path / "latest.json"
-    monkeypatch.setattr(health, "BACKTEST_PATH", back_path)
-    monkeypatch.setattr(health, "SIGNALS_LATEST", latest_path)
-    return back, latest, back_path, latest_path
+NAV = {"dates": ["2026-12-23", "2026-12-24"], "strategies": {"steady": [100, 101]}, "benchmarks": {"KOSPI": [100, 99]}}
 
 
-SHAPE_CORRUPTIONS = {
-    "backtest.multi_strategy=null": lambda back, latest: back.update(multi_strategy=None),
-    "backtest.multi_strategy=[]": lambda back, latest: back.update(multi_strategy=[]),
-    "latest.slots=str": lambda back, latest: latest.update(slots="invalid"),
-    "latest.counts.open_positions=bool": lambda back, latest: latest["counts"].update(open_positions=True),
-    "latest.counts.open_positions=999": lambda back, latest: latest["counts"].update(open_positions=999),
-    "latest.headline_strategy=unknown": lambda back, latest: latest.update(headline_strategy="MISSING"),
-}
+@pytest.mark.parametrize("ideas, nav, said", [
+    (evening(), NAV, []),
+    (None, NAV, ["trend"]),
+    (evening(items="invalid"), NAV, ["trend"]),
+    (evening(as_of="soon"), NAV, ["ISO", "ends on"]),
+    (evening(as_of="2999-01-01"), NAV, ["future", "ends on"]),
+    (evening(items=[{"weight_pct": 60.0}]), NAV, ["whole portfolio"]),
+    (evening(items=[{"weight_pct": 60.0}, {"weight_pct": 60.0}]), NAV, ["whole portfolio"]),
+    (evening(items=[{"weight_pct": 110.0}, {"weight_pct": -10.0}]), NAV, ["positive"]),
+    (evening(), None, ["every line"]),
+    (evening(), {**NAV, "benchmarks": {"KOSPI": [100]}}, ["every line"]),
+    (evening(), {"dates": ["2026-12-22", "2026-12-23"], "strategies": {"steady": [100, 101]}}, ["ends on"]),
+])
+def test_a_broken_portfolio_is_reported_not_silently_published(ideas, nav, said):
+    issues = health._strategy_issues(ideas, nav)
+    assert len(issues) == len(said) and all(word in issue for word, issue in zip(said, issues))
 
 
-@pytest.mark.parametrize("mutate", SHAPE_CORRUPTIONS.values(), ids=SHAPE_CORRUPTIONS.keys())
-def test_shape_corruption_is_reported_not_silently_published(published_shapes, mutate):
-    back, latest, back_path, latest_path = published_shapes
-    mutate(back, latest)
-    back_path.write_text(json.dumps(back), encoding="utf-8")
-    latest_path.write_text(json.dumps(latest), encoding="utf-8")
-    assert health._shape_issues()
+def test_the_published_files_pass_their_own_check():
+    assert health._shape_issues() == []
 
 
 @pytest.mark.parametrize("instant, as_of, stale", [
@@ -121,27 +81,13 @@ def test_shape_corruption_is_reported_not_silently_published(published_shapes, m
     ("2026-10-26T11:00:00+00:00", "2026-10-19", True),
 ])
 def test_health_freshness_counts_only_completed_exchange_sessions(instant, as_of, stale):
-    issues = health.diagnose({"backtest_as_of": as_of}, None, now=dt.datetime.fromisoformat(instant))
+    issues = health.diagnose({"strategy_as_of": as_of}, None, now=dt.datetime.fromisoformat(instant))
     assert any("세션 이상 누락" in issue for issue in issues) is stale
-
-
-@pytest.mark.parametrize("feed", ["load_nasdaq", "load_gld", "load_usdkrw"])
-def test_required_benchmark_failure_aborts_instead_of_substituting_a_proxy(monkeypatch, feed):
-    observed = pd.Series([100.0, 101.0], index=pd.to_datetime(["2026-10-22", "2026-10-23"]))
-    for name in ("load_kospi", "load_sp500", "load_nasdaq", "load_gld", "load_usdkrw"):
-        monkeypatch.setattr(compare, name, lambda: observed)
-    def fail():
-        raise RuntimeError("required feed unavailable")
-    monkeypatch.setattr(compare, feed, fail)
-    monkeypatch.setattr(fx, "set_usdkrw", lambda value: pytest.fail("must not commit partial market inputs"))
-    with pytest.raises(RuntimeError, match="required feed unavailable"):
-        compare.load_benchmarks()
 
 
 def test_one_stalled_market_blocks_even_when_the_other_is_current():
     now = dt.datetime.fromisoformat("2026-12-14T12:00:00+00:00")
-    metrics = {"backtest_as_of": "2026-12-11", "latest_bar": {"KR": "2026-11-16", "US": "2026-12-11"},
-               "signals_latest_exists": True, "backtest_json_valid": True, "signals_json_valid": True,
+    metrics = {"strategy_as_of": "2026-12-11", "latest_bar": {"KR": "2026-11-16", "US": "2026-12-11"},
                "report_performance_json_valid": True, "manifest_pdfs": 1, "transcripts_md": 1,
                "parsed_rows": 1, "performance_rows": 1, "priced_rows": 900}
     issues = health.diagnose(metrics, {"priced_rows": 1000}, now=now)
@@ -155,26 +101,11 @@ def test_one_stalled_market_blocks_even_when_the_other_is_current():
     assert [note[:5] for note in health.warnings_for(metrics, None, now=now)] == ["한국 시세"]
 
 
-def test_an_account_is_stale_only_when_it_missed_a_close():
-    book = {"positions": [{"market": "KR", "quote_date": "2026-12-22"}, {"market": "US", "quote_date": "2026-12-21"}]}
-    assert health.account_behind({"marks": {"KR": "2026-12-21", "US": "2026-12-21"}}, book)
-    assert not health.account_behind({"marks": {"KR": "2026-12-22", "US": "2026-12-21"}}, book)
-    assert not health.account_behind({"marks": {"KR": "2026-12-22", "US": "2026-12-22"}}, book)
-
-
-def test_a_share_in_use_with_an_old_price_is_named(tmp_path, monkeypatch):
-    monkeypatch.setattr(lake, "SILVER_PRICES", tmp_path)
-    for name, day in (("US_NOW", "2026-12-23"), ("US_LATE", "2026-12-22"), ("KR_000001", "2026-12-22")):
-        (tmp_path / f"{name}.csv").write_text(f"date,close\n{day},1\n", encoding="utf-8")
-    share = {ticker: {"market": market, "ticker": ticker, "name": ticker} for market, ticker in (("US", "NOW"), ("US", "LATE"), ("KR", "000001"))}
-    late = health.late_prices({"US": "2026-12-23", "KR": "2026-12-22"}, {"open_positions": [share["NOW"], share["LATE"]], "buy_signals": []},
-                              {"positions": [share["LATE"], share["000001"]]})
+def test_a_holding_with_an_old_price_is_named():
+    share = {"market": "US", "name": "LATE", "quote_date": "2026-12-22"}
+    ideas = {"items": [share, {**share, "name": "NOW", "quote_date": "2026-12-23"}], "waiting": [{"market": "KR", "name": "가나", "quote_date": "2026-12-22"}]}
+    late = health.late_prices({"US": "2026-12-23", "KR": "2026-12-22"}, ideas)
     assert late == ["LATE 2026-12-22"] and "LATE" in health.warnings_for({"late_prices": late}, None)[0]
-
-
-def test_a_stopped_account_is_named_in_the_message():
-    notes = health.warnings_for({"accounts_stale": True}, None)
-    assert len(notes) == 1 and "모의 계좌" in notes[0]
 
 
 def test_market_data_is_reported_from_the_second_missing_session():

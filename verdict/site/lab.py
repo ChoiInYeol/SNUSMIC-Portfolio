@@ -1,7 +1,7 @@
-"""lab.json, trend.json and overfit.json: backtests that are not the published strategies, and how far settings matter."""
+"""lab.json, trend.json and overfit.json: backtests that are not the published strategy, and how far settings matter."""
 from __future__ import annotations
 
-from verdict.site.catalog import BENCHMARKS, INDEXES, PARKED, RETIRED, RS_RULES, STRATEGIES
+from verdict.site.catalog import BENCHMARKS, INDEXES, PARKED, RETIRED, RS_RULES
 from verdict.site.page import num
 
 
@@ -59,8 +59,9 @@ def build_trend(now: dict, tests: dict) -> dict:
 
 
 def build_overfit(tests: dict) -> dict:
-    """One entry per rule: how many settings were run, the ones in use against the index, and the four checks."""
-    named = [(key, STRATEGIES[key][0] if key in STRATEGIES else RETIRED[key], t) for key, t in tests["strategies"].items()]
+    """One entry per rule: how many settings were run, the ones in use against the index, and the four checks. The runs of
+    2026-12-23 are kept as they are: the strategies they retired are gone."""
+    named = [(key, RETIRED[key], t) for key, t in tests["strategies"].items()]
     named += [(key, POOL_NAMES[key], t) for key, t in tests["slots"].items()]
     rules = [{"key": key, "name": name, "index": BENCHMARKS.get(t["index"], t["index"]), **{k: t[k] for k in ("settings", "cagr", "index_cagr", "bootstrap", "passed")},
               "neighbours": {"beat": t["neighbours"]["beat"]}, "pbo": {"below_median": t["pbo"]["below_median"]},

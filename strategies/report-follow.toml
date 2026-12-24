@@ -1,4 +1,4 @@
-name = "리포트 추종 (대표 전략)"
+name = "리포트 추종"
 source = "이 사이트의 추세추종 + 4자산 균등 (verdict/backtest/parking.py)"
 idea = "새 매수 리포트가 나오면 다음 거래일에 사고, 고점에서 충분히 내리면 판다"
 universe = "REPORTS"

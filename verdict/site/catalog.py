@@ -1,8 +1,5 @@
-"""Human names and rule summaries for every published strategy and club.
-
-The backtest writes keys and numbers; this module is the one place that says what a key means.
-site/export.py fails when the backtest produces a strategy key that is missing here.
-"""
+"""What people call every club, strategy, index and setting. The pipeline writes keys and numbers; this module is the one
+place that says what a key means, and site/export.py fails on a key that is missing here."""
 from __future__ import annotations
 
 # The funds held while an index does not trend up (backtest/allweather.py), as a reader knows them.
@@ -19,14 +16,10 @@ CLUBS: dict[str, str] = {
 
 INDEXES: dict[str, str] = {"KOSPI200": "코스피 200", "KOSDAQ150": "코스닥 150"}
 
-BENCHMARKS: dict[str, str] = {"NASDAQ100": "나스닥 100", "SP500": "S&P 500", "KOSPI200": "코스피 200",
+BENCHMARKS: dict[str, str] = {"KOSPI": "코스피", "KOSPI200": "코스피 200", "NASDAQ100": "나스닥 100", "SP500": "S&P 500",
                               "US_TOP10": "미국 시총 상위 10", "KR_TOP10": "한국 시총 상위 10"}
 
-# key: (name, family, rule summary)
-STRATEGIES: dict[str, tuple[str, str]] = {
-    "W_allweather_chandelier": ("추세추종 + 4자산 균등", "매수 리포트가 나오면 다음 거래일 시가에 매수하고, 트레일링 스탑으로 매도합니다. 대기자금은 금, 나스닥, S&P 500, 코스피에 25%씩 투자합니다."),
-    "S_msharpe": ("최대 샤프", "리포트 종목을 샤프 비율이 가장 높은 비중으로 매달 리밸런싱합니다. 종목당 최대 15%입니다."),
-}
+STRATEGIES: dict[str, str] = {"steady": "리포트 듀얼 모멘텀"}
 
 # Monthly relative-strength portfolios (verdict/market/backtest.py RULES): name, what it holds
 RS_RULES: dict[str, tuple[str, str]] = {
@@ -83,4 +76,4 @@ GOALS: dict[tuple[str, str], str] = {
 }
 
 # Retired strategies that the parameter tests still show, as the evidence for retiring them.
-RETIRED: dict[str, str] = {"B_36mo": "36개월 보유 (제외)"}
+RETIRED: dict[str, str] = {"W_allweather_chandelier": "추세추종 + 4자산 균등 (제외)", "S_msharpe": "최대 샤프 (제외)", "B_36mo": "36개월 보유 (제외)"}

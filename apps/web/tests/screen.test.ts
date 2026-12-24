@@ -9,7 +9,7 @@ import {
 } from "../lib/screen.ts"
 
 const { stocks } = StocksSchema.parse(JSON.parse(readFileSync(new URL("../data/stocks.json", import.meta.url), "utf8")))
-const nothing: Marks = { reports: new Set(), held: new Set(), ideas: new Map() }
+const nothing: Marks = { reports: new Set(), held: new Set(), waiting: new Set() }
 
 /** The address after a change, as lib/query.ts makes it. */
 function after(query: string, patch: Patch): string {
@@ -38,7 +38,7 @@ test("ranges read like an investor would say them", () => {
 
 test("every preset and every step on offer comes back from the address as it was set", () => {
   for (const preset of PRESETS) {
-    const screen = readScreen(after("market=KR&industry=반도체와반도체장비&page=4&growth=..10&held=1", presetPatch(preset)))
+    const screen = readScreen(after("market=KR&industry=반도체와반도체장비&page=4&growth=..10&idea=1", presetPatch(preset)))
     assert.equal(presetOf(screen)?.key, preset.key)
     assert.equal(screen.industry, "반도체와반도체장비") // a preset asks about shares, inside the industry chosen
     assert.equal(screen.page, 1)
@@ -78,9 +78,9 @@ test("filters agree with a plain count", () => {
   const cheap = stocks.filter((s) => s.market === "KR" && (s.earnings ?? 0) >= 70 && (s.roe ?? 0) >= 70) // 70 of 99 is the top 30%
   assert.equal(screened(stocks, readScreen("per=..30&roe=..30"), nothing).length, cheap.length)
   const [first] = near
-  const marks: Marks = { reports: new Set([first!.ticker]), held: new Set(), ideas: new Map([[first!.ticker, "매수 대기"]]) }
+  const marks: Marks = { reports: new Set([first!.ticker]), held: new Set(), waiting: new Set([first!.ticker]) }
   assert.deepEqual(screened(stocks, readScreen("reports=1&idea=1"), marks), [first])
-  assert.deepEqual(screened(stocks, readScreen("held=1"), marks), [])
+  assert.deepEqual(screened(stocks, readScreen("idea=1"), nothing), [])
   assert.ok(screened(stocks, readScreen(`q=${first!.name.slice(0, 2)}`), marks).includes(first!))
 })
 

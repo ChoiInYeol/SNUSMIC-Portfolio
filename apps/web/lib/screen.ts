@@ -44,7 +44,7 @@ export const measure = (key: MeasureKey): Measure => MEASURES[key]
 export const known = (key: MeasureKey, market: Market) => market === "KR" || !measure(key).korea
 
 /** Yes-or-no conditions about this site's own records, not the share's price. */
-export const FLAGS = { reports: "학회 리포트 있음", held: "모델 보유", idea: "매수 후보·대기" } as const
+export const FLAGS = { reports: "학회 리포트 있음", idea: "전략 보유·매수 대기" } as const
 type Flag = keyof typeof FLAGS
 export const FLAG_KEYS = Object.keys(FLAGS) as Flag[]
 
@@ -141,7 +141,7 @@ export function toMarket(market: Market): Patch {
 }
 
 /** What this site itself knows about shares, by ticker (lib/marks.ts). */
-export type Marks = { reports: Set<string>; held: Set<string>; ideas: Map<string, "매수 후보" | "매수 대기"> }
+export type Marks = Record<"reports" | "held" | "waiting", Set<string>>
 
 export function compareStocks(a: Listed, b: Listed, { key, desc }: Sort): number {
   const { of } = measure(key), x = of(a), y = of(b)
@@ -151,7 +151,7 @@ export function compareStocks(a: Listed, b: Listed, { key, desc }: Sort): number
 
 export function screened(stocks: Stock[], { market, industry, words, ranges, flags, sort }: Screen, marks: Marks): Stock[] {
   const word = words.trim().toLowerCase(), asked = MEASURE_KEYS.flatMap((key) => (ranges[key] ? [[measure(key).of, ranges[key]] as const] : []))
-  const has: Record<Flag, (t: string) => boolean> = { reports: (t) => marks.reports.has(t), held: (t) => marks.held.has(t), idea: (t) => marks.ideas.has(t) }
+  const has: Record<Flag, (t: string) => boolean> = { reports: (t) => marks.reports.has(t), idea: (t) => marks.held.has(t) || marks.waiting.has(t) }
   return stocks.filter((s) => s.market === market && (!industry || s.industry === industry)
     && (!word || s.name.toLowerCase().includes(word) || s.ticker.toLowerCase().includes(word))
     && flags.every((flag) => has[flag](s.ticker)) && asked.every(([of, range]) => inRange(of(s), range)))

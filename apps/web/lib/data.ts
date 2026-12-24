@@ -12,20 +12,20 @@ import rsHistoryJson from "@/data/rs-history.json"
 import sectorsJson from "@/data/sectors.json"
 import statsJson from "@/data/stats.json"
 import stocksJson from "@/data/stocks.json"
-import strategyJson from "@/data/strategy.json"
 import trendJson from "@/data/trend.json"
 import { CONTRACT } from "@/lib/contract"
+import { ideasData } from "@/lib/ideas"
+import { sessionAfter } from "@/lib/prices/session"
 import { defaultView, REPORT_PAGE } from "@/lib/report-rows"
-import type { Market, Report } from "@/lib/schemas"
+import type { Market, Report, Stage } from "@/lib/schemas"
+import { shareOf, universeData } from "@/lib/universe"
 
-export { ideasData } from "@/lib/ideas"
-export { shareOf, universeData } from "@/lib/universe"
+export { ideasData, shareOf, universeData }
 
 // Parsed once when the build loads this module: invalid data fails `next build`, never a page at runtime.
 export const reportsData = CONTRACT.reports.parse(reportsJson)
 export const clubsData = CONTRACT.clubs.parse(clubsJson)
 export const statsData = CONTRACT.stats.parse(statsJson)
-export const strategyData = CONTRACT.strategy.parse(strategyJson)
 export const navData = CONTRACT.nav.parse(navJson)
 export const marketData = CONTRACT.market.parse(marketJson)
 export const stocksData = CONTRACT.stocks.parse(stocksJson)
@@ -50,8 +50,14 @@ const sectors = new Map(sectorsData.industries.map((i) => [`${i.market}:${i.name
 export const industryOf = (market: Market, name: string | null | undefined) => industries.get(`${market}:${name}`)
 export const sectorOf = (market: Market, name: string | null | undefined) => sectors.get(`${market}:${name}`)
 
-// The strategy the model book follows: the headline, or yesterday's if today's book failed to rebuild.
-export const bookStrategy = strategyData.strategies.find((s) => s.key === strategyData.portfolio.strategy)!
+/** The name people know a share by, its RS, and its industry with the stage that is in. `name` is for one that is not in the universe. */
+export function placeOf(market: Market, ticker: string, name: string): { name: string; rs: number | null; industry: string | null; stage: Stage | null } {
+  const share = shareOf(ticker)
+  return { name: share?.name ?? name, rs: share?.rs ?? null, industry: share?.industry ?? null, stage: industryOf(market, share?.industry)?.stage ?? null }
+}
+
+/** The Korean session after the strategy's last decision: trades are made at its open, and its evening brings the next update. */
+export const NEXT_SESSION = sessionAfter("KR", ideasData.as_of)
 
 /** The report table's server-rendered first page and the size of its default view; the rest loads in the browser. */
 export function reportPreview(rows: Report[]) {

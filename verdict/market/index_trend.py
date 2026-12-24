@@ -7,7 +7,6 @@ On the last session of each month, for each index on its own:
 
     now()      today's state and shares, from the nightly database and the sessions the evening's price batch has had since
                -> data/gold/market/index_trend.json
-               `dual` is strategies/kospi200-dual.toml decided on the same data, for portfolio/ideas.py to list
     backtest() the rule and what each half of it adds -> data/gold/market/tests.json
 
 The backtest trades a change between shares and funds one session later than the live rule (decided at a close,
@@ -25,11 +24,9 @@ import pandas as pd
 from verdict.backtest import allweather, costs
 from verdict.backtest.allweather import parked
 from verdict.backtest.config import CASH_YIELD_DAILY
-from verdict.factory import live, spec
 from verdict.market import naver, rules
 from verdict.market.members import FUNDS, belongs, level, listed, load, members, with_tonight
-from verdict.market.shares import LARGEST, STALE, Market
-from verdict.portfolio import idea_record
+from verdict.market.shares import Market
 from verdict.prices.calendars import month_end
 
 AVERAGE = 200
@@ -37,8 +34,6 @@ HELD = 20
 STRONG = 80
 SWEEP = {"average": (100, 150, 200, 250), "held": (10, 15, 20, 30, 40), "strong": (0, STRONG), "daily": (False, True)}
 CHART_YEARS = 3
-DUAL = {"KOSPI200": "kospi200-dual"}  # the strategy file each list of portfolio/ideas.py follows
-WAITING = 10
 
 
 # ── Rule ─────────────────────────────────────────────────────────────────────
@@ -133,26 +128,11 @@ def decide(m: Market) -> Decision:
     return Decision(day, bool(m.index[day] > average[day]), signals[day].rs.loc[picks].to_frame("rs"))
 
 
-def follow(m: Market, index: str, names: pd.Series) -> dict:
-    """The strategy file's standing decisions, going on from those portfolio/ideas.py has recorded."""
-    plan = spec.load(DUAL[index]).plan()
-    days, close = m.close.index, m.close.ffill(limit=STALE)
-    member = (m.size <= LARGEST) & close.notna() & (m.volume.fillna(0).rolling(STALE).sum() > 0)
-    quotes = live.Quotes(days, [f"KR_{c}" for c in m.close.columns], {**{k: getattr(m, k).to_numpy(float) for k in ("open", "high", "low", "volume")},
-                         "close": close.to_numpy(float), "index": m.index.to_numpy(float)[:, None]}, member.to_numpy())
-    today = days[-1].date()
-    parts = live.decisions(plan, today, quotes, idea_record.decided(idea_record.logs(), index, today.isoformat()), lambda day: pd.Timestamp(day) in days)
-    ahead = live.decide(plan, quotes)
-    shares = {s for p in parts for s in p["shares"]} | set(ahead.ranked[:WAITING])
-    return {"as_of": today.isoformat(), "gap": round(ahead.gap, 1), "parts": parts, "waiting": list(ahead.ranked[:WAITING]),
-            "names": {s: names.get(s.removeprefix("KR_")) or s.removeprefix("KR_") for s in sorted(shares)}}
-
-
 def now() -> dict:
     bars, levels = with_tonight(naver.recent_daily("KR"), {index: level(index) for index in FUNDS}, listed())
     wide = {name: bars[name].unstack("ticker") for name in ("open", "high", "low", "close", "volume")}
     names = naver.scores().loc["KR"]["name"]
-    out, dual = {}, {}
+    out = {}
     for index, own in levels.items():
         lists = members(index)
         days = wide["close"].index
@@ -160,8 +140,6 @@ def now() -> dict:
         frames = {name: frame[codes] for name, frame in wide.items()}
         m = Market(index, *(frames[name] for name in ("open", "high", "low", "close", "volume")), own.reindex(days).ffill(),
                    pd.Series(np.nan, index=codes), belongs(lists, days, pd.Index(codes)))
-        if index in DUAL:
-            dual[index] = follow(m, index, names)
         d = decide(m)
         gap = 100 * (own / own.rolling(AVERAGE).mean() - 1)
         weekly = gap[gap.index > gap.index[-1] - pd.DateOffset(years=CHART_YEARS)].resample("W-FRI").last().dropna()
@@ -172,4 +150,4 @@ def now() -> dict:
             "chart": {"dates": [str(day.date()) for day in weekly.index], "gap": [round(float(v), 1) for v in weekly]},
             "shares": [{"ticker": code, "name": names.get(code) or code, "rs": round(float(row["rs"]))} for code, row in d.shares.iterrows()],
         }
-    return {"parked": allweather.WEIGHTS, "held": HELD, "indexes": out, "dual": dual}
+    return {"parked": allweather.WEIGHTS, "indexes": out}

@@ -3,6 +3,7 @@
 import { SegmentedControl, SegmentedControlItem } from "@workspace/ui/components/segmented-control"
 import { Toggle } from "@workspace/ui/components/toggle"
 import { cn } from "@workspace/ui/lib/utils"
+import Link from "next/link"
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { FilterChips, FilterSelect, industryOptions, MARKETS, useFilters } from "@/components/reports/filters"
@@ -25,7 +26,7 @@ const WALL_FILTERS = ["period", "club", "industry", "market", "now", "peak", "hi
  * squares in place; names, filters and prices come once the browser has the report list.
  */
 export function VerdictWall({ heading, seed, stories, score, clubs, industries, club }: {
-  /** The page's title, when the wall is the head of the page. */
+  /** The wall's own title, where the page has another one. */
   heading?: React.ReactNode
   seed: Seed
   /** Sets of filters worth a look, with how many reports each finds. */
@@ -76,6 +77,7 @@ export function VerdictWall({ heading, seed, stories, score, clubs, industries, 
     return { lit: mask, kept: inside, counts: left }
   }, [rows, filters, basis, own, seed, industryOf])
 
+  const listed = useMemo(() => new URLSearchParams(Object.entries(filters).flatMap(([key, value]) => (value ? [[key, value]] : []))).toString(), [filters])
   const numbers = useMemo(() => (kept ? tally(kept, basis) : score[basis]), [kept, basis, score])
   const chosen = !!(filters.now || filters.peak) // a result was picked: count what is lit, not what doubled
   const captions = useMemo(() => captionsOf(groups, rows, lit, basis, chosen), [groups, rows, lit, basis, chosen])
@@ -89,7 +91,7 @@ export function VerdictWall({ heading, seed, stories, score, clubs, industries, 
   const industryChoices = useMemo(() => industryOptions(industries), [industries])
 
   return (
-    <div className="dark -mx-4 -mt-8 flex flex-col gap-4 overflow-clip bg-stage px-3.5 py-5 text-foreground sm:mx-0 sm:mt-0 sm:rounded-2xl sm:border sm:px-6 sm:py-6 md:gap-5">
+    <div className={cn("dark -mx-4 flex flex-col gap-4 overflow-clip bg-stage px-3.5 py-5 text-foreground sm:mx-0 sm:mt-0 sm:rounded-2xl sm:border sm:px-6 sm:py-6 md:gap-5", club && "-mt-8")}>
       {heading}
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <Numbers of={numbers} basis={basis} all={score.now.reports} chosen={chosen} />
@@ -144,6 +146,7 @@ export function VerdictWall({ heading, seed, stories, score, clubs, industries, 
         <div className="flex h-8 items-end gap-3 md:h-7 md:gap-4">
           <p aria-hidden className="shrink-0 text-[0.625rem] text-muted-foreground md:w-42 md:text-end">{chosen ? "고른 리포트" : "2배 이상"} / 전체</p>
           <FilterChips filters={filters} only={WALL_FILTERS} clubOf={clubOf} onChange={setFilters} className="min-w-0 flex-nowrap self-start overflow-x-auto [scrollbar-width:none]" />
+          {!club && <Link href={listed ? `/reports?${listed}` : "/reports"} className="tap-area ms-auto shrink-0 text-xs underline underline-offset-4">목록으로 보기</Link>}
         </div>
         <WallGrid
           groups={groups} captions={captions} counted={chosen ? "고른 리포트" : "2배 이상"} looks={seed[basis]} lit={lit} rows={rows} basis={basis}

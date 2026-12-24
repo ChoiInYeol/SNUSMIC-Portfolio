@@ -1,6 +1,6 @@
 "use client"
 
-import { CandlestickSeries, createChart, HistogramSeries, LineSeries, LineStyle, TickMarkType, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts"
+import { CandlestickSeries, createChart, HistogramSeries, LineSeries, TickMarkType, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts"
 import { useEffect, useRef } from "react"
 
 import { baseOptions, ink, isoDay, useThemeClass, written } from "@/components/charts/canvas"
@@ -43,7 +43,7 @@ type Parts = {
 }
 
 export default function PriceCanvas(props: Props) {
-  const { bars, dates, market, averages, marks, handle } = props, { stop } = marks
+  const { bars, dates, market, averages, marks, handle } = props
   const box = useRef<HTMLDivElement>(null)
   const parts = useRef<Parts | null>(null)
   const theme = useThemeClass()
@@ -70,7 +70,7 @@ export default function PriceCanvas(props: Props) {
     chart.panes()[1]!.setHeight(VOLUME_HEIGHT)
     const layer = new MarkLayer({
       call: ink("--highlight-foreground"), callSoft: ink("--highlight-foreground", 0.45), callFill: ink("--highlight"), callEdge: ink("--highlight-foreground", 0.35),
-      model: ink("--primary"), modelSoft: ink("--primary", 0.55), text: ink("--muted-foreground"), paper: ink("--background"),
+      text: ink("--muted-foreground"), paper: ink("--background"),
     }, getComputedStyle(document.body).fontFamily)
     candles.attachPrimitive(layer)
 
@@ -115,13 +115,6 @@ export default function PriceCanvas(props: Props) {
   }, [theme, market, bars, dates, averages])
 
   useEffect(() => { parts.current?.layer.set(marks, bars) }, [theme, market, marks, bars])
-
-  useEffect(() => {
-    const p = parts.current
-    if (!p || stop == null) return
-    const line = p.candles.createPriceLine({ price: stop, color: ink("--primary"), lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true, title: "" })
-    return () => { if (parts.current === p) p.candles.removePriceLine(line) }
-  }, [theme, market, stop])
 
   return <div ref={box} className="size-full" />
 }

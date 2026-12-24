@@ -63,8 +63,10 @@ jobs:
 
       # Restored before anything can fail: Actions evicts a cache untouched for 7 days, and these are the
       # only copy of the git-ignored price lake (a 4-week outage in 2026-11 lost it).
-      # Price lake (git-ignored): silver clean prices, bronze raw fetches, the derived price frames,
+      # Price lake (git-ignored): silver clean prices, bronze raw fetches, the parsed price files,
       # and the marcap yearly files (KRX daily quotes through 2026-12-11; their source was deleted).
+      # The list of paths is part of the cache's identity: a changed list finds no cache. So price_frames stays in it,
+      # though nothing writes it any more.
       - name: "Price batch: restore the price lake"
         uses: actions/cache/restore@v6.1.0
         with:
@@ -83,7 +85,6 @@ jobs:
         uses: actions/cache/restore@v6.1.0
         with:
           path: |
-            data/gold/_cache/s_weights_cache.pkl
             data/gold/_cache/parsed_reports.pkl
             data/gold/_cache/price_coverage
           key: research-${{ runner.os }}-${{ hashFiles('uv.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -160,7 +161,6 @@ jobs:
         uses: actions/cache/save@v6.1.0
         with:
           path: |
-            data/gold/_cache/s_weights_cache.pkl
             data/gold/_cache/parsed_reports.pkl
             data/gold/_cache/price_coverage
           key: research-${{ runner.os }}-${{ hashFiles('uv.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}

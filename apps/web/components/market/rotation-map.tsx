@@ -72,7 +72,7 @@ const Dots = memo(function Dots({ tracks, week, last, moving, fade, labels, own,
         <button
           type="button" data-dot style={{ "--d": `${d}px`, "--small": `${small}px` } as React.CSSProperties}
           tabIndex={name === tab ? 0 : -1} aria-pressed={on}
-          aria-label={f ? `${name}, ${f.stage}, RS ${num(f.rs)}, 한 달 변화 ${signed(f.change)}, ${row.stocks}종목${held.has(name) ? ", 모델 보유" : ""}` : name}
+          aria-label={f ? `${name}, ${f.stage}, RS ${num(f.rs)}, 한 달 변화 ${signed(f.change)}, ${row.stocks}종목${held.has(name) ? ", 보유 종목 있음" : ""}` : name}
           onClick={() => onSelect(on ? null : name)}
           onPointerEnter={(e) => { if (e.pointerType === "mouse") onHover(name) }}
           onPointerLeave={() => onHover(null)}
@@ -246,7 +246,7 @@ export function RotationMap({ year, moves, since, held, selected, onSelect }: {
       </div>
       <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span>가로 RS, 세로 RS의 한 달 변화, 크기 종목 수{own ? `, 꼬리 최근 ${TRAIL}주` : trails.length > 0 && `, 꼬리 ${date(year.dates[since])}부터 이동`}</span>
-        {held.size > 0 && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="grid size-3 place-items-center rounded-full bg-primary"><span className="size-1 rounded-full bg-card" /></span>모델 보유 업종</span>}
+        {held.size > 0 && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="grid size-3 place-items-center rounded-full bg-primary"><span className="size-1 rounded-full bg-card" /></span>보유 종목이 있는 업종</span>}
       </figcaption>
     </figure>
   )

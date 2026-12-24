@@ -220,11 +220,8 @@ def _latest(table: str) -> pd.DataFrame:
 
 
 def main() -> int:
-    """Fetch what the publish step reads: the day's database, the index lists, and the long history when it is newer than the tests made from it."""
-    tested = json.loads(lake.GOLD_MARKET_TESTS.read_text(encoding="utf-8")).get("history") if lake.GOLD_MARKET_TESTS.exists() else None
+    """Fetch what the publish step reads: the day's database and the index lists. The long history is for the lab, by hand: pull(HISTORY)."""
     print(pull(DB), pull(INDEX))
-    if newest(HISTORY) != tested:
-        print(pull(HISTORY))
     return 0
 
 

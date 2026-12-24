@@ -6,14 +6,14 @@ it with zod (apps/web/lib/schemas.ts), so a bad file fails the build. The same g
   reports.json   every report, one compact row each (home archive, club pages)
   clubs.json     club scorecards and yearly results
   stats.json     what the reports looked like before they doubled
-  strategy.json  headline strategy, all variants, model portfolio, the owner's funded account, forward record, robustness
-  nav.json       daily value of every strategy and index, and of the funded account beside what was paid in
-  market.json    industries by relative strength, where the model book sits among them
+  ideas.json     what the strategy holds now, what it decided, and how that has done
+  nav.json       daily value of the strategy and of every index beside it, and what trading costs
+  market.json    industries by relative strength
   stocks.json    every ranked share, one compact row each
   sectors.json   three years of weeks per industry, and how the clubs' calls on its shares did
   universe.json  every share with a page, ranked or reported: what the search looks through and prices are asked for
   rs-history.json  a year of weekly ranks per share
-  lab.json       backtests of relative-strength rules and slot rotation (not the published strategies)
+  lab.json       backtests of relative-strength rules and slot rotation (not the published strategy)
   calendar.json  holidays and unusual hours of the two exchanges, for the clock in the browser
 
 Run after the pipeline: uv run python -m verdict.site.export
@@ -30,7 +30,7 @@ from verdict.site.lab import build_lab, build_overfit, build_trend
 from verdict.site.market import build_market, build_rs_history, build_sectors, build_universe
 from verdict.site.page import load, write
 from verdict.site.reports import build_reports, build_stats, share_names
-from verdict.site.strategy import build_nav, build_strategy
+from verdict.site.strategy import build_nav
 
 SINCE = 2026  # no price on the site is older than this
 
@@ -40,12 +40,8 @@ def main() -> int:
     dataset = load(lake.GOLD_REPORT_DATASET)
     names = share_names(rs, dataset["records"])
     reports, clubs, rows = build_reports(dataset, names)
-    model = load(lake.GOLD_BACKTEST)
-    funded = load(lake.GOLD_FUNDED_ACCOUNT) if lake.GOLD_FUNDED_ACCOUNT.exists() else None
-    book = load(lake.GOLD_SOTA_PORTFOLIO)
-    strategy = build_strategy(model, book, load(lake.GOLD_FORWARD_RECORD), load(lake.GOLD_ROBUSTNESS), funded)
     stats = build_stats(load(lake.GOLD_REPORT_STATS))
-    market, stocks = build_market(rs, book, names)
+    market, stocks = build_market(rs, names)
     lab = build_lab(load(lake.GOLD_MARKET_TESTS))
     overfit = build_overfit(load(lake.GOLD_PARAMETERS))
     trend = build_trend(load(lake.GOLD_INDEX_TREND), load(lake.GOLD_MARKET_TESTS))
@@ -54,7 +50,7 @@ def main() -> int:
                           [json.loads(line) for line in lake.GOLD_REPORT_TRIALS.read_text(encoding="utf-8").splitlines()])
     universe = build_universe(rs, stocks["stocks"], rows, names, load(lake.SILVER_BOARDS))
     sectors = build_sectors(history, market["industries"], universe["shares"], rows)
-    for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("strategy.json", strategy), ("nav.json", build_nav(load(lake.GOLD_NAV), funded)),
+    for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("nav.json", build_nav(load(lake.GOLD_NAV))),
                           ("market.json", market), ("stocks.json", stocks), ("universe.json", universe), ("sectors.json", sectors), ("rs-history.json", build_rs_history(history)),
                           ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", load(lake.GOLD_IDEAS)), ("trend.json", trend), ("factory.json", factory), ("growth.json", growth),
                           ("calendar.json", {market: unusual_days(market, SINCE) for market in ("KR", "US")})):

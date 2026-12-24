@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from verdict import cli, lake
-from verdict.market import index_trend, naver, publish, screen
+from verdict.market import index_trend, naver, publish
 from verdict.site import market as market_page
 
 
@@ -97,24 +97,6 @@ def test_korean_bars_stored_before_a_split_take_the_adjusted_basis(database):
     assert bars["volume"].iloc[0] == pytest.approx(50)
 
 
-def test_holdings_take_each_markets_newest_scores():
-    book = {"positions": [{"market": "KR", "ticker": "000001", "name": "가", "weight_pct": 10.0},
-                          {"market": "US", "ticker": "BRK-B", "name": "나", "weight_pct": 60.0},
-                          {"market": "US", "ticker": "NONE", "name": "다", "weight_pct": 30.0}]}
-    out = screen.holdings(book)
-    assert out["ticker"].tolist() == ["BRK-B", "NONE", "000001"]
-    assert out["rs"].fillna(-1).tolist() == [60, -1, 70]
-    assert out["stage"].iloc[2] == "둔화"
-
-
-def test_fill_costs_are_signed_by_side_and_skip_days_without_bars():
-    trades = pd.DataFrame([("KR", "000001", "2026-12-15", "buy"), ("KR", "000001", "2026-12-15", "sell"),
-                           ("KR", "000001", "2026-12-14", "buy")], columns=["market", "ticker", "date", "side"])
-    out = screen.fill_costs(trades)
-    average = ((110 + 95 + 105) / 3 * 10 + (120 + 105 + 118) / 3 * 30) / 40
-    assert out["cost_pct"].tolist() == pytest.approx([average - 100, 100 - average])
-
-
 def test_a_share_is_placed_in_its_market_by_rank_only():
     out = publish.standings()
     assert out.loc["KR"]["size"].to_dict() == {"000001": 3, "000002": 2, "000003": 1}
@@ -146,12 +128,8 @@ def test_published_files_hold_computed_fields_only(gold):
     assert out["as_of"] == {"KR": "2026-12-16", "US": "2026-12-15"}
     assert {s["ticker"]: s["name"] for s in out["stocks"]} == {"000001": "000001", "BRK-B": "BRK-B"}  # an empty name becomes the ticker
     assert out["unranked"] == [{"market": "KR", "ticker": "000009", "name": "작은제약", "industry": "제약"}]  # written about, too small to be ranked
-    book = {"strategy": "S", "as_of": "2026-12-16", "positions": [
-        {"market": "KR", "ticker": "000001", "name": "000001", "weight_pct": 60, "return_pct": 1},
-        {"market": "US", "ticker": "NONE", "name": "NONE", "weight_pct": 40, "return_pct": 2}]}
-    market, stocks = market_page.build_market(out, book, {("KR", "000001"): "가", ("US", "BRK-B"): "버크셔"})
+    market, stocks = market_page.build_market(out, {("KR", "000001"): "가", ("US", "BRK-B"): "버크셔"})
     assert market["industries"][0]["spread"] == [70] and [s["name"] for s in stocks["stocks"]] == ["가", "버크셔"]
-    assert [(p["ticker"], p["industry"]) for p in market["book"]["positions"]] == [("000001", market["industries"][0]["name"]), ("NONE", None)]
     lake.GOLD_MARKET_RS.write_text(json.dumps({"stocks": [{"market": "KR"}] * 10}), encoding="utf-8")
     assert publish.ranks() == {}  # one Korean share where ten were rated: the load stopped halfway
 
@@ -177,13 +155,15 @@ def test_a_release_already_published_changes_nothing_but_the_evenings_index_list
     trend = {"indexes": {"KOSPI200": {"as_of": "2026-12-22"}, "KOSDAQ150": {"as_of": "2026-12-23"}}}
     monkeypatch.setattr(index_trend, "now", lambda: trend)
     monkeypatch.setattr("verdict.market.backtest.run", lambda: {"rows": []})
+    fetched = []
+    monkeypatch.setattr(naver, "pull", fetched.append)
     released(naver.DB, "tables-1.sqlite.xz"), released(naver.INDEX, "index-1.sqlite.xz"), released(naver.HISTORY, "history-1.sqlite.xz")
     first = publish.changes()
-    assert set(first) == {lake.GOLD_MARKET_RS, lake.GOLD_MARKET_STRENGTHS, lake.GOLD_MARKET_HISTORY, lake.GOLD_INDEX_TREND, lake.GOLD_MARKET_TESTS}
+    assert set(first) == {lake.GOLD_MARKET_RS, lake.GOLD_MARKET_STRENGTHS, lake.GOLD_MARKET_HISTORY, lake.GOLD_INDEX_TREND} and not fetched
     for path, payload in first.items():
         path.write_text(json.dumps(payload), encoding="utf-8")
     assert publish.changes() == {lake.GOLD_INDEX_TREND: trend}
-    assert set(publish.changes(backtests=True)) == {lake.GOLD_INDEX_TREND, lake.GOLD_MARKET_TESTS}
+    assert set(publish.changes(backtests=True)) == {lake.GOLD_INDEX_TREND, lake.GOLD_MARKET_TESTS} and fetched == [naver.HISTORY]
     released(naver.DB, "tables-2.sqlite.xz")
     assert publish.changes()[lake.GOLD_MARKET_RS]["db"] == "tables-2.sqlite.xz"
 
@@ -193,17 +173,6 @@ def test_an_older_copy_never_replaces_the_lists_of_a_later_close(gold, monkeypat
     lake.GOLD_INDEX_TREND.write_text('{"indexes": {"KOSPI200": {"as_of": "2026-12-23"}}}', encoding="utf-8")
     monkeypatch.setattr(index_trend, "now", lambda: {"indexes": {"KOSPI200": {"as_of": "2026-12-22"}}})
     assert lake.GOLD_INDEX_TREND not in publish.changes()
-
-
-def test_the_long_history_is_fetched_only_when_it_is_newer_than_the_tests(gold, monkeypatch):
-    fetched = []
-    monkeypatch.setattr(naver, "pull", lambda target: fetched.append(target) or target.name)
-    monkeypatch.setattr(naver, "newest", lambda target: "history-1.sqlite.xz")
-    naver.main()
-    assert fetched == [naver.DB, naver.INDEX, naver.HISTORY]
-    lake.GOLD_MARKET_TESTS.write_text('{"history": "history-1.sqlite.xz"}', encoding="utf-8")
-    fetched.clear(); naver.main()
-    assert fetched == [naver.DB, naver.INDEX]
 
 
 def test_without_the_private_database_the_last_values_stand(gold, monkeypatch, tmp_path, capsys):

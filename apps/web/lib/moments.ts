@@ -1,6 +1,6 @@
 import type { Market } from "@/lib/schemas"
 
-import { closing, hoursOf, isMoving, isWeekend, localTime, opening } from "./prices/session.ts"
+import { closing, hoursOf, isMoving, isWeekend, localTime } from "./prices/session.ts"
 
 /** The hours around a decision: made on a close, traded at the next open, read at any time of day. All text is in Korea's clock. */
 const DAY = 86_400_000
@@ -23,15 +23,12 @@ export function dayWord(day: string, now: Date | null): string {
   return away === -1 ? "어제" : away === 0 ? "오늘" : away === 1 ? "내일" : monthDay(day)
 }
 
-/** "오늘 23:30 미국 시가", "내일 09:00 국내 시가" */
-export function openingText(market: Market, day: string, now: Date | null): string {
-  const at = localTime("KR", new Date(opening(market, day)))
-  return `${dayWord(at.day, now)} ${clock(at.minute)} ${PLACE[market]} 시가`
-}
-
 /** `next` is the first Korean session after the data on the page. At this moment (ms) its evening's update has long been out. */
 export const lateAt = (next: string) => Date.parse(`${next}T21:30:00+09:00`)
-export const isLate = (next: string, now: Date) => now.getTime() >= lateAt(next)
+/** A week later nothing is late any more: the updates have ended, and what the page holds is a record, not advice. */
+export const endedAt = (next: string) => lateAt(next) + 7 * DAY
+export type Age = "fresh" | "late" | "ended"
+export const ageOf = (next: string, now: Date): Age => (now.getTime() >= endedAt(next) ? "ended" : now.getTime() >= lateAt(next) ? "late" : "fresh")
 
 /**
  * What a market's latest price is: one from the running session, a close, or one from before a close that this page has

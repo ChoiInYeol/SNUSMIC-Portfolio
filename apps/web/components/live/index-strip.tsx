@@ -44,7 +44,7 @@ function State({ of, market, now, close }: { of: Quote | undefined; market: Mark
   )
 }
 
-/** The markets behind the book, in one band: the published closes, then the prices now. The last cell says which. */
+/** The markets in one band: the published closes, then the prices now. The last cell says which. */
 export function IndexStrip({ closes }: { closes: Ideas["indices"] }) {
   const quotes = useQuotes([...SHOWN]), now = useNow()
   return (

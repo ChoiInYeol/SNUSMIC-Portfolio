@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
-import { byYear, heldFor, leadByStart, payIns, payLeadByStart, rateOf, worstFalls, worthOf } from "../lib/performance.ts"
+import { ACCOUNT, byYear, heldFor, leadByStart, payIns, payLeadByStart, rateOf, worstFalls, worthOf } from "../lib/performance.ts"
 import { fallsFrom, measure, periodEnds } from "../lib/ranges.ts"
 
 const read = (file: string) => JSON.parse(readFileSync(new URL(`../data/${file}.json`, import.meta.url), "utf8"))
@@ -66,6 +66,12 @@ test("the rate on money paid in weighs it by the time it was there", () => {
   near(rateOf(dates, paid, to, worthOf(dates, 0)[to]!)!, 0, 1e-6)
   assert.equal(rateOf(dates, payIns(dates, to - 100), to, 1e7), null)
   assert.equal(worthOf(dates, 5)[4], null)
+})
+
+test("the mock account pays in 50M won, then 2M a month and 3M after two years", () => {
+  const from = dates.indexOf("2020-07-03"), paid = payIns(dates, from, dates.length - 1, ACCOUNT) // the day of the month it began on; 42 payments to December 2023
+  assert.deepEqual([paid.length, paid[0]!.amount, paid[1]!.amount, paid[23]!.amount, paid[24]!.amount], [43, 52_000_000, 2_000_000, 2_000_000, 3_000_000])
+  assert.equal(paid.slice(0, 42).reduce((sum, p) => sum + p.amount, 0), 152_000_000)
 })
 
 test("the lead on money paid in is the same from any day as working that day out alone", () => {

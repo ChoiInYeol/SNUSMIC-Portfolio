@@ -62,7 +62,7 @@ def deliver(chunks: list, *, scope: str | list[str], receipt: Path, force: bool 
     A chunk is text or a telegram.card.Photo."""
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(); chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat:
-        print("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID required. See docs/PORTFOLIO.md."); return 1
+        print("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID required. See docs/STRATEGY.md."); return 1
     scopes = [scope] if isinstance(scope, str) else scope
     keys = [_receipt_key(s) for s in scopes]
     receipts = _receipts(receipt)

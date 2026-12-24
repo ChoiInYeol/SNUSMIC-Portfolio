@@ -4,7 +4,7 @@ import { dispatchScheduled, secretMatches } from "@/lib/telegram/bot";
 
 const headers = { "Cache-Control": "no-store" };
 
-const WORKFLOWS = new Map([["refresh", "refresh-daily.yml"], ["market", "refresh-market.yml"], ["stops", "stop-watch.yml"]]);
+const WORKFLOWS = new Map([["refresh", "refresh-daily.yml"], ["market", "refresh-market.yml"]]);
 
 /** A job that never starts leaves no run to report on itself: the token has expired, or GitHub is down. */
 async function warn(workflow: string) {

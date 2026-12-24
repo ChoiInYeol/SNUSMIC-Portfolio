@@ -9,7 +9,6 @@ dependencies = [
     "beautifulsoup4>=4.12",
     "optuna>=4.0",
     "scipy>=1.11",
-    "scikit-learn>=1.4",
     "playwright>=1.40",
     "typer>=0.15",
     "pyarrow>=18",

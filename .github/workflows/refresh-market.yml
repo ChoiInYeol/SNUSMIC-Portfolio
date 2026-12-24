@@ -1,6 +1,6 @@
 name: refresh-market
 
-# Strengths, industries and the lab's tests, once the private naver-stock has loaded the day. It loads between
+# Strengths, industries and the index rule, once the private naver-stock has loaded the day. It loads between
 # 20:50 and 02:00 in Seoul, whenever GitHub starts it, so Vercel asks here every hour of the night (vercel.json
 # → /api/cron/market). A run that finds nothing new ends after the first job.
 on:
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: main
-      # Read only: this evening's closes for the index lists, and the archive with delisted shares for the lab's tests.
+      # Read only: this evening's closes for the index lists.
       - name: Restore the price lake
         uses: actions/cache/restore@v6.1.0
         with:

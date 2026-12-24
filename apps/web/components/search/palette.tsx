@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { toggleWatch, useShelf, useWatched } from "@/components/watch/use-shelf"
 import { stockPath } from "@/lib/links"
-import { NAV } from "@/lib/nav"
+import { NAV, PAGES as EVERY } from "@/lib/nav"
 import type { Share } from "@/lib/schemas"
 import { findPlaces, findShares, type Place } from "@/lib/search"
 
@@ -21,8 +21,8 @@ import { listsNow, prepare, type SearchContext } from "./lists"
 export { prepare }
 
 const MOST = { shares: 8, places: 4, recent: 5 } // as many as show without scrolling; drawing them is most of the time a key takes
-const PAGES: Place[] = NAV.flatMap((item) => [item, ...item.below]).map((page) => ({ href: page.href, name: page.label, note: "" }))
-const MENU = PAGES.filter((page) => NAV.some((item) => item.href === page.href))
+const PAGES: Place[] = EVERY.map((page) => ({ href: page.href, name: page.label, note: "" }))
+const MENU = PAGES.filter((page) => page.href === "/market" || NAV.some((item) => item.href === page.href))
 
 type Props = SearchContext & { open: boolean; onOpenChange: (open: boolean) => void; back: React.RefObject<HTMLElement | null> }
 

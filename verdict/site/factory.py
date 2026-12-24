@@ -32,7 +32,7 @@ def build_factory(found: dict) -> dict:
                 effects.setdefault((group, name), {})[pool] = {w: num(v, 1) for w, v in gap.items()}
     strategies = [{
         "key": r["key"], "name": spec.load(r["key"]).doc["name"], "source": re.sub(r" ?\([\w/]+\.py\)", "", r["source"]), "idea": r["idea"], "universe": r["universe"], "start": r["start"], "cut": r["cut"], "tried": r["tried"], "made": r["made"],
-        "all_mdd": num(r["choice"]["all"]["mdd"], 1), **{f"{w}_{k}": num(r["choice"][w][k], 1) for w in ("all", "later") for k in ("gap", "timing", "list", "pick")},
+        **{f"all_{k}": num(r["choice"]["all"][k], 1) for k in ("cagr", "index_cagr", "mdd", "index_mdd", "error")}, **{f"{w}_{k}": num(r["choice"][w][k], 1) for w in ("all", "later") for k in ("gap", "timing", "list", "pick")},
         "gates": {k: None if g["value"] is None else g["passed"] for k, g in r["gates"].items()},
     } for r in found["strategies"] if (spec.FOLDER / f"{r['key']}.toml").exists()]
     strategies.sort(key=lambda s: (s["made"] is not None, -sum(v is True for v in s["gates"].values()), -s["later_gap"]))

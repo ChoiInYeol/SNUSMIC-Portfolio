@@ -2,33 +2,26 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import Link from "next/link"
 
 import { reachOf, Spread } from "@/components/charts/spread"
-import { ideasData, navData, overfitData, strategyData, trendData } from "@/lib/data"
+import { factoryData, ideasData, trendData } from "@/lib/data"
 import { pct } from "@/lib/format"
-import { measure } from "@/lib/ranges"
-import { LIST_TEXT } from "@/lib/sizing"
+import { STRATEGY } from "@/lib/sizing"
 
 type Row = { name: string; href: string; since: string; cagr: number; mdd: number; index: string; indexCagr: number; low: number; mid: number; high: number }
 
-/** The same days as the chart above, so the page agrees with itself: the checks end a day earlier. */
-const whole = (line?: { values: number[] }) => line && measure(navData.dates, line.values, 0, line.values.length - 1)
-
 function rows(): Row[] {
-  const trends = trendData.indexes.map((i): Row => {
-    const rule = i.test.rows.find((r) => r.key === "rule")!, index = i.test.rows.find((r) => r.key === "index")!
-    return { name: `${i.name} 추세`, href: `/strategy/trend#${i.key}`, since: i.test.start, cagr: rule.cagr_pct, mdd: rule.mdd_pct, index: i.name, indexCagr: index.cagr_pct, low: rule.low, mid: rule.gap, high: rule.high }
-  })
-  const duals = ideasData.lists.flatMap((l): Row[] => {
-    const e = l.key === "steady" || l.key === "KOSPI200" ? l.evidence : null
-    return e ? [{ name: LIST_TEXT[l.key].title, href: `/ideas?list=${l.key}`, since: e.start, cagr: e.cagr_pct, mdd: e.mdd_pct, index: l.key === "steady" ? "코스피" : "코스피 200", indexCagr: e.index_cagr_pct, low: e.low, mid: (e.low + e.high) / 2, high: e.high }] : []
-  })
-  const strategies = [...strategyData.strategies].sort((a, b) => Number(b.key === strategyData.headline) - Number(a.key === strategyData.headline)).flatMap((s): Row[] => {
-    const tested = overfitData.rules.find((r) => r.key === s.key), index = tested && whole(navData.lines.find((l) => l.name === tested.index)), own = whole(navData.lines.find((l) => l.key === s.key))
-    return tested ? [{ name: s.name, href: "/strategy#top", since: s.in_sample.start, cagr: own?.cagr ?? s.full.cagr_pct, mdd: own?.mdd ?? s.full.mdd_pct, index: tested.index, indexCagr: index?.cagr ?? tested.index_cagr, low: tested.bootstrap.low, mid: tested.bootstrap.gap, high: tested.bootstrap.high }] : []
-  })
-  return [...duals, ...strategies, ...trends]
+  const { start, cagr_pct, mdd_pct, index_cagr_pct, low, high } = ideasData.evidence
+  return [
+    { name: STRATEGY.name, href: "#performance", since: start, cagr: cagr_pct, mdd: mdd_pct, index: "코스피", indexCagr: index_cagr_pct, low, mid: (low + high) / 2, high },
+    ...factoryData.strategies.filter((s) => s.key === "kospi200-dual").map((s): Row => (
+      { name: s.name, href: "/lab/factory", since: s.start, cagr: s.all_cagr, mdd: s.all_mdd, index: "코스피 200", indexCagr: s.all_index_cagr, low: s.all_gap - s.all_error, mid: s.all_gap, high: s.all_gap + s.all_error })),
+    ...trendData.indexes.map((i): Row => {
+      const rule = i.test.rows.find((r) => r.key === "rule")!, index = i.test.rows.find((r) => r.key === "index")!
+      return { name: `${i.name} 추세`, href: `/strategy/trend#${i.key}`, since: i.test.start, cagr: rule.cagr_pct, mdd: rule.mdd_pct, index: i.name, indexCagr: index.cagr_pct, low: rule.low, mid: rule.gap, high: rule.high }
+    }),
+  ]
 }
 
-/** Every rule the site recommends from, beside its own index over its own years, and how far chance could move the difference. */
+/** The strategy and the simpler rules it can be compared with, each beside its own index over its own years, and how far chance could move the difference. */
 export function Scoreboard() {
   const all = rows(), proven = all.filter((r) => r.low > 0).length, reach = reachOf(all.flatMap((r) => [r.low, r.high]))
   const bar = (r: Row) => <Spread low={r.low} mid={r.mid} high={r.high} reach={reach} />
@@ -39,10 +32,10 @@ export function Scoreboard() {
     <>
       <div className="hidden overflow-hidden rounded-xl border md:block">
         <Table>
-          <TableCaption className="sr-only">전략별 백테스트 성과와 지수 비교</TableCaption>
+          <TableCaption className="sr-only">규칙별 백테스트 성과와 지수 비교</TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead scope="col">전략</TableHead>
+              <TableHead scope="col">규칙</TableHead>
               <TableHead scope="col" className="text-right">CAGR</TableHead>
               <TableHead scope="col" className="text-right">지수 CAGR</TableHead>
               <TableHead scope="col" className="text-right">초과수익</TableHead>
@@ -80,7 +73,7 @@ export function Scoreboard() {
         ))}
       </ul>
       <p className="mt-2 text-xs/relaxed text-muted-foreground">
-        {proven === 0 ? "95% 구간이 모두 0을 포함해, 지수를 이긴다고 입증된 전략은 아직 없습니다." : `95% 구간이 0보다 큰 전략은 ${all.length}개 중 ${proven}개입니다.`} 초과수익은 연 %p이고, 기간과 비교 지수는 전략마다 다릅니다.
+        {proven === 0 ? "95% 구간이 모두 0을 포함해, 지수를 이긴다고 입증된 규칙은 아직 없습니다." : `95% 구간이 0보다 큰 규칙은 ${all.length}개 중 ${proven}개입니다.`} 초과수익은 연 %p이고, 기간과 비교 지수는 규칙마다 다릅니다.
       </p>
     </>
   )

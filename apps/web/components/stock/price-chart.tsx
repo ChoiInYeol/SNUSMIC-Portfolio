@@ -25,7 +25,6 @@ import { CallSwatch } from "./call-swatch"
 import { EventStrip, type ShareEvent } from "./event-strip"
 import type { Marks } from "./marks"
 import type { PriceHandle } from "./price-canvas"
-import { buyId, sellId, type Trade } from "./trade"
 
 const loadCanvas = () => import("./price-canvas")
 const Canvas = dynamic(loadCanvas, { ssr: false, loading: () => <Skeleton className="size-full rounded-lg" /> })
@@ -55,24 +54,21 @@ type Props = {
   name: string
   market: Market
   reports: (Report & { club_label: string })[]
-  trades: Trade[]
-  stop: number | null
   /** Whether a club wrote about the share so long ago that its history reaches further back than five years. */
   long: boolean
 }
 
-/** Candles with what the clubs and the model book did, drawn by TradingView Lightweight Charts from prices the browser asks for. */
-export function PriceChart({ ticker, name, market, reports, trades, stop, long }: Props) {
+/** Candles with what the clubs called for, drawn by TradingView Lightweight Charts from prices the browser asks for. */
+export function PriceChart({ ticker, name, market, reports, long }: Props) {
   const past = usePastPrices(ticker), quote = useQuote(ticker)
   const daily = useMemo(
     () => past.history && withQuote(past.history, quote, quote ? epochDay(localTime(market, new Date(quote.at * 1000)).day) : 0),
     [past.history, quote, market])
   const day = daily?.day
 
-  const [shown, setShown] = useState({ reports: true, trades: true })
-  const events = useMemo(() => (daily ? eventsOf(daily, market, reports, trades) : []), [daily, market, reports, trades])
-  const visible = useMemo(() => events.filter((e) => (e.kind === "report" ? shown.reports : shown.trades)), [events, shown])
-  const counts = { reports: events.filter((e) => e.kind === "report").length, trades: events.length - events.filter((e) => e.kind === "report").length }
+  const [shown, setShown] = useState(true)
+  const events = useMemo(() => (daily ? eventsOf(daily, market, reports) : []), [daily, market, reports])
+  const visible = useMemo(() => (shown ? events : []), [events, shown])
 
   const [address, setRange] = useQueryState("range", FIRST)
   const [mark, setMark] = useQueryState("mark", "")
@@ -109,7 +105,7 @@ export function PriceChart({ ticker, name, market, reports, trades, stop, long }
     const bars = join(daily, unit)
     return { bars, dates: bars.end.map((i) => isoOf(daily.day[i]!)), averages: [50, 200].map((n) => { const all = average(daily.close, n); return bars.end.map((i) => all[i]!) }) }
   }, [daily, unit])
-  const marks = useMemo(() => drawn && marksOf(drawn.bars, visible, shown.trades ? stop : null, mark, market), [drawn, visible, shown.trades, stop, mark, market])
+  const marks = useMemo(() => drawn && marksOf(drawn.bars, visible, mark, market), [drawn, visible, mark, market])
 
   const handle = useRef<PriceHandle | null>(null)
   const latest = useRef(drawn)
@@ -205,26 +201,18 @@ export function PriceChart({ ticker, name, market, reports, trades, stop, long }
         ))}
         {reports.length > 0 && (
           <li>
-            <Toggle size="sm" pressed={shown.reports} onPressedChange={(on) => setShown((s) => ({ ...s, reports: on }))} variant="outline" className={TOGGLE}>
-              <CallSwatch />리포트 {counts.reports || reports.length}건
-            </Toggle>
-          </li>
-        )}
-        {trades.length > 0 && (
-          <li>
-            <Toggle size="sm" pressed={shown.trades} onPressedChange={(on) => setShown((s) => ({ ...s, trades: on }))} variant="outline" className={TOGGLE}>
-              <svg aria-hidden viewBox="0 0 16 8" className="h-2 w-4! fill-primary"><path d="M3.5 0 7 7H0zM12.5 8 9 1h7z" /></svg>모델 매매 {trades.length}회
+            <Toggle size="sm" pressed={shown} onPressedChange={setShown} variant="outline" className="text-xs aria-pressed:bg-transparent not-aria-pressed:text-muted-foreground not-aria-pressed:line-through">
+              <CallSwatch />리포트 {events.length || reports.length}건
             </Toggle>
           </li>
         )}
       </ul>
       {visible.length > 0 ? <EventStrip events={visible} here={here} mark={mark} onMark={setMark} market={market} />
-        : !daily && reports.length + trades.length > 0 && <Skeleton className="h-18 rounded-lg sm:h-10" />}
+        : !daily && reports.length > 0 && <Skeleton className="h-18 rounded-lg sm:h-10" />}
     </figure>
   )
 }
 
-const TOGGLE = "text-xs aria-pressed:bg-transparent not-aria-pressed:text-muted-foreground not-aria-pressed:line-through"
 const dotted = (day: number) => isoOf(day).replaceAll("-", ".")
 const priceText = (value: number | null | undefined, market: Market) => num(value, market === "US" ? 2 : 0)
 
@@ -234,33 +222,20 @@ function inWords({ day, close, high, low }: Daily, { from, to }: Window, market:
   return `${dotted(day[from]!)}부터 ${dotted(day[to]!)}까지 ${pct((close[to]! / close[from]! - 1) * 100)}, 최고 ${priceText(top, market)}, 최저 ${priceText(bottom, market)}`
 }
 
-/** Reports and trades on the days the chart holds, in time order. */
-function eventsOf(daily: Daily, market: Market, reports: Props["reports"], trades: Trade[]): ShareEvent[] {
-  const held = (index: number, price: number) => Math.min(Math.max(price, daily.low[index]!), daily.high[index]!) // on its candle, whatever each side adjusts for
-  const last = daily.day.length - 1
-  return [
-    ...reports.flatMap((report): ShareEvent[] => {
-      const from = dayOf(daily, report.date), target = targetLine(report, daily, market)
-      return from < 0 ? [] : [{ kind: "report", id: report.id, from, to: target?.to ?? from, report, target }]
-    }),
-    ...trades.flatMap((trade): ShareEvent[] => {
-      const from = dayOf(daily, trade.entry_date), end = trade.exit_date ? dayOf(daily, trade.exit_date) : last
-      if (from < 0) return []
-      const line = { from, entry: held(from, trade.entry_price), to: end, exit: trade.exit_price == null ? daily.close[last]! : held(end, trade.exit_price) }
-      const buy: ShareEvent = { kind: "buy", id: buyId(trade), from, to: end, trade, line }
-      return trade.exit_date ? [buy, { kind: "sell", id: sellId(trade), from: end, to: end, trade, line }] : [buy]
-    }),
-  ].sort((a, b) => a.from - b.from)
+/** Reports on the days the chart holds, in time order. */
+function eventsOf(daily: Daily, market: Market, reports: Props["reports"]): ShareEvent[] {
+  return reports.flatMap((report): ShareEvent[] => {
+    const from = dayOf(daily, report.date), target = targetLine(report, daily, market)
+    return from < 0 ? [] : [{ id: report.id, from, to: target?.to ?? from, report, target }]
+  }).sort((a, b) => a.from - b.from)
 }
 
-function marksOf(bars: Bars, events: ShareEvent[], stop: number | null, selected: string, market: Market): Marks {
+function marksOf(bars: Bars, events: ShareEvent[], selected: string, market: Market): Marks {
   const at = (index: number) => barOf(bars, index)
-  const reports = events.flatMap((e) => (e.kind === "report" ? [e] : []))
   return {
-    selected, stop,
-    reports: reports.map((e) => ({ id: e.id, at: at(e.from), below: e.report.stance !== "sell", label: e.report.club_label })),
-    targets: reports.flatMap((e) => (e.target ? [{ ...e.target, id: e.id, from: at(e.target.from), to: at(e.target.to), label: `목표 ${priceText(e.target.price, market)}` }] : [])),
-    trades: events.flatMap((e) => (e.kind === "buy" ? [{ buy: e.id, sell: e.trade.exit_date ? sellId(e.trade) : null, ...e.line, from: at(e.line.from), to: at(e.line.to) }] : [])),
+    selected,
+    reports: events.map((e) => ({ id: e.id, at: at(e.from), below: e.report.stance !== "sell", label: e.report.club_label })),
+    targets: events.flatMap((e) => (e.target ? [{ ...e.target, id: e.id, from: at(e.target.from), to: at(e.target.to), label: `목표 ${priceText(e.target.price, market)}` }] : [])),
   }
 }
 

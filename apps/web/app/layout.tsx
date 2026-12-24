@@ -6,7 +6,7 @@ import "@workspace/ui/globals.css"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
-import { SITE } from "@/lib/account-text"
+import { SITE } from "@/lib/links"
 import { QuerySync } from "@/lib/query"
 
 // scripts/font.ts makes the file. Not preloaded: on a slow phone it took the line from the styles and the page came 0.1 s later.

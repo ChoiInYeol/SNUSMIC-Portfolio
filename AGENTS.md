@@ -7,7 +7,7 @@ other docs only for the area you touch.
 ## Shape
 
 - **Pipeline (Python 3.12, `uv`)**: the package `verdict/`, one folder per domain, one command `uv run va`. It collects reports,
-  transcribes, scores, backtests and writes files. There is no database server.
+  transcribes, scores, runs the strategy and writes files. There is no database server.
 - **Data lake (`data/`)**: `bronze/` raw and append-only, `silver/` validated, `gold/` aggregates. Every path comes from
   `verdict/lake.py`; never spell `data/...` literals in code.
 - **Serving**: `verdict/site/` is the only writer of `apps/web/data/*.json`, one page-shaped model per file, built from gold.
@@ -67,7 +67,7 @@ other docs only for the area you touch.
 - **Patterns** (ui-pattern-atlas): KPIs as a `dl`; tables with `caption`, `th scope` and `aria-sort` sort buttons; a card list instead
   of a table below `md`; segmented control for 2–5 options; an `Empty` state for every filtered list.
 - **Copy**: a section description is one or two plain sentences ("-합니다"), or nothing when the title and table say it. Titles are
-  nouns. Use the words investors use: 매수 후보, 매수 대기, 손절가, 매수가, CAGR, MDD, RS, 동일 비중. Method notes go to docs; the page keeps
+  nouns. Use the words investors use: 보유, 매수 대기, 비중, 매수가, CAGR, MDD, RS, 동일 비중. Method notes go to docs; the page keeps
   only what changes how a number is read (백테스트, 생존 편향).
 - **Accessibility**: semantic HTML, visible labels, keyboard reachable, `focus-visible` rings, works at 375px. Icons:
   `@tabler/icons-react`, `size-4` / `size-5`.

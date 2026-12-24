@@ -18,7 +18,8 @@ import pandas as pd
 
 from verdict import lake
 from verdict.collect.manifest import SCHOOLS
-from verdict.portfolio.universe import index_members, recommended_shares, recorded_shares
+from verdict.backtest.config import SIM_START
+from verdict.portfolio.universe import FUNDS, chosen_shares, index_members
 from verdict.prices import marcap
 from verdict.prices.clock import closed_bar_end
 from verdict.prices.fetch import fetch_prices_cached, prefetch_us_prices
@@ -33,7 +34,7 @@ from verdict.reports.score import compute_target_sequences, evaluate_report, per
 from verdict.reports.targets import apply_market_prices_to_parsed, apply_target_sanity, rescale_targets
 from verdict.reports.tickers import EXCLUDED_DELISTED_TICKERS, canonicalize_kr_names, resolve_missing_tickers
 
-INDICATOR_WARMUP_DAYS = 400  # ~275 sessions before the first report
+WARMUP_DAYS = 400  # ~275 sessions before the first report: a rule looks back a year
 Share = tuple[str, str]  # market, ticker
 
 
@@ -77,9 +78,8 @@ def first_day(reports: list[ParsedReport], as_of: dt.date) -> dt.date:
 
 def share_prices(wanted: dict[Share, list[ParsedReport]], as_of: dt.date, *, cached_only: bool, sleep: float) -> dict[Share, pd.DataFrame]:
     """Prices of every share from before its first report, topped up unless `cached_only`; empty where the source fails."""
-    # The backtest needs ATR(63)/MA200 to exist on the first entry day, otherwise every early position silently
-    # falls back to a fixed -25% stop.
-    starts = {share: first_day(reports, as_of) - dt.timedelta(days=INDICATOR_WARMUP_DAYS) for share, reports in wanted.items()}
+    # The strategy's daily line keeps money in the funds from its first day on.
+    starts = {share: (SIM_START if share in FUNDS else first_day(reports, as_of)) - dt.timedelta(days=WARMUP_DAYS) for share, reports in wanted.items()}
     if not cached_only:
         prefetch_us_prices({ticker: start for (market, ticker), start in starts.items() if market == "US"}, as_of)
         marcap.load_recent([ticker for market, ticker in wanted if market == "KR"], closed_bar_end("KR", as_of))
@@ -174,7 +174,7 @@ def main() -> int:
     for r in company:
         if r.ticker and r.report_date:
             wanted.setdefault((r.market or "", r.ticker), []).append(r)
-    for share in sorted(recorded_shares() | recommended_shares() | (index_members() if args.fetch_prices_only else set())):
+    for share in sorted(FUNDS | chosen_shares() | (index_members() if args.fetch_prices_only else set())):
         wanted.setdefault(share, [])
     if args.fetch_prices_only:  # indices before the Korean batch, whose ~700 requests can use up Yahoo's allowance
         index_prices(as_of, cached_only=False)

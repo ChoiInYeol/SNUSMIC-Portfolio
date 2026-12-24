@@ -82,7 +82,7 @@ export default function StatsPage() {
       {recent.length > 0 && (
         <Section
           title="최근 3개월 리포트의 RS 순위" description="오르던 종목이 유리했던 만큼, 최근 매수 리포트를 현재 RS가 높은 순으로 보여 줍니다."
-          action={<Link href="/ideas" className="tap-area text-xs underline underline-offset-4">매수 후보</Link>}
+          action={<Link href="/strategy" className="tap-area text-xs underline underline-offset-4">전략</Link>}
         >
           <div className="hidden rounded-xl border md:block">
             <Table>

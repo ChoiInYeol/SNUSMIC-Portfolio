@@ -9,8 +9,7 @@ Telegram으로 운영 알림을 보낸다. "조용한 데이터 부패" 방지�
   * 카운트 감소 — manifest PDF / 전사 markdown / 파싱 행 / 성과 행이 줄면
     데이터 손실 (append-only 파이프라인에서 감소는 버그).
   * 파싱 이슈 급증 (경고, 비차단) — data/silver/reports/parse_issues.csv +15행 이상이면 소스 포맷 변경 의심.
-  * 백테스트 신선도 — 시장별 완료 거래일 기준으로 2세션 넘게 누락되면 갱신 실패.
-  * 전략 수 변동 (경고, 비차단) — multi_strategy.strategies 수가 바뀌면 의도 여부 확인 필요.
+  * 전략 신선도 — 보유 종목과 일별 평가액이 완료 거래일 기준으로 2세션 넘게 밀리면 갱신 실패.
   * 시장 자료 (경고, 비차단) — RS와 업종 자료가 2세션 이상 밀리면 토큰 만료나 적재 실패.
   * 수집기 실패 (경고, 비차단) — 워크플로가 FAILED_COLLECTORS 로 넘긴 학회 이름.
 
@@ -41,13 +40,14 @@ from verdict.prices.clock import closed_bar_end
 HEALTH_PATH = lake.GOLD_HEALTH
 MANIFEST_PATH = lake.BRONZE_REPORT_MANIFEST
 MARKDOWN_DIR = lake.SILVER_MARKDOWN
-BACKTEST_PATH = lake.GOLD_BACKTEST
-SIGNALS_LATEST = lake.GOLD_SIGNALS / "latest.json"
-REPORT_STATS_PATHS = (lake.GOLD_FORWARD_RECORD, lake.GOLD_REPORT_STATS)
+IDEAS_PATH = lake.GOLD_IDEAS
+NAV_PATH = lake.GOLD_NAV
+REPORT_STATS_PATH = lake.GOLD_REPORT_STATS
 REPORT_PERFORMANCE_PATH = lake.GOLD_REPORT_DATASET
 
 PARSE_ISSUE_SPIKE = 15   # 직전 대비 이 행수 이상 증가하면 경고
 RECENT_REPORT_DAYS = 14   # how long a new report with a doubtful price stays in the message
+LEAST_HELD = 80          # %: a share without a price is left out of the holdings; more missing than this is a failure
 MAX_MISSED_SESSIONS = 2  # distinct completed KR/US trading dates, excluding holidays
 MARKET_LATE = 2  # sessions the market data may not lag; it lags one every evening, as naver-stock loads later
 
@@ -87,56 +87,31 @@ def _strict_json(path: Path) -> bool:
     return _load_strict(path) is not None
 
 
+def _strategy_issues(ideas: object, nav: object) -> list[str]:
+    """What the strategy holds must be a whole portfolio of today's, and its daily line must end on the same day."""
+    if not isinstance(ideas, dict) or not isinstance(ideas.get("items"), list) or not isinstance(ideas.get("trend"), dict):
+        return ["ideas.json must hold the strategy's items and trend"]
+    issues = []
+    try:
+        if dt.date.fromisoformat(ideas["as_of"]) > dt.date.today():
+            issues.append("ideas as_of is in the future")
+    except (KeyError, TypeError, ValueError):
+        issues.append("ideas as_of is not ISO date")
+    weights = [item.get("weight_pct") if isinstance(item, dict) else None for item in ideas["items"]]
+    if any(not isinstance(w, (int, float)) or w <= 0 for w in weights):
+        issues.append("ideas items need a positive weight")
+    elif not LEAST_HELD <= sum(weights) <= 100.5:
+        issues.append(f"ideas items add up to {sum(weights):.1f}%, not a whole portfolio")
+    lines = {**nav.get("strategies", {}), **nav.get("benchmarks", {})} if isinstance(nav, dict) else {}
+    if not lines or not nav.get("strategies") or any(len(values) != len(nav["dates"]) for values in lines.values()):
+        issues.append("nav.json needs a value of every line on every day")
+    elif nav["dates"][-1] != ideas.get("as_of"):
+        issues.append(f"nav.json ends on {nav['dates'][-1]}, the holdings are of {ideas.get('as_of')}")
+    return issues
+
+
 def _shape_issues() -> list[str]:
-    issues: list[str] = []
-    back = _load_strict(BACKTEST_PATH)
-    latest = _load_strict(SIGNALS_LATEST)
-    multi = back.get("multi_strategy") if isinstance(back, dict) else None
-    strategies = multi.get("strategies") if isinstance(multi, dict) else None
-    if not isinstance(strategies, list):
-        issues.append("backtest schema missing multi_strategy.strategies array")
-    else:
-        keys = [s.get("key") for s in strategies if isinstance(s, dict)]
-        headline = multi.get("headline_key") if isinstance(multi, dict) else None
-        if not headline or headline not in keys:
-            issues.append("backtest headline_key does not match strategy keys")
-    if not isinstance(latest, dict):
-        issues.append("signals latest must be an object")
-    else:
-        if not isinstance(multi, dict) or latest.get("headline_strategy") != multi.get("headline_key"):
-            issues.append("signals headline does not match the backtest generation")
-        back_signals = back.get("signals") if isinstance(back, dict) else None
-        if not isinstance(back_signals, dict) or latest.get("as_of") != back_signals.get("as_of"):
-            issues.append("signals as_of does not match the backtest generation")
-        try:
-            parsed = dt.date.fromisoformat(latest.get("as_of"))
-            if parsed > dt.date.today(): issues.append("signals as_of is in the future")
-        except (TypeError, ValueError):
-            issues.append("signals as_of is not ISO date")
-        names = ("open_positions", "buy_signals", "sell_signals")
-        arrays = {name: latest.get(name) for name in names}
-        for name, value in arrays.items():
-            if not isinstance(value, list): issues.append(f"signals {name} must be an array")
-        counts = latest.get("counts")
-        if not isinstance(counts, dict) or any(type(counts.get(k)) is not int or counts[k] < 0 or (isinstance(arrays[k], list) and counts[k] != len(arrays[k])) for k in names):
-            issues.append("signals counts must match nonnegative integer array lengths")
-        slots = latest.get("slots")
-        slot_names = ("max_positions", "open", "available")
-        if (not isinstance(slots, dict)
-                or any(type(slots.get(k)) is not int or slots[k] < 0 for k in slot_names)):
-            issues.append("signals slots must contain nonnegative integer counters")
-        elif (slots["open"] + slots["available"] != slots["max_positions"]
-              or not isinstance(arrays["open_positions"], list)
-              or slots["open"] != len(arrays["open_positions"])):
-            issues.append("signals slots do not match position count or maximum")
-    forward = _load_strict(REPORT_STATS_PATHS[0])
-    if isinstance(forward, dict):
-        entries = forward.get("entries")
-        if not isinstance(entries, list): issues.append("forward entries must be an array")
-        elif any(not isinstance(e, dict) or not isinstance(e.get("status"), str) or e["status"] not in {"tracking", "pending", "unavailable"} for e in entries):
-            issues.append("forward entry has unknown status")
-    else:
-        issues.append("forward record must be an object")
+    issues = _strategy_issues(_load_strict(IDEAS_PATH), _load_strict(NAV_PATH))
     reports = _load_strict(REPORT_PERFORMANCE_PATH)
     if not isinstance(reports, dict) or not isinstance(reports.get("records"), list):
         issues.append("report-performance records must be an array")
@@ -178,11 +153,9 @@ def latest_bars() -> dict[str, str | None]:
     return out
 
 
-def late_prices(newest: dict[str, str | None], signals: dict, account: dict) -> list[str]:
-    """Shares held or about to be bought whose last price is older than their market's: a stop may have been passed unseen."""
-    used = {(p["market"], p["ticker"]): p["name"] for p in [*signals["open_positions"], *signals["buy_signals"], *account["positions"]]}
-    days = {key: _last_line_date(lake.SILVER_PRICES / f"{key[0]}_{key[1]}.csv") for key in used}
-    return [f"{used[key]} {day}" for key, day in days.items() if day and day < (newest.get(key[0]) or "")]
+def late_prices(newest: dict[str, str | None], ideas: dict) -> list[str]:
+    """What the strategy holds or would buy whose last price is older than its market's: its size would be wrong."""
+    return [f"{i['name']} {i['quote_date']}" for i in [*ideas["items"], *ideas["waiting"]] if i["quote_date"] < (newest.get(i["market"]) or "")]
 
 
 def _priced_rows() -> int | None:
@@ -212,15 +185,6 @@ def _doubtful_reports(today: dt.date) -> list[str]:
         return []
 
 
-def account_behind(account: dict, book: dict) -> bool:
-    """Whether the model book is priced on a close the mock account has not recorded. Dates, not run times: a rerun
-    between closes has nothing new to record."""
-    closes: dict[str, str] = {}
-    for p in book["positions"]:
-        closes[p["market"]] = max(closes.get(p["market"], ""), p["quote_date"])
-    return any(account["marks"].get(market, "") < day for market, day in closes.items())
-
-
 def collect_metrics() -> dict:
     metrics: dict = {"checked_at": dt.date.today().isoformat()}
 
@@ -240,54 +204,25 @@ def collect_metrics() -> dict:
     metrics["doubtful_reports"] = _doubtful_reports(dt.date.today())
     metrics["latest_bar"] = latest_bars()
     metrics["report_performance_json_valid"] = _strict_json(REPORT_PERFORMANCE_PATH)
-    metrics["backtest_json_valid"] = _strict_json(BACKTEST_PATH)
-    metrics["signals_json_valid"] = _strict_json(SIGNALS_LATEST)
-    metrics["aux_json_invalid"] = [p.name for p in REPORT_STATS_PATHS if _load_strict(p) is None]
+    metrics["aux_json_invalid"] = [] if _strict_json(REPORT_STATS_PATH) else [REPORT_STATS_PATH.name]
     metrics["shape_issues"] = _shape_issues()
     # Collectors are non-fatal; the workflow passes the names that failed so they still reach Telegram.
     metrics["source_status_failures"] = sorted(n for n in os.environ.get("FAILED_COLLECTORS", "").split() if n)
 
-    metrics["backtest_as_of"] = None
-    metrics["strategy_count"] = None
+    ideas = _load_strict(IDEAS_PATH) or {}
+    metrics["strategy_as_of"] = ideas.get("as_of")
     try:
-        data = json.loads(BACKTEST_PATH.read_text(encoding="utf-8"))
-        metrics["backtest_as_of"] = data.get("signals", {}).get("as_of")
-        strategies = data.get("multi_strategy", {}).get("strategies")
-        if isinstance(strategies, dict):
-            metrics["strategy_count"] = len(strategies)
-        elif isinstance(strategies, list):
-            metrics["strategy_count"] = len(strategies)
-    except Exception:
-        pass
-
-    metrics["signals_latest_exists"] = SIGNALS_LATEST.exists()
-    metrics["late_prices"] = None
-    try:
-        metrics["late_prices"] = late_prices(metrics["latest_bar"], *(json.loads(path.read_text(encoding="utf-8"))
-                                                                      for path in (SIGNALS_LATEST, lake.GOLD_FUNDED_ACCOUNT)))
-    except Exception:
-        pass
-    metrics["accounts_stale"] = None
-    try:
-        metrics["accounts_stale"] = account_behind(*(json.loads(path.read_text(encoding="utf-8"))
-                                                     for path in (lake.GOLD_FUNDED_ACCOUNT, lake.GOLD_SOTA_PORTFOLIO)))
-    except Exception:
-        pass
+        metrics["late_prices"] = late_prices(metrics["latest_bar"], ideas)
+    except (KeyError, TypeError):
+        metrics["late_prices"] = None
     try:
         metrics["market_as_of"] = json.loads(lake.GOLD_MARKET_RS.read_text(encoding="utf-8"))["as_of"]
     except Exception:
         metrics["market_as_of"] = None
-    try:  # the month end the index rule decides on
-        metrics["trend_due"] = min(i["next"] for i in json.loads(lake.GOLD_INDEX_TREND.read_text(encoding="utf-8"))["indexes"].values())
+    try:  # the next closes the index rule and the strategy decide on
+        metrics["trend_due"] = min([i["next"] for i in json.loads(lake.GOLD_INDEX_TREND.read_text(encoding="utf-8"))["indexes"].values()] + [ideas["trend"]["next"]])
     except Exception:
         metrics["trend_due"] = None
-    metrics["book_stale"] = None
-    try:
-        book = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
-        headline = data["multi_strategy"]["headline_key"]
-        metrics["book_stale"] = book["as_of"] != metrics["backtest_as_of"] or book["strategy"] != headline
-    except Exception:
-        pass
     return metrics
 
 
@@ -300,7 +235,6 @@ _LABELS = {
     "parsed_rows": "파싱 행",
     "parse_issue_rows": "파싱 이슈 행",
     "performance_rows": "분류된 리포트 행",
-    "strategy_count": "백테스트 전략 수",
 }
 
 
@@ -327,12 +261,6 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
         if metrics.get(key) is None:
             issues.append(f"{_LABELS[key]} 집계 실패 — 산출물 누락 또는 포맷 변경")
 
-    if not metrics.get("signals_latest_exists"):
-        issues.append("signals/latest.json 없음 — signals 단계 실패")
-    if not metrics.get("backtest_json_valid"):
-        issues.append("backtest.json invalid JSON or non-finite value")
-    if not metrics.get("signals_json_valid"):
-        issues.append("signals/latest.json invalid JSON or non-finite value")
     if not metrics.get("report_performance_json_valid"):
         issues.append("report-performance.json invalid JSON or non-finite value")
     if metrics.get("shape_issues"):
@@ -340,18 +268,18 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
     if metrics.get("aux_json_invalid"):
         issues.append("auxiliary JSON invalid: " + ",".join(metrics["aux_json_invalid"]))
 
-    as_of = metrics.get("backtest_as_of")
+    as_of = metrics.get("strategy_as_of")
     if as_of:
         try:
             missed = missed_sessions(as_of, ("KR", "US"), instant)
             if missed > MAX_MISSED_SESSIONS:
-                issues.append(f"백테스트 신호가 완료 거래일 {missed}세션 이상 누락 (as_of {as_of})")
+                issues.append(f"전략 자료가 완료 거래일 {missed}세션 이상 누락 (as_of {as_of})")
         except (TypeError, ValueError) as exc:
-            issues.append(f"backtest 신선도 판정 불가: {as_of!r}: {exc}")
+            issues.append(f"전략 자료의 신선도 판정 불가: {as_of!r}: {exc}")
     else:
-        issues.append("backtest as_of 없음 — backtest.json 점검 필요")
+        issues.append("전략 자료의 as_of 없음, ideas.json 점검 필요")
 
-    # The backtest as_of is the newest day of either market, so one stalled feed hid behind the other.
+    # The strategy's as_of is the newest day of either market, so one stalled feed hid behind the other.
     for market, last in (metrics.get("latest_bar") or {}).items():
         if last and missed_sessions(last, (market,), instant) > MAX_MISSED_SESSIONS:
             issues.append(f"{'한국' if market == 'KR' else '미국'} 시세가 {last} 이후 갱신되지 않음")
@@ -382,13 +310,9 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
         if (behind := missed_sessions(last, (market,), instant)) >= MARKET_LATE:
             notes.append(f"{'한국' if market == 'KR' else '미국'} RS와 업종 자료 {behind}거래일 지연 (마지막 {last}), NAVER_STOCK_TOKEN과 naver-stock 실행 확인")
     if metrics.get("trend_due") and dt.date.fromisoformat(metrics["trend_due"]) <= closed_bar_end("KR", now=instant):
-        notes.append(f"지수 추세 판단일({metrics['trend_due']})의 종가가 판단에 들어가지 않음 (price batch 로그 확인)")
-    if metrics.get("book_stale"):
-        notes.append("모델 포트폴리오 미갱신, 이전 자료 게시 (backtest 로그 확인)")
-    if metrics.get("accounts_stale"):
-        notes.append("모의 계좌 미갱신, 오늘 주문 안내 없음 (backtest 로그 확인)")
+        notes.append(f"판단일({metrics['trend_due']})의 종가가 판단에 들어가지 않음 (price batch 로그 확인)")
     if metrics.get("late_prices"):
-        notes.append("보유·매수 종목의 시세 누락, 손절 판단이 늦어질 수 있음: " + ", ".join(metrics["late_prices"]))
+        notes.append("전략 종목의 시세 누락, 이전 종가로 수량 계산: " + ", ".join(metrics["late_prices"]))
     if metrics.get("doubtful_reports"):
         notes.append("현재가가 시세와 다른 새 리포트, 확인 필요: "
                      + ", ".join(metrics["doubtful_reports"]))
@@ -398,9 +322,6 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
         cur_iss, old_iss = metrics.get("parse_issue_rows"), prev.get("parse_issue_rows")
         if cur_iss is not None and old_iss is not None and cur_iss - old_iss >= PARSE_ISSUE_SPIKE:
             notes.append(f"파싱 이슈 급증: {old_iss} → {cur_iss} (+{cur_iss - old_iss}) — 소스 포맷 변경 의심")
-        cur_sc, old_sc = metrics.get("strategy_count"), prev.get("strategy_count")
-        if cur_sc is not None and old_sc is not None and cur_sc != old_sc:
-            notes.append(f"전략 수 변동: {old_sc} → {cur_sc} — 의도된 변경인지 확인")
     return notes
 
 

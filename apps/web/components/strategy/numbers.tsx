@@ -11,13 +11,12 @@ import { lookOf, type Line } from "./lines"
 export type Row = Line & { cells: React.ReactNode[] }
 
 /** Every line's numbers for the days in view, and which lines are drawn. */
-export function Numbers({ on, caption, columns, rows, strategies, shown, onShow, extra }: {
+export function Numbers({ on, caption, columns, rows, shown, onShow, extra }: {
   /** The day the values are of. */
   on: string
   caption: string
   columns: React.ReactNode[]
   rows: Row[]
-  strategies: string[]
   shown: string[]
   onShow?: (key: string, on: boolean) => void
   /** A row that is not a line of its own, such as the money paid in. */
@@ -38,8 +37,8 @@ export function Numbers({ on, caption, columns, rows, strategies, shown, onShow,
               <th scope="row" className="py-1.5 text-left font-normal">
                 <label className={cn("flex items-center gap-2", onShow && "cursor-pointer")}>
                   <Checkbox checked={drawn} disabled={!onShow} onCheckedChange={(next) => onShow?.(row.key, next === true)} className="size-3.5 disabled:cursor-default disabled:opacity-100" />
-                  <Swatch {...lookOf(row, strategies)} />
-                  <span className={cn(row.key === strategies[0] && "font-semibold")}>{row.name}</span>
+                  <Swatch {...lookOf(row)} />
+                  <span className={cn(row.kind === "strategy" && "font-semibold")}>{row.name}</span>
                 </label>
               </th>
               {row.cells.map((value, j) => <td key={j} className={cell}>{value}</td>)}

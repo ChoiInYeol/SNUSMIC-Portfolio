@@ -1,0 +1,65 @@
+name: evening-message
+
+# What the strategy holds and what changes tonight, as a picture in Telegram. Runs after a successful refresh rather
+# than at a fixed hour, and sends once per close: a rerun, or a run whose close is not this evening's, sends nothing.
+on:
+  workflow_run:
+    workflows: [refresh-daily]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Render without sending
+        type: boolean
+        default: true
+      force:
+        description: Send again even if this close was already delivered
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evening-message
+  cancel-in-progress: false
+
+jobs:
+  send:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # refresh-daily pushes its artifacts to main after the run's own head SHA, so read main.
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+      # The browser draws the picture, and Pretendard comes with the site's packages. Without either, the sender says so
+      # in a warning and sends its text instead.
+      - uses: ./.github/actions/setup
+        with:
+          web: "true"
+          browser: "true"
+      # Restored and saved in two steps: a receipt written before a failure is still kept.
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: artifacts/telegram
+          key: telegram-orders-${{ github.run_id }}
+          restore-keys: telegram-orders-
+      - name: Send this evening's picture
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          uv run va orders "${args[@]}"
+      - uses: actions/cache/save@v6.1.0
+        if: always()
+        with:
+          path: artifacts/telegram
+          key: telegram-orders-${{ github.run_id }}-${{ github.run_attempt }}

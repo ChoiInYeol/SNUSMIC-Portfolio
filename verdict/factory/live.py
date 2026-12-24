@@ -1,6 +1,6 @@
 """What a strategy file holds now, on the public pipeline's own prices: the nightly run needs no private data.
 
-    recent(day)                 the report shares as REPORTS has them, over the few years a formula looks back on
+    recent(day)                 the report shares as REPORTS has them, but for the market's ranks
     decide(plan, quotes, held)  the same choice factory/engine.py makes at a rebalance, for one day
     decisions(plan, ...)        where each part of the money stands, going on from what was decided before
 
@@ -17,26 +17,28 @@ from dataclasses import dataclass, replace
 import numpy as np
 import pandas as pd
 
+from verdict.backtest.config import SIM_START
 from verdict.factory import panel
 from verdict.factory.expr import Formulas
 from verdict.factory.spec import Plan, SpecError
 from verdict.prices.calendars import month_ended
 from verdict.prices.indices import load_kospi, load_sp500
 
-YEARS = panel.REPORT_YEARS + 1
-
 
 @dataclass(frozen=True)
 class Quotes:
-    days: pd.DatetimeIndex
+    days: pd.DatetimeIndex           # the sessions of both countries
     shares: list[str]                # KR_005930
     fields: dict[str, np.ndarray]
     member: np.ndarray
+    opened: np.ndarray               # what an order is filled at, in won
+    won: np.ndarray                  # the closes in won
+    dead: np.ndarray                 # no longer traded
 
     def until(self, day: dt.date) -> Quotes:
         """As they stood at the close of `day`."""
         n = int(self.days.searchsorted(pd.Timestamp(day), side="right"))
-        return replace(self, days=self.days[:n], fields={k: v[:n] for k, v in self.fields.items()}, member=self.member[:n])
+        return replace(self, days=self.days[:n], fields={k: v[:n] for k, v in self.fields.items()}, **{k: getattr(self, k)[:n] for k in ("member", "opened", "won", "dead")})
 
 
 @dataclass(frozen=True)
@@ -47,21 +49,15 @@ class Decision:
     ranked: tuple[str, ...]          # every share that passes, strongest first
 
 
-def span(day: pd.Timestamp) -> tuple[list[str], pd.DatetimeIndex]:
-    """The shares with a report and the sessions of both countries, over the few years up to `day`."""
-    since = day - pd.DateOffset(years=YEARS)
-    days = load_kospi().index.union(load_sp500().index)
-    reports = panel.buy_reports()
-    names = set(reports.loc[(reports["day"] > since) & (reports["day"] <= day), "share"])
-    return sorted(names), days[(days > since) & (days <= day)]
-
-
 def recent(day: pd.Timestamp) -> Quotes:
-    """Everything known at the close of `day`."""
+    """Everything known at the close of `day` about the shares with a report, from two years before the backtests begin."""
     kospi = load_kospi()
-    names, days = span(day)
-    fields, member, *_, shares = panel.quoted(names, days)
-    return Quotes(days, shares, {**fields, "index": kospi.reindex(kospi.index.union(days)).ffill().reindex(days).to_numpy(np.float64)[:, None]}, member)
+    days = kospi.index.union(load_sp500().index)
+    days = days[(days >= pd.Timestamp(SIM_START) - pd.DateOffset(years=2)) & (days <= day)]
+    reports = panel.buy_reports()
+    fields, member, _, close, rate, since, shares = panel.quoted(sorted(set(reports.loc[reports["day"] <= day, "share"])), days)
+    index = kospi.reindex(kospi.index.union(days)).ffill().reindex(days).to_numpy(np.float64)[:, None]
+    return Quotes(days, shares, {**fields, "index": index}, member, *panel.fills(fields, close, rate, since))
 
 
 def average(plan: Plan) -> int:

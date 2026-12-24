@@ -6,7 +6,6 @@ import os
 import re
 
 from verdict import lake
-from verdict.portfolio.book import validate
 from verdict.telegram.delivery import deliver
 
 
@@ -25,10 +24,7 @@ def main():
         raise ValueError("invalid workflow identity")
     url = f"https://github.com/{repository}/actions/runs/{run_id}"
     if result == "success":
-        doc = json.loads(lake.GOLD_SOTA_PORTFOLIO.read_text(encoding="utf-8"))
-        model = json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
-        validate(doc, model)
-        chunks = [f"✅ 갱신 완료, {doc['as_of']} 종가 기준"]
+        chunks = [f"✅ 갱신 완료, {json.loads(lake.GOLD_IDEAS.read_text(encoding='utf-8'))['as_of']} 종가 기준"]
     else:
         status = "취소" if result == "cancelled" else "실패"
         step = os.environ.get("FAILED_STEP", "").strip()[:120]

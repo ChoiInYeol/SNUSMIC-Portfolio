@@ -1,5 +1,5 @@
 import { date } from "@/lib/format"
-import { SITE } from "@/lib/account-text"
+import { SITE } from "@/lib/links"
 
 import { ink } from "./canvas"
 import { DASHES, textOf, valueOn } from "./series"

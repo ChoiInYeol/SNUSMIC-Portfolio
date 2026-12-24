@@ -121,7 +121,7 @@ def _index_list(name: str) -> Panel:
 def quoted(names: list[str], days: pd.DatetimeIndex) -> tuple:
     """The stored prices of shares with a report, on `days`, and what their reports say: all a formula needs but the market's ranks.
 
-    fields, member, and the pieces _report_list goes on with: bars, close, rate, since (sessions without a bar), shares.
+    fields, member, and the pieces `fills` and _report_list go on with: bars, close, rate, since (sessions without a bar), shares.
     """
     from verdict.prices.indices import load_usdkrw
     bars = {}
@@ -152,18 +152,12 @@ def quoted(names: list[str], days: pd.DatetimeIndex) -> tuple:
     return fields, member, bars, close, rate, since, shares
 
 
-def _fills(fields: dict[str, np.ndarray], close: pd.DataFrame, rate: pd.DataFrame, since: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def fills(fields: dict[str, np.ndarray], close: pd.DataFrame, rate: pd.DataFrame, since: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """What orders are filled at in won, the closes in won, and which shares are gone."""
     dead = (since > 21).to_numpy() & np.isfinite(close.to_numpy())
     won = (close * rate).to_numpy()
     opened = np.where((fields["open"] > 0) & (fields["volume"] > 0), fields["open"], np.nan) * rate.shift(1).to_numpy()  # Yahoo repeats a price on some holidays
     return np.where(dead, won, opened), won, dead
-
-
-def fills(names: list[str], days: pd.DatetimeIndex) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray]:
-    """The same for a few shares, from the public prices alone."""
-    fields, _, _, close, rate, since, shares = quoted(names, days)
-    return shares, *_fills(fields, close, rate, since)
 
 
 def _report_list(old: bool = False) -> Panel:
@@ -180,7 +174,7 @@ def _report_list(old: bool = False) -> Panel:
         columns=lambda c, market=market: f"{market}_{c}") for market in markets]
     ranks = close * np.nan if old else pd.concat([r.reindex(r.index.union(days)).ffill(limit=STALE).reindex(days) for r in rs], axis=1)
     arrays = fields | {"cap": np.full((len(days), len(shares)), np.nan), "rs": ranks.reindex(index=days, columns=shares).to_numpy(np.float64)} | _groups(shares, len(days))
-    opened, won, dead = _fills(fields, close, rate, since)
+    opened, won, dead = fills(fields, close, rate, since)
     level, bench = (s.reindex(s.index.union(days)).ffill().reindex(days).to_numpy(np.float64) for s in (kospi, total))
     arrays |= _levels(member, won, {g: arrays[g] for g in sectors.GROUPS}) | _club_records(days, shares, opened, won, bench)
     return Panel("REPORTS_OLD" if old else "REPORTS", days, shares, {**arrays, "index": level[:, None]}, member, opened, won, dead, bench,

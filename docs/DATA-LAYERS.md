@@ -6,7 +6,7 @@
 |---|---|---|
 | **bronze** | 받은 그대로의 원천. 받은 시각, 출처, 버전을 함께 적는다 | 추가만 한다. 틀린 값은 silver에서 고친다 |
 | **silver** | 검증하고 모양을 맞춘 것 | 쓰기 전에 검사하고, 걸린 행은 따로 모은다. 조용히 버리지 않는다 |
-| **gold** | 목적별 결과: 채점, 백테스트, 신호, 계좌, 순위 | silver와 다른 gold만 읽는다 |
+| **gold** | 목적별 결과: 채점, 전략의 판단과 일별 값, 순위 | silver와 다른 gold만 읽는다 |
 | **화면** | `apps/web/data/*.json`, 페이지에 맞춘 자료 | `verdict/site/`만 쓴다. git에 있는 파일만으로 만들어진다 |
 
 ## 디렉터리
@@ -22,7 +22,7 @@ data/bronze/
   prices/_ingest.jsonl *               조회마다 한 줄
   reference/krx_names.json             공식 종목명. 새로 조회한 것은 krx_name_observations.jsonl
   benchmarks/top10/{kr|us}/{월}.json   월말 시가총액 상위 15종목. 그 달에 한 번 정한다
-  portfolio/funded-w50-v2/             모의 계좌의 관측과 주문 계획 (FUNDED-ACCOUNT.md)
+  portfolio/funded-w50-v{1,2}/         닫은 모의 계좌의 관측과 주문 계획. 아무도 읽지 않는다 (STRATEGY.md)
 data/silver/
   reports/markdown/{school}/*.md       전사본
   reports/parsed.csv, parse_issues.csv 리포트마다 한 행, 읽다가 생긴 문제
@@ -35,25 +35,23 @@ data/silver/
   _rejects/{코드}.jsonl *              검사에 걸린 시세 행과 이유
 data/gold/
   reports/performance.csv, .json       리포트마다 한 행의 성적. stats.json은 발간 시점의 특징과 1년 뒤 성과
-  strategy/backtest.json, nav.json     전략 전체의 결과, 전략과 지수의 일별 값. trades/, robustness.json, benchmarks.csv
-  strategy/forward-record.json         공개한 신호의 그 뒤 성적
-  signals/{날짜}.json                  그날 공개한 신호. 다시 쓰지 않는다
-  portfolio/sota.json, funded.json     모델 포트폴리오, 모의 계좌
-  portfolio/ideas.json, ideas/{날짜}   매수 후보와 그날의 기록. 날짜 파일은 다시 쓰지 않는다
+  strategy/nav.json, benchmarks.csv    전략과 지수의 일별 값
+  signals/{날짜}.json                  2026-12-24까지 공개한 예전 전략의 신호. 다시 쓰지 않는다
+  portfolio/ideas.json, ideas/{날짜}   전략이 지금 보유할 것과 그날의 판단. 날짜 파일은 다시 쓰지 않는다
   market/rs.json, history.json         종목과 업종의 RS와 순위, 3년의 주별 이력
   market/strengths.json                다른 종목의 RS를 매길 때 견주는 값
   market/index_trend.json              코스피 200과 코스닥 150의 추세와 종목
   market/tests.json, parameters.json   규칙 실험과 설정 격자
   market/factory.json, report_*.json   전략 파일의 판정, 리포트 신호 연구 (ALPHA-FACTORY.md)
   ops/health.json                      상태 검사의 기준값
-  _cache/ *                            백테스트 단계와 시세 프레임의 사본
+  _cache/ *                            시세 프레임의 사본
 apps/web/data/
   universe, stocks, rs-history         화면에 있는 2,272종목, RS가 있는 2,005종목, 그 1년 이력
   market, sectors                      RS와 단계가 있는 업종 116개, 그 3년 이력
   calendar                             두 거래소의 휴장일과 특별 거래 시간. 브라우저의 시계가 읽는다
   reports, clubs, stats                리포트, 학회, 특징
-  strategy, nav, trend                 전략, 일별 값, 지수 추세
-  ideas                                매수 후보
+  ideas, nav                           전략의 보유와 판단, 일별 값
+  trend                                지수 추세
   lab, overfit, factory, growth        실험 화면
 apps/web/public/data/ *                브라우저가 한 번에 받는 목록. 빌드 직전에 scripts/publish-data.ts가 만든다
 cache/marcap/ *                        2026-12-11까지의 국내 시세. 다시 받을 수 없다 (OPS.md)
@@ -74,7 +72,7 @@ PDF는 한 번만 받는다. manifest에 체크섬이 있고 지금 버전의 �
   둘 다 못 받은 날은 비워 두고 다음에 채운다. 배당이나 분할로 이력을 다시 받을 때 답에 없는 날은 저장된 값을 새 기준으로 옮겨 남긴다.
 - **국내 수정주가**: Yahoo의 가격에 KRX 기준가를 붙여 KRX와 같은 방식으로 수정한다(배당 제외). 거래량은 주가 × 거래량이 실제 거래된 금액과 같도록 적는다. 배치가 종목마다 이 관계를 확인하고,
   어긋나면 보관 파일로 전체를 다시 쓴다.
-- **지수**: 읽는 곳은 `verdict/prices/indices.py` 하나다. Yahoo의 이력에 없거나 틀린 코스피와 코스닥 종가는 그 파일의 `KRX_CLOSES`로 바로잡는다. 마지막 거래일이 10일 넘게 오래되면 백테스트가 실패한다. 오래된 지수로 성적을 내지 않는다. 배당락이 있으면 수정주가 전체를 다시 받는다.
+- **지수**: 읽는 곳은 `verdict/prices/indices.py` 하나다. Yahoo의 이력에 없거나 틀린 코스피와 코스닥 종가는 그 파일의 `KRX_CLOSES`로 바로잡는다. 마지막 거래일이 10일 넘게 오래되면 갱신이 실패한다. 오래된 지수로 성적을 내지 않는다. 배당락이 있으면 수정주가 전체를 다시 받는다.
 - **bronze가 먼저**: silver를 쓰기 전에 원본부터 디스크에 쓴다. 파일은 완전하거나 없거나 둘 중 하나이고, 여러 프로세스가 동시에 써도 줄이 섞이지 않는다.
 
 | 검사 | 걸리면 |
@@ -94,7 +92,7 @@ uv run python -m verdict.prices.rebuild --out-dir cache/check # 다른 곳에 �
 ## 시장 자료 (비공개)
 
 `cache/naver/`는 비공개 저장소 `naver-stock`의 릴리스를 받은 것이다. 국내와 미국 약 2,000종목의 5분봉, 2016년부터의 일봉, 업종, 재무, 지수 구성종목이 있다.
-`uv run va market`이 새 자료를 받아 계산하고 페이지 자료를 다시 쓴다. `uv run va screen`은 이 컴퓨터에서만 열리는 화면을 만든다.
+`uv run va market`이 새 자료를 받아 계산하고 페이지 자료를 다시 쓴다.
 
 - **싣는 것**: 계산한 순위와 백분위, 5종목 이상의 평균과 중앙값만 `data/gold/market`에 쓴다. 가격, 거래량, 재무 수치는 `data/`와 `apps/web/data`에 쓰지 않는다.
   저녁 갱신에서 원자료를 읽는 것은 `market` 단계와, 구성종목의 이름을 묻는 시세 배치뿐이다(테스트가 확인한다).

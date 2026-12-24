@@ -1,25 +1,18 @@
-"""Write data/gold/portfolio/ideas.json: what a reader could buy at the next open, with prices to size it by.
+"""The strategy's evening: data/gold/portfolio/ideas.json says what it holds now, data/gold/strategy/nav.json what it was worth each day.
 
-Lists, each with its own sizing (share of the money given to that method):
+It follows strategies/steady-reports.toml: the strongest report shares while the KOSPI is above its average, the all-weather
+funds for the rest of the money. A quarter of the money is decided at each month end and 5, 10 and 15 sessions later
+(factory/live.py), so the list is the sum of four decisions. It has no stop.
 
-- steady     strategies/steady-reports.toml: the strongest report shares while the KOSPI is above its average, the
-             all-weather funds for the rest of the money. A quarter of the money is decided at each month end and 5, 10
-             and 15 sessions later (factory/live.py), so the list is the sum of four decisions.
-- KOSPI200   strategies/kospi200-dual.toml: the same rule on the members of the index. It needs the private database and is
-             decided when that is published (market.index_trend.follow).
-             On both, `waiting` names what would be bought if the index were up today, and `decision` says what to sell
-             and buy on the evening a part is decided and only then. No stop.
-- KOSDAQ150  the monthly rule of market/index_trend.py as decided at the last month end.
-- signal     the adopted strategy's pending buys: a club's buy report enters at the next open, at 5% of the account,
-             with the chandelier stop of the last close.
+    items      what to hold from the next open, with a price to size it by
+    waiting    what would be bought if the index were up today; empty once every part holds shares
+    decision   what to sell and buy, from the evening a part is decided until Seoul has opened on it
+    record     how each share it chose has done since it was first published (portfolio/idea_record.py)
+    track      what the whole has earned since then, beside its yardsticks (factory/track.py)
+    evidence   the daily line since 2020 in a few numbers (factory/history.py)
 
-The backtest travels with each list as its evidence. `track` is what the whole of `steady` has earned since it was first
-published, beside its yardsticks (factory/track.py).
-The slot rule that chose from the reports before (`reports`: trend template, RS of 70 or more, ten slots) is no longer
-shown as a list. It is still worked out each day, so that its record goes on beside the new one's (`compared`).
-There is no list of large US shares: that rule was tested only on today's large companies, which flatters it.
-Prices are the pipeline's own (never Naver's). The market's strengths come from the last naver-stock load
-(data/gold/market/strengths.json); trend and strength are worked out again on today's prices when they are newer.
+Prices are the pipeline's own (never Naver's). A share's RS is its strength on those prices among the strengths of its
+market at the last naver-stock load (data/gold/market/strengths.json).
 
     uv run python -m verdict.portfolio.ideas
 """
@@ -34,25 +27,20 @@ import pandas as pd
 
 from verdict import lake
 from verdict.backtest import allweather
-from verdict.backtest.chandelier import CHANDELIER_PARAMS_PATH
-from verdict.backtest.config import POSITION_WEIGHT
-from verdict.backtest.frames import load_prices
-from verdict.backtest.slots import STOP
-from verdict.backtest.trend import REPORT_MONTHS, RS_FLOOR, YEAR, strength, template
-from verdict.factory import live, spec, track
+from verdict.backtest.trend import REPORT_MONTHS, strength
+from verdict.factory import history, live, spec, track
 from verdict.files import replace_atomic
 from verdict.portfolio import idea_record
 from verdict.prices.calendars import month_end, month_ended, previous_trading_day
 from verdict.prices.indices import load_kosdaq, load_kospi, load_nasdaq100, load_sp500, load_usdkrw
+from verdict.prices.store import read_price_csv
 from verdict.site.catalog import CLUBS, PARKED
 
-SLOTS = 10
+STEADY = "steady-reports"  # the strategy file
 STALE_DAYS = 7  # a share whose last bar is older is halted or delisted
-STEADY, KOSPI200 = "steady-reports", "kospi200-dual"  # the strategy files the lists `steady` and `KOSPI200` follow
 WAITING = 10
 INDICES = {"KOSPI": load_kospi, "KOSDAQ": load_kosdaq, "SP500": load_sp500, "NASDAQ100": load_nasdaq100, "USDKRW": load_usdkrw}
 PRICED = 0.8  # a month is decided once this part of the Korean report shares has that day's bar
-INDEX_AVERAGE = 200  # market.index_trend.AVERAGE, which reads the private database
 SCHOOLS = {key: name.split()[-1] for key, name in CLUBS.items()}  # 성균관대 STAR -> STAR
 
 
@@ -62,65 +50,17 @@ def _json(path) -> dict:
 
 def quote(market: str, ticker: str, today: dt.date) -> pd.DataFrame | None:
     """The share's bars, or None when it has not traded lately."""
-    bars = load_prices(ticker, market)
-    if bars is None or bars.empty or (pd.Timestamp(today) - bars.index[-1]).days > STALE_DAYS:
-        return None
-    return bars
-
-
-def strong(bars: pd.DataFrame, known: np.ndarray) -> tuple[float, int] | None:
-    """(strength, RS) when the share passes the trend template with enough RS today."""
-    if len(bars) <= YEAR:
-        return None
-    close, high, low = (bars[name].to_frame("x") for name in ("close", "high", "low"))
-    power = strength(close)["x"].iloc[-1]
-    if not np.isfinite(power) or not template(close, high, low)["x"].iloc[-1]:
-        return None
-    rs = ranked(power, known)
-    return (float(power), rs) if rs >= RS_FLOOR else None
+    path = lake.SILVER_PRICES / f"{market}_{ticker}.csv"
+    bars = read_price_csv(path) if path.exists() else None
+    return None if bars is None or bars.empty or (pd.Timestamp(today) - bars.index[-1]).days > STALE_DAYS else bars
 
 
 def ranked(power: float, known: np.ndarray) -> int:
     return min(int(1 + round(98 * np.searchsorted(known, power) / max(len(known) - 1, 1))), 99)
 
 
-def item(market: str, ticker: str, name: str, bars: pd.DataFrame, stop: float | None, reason: str, weight: float, **more: object) -> dict:
-    price = float(bars["close"].iloc[-1])
-    value = (bars["close"] * bars["volume"]).tail(20).median() if "volume" in bars else np.nan
-    return {"market": market, "ticker": ticker, "name": name, "price": round(price, 4), "quote_date": f"{bars.index[-1]:%Y-%m-%d}",
-            "stop": None if stop is None else round(stop, 4), "reason": reason, "weight_pct": round(100 * weight, 2),
-            "traded": None if not value > 0 else float(value), **more}
-
-
-def signals(book: dict, today: dt.date) -> list[dict]:
-    params = _json(CHANDELIER_PARAMS_PATH)["best_params"]
-    atr = {20: "atr20", 42: "atr", 63: "atr63"}[params["atr_period"]]
-    out = []
-    for buy in book["buy_candidates"]:
-        bars = quote(buy["market"], buy["ticker"], today)
-        if bars is None or not np.isfinite(bars[atr].iloc[-1]):
-            continue
-        clubs = ", ".join(SCHOOLS.get(s, s) for s in buy["trigger_schools"])
-        out.append(item(buy["market"], buy["ticker"], buy["display_name"], bars,
-                        max(bars["close"].iloc[-1] - params["atr_mult"] * bars[atr].iloc[-1], 0),
-                        f"{clubs} 매수 리포트 {buy['trigger_reports'][0]['report_date'].replace('-', '.')}", POSITION_WEIGHT, rs=None))
-    return out
-
-
-def leaders(pool: list[dict], known: dict[str, np.ndarray], today: dt.date) -> list[dict]:
-    """The strongest SLOTS shares of a pool that the slot rule would buy today."""
-    found = []
-    for share in pool:
-        bars = quote(share["market"], share["ticker"], today)
-        rated = None if bars is None else strong(bars, known[share["market"]])
-        if rated:
-            power, rs = rated
-            found.append((power, item(share["market"], share["ticker"], share["name"], bars,
-                                      bars["close"].iloc[-1] * (1 - STOP), share["reason"], 1 / SLOTS, rs=rs)))
-    return [row for _, row in sorted(found, key=lambda pair: -pair[0])[:SLOTS]]
-
-
 def reported(today: dt.date) -> list[dict]:
+    """The shares with a recent buy report, each with its last one."""
     table = pd.read_csv(lake.GOLD_REPORT_PERFORMANCE, encoding="utf-8-sig", dtype={"ticker": str})
     since = (pd.Timestamp(today) - pd.DateOffset(months=REPORT_MONTHS)).strftime("%Y-%m-%d")
     table = table[(table["rating_class"] == "buy") & (table["report_date"] >= since) & table["market"].isin(["KR", "US"])]
@@ -151,7 +91,16 @@ def decision(before: dict | None, now: dict, names: dict[str, str], size: float)
     return out + ([f"계속 보유하는 {kept}종목은 {100 * size:g}%로 다시 맞춥니다."] if kept else [])
 
 
-def report_items(weights: dict[str, float], pool: dict[str, dict], known: dict[str, np.ndarray], today: dt.date) -> list[dict]:
+def item(market: str, ticker: str, name: str, reason: str, weight: float, rs: int | None, bars: pd.DataFrame, dollar: float) -> dict:
+    value = (bars["close"] * bars["volume"]).tail(20).median() if "volume" in bars else np.nan
+    return {"market": market, "ticker": ticker, "name": name, "price": round(float(bars["close"].iloc[-1]), 4), "quote_date": f"{bars.index[-1]:%Y-%m-%d}",
+            "reason": reason, "weight_pct": round(100 * weight, 2), "rs": rs,
+            "traded_krw": round(float(value) * (dollar if market == "US" else 1), -6) if value > 0 else None}
+
+
+def shares(weights: dict[str, float], pool: dict[str, dict], known: dict[str, np.ndarray], ranks: dict, dollar: float, today: dt.date) -> list[dict]:
+    """The shares at these weights, strongest first. One without a recent price is named in the log and left out, not guessed."""
+    published = {(s["market"], s["ticker"]): round(s["rs"]) for s in ranks["stocks"]}
     out = []
     for share, weight in weights.items():
         market, ticker = share.split("_", 1)
@@ -160,149 +109,80 @@ def report_items(weights: dict[str, float], pool: dict[str, dict], known: dict[s
             print(f"::warning::{share} has no recent price and is left out of the list")
             continue
         power = strength(bars["close"].to_frame("x"))["x"].iloc[-1]
-        out.append(item(market, ticker, own["name"], bars, None, own["reason"], weight, rs=ranked(power, known[market]) if np.isfinite(power) else None))
-    return out
+        rs = ranked(power, known[market]) if np.isfinite(power) else None
+        if rs is not None and f"{bars.index[-1]:%Y-%m-%d}" == ranks["as_of"][market]:
+            rs = published.get((market, ticker), rs)  # of the same close: the number the other pages show
+        out.append(item(market, ticker, own["name"], own["reason"], weight, rs, bars, dollar))
+    return sorted(out, key=lambda row: (-row["weight_pct"], -(row["rs"] or 0)))
 
 
-def funds(parked: dict[str, float], part: float, today: dt.date) -> list[dict]:
+def funds(part: float, dollar: float, today: dt.date) -> list[dict]:
     """The all-weather funds with `part` of the money, each in the cheaper share of the same index where there is one."""
-    rows = []
-    for ticker, weight in parked.items() if part > 1e-9 else ():
+    out = []
+    for ticker, weight in allweather.WEIGHTS.items() if part > 1e-9 else ():
         smaller = allweather.SMALLER.get(ticker, ticker)
         use = smaller if quote("US", smaller, today) is not None else ticker
-        rows.append(("US", use, use, f"{PARKED[ticker]}, 비중 {round(100 * weight * part, 1):g}%", weight * part, None))
-    return _priced(rows, today)
-
-
-def dual(key: str, plan: spec.Plan, parts: list[dict], before: dict[int, dict], gap: float, waiting: list[str], pool: dict[str, dict],
-         known: dict[str, np.ndarray], as_of: dt.date, today: dt.date) -> dict:
-    """A strategy file's list: each part of the money holds what its own day decided, and the list is their sum."""
-    each, weights = 1 / len(parts), {}
-    for part in parts:
-        for share in part["shares"]:
-            weights[share] = weights.get(share, 0.0) + each * plan.size
-    items = report_items(dict(sorted(weights.items(), key=lambda w: -w[1])), pool, known, today)
-    names = {share: row["name"] for share, row in pool.items()}
-    lines = []
-    for part in parts:
-        last = before.get(part["after"])
-        if last and last["day"] != part["day"]:
-            lines += [f"자금의 {len(parts)}분의 1을 새로 판단했습니다." if len(parts) > 1 else "", *decision(last, part, names, plan.size)]
-    stand = [{"up": p["up"], "next": (month_end(as_of, p["after"]) if p["day"] == month_ended(as_of, p["after"]).isoformat()
-                                      else month_ended(as_of, p["after"])).isoformat()} for p in parts]  # the second: still to be decided
-    return {"key": key, "decision": [line for line in lines if line], "items": items + funds(allweather.WEIGHTS, 1 - sum(weights.values()), today),
-            "trend": {"up": any(p["up"] for p in parts), "next": min(p["next"] for p in stand), "gap": round(gap, 1), "as_of": as_of.isoformat(),
-                      "average": live.average(plan), "parts": stand},
-            "waiting": [] if all(p["up"] for p in parts) else report_items(dict.fromkeys(waiting, plan.size), pool, known, today)}
-
-
-def index_items(state: dict, trend: dict, industries: dict[str, str | None], today: dt.date) -> list[dict]:
-    """The month's shares while the index trends up, else the parked funds."""
-    if not state["up"]:
-        return funds(allweather.WEIGHTS, 1.0, today)
-    return _priced([("KR", s["ticker"], s["name"], industries.get(s["ticker"]) or "", 1 / trend["held"], s["rs"]) for s in state["shares"]], today)
-
-
-def _priced(rows: list[tuple], today: dt.date) -> list[dict]:
-    out = []
-    for market, ticker, name, reason, weight, rs in rows:
-        bars = quote(market, ticker, today)
-        if bars is None:
-            print(f"::warning::{ticker} has no recent price and is left out of the list")
+        if (bars := quote("US", use, today)) is None:
+            print(f"::warning::{use} has no recent price and is left out of the list")
             continue
-        out.append(item(market, ticker, name, bars, None, reason, weight, rs=rs))
+        out.append(item("US", use, use, PARKED[ticker], weight * part, None, bars, dollar))
     return out
 
 
-def index_evidence(test: dict) -> dict:
-    rows = {r["key"]: r for r in test["rows"]}
-    rule, index = rows["rule"], rows["index"]
-    return {"start": test["start"], "cagr_pct": round(rule["cagr"], 1), "mdd_pct": round(rule["mdd"], 1),
-            "index_cagr_pct": round(index["cagr"], 1), "index_mdd_pct": round(index["mdd"], 1), "low": round(rule["low"], 1), "high": round(rule["high"], 1), "made": None}
-
-
-def file_evidence(found: dict, key: str) -> dict | None:
-    """The strategy file as it stands, over all its days. `made` says from when on its results are news."""
-    row = next((r for r in found["strategies"] if r["key"] == key), None)
-    if row is None or row.get("digest") != spec.load(key).digest:
-        print(f"::warning::{key}.toml has changed since it was tested: no evidence is shown. Run: uv run va factory study {key}")
-        return None
-    whole = row["base"]["all"]
-    return {"start": row["start"], **{f"{k}_pct": round(whole[k], 1) for k in ("cagr", "mdd", "index_cagr", "index_mdd")},
-            "low": round(whole["gap"] - whole["error"], 1), "high": round(whole["gap"] + whole["error"], 1), "made": row["made"]}
-
-
-def _untraded_since(today: dt.date) -> str:
+def untraded_since(today: dt.date) -> str:
     """The evening up to which decisions have been traded: a newer one stays on the page until Seoul has opened on it, however
     many days off lie between."""
     return (previous_trading_day(today, "KR", inclusive=True) - dt.timedelta(days=1)).isoformat()
 
 
-def build(records: list[dict]) -> tuple[dict, dict]:
-    """The lists for the reader, and what portfolio/idea_record.py keeps of the day."""
-    book, market, tests = _json(lake.GOLD_SOTA_PORTFOLIO), _json(lake.GOLD_MARKET_STRENGTHS), _json(lake.GOLD_MARKET_TESTS)
-    today = dt.date.fromisoformat(book["as_of"])
-    trend, ranks = _json(lake.GOLD_INDEX_TREND), _json(lake.GOLD_MARKET_RS)
-    rated = ranks["stocks"]
-    korean = {(s["market"], s["ticker"]): s["name"] for s in rated if s["market"] == "KR"}
-    industries = {s["ticker"]: s["industry"] for s in rated if s["market"] == "KR"}
-    known = {name: np.array(values) for name, values in market["strengths"].items()}
-    dollar = pd.read_csv(lake.SILVER_PRICES / "IDX_USDKRW.csv", index_col=0, parse_dates=True)["close"].dropna()
-    dollar = dollar[: pd.Timestamp(today)]
+def build(records: list[dict], quotes: live.Quotes) -> tuple[dict, list[dict]]:
+    """What to hold on the last close of `quotes`, and the standing decision of each part of the money."""
+    today, ranks, plan = quotes.days[-1].date(), _json(lake.GOLD_MARKET_RS), spec.load(STEADY).plan()
+    known = {market: np.array(values) for market, values in _json(lake.GOLD_MARKET_STRENGTHS)["strengths"].items()}
+    dollar = float(load_usdkrw().dropna()[:pd.Timestamp(today)].iloc[-1])
+    korean = {s["ticker"]: s["name"] for s in ranks["stocks"] if s["market"] == "KR"}
     reports = reported(today)
-    pool = {f"{r['market']}_{r['ticker']}": {**r, "name": korean.get((r["market"], r["ticker"]), r["name"])} for r in reports}
-    since = _untraded_since(today)
-    plan, now = spec.load(STEADY).plan(), live.recent(pd.Timestamp(today))
-    parts = live.decisions(plan, today, now, idea_record.decided(records, "steady", today.isoformat()), lambda day: priced(day, today, reports))
-    ahead = live.decide(plan, now)
-    other = trend["dual"]["KOSPI200"]
-    members = {share: {"name": name, "reason": industries.get(share.removeprefix("KR_")) or ""} for share, name in other["names"].items()}
-    # A share that left the reports or the index is still sold by its name.
-    sold = {f"{s['market']}_{s['ticker']}": {"name": s["name"], "reason": ""} for r in records for key in ("steady", "KOSPI200") for s in r["lists"].get(key, [])}
-    evidence = _json(lake.GOLD_FACTORY)
-    lists = [
-        {**dual("steady", plan, parts, idea_record.decided(records, "steady", since), ahead.gap, list(ahead.ranked[:WAITING]), {**sold, **pool}, known, today, today),
-         "evidence": file_evidence(evidence, STEADY)},
-        {**dual("KOSPI200", spec.load(KOSPI200).plan(), other["parts"], idea_record.decided(records, "KOSPI200", since), other["gap"], other["waiting"], {**sold, **members}, known,
-                dt.date.fromisoformat(other["as_of"]), today), "evidence": file_evidence(evidence, KOSPI200)},
-        *({"key": index, "decision": [], "trend": {**{k: state[k] for k in ("up", "next", "gap", "as_of")}, "average": INDEX_AVERAGE, "parts": []},
-           "evidence": index_evidence(tests["index_trend"][index]), "waiting": [], "items": index_items(state, trend, industries, today)}
-          for index, state in trend["indexes"].items() if index not in trend["dual"]),
-        {"key": "signal", "decision": [], "trend": None, "evidence": None, "waiting": [], "items": signals(book, today)},
-    ]
-    before = leaders(reports, known, today)
-    held = {(p["market"], p["ticker"]) for p in book["positions"]}
-    published = {(s["market"], s["ticker"]): round(s["rs"]) for s in rated}
-    for group in lists:
-        for row in (*group["items"], *group["waiting"]):
-            share = row["market"], row["ticker"]
-            row["name"], row["held"], traded = korean.get(share, row["name"]), share in held, row.pop("traded")
-            if row["rs"] is not None and row["quote_date"] == ranks["as_of"][row["market"]]:
-                row["rs"] = published.get(share, row["rs"])  # of the same close: the number the other pages show
-            row["traded_krw"] = None if traded is None else round(traded * (float(dollar.iloc[-1]) if row["market"] == "US" else 1), -6)
-        group["waiting"].sort(key=lambda row: -(row["rs"] or 0))  # chosen by strength across both markets; the RS shown is of the share's own
-    ideas = {"as_of": book["as_of"], "usdkrw": round(float(dollar.iloc[-1]), 2), "lists": lists}
-    decided = {"steady": parts, "KOSPI200": other["parts"]}
-    kept = {"reports": before, **{g["key"]: g["items"] for g in lists if g["key"] in trend["indexes"]}}
-    for group in lists:
-        if group["key"] in decided:
-            wanted = {share for part in decided[group["key"]] for share in part["shares"]}
-            kept[group["key"]] = [i for i in group["items"] if f"{i['market']}_{i['ticker']}" in wanted]
-    return ideas, {"as_of": book["as_of"], "decided": decided, "lists": kept}
+    parts = live.decisions(plan, today, quotes, idea_record.decided(records, today.isoformat()), lambda day: priced(day, today, reports))
+    ahead = live.decide(plan, quotes)
+
+    # A share that left the reports is still sold by its name.
+    pool = {f"{s['market']}_{s['ticker']}": {"name": s["name"], "reason": ""} for r in records for s in r["lists"].get("steady", [])}
+    pool |= {f"{r['market']}_{r['ticker']}": {**r, "name": korean.get(r["ticker"], r["name"]) if r["market"] == "KR" else r["name"]} for r in reports}
+    weights: dict[str, float] = {}
+    for part in parts:
+        for share in part["shares"]:
+            weights[share] = weights.get(share, 0.0) + plan.size / len(parts)
+    before, words = idea_record.decided(records, untraded_since(today)), []
+    for part in parts:
+        last = before.get(part["after"])
+        if last and last["day"] != part["day"]:
+            words += [f"자금의 {len(parts)}분의 1을 새로 판단했습니다.", *decision(last, part, {s: row["name"] for s, row in pool.items()}, plan.size)]
+    due = [(p["up"], month_ended(today, p["after"]).isoformat(), p) for p in parts]  # the second of each: its last deciding day by the calendar
+    stand = [{"up": up, "next": month_end(today, p["after"]).isoformat() if p["day"] == day else day} for up, day, p in due]  # a day that passed: still to be decided
+    return {
+        "as_of": today.isoformat(), "usdkrw": round(dollar, 2), "decision": words,
+        "trend": {"up": any(p["up"] for p in parts), "next": min(p["next"] for p in stand), "gap": round(ahead.gap, 1), "as_of": f"{load_kospi()[:pd.Timestamp(today)].index[-1]:%Y-%m-%d}",
+                  "average": live.average(plan), "parts": stand},
+        "items": shares(weights, pool, known, ranks, dollar, today) + funds(1 - sum(weights.values()), dollar, today),
+        "waiting": [] if all(p["up"] for p in parts) else shares(dict.fromkeys(ahead.ranked[:WAITING], plan.size), pool, known, ranks, dollar, today),
+    }, parts
 
 
 def main() -> int:
-    ideas, day = build(idea_record.logs())
-    idea_record.keep(day, dt.datetime.now(dt.timezone.utc))
-    record = idea_record.score(idea_record.logs())
-    for group in ideas["lists"]:
-        group["record"] = record.get(group["key"])
-    ideas["track"] = track.follow(spec.load(STEADY).plan(), "steady", idea_record.logs(), dt.date.fromisoformat(ideas["as_of"]))
-    ideas["compared"] = [{"key": "reports", "record": record["reports"]}]
+    plan, made = spec.load(STEADY).plan(), spec.load(STEADY).doc["made"]
+    quotes = live.recent(max(load_kospi().index[-1], load_sp500().index[-1]))
+    ideas, parts = build(idea_record.logs(), quotes)
+    idea_record.keep(ideas, parts, dt.datetime.now(dt.timezone.utc))
+    records = idea_record.logs()
+    ideas["record"], ideas["track"] = idea_record.score(records), track.follow(plan, records, quotes)
+    line = history.line(plan, quotes, ideas["track"])
+    others = history.rivals(line.index)
+    ideas["evidence"] = history.evidence(line, others["KOSPI"], made)
     # The last two closes: what the first page shows until a price arrives, and what it measures that price against.
     ideas["indices"] = {key: [{"day": f"{day:%Y-%m-%d}", "close": round(float(close), 2)} for day, close in load().tail(2).items()] for key, load in INDICES.items()}
     replace_atomic(lake.GOLD_IDEAS, lambda fh: json.dump(ideas, fh, ensure_ascii=False, indent=1, allow_nan=False))
-    print(f"ideas as of {ideas['as_of']}: " + ", ".join(f"{g['key']} {len(g['items'])}" for g in ideas["lists"]))
+    replace_atomic(lake.GOLD_NAV, lambda fh: json.dump(history.page("steady", line, others), fh, allow_nan=False))
+    print(f"as of {ideas['as_of']}: {len(ideas['items'])} to hold, {ideas['evidence']['cagr_pct']}% a year since {ideas['evidence']['start']} (KOSPI {ideas['evidence']['index_cagr_pct']}%)")
     return 0
 
 

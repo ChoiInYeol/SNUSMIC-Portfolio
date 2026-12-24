@@ -1,23 +1,20 @@
 import { Badge } from "@workspace/ui/components/badge"
 import Link from "next/link"
 
-import { LiveReturn, LiveToStop } from "@/components/live/live"
 import { IndustryLink } from "@/components/market/industry-link"
 import { Signed } from "@/components/signed"
 import { WatchButton } from "@/components/watch/watch-button"
-import { pct, price } from "@/lib/format"
-import { BOOK_USDKRW } from "@/lib/holdings"
+import { date, pct } from "@/lib/format"
+import { STRATEGY } from "@/lib/sizing"
 
 import { PriceNow } from "./price-now"
 import type { SharePage } from "./share-page"
 
-const ROW = "flex items-baseline gap-x-3 tabular-nums"
-const CHIP = "tap-area shrink-0 rounded-md bg-accent px-2 py-1 font-semibold text-accent-foreground underline-offset-4 hover:underline"
 const VENUE: Record<string, string> = { KS: "코스피", KQ: "코스닥" }
 
-/** What the share is, what it costs now, and what the model does with it. */
+/** What the share is, what it costs now, and whether the strategy holds it. */
 export function ShareHead({ page }: { page: SharePage }) {
-  const { share, stock, industry, held, lists, reports } = page
+  const { share, stock, industry, strategy, reports } = page
   const venue = share.market === "US" ? "미국" : VENUE[share.symbol?.split(".").at(-1) ?? ""] ?? "국내"
   const targeted = reports.filter((r) => r.target_hit != null)
   const facts = [
@@ -53,26 +50,11 @@ export function ShareHead({ page }: { page: SharePage }) {
           </dl>
         )}
       </div>
-      {(held || lists.length > 0) && (
-        <ul className="flex flex-col gap-2 text-xs">
-          {held && (
-            <li className={ROW}>
-              <Link href="/portfolio" className={CHIP}>모델 보유</Link>
-              <span className="flex flex-wrap gap-x-4 gap-y-1">
-                <span>비중 {pct(held.weight_pct, 1, false)}</span>
-                <span>수익률 <LiveReturn held={held} usdkrw={BOOK_USDKRW} className="font-semibold" /></span>
-                {held.exit_pending ? <span className="font-semibold">다음 거래일 매도</span>
-                  : held.stop != null && <span>손절가 {price(held.stop, share.market)} (<LiveToStop ticker={share.ticker} stop={held.stop} close={held.price} />)</span>}
-              </span>
-            </li>
-          )}
-          {lists.map((list) => (
-            <li key={list.kind} className={ROW}>
-              <Link href="/ideas" className={CHIP}>{list.kind}</Link>
-              <span>{list.titles.join(", ")}</span>
-            </li>
-          ))}
-        </ul>
+      {strategy && (
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs tabular-nums">
+          <Link href="/strategy" className="tap-area shrink-0 rounded-md bg-accent px-2 py-1 font-semibold text-accent-foreground underline-offset-4 hover:underline">{strategy.state}</Link>
+          <span>{STRATEGY.name}, 비중 {pct(strategy.weight_pct, strategy.weight_pct % 1 ? 1 : 0, false)}, {date(strategy.as_of)} 기준</span>
+        </p>
       )}
     </header>
   )

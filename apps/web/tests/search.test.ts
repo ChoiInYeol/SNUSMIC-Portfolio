@@ -72,8 +72,8 @@ test("nothing typed, or nothing that fits, gives nothing", () => {
 test("industries need five ranked shares, and places match by any of their words", () => {
   const many = [...Array.from({ length: 5 }, (_, i) => share(`10000${i}`, `가${i}`, { industry: "반도체" })), ...Array.from({ length: 5 }, (_, i) => share(`20000${i}`, `나${i}`, { industry: "조선", rs: i ? 50 : null }))]
   assert.deepEqual(industriesOf(many), [{ market: "KR", name: "반도체", stocks: 5 }])
-  const places = [{ href: "/portfolio", name: "보유", note: "", also: ["포트폴리오"] }, { href: "/market", name: "시장", note: "" }]
-  assert.deepEqual(findPlaces(places, "포트").places.map((p) => p.href), ["/portfolio"])
+  const places = [{ href: "/strategy", name: "전략", note: "", also: ["포트폴리오"] }, { href: "/market", name: "시장", note: "" }]
+  assert.deepEqual(findPlaces(places, "포트").places.map((p) => p.href), ["/strategy"])
   assert.deepEqual(findPlaces(places, "ㅅㅈ"), { places: [places[1]], fit: 0 })
   assert.equal(findPlaces(places, "").fit, Infinity)
 })

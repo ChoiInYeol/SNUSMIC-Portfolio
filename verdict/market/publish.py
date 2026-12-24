@@ -5,7 +5,7 @@ It works from the copies in cache/naver, which the `market` lane of `va collect`
 change. Without them the last published values stand.
 
     uv run va market                # fetch, publish, rewrite the pages (refresh-market, every night)
-    uv run va market --backtest     # rerun the lab's tests though the long history is not newer
+    uv run va market --backtest     # rerun the lab's tests on the long history (no nightly run does)
     uv run va market --backfill     # rebuild the weekly history from the long daily one
 """
 from __future__ import annotations
@@ -107,8 +107,8 @@ def strengths() -> dict:
 def changes(backfill: bool = False, backtests: bool = False) -> dict[Path, dict]:
     """What the copies in cache/naver change, by file: all of it worked out before any of it is written.
 
-    Ranks and tests follow the release they were made from. The index lists also move with the evening's price batch, so
-    they are made every time; an older copy never replaces the lists of a later close.
+    Ranks follow the release they were made from. The index lists also move with the evening's price batch, so they are
+    made every time; an older copy never replaces the lists of a later close. The lab's tests are a finished record.
     """
     out: dict[Path, dict] = {}
     if backfill or naver.version(naver.DB) != _published(lake.GOLD_MARKET_RS).get("db", ""):  # "": nothing published yet
@@ -117,8 +117,9 @@ def changes(backfill: bool = False, backtests: bool = False) -> dict[Path, dict]
         trend, before = index_trend.now(), _published(lake.GOLD_INDEX_TREND)
         if _closes(trend) >= _closes(before):
             out[lake.GOLD_INDEX_TREND] = trend
-    if naver.HISTORY.exists() and (backtests or naver.version(naver.HISTORY) != _published(lake.GOLD_MARKET_TESTS).get("history")):
+    if backtests:
         from verdict.market import backtest
+        naver.pull(naver.HISTORY)
         out[lake.GOLD_MARKET_TESTS] = {"history": naver.version(naver.HISTORY), **backtest.run()}
     return out
 
@@ -135,7 +136,7 @@ def _closes(trend: dict) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(prog="va market", description=__doc__.split("\n\n")[0])
     parser.add_argument("--backfill", action="store_true", help="rebuild the weekly history from the long daily one")
-    parser.add_argument("--backtest", action="store_true", help="rerun the lab's tests though the long history is not newer")
+    parser.add_argument("--backtest", action="store_true", help="fetch the long history and rerun the lab's tests")
     args = parser.parse_args()
     if not naver.DB.exists():
         print("::warning::no private market data here; ranks, industries and index lists stay as last published")

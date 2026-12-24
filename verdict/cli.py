@@ -1,8 +1,8 @@
 """va: one command line for the Verdict Archive pipeline and site.
 
     uv run va steps                  # the publish steps, in order
-    uv run va refresh                # reports → backtest → … → export → health (dry run)
-    uv run va refresh --from backtest --to export
+    uv run va refresh                # prices → reports → strategy → export → health (dry run)
+    uv run va refresh --from ideas --to export
     uv run va collect [--full]       # all collectors; one failure does not stop the rest
     uv run va transcribe             # new PDFs → markdown (needs tools/kordoc)
     uv run va web                    # export, then the local dev server
@@ -50,15 +50,11 @@ class Step:
 STEPS = (
     Step("benchmarks", "verdict.prices.benchmarks", (), "price batch: DCA comparison indices, month-end top-10 members"),
     Step("prices", "verdict.reports.build", ("--fetch-prices-only", "--sleep", "0.3"), "price batch: indices and report tickers"),
-    Step("price-frames", "verdict.prices.warm", (), "price batch: indices current, derived price frames ready"),
+    Step("price-frames", "verdict.prices.warm", (), "price batch: indices current, stored files parsed"),
     Step("reports", "verdict.reports.build", ("--cached-prices-only",), "parse reports, score them on stored prices"),
     Step("first-seen", "verdict.reports.first_seen", (), "date each report was first held"),
     Step("market", "verdict.market.publish", (), "ranks, industries and index lists from the private data, where it is", optional=True),
-    Step("backtest", "verdict.backtest.run", (), "the adopted strategies, headline, model book, paper accounts"),
-    Step("ideas", "verdict.portfolio.ideas", (), "what to buy at the next open, with prices to size it by"),
-    Step("robustness", "verdict.backtest.robustness", (), "headline robustness scenarios"),
-    Step("signals", "verdict.portfolio.signals", (), "freeze today's signals (append-only)"),
-    Step("forward", "verdict.portfolio.forward", (), "score published signals forward"),
+    Step("ideas", "verdict.portfolio.ideas", (), "the strategy: what it holds now, its record, its daily line since 2020"),
     Step("stats", "verdict.reports.stats", (), "publication-time factor statistics"),
     Step("export", "verdict.site.export", (), "gold → apps/web/data page models"),
     Step("health", "verdict.ops.health", ("--dry-run",), "publication gates (no Telegram, no baseline change)"),
@@ -78,12 +74,8 @@ COLLECT_LANES = (
 # Commands with options of their own: name -> (module, help).
 JOBS = {
     "transcribe": ("verdict.collect.transcribe", "Transcribe PDFs that have no current markdown (needs tools/kordoc)."),
-    "screen": ("verdict.market.screen", "The private market data on one local page: the model book, ranks, industries, what fills would have cost."),
     "factory": ("verdict.factory.command", "Strategies as files: read one, search its settings, judge it (docs/ALPHA-FACTORY.md)."),
-    "params": ("verdict.backtest.parameters", "Rerun every setting around the ones in use, for the overfitting page (by hand; needs cache/naver)."),
-    "account": ("verdict.portfolio.account.command", "Funded account: start it, replay or check its records, cancel a plan (docs/FUNDED-ACCOUNT.md)."),
-    "orders": ("verdict.telegram.orders", "Send the evening's order cards to Telegram; --dry-run draws them only."),
-    "stops": ("verdict.telegram.stops", "Send a Telegram alert when a held share trades below its stop; --dry-run prints it."),
+    "orders": ("verdict.telegram.orders", "Send the evening's picture to Telegram; --dry-run draws it only."),
     "refreshed": ("verdict.telegram.refreshed", "Answer the Telegram command that started a refresh."),
     "webhook": ("verdict.telegram.webhook", "Set up the Telegram bot's webhook on Vercel."),
     "evaluate": ("verdict.reports.evaluate", "Measure a change to the parser against the hand-labelled reports."),

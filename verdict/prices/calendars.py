@@ -1,12 +1,12 @@
-"""Explicit KRX / US equity full-day holiday tables for order planning.
+"""Explicit KRX / US equity full-day holiday tables.
 
-Order plans need the NEXT real trading day before any bar exists, so the vendor calendar
+A decision names the NEXT real trading day before any bar exists, so the vendor calendar
 (which only reveals holidays after the fact) is not enough. The tables below are the exchanges'
 published full-day closures. Outside the covered years every lookup raises: extend the table
 (and cite the source) instead of guessing. A bar on a listed holiday also raises upstream, so a
 wrong table fails loudly instead of silently shifting a plan.
 
-Verified 2026-10-20/21 (tests/test_funded_account_calendar.py pins these):
+Verified 2026-10-20/21 (tests/test_calendars.py pins these):
 - 2023-2025 KRX/NYSE: exchange_calendars 4.13.2 XKRX/XNYS (past sessions, incl. the 2024-04-10 and 2025-06-03
   elections, temporary holidays 2023-10-02/2024-10-01/2025-01-27, and the NYSE 2025-01-09 mourning day).
 - NYSE 2026-2027 holidays and 13:00 early closes: https://www.nyse.com/markets/hours-calendars (identical to
@@ -16,8 +16,8 @@ Verified 2026-10-20/21 (tests/test_funded_account_calendar.py pins these):
   election day and 2026-07-17 Constitution Day (restored as a statutory holiday in 2026). The exchange wins.
 - 2027-05-03 and 2027-07-19 (added 2026-12-22): Saturday Labor Day and Constitution Day move to Monday. Final since
   the government's 2027 calendar of 2026-06-29 (https://m.korea.kr/briefing/pressReleaseView.do?newsId=156768474);
-  KRX closes on public holidays. A wrong entry fails loudly either way (a missing benchmark bar stalls the account;
-  a bar on a listed holiday raises).
+  KRX closes on public holidays. A wrong entry fails loudly: a bar on a listed
+  holiday raises.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 Market = Literal["KR", "US"]
 
-COVERED_YEARS = range(2023, 2028)  # 2023-2025 back the funded-account backtest segment
+COVERED_YEARS = range(2023, 2028)
 
 _HOLIDAYS: dict[str, frozenset[dt.date]] = {
     "KR": frozenset(dt.date.fromisoformat(d) for d in (
@@ -95,12 +95,6 @@ _ZONES = {"KR": ZoneInfo("Asia/Seoul"), "US": ZoneInfo("America/New_York")}
 BAR_SETTLE = dt.timedelta(minutes=15)  # clock.py waits for close + this before a bar counts as complete
 
 
-def session_close(day: dt.date, market: Market) -> dt.datetime:
-    regular = dt.time(15, 30) if market == "KR" else dt.time(16)
-    close = SPECIAL_HOURS.get((market, day), (None, regular))[1]
-    return dt.datetime.combine(day, close, _ZONES[market])
-
-
 def is_trading_day(day: dt.date, market: Market) -> bool:
     if market not in _HOLIDAYS:
         raise ValueError(f"no trading calendar for market {market!r}")
@@ -124,11 +118,6 @@ def previous_trading_day(day: dt.date, market: Market, *, inclusive: bool = Fals
     while not is_trading_day(day, market):
         day -= dt.timedelta(days=1)
     return day
-
-
-def first_trading_day_of_month(year: int, month: int, market: Market) -> dt.date:
-    """The month's first trading day; holidays roll forward."""
-    return next_trading_day(dt.date(year, month, 1) - dt.timedelta(days=1), market)
 
 
 def _last_of_month(day: dt.date) -> dt.date:
@@ -169,17 +158,6 @@ def unusual_days(market: Market, since: int) -> dict:
     return {"closed": [day.isoformat() for day in days if day.weekday() < 5 and not is_trading_day(day, market)],
             "hours": {day.isoformat(): [60 * at.hour + at.minute for at in hours]
                       for (where, day), hours in SPECIAL_HOURS.items() if where == market and day.year >= since}}
-
-
-def skipped_closures(after: dt.date, until: dt.date, market: Market) -> list[str]:
-    """Calendar days strictly between two sessions that are weekday exchange holidays."""
-    out = []
-    day = after + dt.timedelta(days=1)
-    while day < until:
-        if day.weekday() < 5 and not is_trading_day(day, market):
-            out.append(day.isoformat())
-        day += dt.timedelta(days=1)
-    return out
 
 
 def market_open(day: dt.date, market: str) -> dt.datetime:

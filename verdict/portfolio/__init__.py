@@ -1,1 +1,1 @@
-"""What to do next and how it went: signals, buy candidates, the model book and the funded account."""
+"""What the strategy holds, what it would buy next, and the append-only record of what it said."""

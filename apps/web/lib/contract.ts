@@ -1,6 +1,6 @@
 import {
   CalendarSchema, ClubsSchema, FactorySchema, GrowthSchema, IdeasSchema, LabSchema, MarketSchema, NavSchema, OverfitSchema, ReportsSchema, RsHistorySchema, SectorsSchema, StatsSchema,
-  StocksSchema, StrategyPageSchema, TrendSchema, UniverseSchema,
+  StocksSchema, TrendSchema, UniverseSchema,
 } from "./schemas.ts"
 
 /**
@@ -22,7 +22,6 @@ export const CONTRACT = {
   sectors: SectorsSchema,
   stats: StatsSchema,
   stocks: StocksSchema,
-  strategy: StrategyPageSchema,
   trend: TrendSchema,
   universe: UniverseSchema,
 } as const

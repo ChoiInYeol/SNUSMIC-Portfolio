@@ -60,7 +60,7 @@ def test_cached_benchmark_is_refreshed_before_it_is_used(stale_gld_cache, monkey
         return frame
 
     monkeypatch.setattr(fetch, "write_silver_prices", silver)
-    result = indices.load_gld()
+    result = indices.fetch_yahoo_index("GLD", "GLD")
     assert result.index[-1].date() == dt.date(2026, 10, 16) and result.iloc[-1] == 120
     assert calls[0]["start"] == "2026-06-09" and calls[0]["end"] == "2026-10-17"
 
@@ -71,7 +71,7 @@ def test_empty_vendor_response_cannot_publish_a_four_month_stale_benchmark(stale
     monkeypatch.setattr(yfinance, "download", lambda *args, **kwargs: pd.DataFrame())
     monkeypatch.setattr(yahoo, "record_raw_prices", lambda *args, **kwargs: None)
     with pytest.raises(RuntimeError, match="benchmark GLD is stale"):
-        indices.load_gld()
+        indices.fetch_yahoo_index("GLD", "GLD")
 
 
 def test_us_producer_bounds_the_vendor_request_before_recording_raw(monkeypatch):

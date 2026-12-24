@@ -19,18 +19,21 @@ import { useQueryState } from "@/lib/query"
 import { fallsFrom, measure, type Stretch } from "@/lib/ranges"
 
 import { HeldTable, WorstFalls } from "./history"
-import { inOrder, lookOf, type DailyLine, type Line } from "./lines"
+import { lookOf, type DailyLine, type Line } from "./lines"
 import { Numbers } from "./numbers"
 import { StartStrip } from "./start-strip"
 import { Years, type YearRow } from "./years"
 
 export type ExplorerProps = {
+  /** The strategy first, then the indices. */
   lines: Line[]
-  /** The strategy and the index compared until the reader picks others, how often it was ahead, and the first day the rules had not seen. */
-  opening: { strategy: string; index: string; unseen: string; ahead: Ahead }
+  /** The index compared until the reader picks another, and how often the strategy was ahead of it. */
+  opening: { index: string; ahead: Ahead }
+  /** The day the rule was made: what is before it was known then. */
+  made: string
   /** The numbers over all days, for the page before the daily values are there. */
   whole: Record<string, Stretch & { now: number }>
-  years: { names: string[]; rows: YearRow[]; split: { seen: string; unseen: string } }
+  years: { names: string[]; rows: YearRow[] }
   span: [first: string, last: string]
 }
 type Nav = { dates: string[]; lines: DailyLine[] }
@@ -43,23 +46,23 @@ const numbersOf = (change: number | null, fall: number | null | undefined, cagr:
   <Signed key="change" value={change} className="font-medium" />, pct(fall), <Signed key="cagr" value={cagr} />, pct(mdd),
 ]
 
-/** The strategies and the indices from any day on. Every number on it is worked out from the same daily values. */
+/** The strategy and the indices from any day on. Every number on it is worked out from the same daily values. */
 export function Explorer(props: ExplorerProps) {
-  const { lines, opening, whole, years, span } = props
+  const { lines, opening, made, whole, years, span } = props
   const [nav, setNav] = useState<Nav | null>(null), [failed, setFailed] = useState(false)
   const load = useCallback(() => {
-    download("nav").then((doc) => setNav({ dates: doc.dates, lines: inOrder(doc.lines, opening.strategy) }), () => setFailed(true))
-  }, [opening.strategy])
+    download("nav").then(setNav, () => setFailed(true))
+  }, [])
   useEffect(load, [load])
-  if (nav) return <Live opening={opening} years={years} span={span} {...nav} />
+  if (nav) return <Live opening={opening} made={made} years={years} span={span} dates={nav.dates} lines={nav.lines} />
 
-  const strategies = lines.filter((l) => l.kind === "strategy").map((l) => l.key), name = (key: string) => lines.find((l) => l.key === key)!.name
+  const own = lines[0]!, index = lines.find((l) => l.key === opening.index)!
   return (
     <>
       <div className={LAYOUT}>
         <div className={SIDE}>
-          <div className="flex h-7 items-center gap-2 text-sm font-medium">{name(opening.strategy)}<span className="text-xs font-normal text-muted-foreground">대</span>{name(opening.index)}</div>
-          <Verdict span={span} monthly={false} index={name(opening.index)} ahead={opening.ahead} last={span[1]} own={whole[opening.strategy]} other={whole[opening.index]} worth={null} />
+          <div className="flex h-7 items-center gap-2 text-sm font-medium">{own.name}<span className="text-xs font-normal text-muted-foreground">대</span>{index.name}</div>
+          <Verdict span={span} monthly={false} index={index.name} ahead={opening.ahead} last={span[1]} own={whole[own.key]} other={whole[index.key]} worth={null} />
         </div>
         <div className={MAIN}>
           <div className="h-7" />
@@ -71,11 +74,11 @@ export function Explorer(props: ExplorerProps) {
           <div className="h-[6.5rem]" />
         </div>
         <Numbers
-          on={span[1]} caption={`${date(span[1])}까지 전체 기간의 성과`} columns={COLUMNS} strategies={strategies} shown={opened(lines, opening)}
+          on={span[1]} caption={`${date(span[1])}까지 전체 기간의 성과`} columns={COLUMNS} shown={opened(lines, opening.index)}
           rows={lines.map((line) => { const m = whole[line.key]!; return { ...line, cells: numbersOf(m.change, m.now, m.cagr, m.mdd) } })}
         />
       </div>
-      <Years {...years} asOf={span[1]} index={opening.index} strategy={opening.strategy} strategies={strategies} />
+      <Years {...years} asOf={span[1]} index={opening.index} />
     </>
   )
 }
@@ -84,20 +87,17 @@ export function Explorer(props: ExplorerProps) {
 const LAYOUT = "grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_1fr] [&>*]:min-w-0"
 const SIDE = "flex flex-col gap-4 lg:col-start-2 lg:row-start-1", MAIN = "flex scroll-mt-16 flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1"
 
-const opened = (lines: Line[], { index }: ExplorerProps["opening"]) => lines.filter((l) => l.kind === "strategy" || l.key === index || l.key === "KOSPI200").map((l) => l.key)
+const opened = (lines: Line[], index: string) => lines.filter((l) => l.kind === "strategy" || l.key === index || l.key === "NASDAQ100").map((l) => l.key)
 
 const A_DAY = /^\d{4}-\d{2}-\d{2}$/
 /** The day an address or a date field means: that one, or the next day with values. */
 const dayOn = (dates: string[], day: string) => { const at = dates.findIndex((d) => d >= day); return at < 0 ? dates.length - 1 : at }
 
-function Live({ lines, dates, opening, years, span }: Pick<ExplorerProps, "opening" | "years" | "span"> & Nav) {
+function Live({ lines, dates, opening, made, years, span }: Pick<ExplorerProps, "opening" | "made" | "years" | "span"> & Nav) {
   const last = dates.length - 1
   const [mode, setMode] = useQueryState("view", "once"), monthly = mode === "monthly"
-  const [chosen, setChosen] = useQueryState("s", opening.strategy), [versus, setVersus] = useQueryState("vs", opening.index)
-  const [drawn, setDrawn] = useQueryState("lines", opened(lines, opening).join("."))
-  const strategies = useMemo(() => lines.filter((l) => l.kind === "strategy").map((l) => l.key), [lines])
-  const pick = (key: string, kind: Line["kind"], fallback: string) => lines.find((l) => l.key === key && l.kind === kind) ?? lines.find((l) => l.key === fallback)!
-  const own = pick(chosen, "strategy", opening.strategy), index = pick(versus, "index", opening.index)
+  const [versus, setVersus] = useQueryState("vs", opening.index), [drawn, setDrawn] = useQueryState("lines", opened(lines, opening.index).join("."))
+  const own = lines[0]!, index = lines.find((l) => l.key === versus && l !== own) ?? lines.find((l) => l.key === opening.index)!
   const shown = useMemo(() => drawn.split(".").filter((key) => lines.some((l) => l.key === key)), [drawn, lines])
   const show = (key: string, on: boolean) => setDrawn(lines.filter((l) => (l.key === key ? on : shown.includes(l.key))).map((l) => l.key).join(".") || "none")
 
@@ -129,12 +129,12 @@ function Live({ lines, dates, opening, years, span }: Pick<ExplorerProps, "openi
   const fallen = useMemo(() => new Map(lines.map((l) => [l.key, fallsFrom(l.values, view.from)])), [lines, view.from])
   const series = useMemo<TimeSeries[]>(() => {
     const picked = lines.filter((l) => shown.includes(l.key)).map((l) => ({
-      key: l.key, label: l.name, ...lookOf(l, strategies), width: l.key === own.key ? 2 as const : 1 as const,
+      key: l.key, label: l.name, ...lookOf(l), width: l === own ? 2 as const : 1 as const,
       values: monthly ? worth.get(l.key)! : l.values,
     }))
     return monthly && picked.length ? [...picked, { key: "paid", label: "납입 원금", ...PAID, width: 1, values: principal }] : picked
-  }, [lines, shown, strategies, own.key, monthly, worth, principal])
-  const mark = useMemo(() => ({ day: opening.unseen, label: "표본 외" }), [opening.unseen])
+  }, [lines, shown, own, monthly, worth, principal])
+  const mark = useMemo(() => ({ day: made, label: "규칙 공개" }), [made])
 
   const leads = useMemo(() => (monthly ? payLeadByStart : leadByStart)(dates, own.values, index.values), [monthly, dates, own, index])
   const ahead = useMemo(() => aheadOf(leads), [leads])
@@ -166,7 +166,7 @@ function Live({ lines, dates, opening, years, span }: Pick<ExplorerProps, "openi
       <div className={LAYOUT}>
         <div className={SIDE}>
           <div className="flex items-center gap-2">
-            <Pick label="전략" value={own.key} options={lines.filter((l) => l.kind === "strategy")} onPick={(key) => { setChosen(key); if (!shown.includes(key)) show(key, true) }} />
+            <span className="shrink-0 text-sm font-medium">{own.name}</span>
             <span aria-hidden className="text-xs text-muted-foreground">대</span>
             <Pick label="비교 지수" value={index.key} options={lines.filter((l) => l.kind === "index")} onPick={(key) => { setVersus(key); if (!shown.includes(key)) show(key, true) }} />
           </div>
@@ -202,13 +202,13 @@ function Live({ lines, dates, opening, years, span }: Pick<ExplorerProps, "openi
         </div>
 
         <Numbers
-          on={dates[at]!} caption={`${date(dates[view.from])}부터 ${date(dates[view.to])}까지의 성과`} rows={rows} strategies={strategies} shown={shown} onShow={show}
+          on={dates[at]!} caption={`${date(dates[view.from])}부터 ${date(dates[view.to])}까지의 성과`} rows={rows} shown={shown} onShow={show}
           columns={monthly ? ["평가액", "원금 대비", <abbr key="irr" title="금액가중 연 수익률" className="no-underline">IRR</abbr>] : COLUMNS}
           extra={monthly ? { name: <span className="flex items-center gap-2 ps-5.5"><Swatch {...PAID} />납입 원금</span>, cells: [krw(principal[at]), "", ""] } : undefined}
         />
       </div>
 
-      <Years {...years} asOf={span[1]} strategies={strategies} strategy={own.key} index={index.key} onPick={showYear} />
+      <Years {...years} asOf={span[1]} index={index.key} onPick={showYear} />
       <div className="mt-12 grid gap-x-8 gap-y-12 lg:grid-cols-2 [&>*]:min-w-0">
         <HeldTable held={held} name={own.name} index={index.name} />
         <WorstFalls dates={dates} falls={falls} index={index.name} onPick={showFall} />

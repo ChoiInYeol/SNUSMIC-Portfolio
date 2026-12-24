@@ -62,7 +62,6 @@ export const ClubSchema = z.object({
   score: ScoreSchema,
   yearly: z.array(ScoreSchema.extend({ year: z.number().int() })),
 })
-export type Club = z.infer<typeof ClubSchema>
 
 export const ClubsSchema = z.object({ ...envelope, all: ScoreSchema, clubs: z.array(ClubSchema) })
 
@@ -101,101 +100,13 @@ export const StatsSchema = z.object({
 })
 export type Stats = z.infer<typeof StatsSchema>
 
-const Period = z.object({ start: day, cagr_pct: num, mdd_pct: num })
-
-export const StrategySchema = z.object({
-  key: z.string(),
-  name: z.string(),
-  rule: z.string(),
-  full: Period.extend({ trades: z.number().int(), win_rate_pct: maybe, avg_hold_days: maybe }),
-  in_sample: Period,
-  out_of_sample: Period,
-})
-export type Strategy = z.infer<typeof StrategySchema>
-
-const Position = z.object({
-  ticker: z.string(), market, name: z.string(), entry_date: day, entry_price: num, price: num, quote_date: day,
-  weight_pct: num, return_pct: num, stop: maybe, to_stop_pct: maybe, exit_pending: z.boolean(),
-})
-const Account = z.object({
-  strategy: z.string(), live_since: day, as_of: day, stale: z.boolean(),
-  principal_krw: num, nav_krw: num, pnl_krw: num, twr_pct: num,
-  live: z.object({ pnl_krw: num, twr_pct: num }),
-  cash_krw: num, cash_weight_pct: num,
-  positions: z.array(z.object({
-    ticker: z.string(), market, name: z.string(), shares: num, price: num, value_krw: num, weight_pct: num,
-    pnl_krw: num, return_pct: num, entry_date: day, stop: maybe, exit_pending: z.boolean(),
-  })),
-  orders: z.array(z.object({
-    market, trading_day: day, basis_session: day,
-    items: z.array(z.object({
-      side: z.enum(["buy", "sell"]), ticker: z.string(), name: z.string(), shares: num, price: num, reason_code: z.string(), reason: z.string(),
-    })),
-  })),
-  waiting: z.array(z.string()),
-  next_contribution: z.object({ date: day, amount_krw: num, installment: z.number().int() }).nullable(),
-})
-export type Account = z.infer<typeof Account>
-const Fill = z.object({
-  date: day, side: z.enum(["buy", "sell"]), ticker: z.string(), market, name: z.string(), price: num,
-  entry_date: day, entry_price: num, return_pct: maybe, pnl_krw: maybe, reason: z.string(),
-})
-
-export const StrategyPageSchema = z.object({
-  ...envelope,
-  headline: z.string(),
-  strategies: z.array(StrategySchema).min(1),
-  portfolio: z.object({
-    strategy: z.string(), stale: z.boolean(),
-    as_of: day, start: day, initial_krw: num, nav_krw: num, return_pct: num,
-    stocks_weight_pct: num, parked_weight_pct: num, parking_name: z.string(), cash_weight_pct: num,
-    usdkrw: num.positive().nullable(), // the rate its US shares were valued at; null when it holds none
-    positions: z.array(Position),
-    buy_candidates: z.array(z.object({ ticker: z.string(), market, name: z.string(), funded: z.boolean() })),
-    fills: z.array(Fill),
-  }),
-  account: Account.nullable(),
-  forward: z.object({
-    summary: z.object({
-      n_signals: z.number().int(), n_tracking: z.number().int(), n_unavailable: z.number().int(), n_pending: z.number().int(),
-      avg_return_pct: maybe, win_rate_pct: maybe, best_pct: maybe, worst_pct: maybe,
-      first_snapshot: day,
-    }),
-    entries: z.array(z.object({
-      signal_date: day, ticker: z.string(), market, name: z.string(), entry_price: maybe, return_pct: maybe,
-      status: z.enum(["tracking", "pending", "unavailable"]), trigger_schools: z.array(z.string()),
-    })),
-  }),
-  robustness: z.object({
-    top5_positive_pnl_share_pct: num,
-    scenarios: z.array(z.object({ id: z.string(), kind: z.string(), cagr_pct: num, mdd_pct: num })),
-  }),
-  costs: z.object({ sell_tax_pct: num, friction_pct: num, cash_yield_pct: num }),
-}).superRefine((doc, ctx) => {
-  const issue = (message: string) => ctx.addIssue({ code: "custom", message })
-  const keys = new Set(doc.strategies.map((s) => s.key))
-  if (!keys.has(doc.headline)) issue("headline is not among the strategies")
-  if (!keys.has(doc.portfolio.strategy)) issue("the model book follows an unknown strategy")
-  if (doc.account && !keys.has(doc.account.strategy)) issue("the account follows an unknown strategy")
-  if (!doc.portfolio.stale && (doc.portfolio.as_of !== doc.as_of || doc.portfolio.strategy !== doc.headline)) issue("a current portfolio must match the signals date and headline")
-})
-export type StrategyPage = z.infer<typeof StrategyPageSchema>
-
-/** One line of public/data/trades.json: a purchase the model book has sold again. The club is given by its key. */
-export const ClosedTradeSchema = z.object({
-  market, ticker: z.string(), name: z.string(), club: z.string(),
-  bought: day, sold: day, days: z.number().int(), entry: num, exit: num, return_pct: num, pnl_krw: num,
-})
-export type ClosedTrade = z.infer<typeof ClosedTradeSchema>
-
 export const NavSchema = z.object({
   ...envelope,
   dates: z.array(day).min(2),
   lines: z.array(z.object({ key: z.string(), name: z.string(), kind: z.enum(["strategy", "index"]), values: z.array(num) })).min(1),
-  account: z.object({ dates: z.array(day), value: z.array(num), principal: z.array(num), live_since: day }).nullable(),
+  costs: z.object({ sell_tax_pct: num, friction_pct: num, cash_yield_pct: num }),
 }).superRefine((doc, ctx) => {
   for (const line of doc.lines) if (line.values.length !== doc.dates.length) ctx.addIssue({ code: "custom", message: `${line.key}: one value per date` })
-  if (doc.account && [doc.account.value, doc.account.principal].some((v) => v.length !== doc.account!.dates.length)) ctx.addIssue({ code: "custom", message: "account: one value per date" })
 })
 export type Nav = z.infer<typeof NavSchema>
 
@@ -217,12 +128,7 @@ export const MarketSchema = z.object({
   ...envelope,
   as_of_by_market: z.object({ KR: day, US: day }),
   industries: z.array(Industry).min(1),
-  book: z.object({
-    as_of: day,
-    positions: z.array(z.object({ market, ticker: z.string(), industry: z.string().nullable() })),
-  }),
 })
-export type BookPosition = z.infer<typeof MarketSchema>["book"]["positions"][number]
 
 const rank = z.number().int().min(1).max(99).nullable() // percentile in the market: 99 is cheapest, most profitable, fastest growing…
 const StockSchema = z.object({
@@ -273,8 +179,7 @@ const IdeaRecord = z.object({
 })
 export type IdeaRecord = z.infer<typeof IdeaRecord>
 const IdeaItem = z.object({
-  market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, stop: num.nonnegative().nullable(),
-  reason: z.string(), weight_pct: num.positive(), rs: rs.nullable(), held: z.boolean(),
+  market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, reason: z.string(), weight_pct: num.positive(), rs: rs.nullable(),
   traded_krw: num.nullable(), // the middle day's trading value over 20 sessions
 })
 
@@ -282,21 +187,18 @@ const Close = z.object({ day, close: num.positive() })
 export type Close = z.infer<typeof Close>
 const TwoCloses = z.tuple([Close, Close]) // the last one second
 
+/** The strategy: what it holds, when it decides again, and what it has made. */
 export const IdeasSchema = z.object({
   ...envelope,
   usdkrw: num.positive(),
-  lists: z.array(z.object({
-    key: z.enum(["signal", "steady", "KOSPI200", "KOSDAQ150"]),
-    trend: z.object({ up: z.boolean(), next: day, gap: num, as_of: day, average: z.number().int(),
-      parts: z.array(z.object({ up: z.boolean(), next: day })) }).nullable(), // equal parts of the money, each decided on its own day
-    evidence: z.object({ start: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num, low: num, high: num, made: day.nullable() }).nullable(),
-    record: IdeaRecord.nullable(),
-    decision: z.array(z.string()), // what to sell and buy, from the evening it is decided until Seoul has opened on it
-    items: z.array(IdeaItem),
-    waiting: z.array(IdeaItem), // what would be bought if the index were up today; empty while it is
-  })).length(4),
+  trend: z.object({ up: z.boolean(), next: day, gap: num, as_of: day, average: z.number().int(),
+    parts: z.array(z.object({ up: z.boolean(), next: day })).min(1) }), // equal parts of the money, each decided on its own day
+  decision: z.array(z.string()), // what to sell and buy, from the evening it is decided until Seoul has opened on it
+  items: z.array(IdeaItem).min(1),
+  waiting: z.array(IdeaItem), // what would be bought if the index were up today; empty while it is
+  evidence: z.object({ start: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num, low: num, high: num, made: day }),
+  record: IdeaRecord,
   track: z.object({ since: day, dates: z.array(day), rule: z.array(num), basket: z.array(num), switch: z.array(num), index: z.array(num) }).nullable(), // % since the first published decision
-  compared: z.array(z.object({ key: z.literal("reports"), record: IdeaRecord })), // rules no longer recommended from, still scored
   indices: z.object({ KOSPI: TwoCloses, KOSDAQ: TwoCloses, SP500: TwoCloses, NASDAQ100: TwoCloses, USDKRW: TwoCloses }),
 })
 export type Ideas = z.infer<typeof IdeasSchema>
@@ -320,7 +222,6 @@ export const LabSchema = z.object({
   slots: z.object({ REPORTS: SlotTest, KOSPI200: SlotTest, KOSDAQ150: SlotTest, US: SlotTest }),
   reports: z.object({ n: z.number().int(), rho: num, p: num }),
 })
-export type Lab = z.infer<typeof LabSchema>
 
 const OverfitRule = z.object({
   key: z.string(), name: z.string(), index: z.string(), settings: z.number().int(), cagr: num, index_cagr: num,
@@ -360,7 +261,7 @@ export const FactorySchema = z.object({
   effects: z.array(z.object({ group: z.string(), name: z.string(), lists: z.object({ REPORTS: Effect.optional(), KOSPI200: Effect.optional(), KOSDAQ150: Effect.optional() }) })).min(1),
   strategies: z.array(z.object({
     key: z.string(), name: z.string(), source: z.string(), idea: z.string(), universe: z.enum(["REPORTS", "KOSPI200", "KOSDAQ150"]), start: day, cut: day, tried: z.number().int(), made: day.nullable(),
-    all_mdd: num, all_gap: num, all_timing: num, all_list: num, all_pick: num,
+    all_cagr: num, all_index_cagr: num, all_mdd: num, all_index_mdd: num, all_error: num, all_gap: num, all_timing: num, all_list: num, all_pick: num,
     later_gap: num, later_timing: num, later_list: num, later_pick: num,
     gates: z.object({ signal: z.boolean().nullable(), later: z.boolean().nullable(), neighbours: z.boolean().nullable(), walk: z.boolean().nullable(), sure: z.boolean().nullable() }),
   })).min(1),

@@ -16,7 +16,6 @@ import { RsHistory } from "@/components/stock/rs-history"
 import { ShareHead } from "@/components/stock/share-head"
 import { sharePage } from "@/components/stock/share-page"
 import { hasStanding, Standing } from "@/components/stock/standing"
-import { TradeList } from "@/components/stock/trade-list"
 import { Remember } from "@/components/watch/remember"
 import { shareOf } from "@/lib/data"
 import { industryPath, stockPath } from "@/lib/links"
@@ -59,7 +58,7 @@ async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) 
     if (code !== asked && shareOf(code)) permanentRedirect(stockPath(code))
     notFound()
   }
-  const { share, stock, industry, reports, trades, held, rsHistory, sector } = page
+  const { share, stock, industry, reports, rsHistory, sector } = page
   const { market, ticker, name } = share
   // The browser asks for the bars while the page's code still loads.
   if (share.symbol) preload(`/api/prices/${encodeURIComponent(ticker)}`, { as: "fetch", crossOrigin: "anonymous" })
@@ -73,7 +72,7 @@ async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) 
       <section aria-labelledby="chart-title">
         <h2 id="chart-title" className="sr-only">주가 차트</h2>
         {share.symbol
-          ? <ChartPanel ticker={ticker} name={name} market={market} reports={reports} trades={trades} stop={held?.stop ?? null} long={page.long} index={page.index} sector={sector} />
+          ? <ChartPanel ticker={ticker} name={name} market={market} reports={reports} long={page.long} index={page.index} sector={sector} />
           : <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-balance text-muted-foreground">상장폐지나 합병으로 거래가 끝나 시세를 제공하지 않습니다.</p>}
         {share.symbol && !stock && !page.fund && <p className="mt-6 text-sm text-muted-foreground">RS와 순위는 시가총액 상위 종목만 계산합니다.</p>}
       </section>
@@ -117,12 +116,6 @@ async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) 
       {reports.length > 0 && (
         <Section id="reports" title="학회 리포트" description={`발간일 주가 대비 등락률입니다.${targeted.length ? ` 목표가가 있는 ${targeted.length}건 중 ${targeted.filter((r) => r.target_hit).length}건이 도달했습니다.` : ""}`}>
           <ReportList name={name} reports={reports} charted={Boolean(share.symbol)} />
-        </Section>
-      )}
-
-      {trades.length > 0 && (
-        <Section id="trades" title="모델 매매" description="모델 포트폴리오가 이 종목을 사고판 기록입니다. 백테스트 결과입니다.">
-          <TradeList name={name} market={market} trades={trades} held={held ?? null} />
         </Section>
       )}
     </>

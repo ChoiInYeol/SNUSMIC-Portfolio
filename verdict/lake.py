@@ -2,7 +2,7 @@
 
 Bronze (raw)   : source bytes as collected, append-only, with collected_at / source / version.
 Silver (clean) : validated, de-duplicated, schema-standardised derivations of bronze.
-Gold           : purpose-built outputs (scores, backtest, signals, accounts, ops).
+Gold           : purpose-built outputs (scores, the strategy, market ranks, ops).
 Serving        : apps/web/data, page-shaped JSON written only by site/export.py from gold.
 
 See docs/DATA-LAYERS.md. Scripts must import paths from here instead of spelling literals,
@@ -18,7 +18,6 @@ DATA = ROOT / "data"
 # ── Bronze: raw, append-only ────────────────────────────────────────────────
 BRONZE = DATA / "bronze"
 BRONZE_REPORTS = BRONZE / "reports"
-BRONZE_FUNDED = BRONZE / "portfolio" / "funded-w50-v2"   # genesis, contributions, sessions, signals, order plans
 BRONZE_PDFS = BRONZE_REPORTS / "pdfs"                    # {school}/{stem}.pdf (git-ignored, re-downloadable)
 BRONZE_REPORT_MANIFEST = BRONZE_REPORTS / "manifest.json"  # one row per download: url, sha256, downloaded_at
 BRONZE_KUVIC_ITEMS = BRONZE_REPORTS / "kuvic_items.json"
@@ -32,8 +31,6 @@ BRONZE_BENCHMARK_TOP10 = BRONZE / "benchmarks" / "top10"  # {region}/{YYYY-MM}.j
 # ── Silver: cleaned, standardised ───────────────────────────────────────────
 SILVER = DATA / "silver"
 SILVER_REPORTS = SILVER / "reports"
-SILVER_FUNDED_LEDGER = SILVER / "portfolio" / "funded-w50-v2-ledger.json"
-SILVER_FUNDED_BACKTEST = SILVER / "portfolio" / "funded-w50-v2-backtest.json"  # portfolio/account/backtest.py (seed of the live genesis)
 SILVER_MARKDOWN = SILVER_REPORTS / "markdown"            # kordoc transcripts, {school}/{stem}.md
 SILVER_REPORT_PARSED = SILVER_REPORTS / "parsed.csv"
 SILVER_REPORT_ISSUES = SILVER_REPORTS / "parse_issues.csv"
@@ -43,24 +40,17 @@ SILVER_CORRECTIONS = SILVER_REFERENCE / "corrections.json"  # curated manual cor
 SILVER_BOARDS = SILVER_REFERENCE / "kr_boards.json"         # KOSPI or KOSDAQ per code (prices/warm.py), for Yahoo's symbols
 SILVER_PRICES = SILVER / "prices"                        # {MARKET}_{ticker}.csv, IDX_{name}.csv (git-ignored)
 
-# ── Gold: purpose-built outputs of the pipeline (everything the web, Telegram and accounts read) ──
+# ── Gold: purpose-built outputs of the pipeline (everything the web and Telegram read) ──
 GOLD = DATA / "gold"
 GOLD_REPORTS = GOLD / "reports"
 GOLD_REPORT_PERFORMANCE = GOLD_REPORTS / "performance.csv"     # one row per report, scored
 GOLD_REPORT_DATASET = GOLD_REPORTS / "performance.json"        # same rows plus summaries (reports/build.py)
 GOLD_REPORT_STATS = GOLD_REPORTS / "stats.json"                # reports/stats.py
 GOLD_STRATEGY = GOLD / "strategy"
-GOLD_BACKTEST = GOLD_STRATEGY / "backtest.json"                # backtest/run.py: every strategy, headline, signals
-GOLD_NAV = GOLD_STRATEGY / "nav.json"                          # backtest/run.py: daily value of each strategy and index
-GOLD_STRATEGY_TRADES = GOLD_STRATEGY / "trades"                # {strategy_key}.csv
-GOLD_ROBUSTNESS = GOLD_STRATEGY / "robustness.json"            # backtest/robustness.py
-GOLD_FORWARD_RECORD = GOLD_STRATEGY / "forward-record.json"    # portfolio/forward.py
+GOLD_NAV = GOLD_STRATEGY / "nav.json"                          # portfolio/ideas.py: daily value of the strategy and each index
 GOLD_BENCHMARKS = GOLD_STRATEGY / "benchmarks.csv"             # prices/benchmarks.py: indices and top-10 baskets to compare with
-GOLD_SIGNALS = GOLD / "signals"                                # {YYYY-MM-DD}.json append-only, latest.json
-GOLD_SOTA_PORTFOLIO = GOLD / "portfolio" / "sota.json"         # headline holdings/fills (web and Telegram)
-GOLD_IDEAS = GOLD / "portfolio" / "ideas.json"                 # what to buy at the next open (portfolio/ideas.py)
-GOLD_IDEAS_LOG = GOLD / "portfolio" / "ideas"                  # {as_of}.json append-only: each day's recommended lists
-GOLD_FUNDED_ACCOUNT = GOLD / "portfolio" / "funded.json"       # funded account and order plans
+GOLD_IDEAS = GOLD / "portfolio" / "ideas.json"                 # what the strategy holds and decided (portfolio/ideas.py)
+GOLD_IDEAS_LOG = GOLD / "portfolio" / "ideas"                  # {as_of}.json append-only: each day's decisions and shares
 GOLD_MARKET = GOLD / "market"                                  # market/publish.py: RS, industries, RS backtests
 GOLD_MARKET_RS = GOLD_MARKET / "rs.json"
 GOLD_MARKET_HISTORY = GOLD_MARKET / "history.json"             # market/history.py: weekly industries and share ranks
@@ -73,11 +63,11 @@ GOLD_REPORT_SIGNALS = GOLD_MARKET / "report_signals.json"    # factory/command.p
 GOLD_REPORT_GROWTH = GOLD_MARKET / "report_growth.json"      # factory/command.py grow: each version of the grown strategy
 GOLD_REPORT_TRIALS = GOLD_MARKET / "report_trials.jsonl"     # append-only: every idea ever tried on it, passed or not
 GOLD_REPORT_GRAPH = GOLD_MARKET / "report_graph.json"        # factory/command.py graph: the settings most others climb through
-GOLD_PARAMETERS = GOLD_MARKET / "parameters.json"
+GOLD_PARAMETERS = GOLD_MARKET / "parameters.json"            # every setting of the retired strategies, run 2026-12-23 (kept)
 GOLD_HEALTH = GOLD / "ops" / "health.json"
 MARCAP_CACHE = ROOT / "cache" / "marcap"  # marcap-{year}.parquet through 2026-12-11, not downloadable again; listing/{date}.csv (git-ignored)
 NAVER_CACHE = ROOT / "cache" / "naver"    # naver-stock's database, private (git-ignored); verdict/market/naver.py
-GOLD_CACHE = GOLD / "_cache"                                   # deterministic backtest stage caches (git-ignored)
+GOLD_CACHE = GOLD / "_cache"                                   # parsed files, kept between runs (git-ignored)
 
 # ── Serving: page models for the website, written only by verdict/site/export.py ──
 WEB_DATA = ROOT / "apps" / "web" / "data"

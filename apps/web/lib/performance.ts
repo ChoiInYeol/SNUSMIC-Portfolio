@@ -71,14 +71,19 @@ export function worstFalls(values: number[], most: number): Fall[] {
   return [...falls].sort((a, b) => a.depth - b.depth).slice(0, most)
 }
 
-/** Paying in: 10M won at the start, then 1M on the first day of each month, and 1M more a month every two years. */
-const FIRST = 10_000_000, MONTHLY = 1_000_000, STEP_MONTHS = 24
+/** Paying in: so much at the start, then every month on its first day, and 1M won more a month every two years. */
+export type Plan = { first: number; monthly: number }
+const STEP = 1_000_000, STEP_MONTHS = 24
+/** What the chart compares: 10M won at the start, then 1M a month. */
+export const SAVINGS: Plan = { first: 10_000_000, monthly: 1_000_000 }
+/** The mock account: 50M won and the first monthly payment together, then 2M a month. */
+export const ACCOUNT: Plan & { start: string } = { start: "2023-07-03", first: 52_000_000, monthly: 2_000_000 }
+/** What the `n`th monthly payment is, counted from the start. */
+const payment = ({ monthly }: Plan, n: number) => monthly + STEP * Math.floor(n / STEP_MONTHS)
 
-export function payIns(dates: string[], from: number, to = dates.length - 1): { day: number; amount: number }[] {
-  const paid = [{ day: from, amount: FIRST }]
-  for (let i = from + 1; i <= to; i++) {
-    if (dates[i]!.slice(0, 7) !== dates[i - 1]!.slice(0, 7)) paid.push({ day: i, amount: MONTHLY * (1 + Math.floor(paid.length / STEP_MONTHS)) })
-  }
+export function payIns(dates: string[], from: number, to = dates.length - 1, plan = SAVINGS): { day: number; amount: number }[] {
+  const paid = [{ day: from, amount: plan.first }]
+  for (let i = from + 1; i <= to; i++) if (dates[i]!.slice(0, 7) !== dates[i - 1]!.slice(0, 7)) paid.push({ day: i, amount: payment(plan, paid.length) })
   return paid
 }
 
@@ -87,9 +92,9 @@ export function payLeadByStart(dates: string[], line: number[], index: number[])
   const last = dates.length - 1, months = payIns(dates, 0).slice(1).map((p) => p.day)
   return dates.map((day, i) => {
     if (yearsBetween(day, dates[last]!) < A_YEAR) return null
-    let units = FIRST / line[i]!, other = FIRST / index[i]!, n = 1
+    let units = SAVINGS.first / line[i]!, other = SAVINGS.first / index[i]!, n = 1
     for (const month of months) if (month > i) {
-      const amount = MONTHLY * (1 + Math.floor(n++ / STEP_MONTHS))
+      const amount = payment(SAVINGS, n++)
       units += amount / line[month]!
       other += amount / index[month]!
     }
@@ -98,8 +103,8 @@ export function payLeadByStart(dates: string[], line: number[], index: number[])
 }
 
 /** What the money paid in since `from` was worth each day; null before it. Without a line, the money itself. */
-export function worthOf(dates: string[], from: number, line?: number[]): (number | null)[] {
-  const paid = payIns(dates, from)
+export function worthOf(dates: string[], from: number, line?: number[], plan = SAVINGS): (number | null)[] {
+  const paid = payIns(dates, from, dates.length - 1, plan)
   let next = 0, units = 0
   return dates.map((_, i) => {
     if (i < from) return null

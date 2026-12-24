@@ -2,14 +2,11 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 
-import { help, renderCommand, dispatchScheduled, requestRefresh, roleFor, secretMatches, splitTelegram, type TelegramUpdate } from "../lib/telegram/bot.ts"
-import { LEDGER_COMMANDS, ledgerText, type Book } from "../lib/telegram/ledger.ts"
-import { keyboard, ORDER_COMMANDS, orderSheets, readMessage, sheetsText, stockCard } from "../lib/telegram/orders.ts"
-import { IdeasSchema, ReportsSchema, StocksSchema, StrategyPageSchema } from "../lib/schemas.ts"
+import { help, dispatchScheduled, requestRefresh, roleFor, secretMatches, splitTelegram, type TelegramUpdate } from "../lib/telegram/bot.ts"
+import { endedText, keyboard, orderCaption, orderSheet, readMessage, sheetText, stockCard } from "../lib/telegram/orders.ts"
+import { IdeasSchema, ReportsSchema, StocksSchema } from "../lib/schemas.ts"
 import { amountText, order, parseAmount } from "../lib/sizing.ts"
 
-const page = StrategyPageSchema.parse(JSON.parse(readFileSync(new URL("../data/strategy.json", import.meta.url), "utf8")))
-const book: Book = { ...page.portfolio, strategy: page.headline }
 const config = { secret: "s", chatId: "123", userId: "123", allowedChatIds: ["-1001"], githubToken: "t", repository: "owner/repo" }
 const update = (text = "/status", user = 123, chat = 123, type = "private"): TelegramUpdate => ({
   update_id: 456,
@@ -29,13 +26,7 @@ test("only the owner administers; allowed groups read; strangers and forwards ar
   assert.ok(!help("member").includes("/refresh") && help("admin").includes("/refresh"))
 })
 
-test("ledger replies come from the published book and never use banned separators", () => {
-  for (const p of book.positions) assert.ok(renderCommand("/holdings", book).includes(p.ticker))
-  for (const command of LEDGER_COMMANDS) {
-    const text = renderCommand(command, book)
-    assert.equal(text, ledgerText(command, book))
-    assert.doesNotMatch(text, /[—·]/)
-  }
+test("a long reply is cut into messages Telegram takes, and none is lost", () => {
   const long = "한글😀".repeat(2500)
   const chunks = splitTelegram(long)
   assert.equal(chunks.join(""), long)
@@ -62,14 +53,14 @@ test("each scheduled job starts its own workflow", async () => {
     urls.push(String(url))
     return String(url).includes("/runs?") ? json({ workflow_runs: [] }) : new Response(null, { status: 204 })
   }
-  assert.equal(await dispatchScheduled("stop-watch.yml", config, idle as typeof fetch), "dispatched")
-  assert.ok(urls.length === 2 && urls.every((url) => url.includes("/workflows/stop-watch.yml/")))
+  assert.equal(await dispatchScheduled("refresh-market.yml", config, idle as typeof fetch), "dispatched")
+  assert.ok(urls.length === 2 && urls.every((url) => url.includes("/workflows/refresh-market.yml/")))
 })
 
 const ideas = IdeasSchema.parse(JSON.parse(readFileSync(new URL("../data/ideas.json", import.meta.url), "utf8")))
 const reports = ReportsSchema.parse(JSON.parse(readFileSync(new URL("../data/reports.json", import.meta.url), "utf8"))).reports
 const stocks = StocksSchema.parse(JSON.parse(readFileSync(new URL("../data/stocks.json", import.meta.url), "utf8"))).stocks
-const shelf = { reports, stocks, ideas, book, clubLabel: (key: string) => key }
+const shelf = { reports, stocks, ideas, age: "fresh" as const, clubLabel: (key: string) => key }
 
 test("amounts are read the way people write them, and read back", () => {
   const cases: [string, number | null][] = [["3000만", 3e7], ["3천만원", 3e7], ["1억 5천", 1.5e8], ["1.5억", 1.5e8], ["30,000,000원", 3e7], ["3000", 3e7],
@@ -82,24 +73,34 @@ test("a message is a command, a button, an amount or a share", () => {
   const read = (text: string, plain = true) => { const i = readMessage(text, plain); return i && [i.command, i.capital, i.query, i.textOnly] }
   assert.deepEqual(read("/buy@bot 3천만원"), ["/buy", 3e7, "", false])
   assert.deepEqual(read("3000만"), ["/buy", 3e7, "", false])
-  assert.deepEqual(read("매수 후보 3,000만원"), ["/buy", 3e7, "", false])
-  // Buttons and commands from before the menu was cut still answer.
-  for (const [old, now] of [["살 종목 3,000만원", "/buy"], ["추천 종목", "/buy"], ["매매 대기", "/holdings"], ["현황", "/holdings"], ["/picks", "/buy"], ["/signals", "/holdings"], ["/status", "/holdings"]] as const) assert.equal(read(old)?.[0], now, old)
-  assert.deepEqual(read("/holdings text"), ["/holdings", null, "", true])
+  assert.deepEqual(read("보유와 수량 3,000만원"), ["/buy", 3e7, "", false])
+  // Buttons and commands of earlier versions still answer.
+  for (const old of ["매수 후보 3,000만원", "모델 비중 3,000만원", "모델 보유", "살 종목 3,000만원", "매매 대기", "/follow 3000만", "/holdings", "/trades", "/picks", "/signals", "/status"]) assert.equal(read(old)?.[0], "/buy", old)
+  assert.deepEqual(read("/buy text"), ["/buy", null, "", true])
   assert.deepEqual(read("SK 하이닉스 1억 5천"), ["/stock", 1.5e8, "SK 하이닉스", false])
   assert.deepEqual(read("/stock 005930"), ["/stock", null, "005930", false])
   assert.equal(read("점심 뭐 먹지", false), null)
   for (const button of keyboard(3e7).keyboard.flat()) assert.notEqual(read(button.text)?.[0], "/stock", button.text)
 })
 
-test("share counts fit the money, and the stop loss is what the shares would lose", () => {
-  const kr = order({ market: "KR", price: 10_000, stop: 9_200 }, 10, 10_000_000, 1400)
-  assert.deepEqual([kr.shares, kr.cost_krw, kr.loss_krw], [99, 992_970, 79_200])
-  assert.equal(order({ market: "US", price: 5000, stop: null }, 5, 10_000_000, 1400).shares, 0)
-  for (const command of ORDER_COMMANDS) for (const capital of [1e6, 3e7, 1e9]) for (const sheet of orderSheets(command, capital, ideas, book)) {
-    assert.ok(sheet.rows.reduce((sum, r) => sum + r.cost_krw, 0) <= capital, `${command} ${sheet.title}`)
-    assert.doesNotMatch(sheetsText([sheet]), /[—·]|NaN|undefined/)
+test("share counts fit the money, and every line of the sheet can be read", () => {
+  const kr = order({ market: "KR", price: 10_000 }, 10, 10_000_000, 1400)
+  assert.deepEqual([kr.shares, kr.cost_krw], [99, 992_970])
+  assert.equal(order({ market: "US", price: 5000 }, 5, 10_000_000, 1400).shares, 0)
+  for (const capital of [1e6, 3e7, 1e9]) {
+    const sheet = orderSheet(capital, ideas)
+    assert.equal(sheet.rows.length, ideas.items.length)
+    assert.ok(sheet.rows.reduce((sum, r) => sum + r.cost_krw, 0) <= capital)
+    assert.doesNotMatch(sheetText(sheet), /[—·]|NaN|undefined|null/)
   }
+})
+
+test("a list that is late says so, and one whose updates have ended gives no share counts", () => {
+  assert.ok(orderCaption(3e7, true, "late", "2026-12-24").includes("2026.12.24 자료, 갱신 지연"))
+  assert.ok(!orderCaption(3e7, true, "fresh", "2026-12-24").includes("지연"))
+  assert.match(endedText(ideas), /갱신이 끝났습니다/)
+  assert.doesNotMatch(endedText(ideas), /\d주/)
+  assert.doesNotMatch(stockCard(ideas.items[0]!.ticker, 3e7, { ...shelf, age: "ended" }), /이면 [\d,]+주/)
 })
 
 test("a share is found by code or name, and an unclear name asks back", () => {
@@ -107,8 +108,7 @@ test("a share is found by code or name, and an unclear name asks back", () => {
   assert.ok(stockCard(first.ticker, null, shelf).includes(`/stocks/${first.ticker}`))
   assert.match(stockCard("삼성", null, shelf), /^종목을 골라[^]*삼성전자 005930/)
   assert.ok(stockCard("없는회사", null, shelf).includes("없습니다"))
-  const waiting = ideas.lists.flatMap((l) => l.waiting)[0]
+  const waiting = ideas.waiting.find((w) => !ideas.items.some((i) => i.ticker === w.ticker))
   if (waiting) assert.match(stockCard(waiting.ticker, null, shelf), /일선 위면 .*매수합니다/)
-  const idea = ideas.lists.flatMap((l) => l.items)[0]!
-  assert.match(stockCard(idea.ticker, 3e7, shelf), /3,000만원이면 [\d,]+주/)
+  assert.match(stockCard(ideas.items[0]!.ticker, 3e7, shelf), /3,000만원이면 [\d,]+주/)
 })

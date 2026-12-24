@@ -7,7 +7,7 @@ import { LiveStamp } from "@/components/live/live"
 import { date, pct } from "@/lib/format"
 import { gapNow, type Gap } from "@/lib/gap"
 import { useQuote } from "@/lib/prices/use-quote"
-import { daysTo, FUND_OF, toLine } from "@/lib/trend"
+import { daysTo, FUND_OF, monthDay, toLine } from "@/lib/trend"
 
 type Index = Gap & { key: keyof typeof FUND_OF }
 
@@ -30,8 +30,9 @@ export function ToAverage({ index }: { index: Index }) {
 
 const never = () => () => {}
 
-/** ", 6일 뒤": added in the browser, since the page itself is built once a day. */
-export function DaysLeft({ day }: { day: string }) {
+/** "12월 30일 종가, 6일 뒤": the days are added in the browser, since the page is built once a day. A week past the day the updates have ended. */
+export function NextDecision({ day }: { day: string }) {
   const left = useSyncExternalStore(never, () => daysTo(day), () => null)
-  return left === null || left < 0 ? null : <>, {left === 0 ? "오늘" : `${left}일 뒤`}</>
+  if (left !== null && left < -7) return <>없음, 갱신 종료</>
+  return <>{monthDay(day)} 종가{left !== null && left >= 0 && `, ${left === 0 ? "오늘" : `${left}일 뒤`}`}</>
 }

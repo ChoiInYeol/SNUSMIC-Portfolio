@@ -2,9 +2,11 @@ import { IconAlertTriangle } from "@tabler/icons-react"
 import type { Metadata } from "next"
 import { Alert, AlertTitle } from "@workspace/ui/components/alert"
 
+import { IndexStrip } from "@/components/live/index-strip"
 import { MarketBoard } from "@/components/market/market-board"
 import { PageHeader } from "@/components/page-header"
-import { clubsData, marketData, sectorsData, stocksData } from "@/lib/data"
+import { WatchList } from "@/components/watch/watch-list"
+import { clubsData, ideasData, marketData, sectorsData, shareOf, stocksData } from "@/lib/data"
 import { date } from "@/lib/format"
 import { marks } from "@/lib/marks"
 import { rotationOf } from "@/lib/rotation"
@@ -34,15 +36,17 @@ export default function MarketPage() {
         description="RS는 최근 1년 수익률을 같은 시장 종목과 비교한 순위로, 99가 가장 강합니다. 업종의 RS는 종목들의 중앙값입니다."
         meta={`국내 ${date(m.as_of_by_market.KR)}, 미국 ${date(m.as_of_by_market.US)} 종가 기준`}
       />
-      {daysBetween(m.as_of, m.book.as_of) > STALE_DAYS && (
+      {daysBetween(m.as_of, ideasData.as_of) > STALE_DAYS && (
         <Alert className="mb-8">
           <IconAlertTriangle aria-hidden />
           <AlertTitle>{date(m.as_of)} 이후 갱신되지 않았습니다</AlertTitle>
         </Alert>
       )}
+      <IndexStrip closes={ideasData.indices} />
+      <WatchList className="mb-10" />
       <MarketBoard
         years={both(yearOf)}
-        heldIndustries={both((market) => [...new Set(m.book.positions.flatMap((p) => (p.market === market && p.industry ? [p.industry] : [])))])}
+        heldIndustries={both((market) => [...new Set(ideasData.items.flatMap((i) => (i.market === market && shareOf(i.ticker)?.industry) || []))])}
         overall={clubsData.all.hit_rate_pct}
         initial={both((market) => stocksData.stocks.filter((s) => s.market === market).slice(0, STOCK_PAGE))}
         totals={both((market) => stocksData.stocks.filter((s) => s.market === market).length)}

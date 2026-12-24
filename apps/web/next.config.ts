@@ -10,11 +10,16 @@ const nextConfig: NextConfig = {
   // Every build starts from nothing. The stored results of one build stopped every build after it ("from_graphs_inner
   // was canceled", 2026-12-24): a task that was cancelled is stored as failed. They saved about 8 s.
   experimental: { turbopackFileSystemCacheForBuild: false },
-  redirects: async () => [{ source: "/lab/overfit", destination: "/lab#overfit", permanent: true }],
+  // Pages of earlier versions that people may have kept.
+  redirects: async () => [
+    { source: "/lab/overfit", destination: "/lab#overfit", permanent: true },
+    { source: "/ideas", destination: "/strategy", permanent: true },
+    { source: "/portfolio", destination: "/strategy#account", permanent: true },
+  ],
   // The daily refresh commits data only, on code that tests.yml already type-checked when it was pushed;
   // its build sets SKIP_TYPECHECK=1 and keeps the zod parse of apps/web/data as the gate.
   typescript: { ignoreBuildErrors: process.env.SKIP_TYPECHECK === "1" },
-  // The Telegram ledger image reads these fonts from disk at request time.
+  // The Telegram bot's picture reads these fonts from disk at request time.
   outputFileTracingIncludes: {
     "/api/telegram/webhook": [
       "../../node_modules/pretendard/dist/public/static/Pretendard-Regular.otf",

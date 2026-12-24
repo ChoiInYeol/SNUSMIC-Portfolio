@@ -57,14 +57,14 @@ def test_setup_uses_production_only_secrets_and_registers_after_a_verified_deplo
     assert "secret-actions" not in output and "secret-bot" not in output and "secret-vercel" not in output
 
 
-def test_failed_refresh_reply_does_not_publish_a_success_book(env, monkeypatch):
+def test_a_failed_refresh_is_not_answered_as_done(env, monkeypatch):
     monkeypatch.setenv("TELEGRAM_REQUEST_ID", "456")
     monkeypatch.setenv("REFRESH_RESULT", "failure")
     monkeypatch.setenv("GITHUB_RUN_ID", "1234")
     calls = []
     monkeypatch.setattr(refreshed, "deliver", lambda chunks, **kw: calls.append(chunks) or 0)
     assert refreshed.main() == 0
-    assert len(calls[0]) == 1 and "실패" in calls[0][0] and "SOTA 모델" not in calls[0][0]
+    assert len(calls[0]) == 1 and "실패" in calls[0][0] and "갱신 완료" not in calls[0][0]
 
 
 @pytest.mark.parametrize("result", ["failure", "cancelled"])
@@ -72,7 +72,7 @@ def test_scheduled_refresh_failures_alert_without_a_telegram_request(env, monkey
     monkeypatch.delenv("TELEGRAM_REQUEST_ID", raising=False)
     monkeypatch.setenv("REFRESH_RESULT", result)
     monkeypatch.setenv("GITHUB_RUN_ID", "1234")
-    monkeypatch.setattr(refreshed, "validate", lambda *args: pytest.fail("failed runs must not read a success book"))
+    monkeypatch.setattr(refreshed.lake, "GOLD_IDEAS", None)  # a failed run has no new close to name
     calls = []
     monkeypatch.setattr(refreshed, "deliver", lambda chunks, **kw: calls.append((chunks, kw)) or 0)
     assert refreshed.main() == 0

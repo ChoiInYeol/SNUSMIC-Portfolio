@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
-import { bookStrategy, clubLabel, ideasData, reportsData, stocksData, strategyData } from "@/lib/data";
+import { clubLabel, ideasData, NEXT_SESSION, reportsData, stocksData } from "@/lib/data";
+import { ageOf } from "@/lib/moments";
 import { REPOSITORY, workflowUrl } from "@/lib/repository";
 import { DEFAULT_CAPITAL } from "@/lib/sizing";
-import { keyboard, ORDER_COMMANDS, orderCaption, orderSheets, readMessage, sheetsText, stockCard, type OrderCommand } from "@/lib/telegram/orders";
-import { help, roleFor, renderCommand, requestRefresh, secretMatches, splitTelegram, TelegramUpdateSchema } from "@/lib/telegram/bot";
-import type { Book, LedgerCommand } from "@/lib/telegram/ledger";
-import type { LedgerImage } from "@/lib/telegram/image";
-
-const book: Book = { ...strategyData.portfolio, strategy: bookStrategy.name };
+import { endedText, keyboard, orderCaption, orderSheet, readMessage, sheetText, stockCard } from "@/lib/telegram/orders";
+import { help, roleFor, requestRefresh, secretMatches, splitTelegram, TelegramUpdateSchema } from "@/lib/telegram/bot";
 
 export const maxDuration = 60;
 const headers = { "Cache-Control": "no-store" };
@@ -32,17 +29,16 @@ export async function POST(request: Request) {
   const personal = update.message.chat.type === "private";
   const intent = readMessage(update.message.text, personal);
   if (!intent) return NextResponse.json({ ok: true }, { headers });
-  const { command, textOnly } = intent;
-  // The buttons remember the last amount, so a reply that names none leaves them as they are.
-  const plain = ["/holdings", "/trades", "/stock", "/refresh", "/chatid"].includes(command);
-  const buttons = personal && (intent.capital != null || !plain) ? keyboard(intent.capital) : null;
+  const { command, textOnly } = intent, age = ageOf(NEXT_SESSION, new Date());
+  // The button remembers the last amount, so a reply that names none leaves it as it is.
+  const buttons = personal && (intent.capital != null || command === "/buy") ? keyboard(intent.capital) : null;
   const role = roleFor(update, config);
   // An administrator can discover a new group's id before explicitly adding it to the allowlist.
   const discoveringRoom = command === "/chatid" && config.userId !== "" &&
     String(update.message.from?.id) === config.userId && !update.message.from?.is_bot && !update.message.forward_origin;
   if (!role && !discoveringRoom) return NextResponse.json({ ok: true }, { headers });
-  let text = "";
-  let picture: { caption: string; images: LedgerImage[] } | undefined;
+  let text: string;
+  let picture: { caption: string; png: Uint8Array } | undefined;
   try {
     if (discoveringRoom) {
       text = `🔐 공유 방 연결 정보\n\n현재 방 ID\n${update.message.chat.id}\n\n관리자 사용자 ID\n${update.message.from?.id}\n\n이 방 ID를 TELEGRAM_ALLOWED_CHAT_IDS에 등록한 뒤 webhook setup을 다시 실행하세요.\n참여자는 조회만 할 수 있습니다.`;
@@ -51,38 +47,20 @@ export async function POST(request: Request) {
     } else if (command === "/refresh") {
       const age = Date.now() / 1000 - update.message.date;
       text = age > 600 || age < -60 ? "오래된 갱신 요청입니다. /refresh를 다시 보내 주세요." : await requestRefresh(update, config);
-    } else {
-      const query = ["/holdings", "/trades"].includes(command);
-      const sizing = ORDER_COMMANDS.some((name) => name === command);
-      if (sizing) {
-        const key = command as OrderCommand, capital = intent.capital ?? DEFAULT_CAPITAL;
-        const sheets = orderSheets(key, capital, ideasData, book), caption = orderCaption(key, capital, intent.capital != null);
-        text = `${caption}\n\n${sheetsText(sheets)}`;
-        if (!textOnly) {
-          try {
-            const images = await import("@/lib/telegram/image");
-            picture = { caption, images: await images.renderSheets(sheets, `${ideasData.as_of} 종가`) };
-          } catch { /* the text above says the same */ }
-        }
-      } else if (command === "/stock") {
-        text = stockCard(intent.query, intent.capital, { reports: reportsData.reports, stocks: stocksData.stocks, ideas: ideasData, book, clubLabel });
-      } else
-      if (query && !textOnly) {
+    } else if (command === "/buy" && age === "ended") {
+      text = endedText(ideasData);
+    } else if (command === "/buy") {
+      const capital = intent.capital ?? DEFAULT_CAPITAL, sheet = orderSheet(capital, ideasData), caption = orderCaption(capital, intent.capital != null, age, ideasData.as_of);
+      text = `${caption}\n\n${sheetText(sheet)}`;
+      if (!textOnly) {
         try {
-          const images = await import("@/lib/telegram/image");
-          const key = command as LedgerCommand;
-          picture = { caption: images.ledgerCaption(key, book), images: await images.renderLedgerImages(key, book) };
-        } catch {
-          text = renderCommand(command, book);
-        }
-      } else {
-        text = query ? renderCommand(command, book) : help(role ?? "admin");
+          const { renderSheet } = await import("@/lib/telegram/image");
+          picture = { caption, png: await renderSheet(sheet) };
+        } catch { /* the text above says the same */ }
       }
-      if ((query || sizing) && !picture) {
-        const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
-        if ((Date.parse(today) - Date.parse(book.as_of)) / 86_400_000 > 3) text = `⚠️ ${book.as_of} 자료, 갱신 지연 가능\n\n${text}`;
-      }
-    }
+    } else if (command === "/stock") {
+      text = stockCard(intent.query, intent.capital, { reports: reportsData.reports, stocks: stocksData.stocks, ideas: ideasData, age, clubLabel });
+    } else text = help(role ?? "admin");
   } catch {
     // A dispatch timeout is ambiguous: it may have reached GitHub. Do not automatically dispatch again.
     text = `⚠️ 처리 여부를 확인하지 못했습니다. 실행 목록을 확인해 주세요.\n${workflowUrl("refresh-daily.yml")}`;
@@ -98,24 +76,13 @@ export async function POST(request: Request) {
       if (typeof result !== "object" || result === null || !("ok" in result) || result.ok !== true) throw new Error("Telegram delivery failed");
     };
     if (picture) {
-      // Albums keep multiple pages in a single compact group. Upload bytes directly;
-      // no public image endpoint, secret-bearing URL, or permanent image files.
-      for (let start = 0; start < picture.images.length; start += 10) {
-        const images = picture.images.slice(start, start + 10), form = new FormData();
-        form.set("chat_id", String(update.message.chat.id));
-        if (images.length === 1 && images[0]) {
-          form.set("photo", new Blob([new Uint8Array(images[0].png)], { type: "image/png" }), "portfolio.png");
-          form.set("caption", picture.caption);
-          if (buttons) form.set("reply_markup", JSON.stringify(buttons));
-          await send("sendPhoto", form);
-        } else {
-          form.set("media", JSON.stringify(images.map((_, i) => ({ type: "photo", media: `attach://page${i}`, ...(i === 0 && !personal ? { caption: picture.caption } : {}) }))));
-          images.forEach((image, i) => form.set(`page${i}`, new Blob([new Uint8Array(image.png)], { type: "image/png" }), `portfolio-${image.page}.png`));
-          await send("sendMediaGroup", form);
-          // An album cannot carry buttons: the caption follows as a message that does.
-          if (personal) await send("sendMessage", JSON.stringify({ chat_id: String(update.message.chat.id), text: picture.caption, disable_web_page_preview: true, ...(buttons ? { reply_markup: buttons } : {}) }));
-        }
-      }
+      // The bytes go up directly: no public image endpoint, secret-bearing URL, or permanent image file.
+      const form = new FormData();
+      form.set("chat_id", String(update.message.chat.id));
+      form.set("photo", new Blob([new Uint8Array(picture.png)], { type: "image/png" }), "strategy.png");
+      form.set("caption", picture.caption);
+      if (buttons) form.set("reply_markup", JSON.stringify(buttons));
+      await send("sendPhoto", form);
       return NextResponse.json({ ok: true }, { headers });
     }
     const parts = splitTelegram(text.replace(/[—·]/g, " "));

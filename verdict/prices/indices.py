@@ -86,10 +86,6 @@ def load_nasdaq() -> pd.Series:
     return fetch_yahoo_index("^IXIC", "NASDAQ")
 
 
-def load_gld() -> pd.Series:
-    return fetch_yahoo_index("GLD", "GLD")
-
-
 # Total-return benchmarks. Strategies hold adjusted prices, so buy-and-hold comparisons use
 # series that reinvest dividends. Regime filters and parking keep the price indices above.
 KOSPI_TR_ETF = "359210.KS"  # KODEX 코스피TR: tracks the KOSPI total-return index, listed 2020-07-21
@@ -118,14 +114,6 @@ def load_kospi_total_return() -> pd.Series:
     before = before * [float((1 + paid[paid.index <= day] / 100).prod()) for day in before.index]
     anchor = float(price.loc[:etf.index[0]].iloc[-1]) * float((1 + paid / 100).prod())
     return pd.concat([before * (float(etf.iloc[0]) / anchor), etf]).sort_index()
-
-
-def load_sp500_total_return() -> pd.Series:
-    return fetch_yahoo_index("^SP500TR", "US_TR")
-
-
-def load_nasdaq_total_return() -> pd.Series:
-    return fetch_yahoo_index("^XCMP", "NASDAQ_TR")
 
 
 def load_kosdaq150_fund() -> pd.Series:

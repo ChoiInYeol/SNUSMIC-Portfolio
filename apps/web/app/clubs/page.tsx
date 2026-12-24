@@ -30,7 +30,7 @@ export default function ClubsPage() {
       <PageHeader
         title="학회 비교"
         description="2019년 7월 이후 매수 리포트를 비교합니다."
-        meta={<>{date(clubsData.as_of)} 종가 기준. <Link href="/reports?group=club" className="tap-area underline underline-offset-4">리포트 한 건씩 보기</Link></>}
+        meta={<>{date(clubsData.as_of)} 종가 기준. <Link href="/?group=club" className="tap-area underline underline-offset-4">리포트 한 건씩 보기</Link></>}
       />
 
       <Section

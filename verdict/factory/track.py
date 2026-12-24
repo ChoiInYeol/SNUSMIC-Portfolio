@@ -10,32 +10,26 @@ Four parts of the money run side by side as in study._parts, by the same engine 
 """
 from __future__ import annotations
 
-import datetime as dt
-
 import numpy as np
 import pandas as pd
 
 from verdict import lake
 from verdict.backtest import allweather, costs
-from verdict.factory import live, panel, study
+from verdict.factory import study
 from verdict.factory.engine import engine
+from verdict.factory.live import Quotes
 from verdict.factory.spec import Plan
 from verdict.portfolio import idea_record
 from verdict.prices.indices import load_kospi_total_return, load_usdkrw
 
 
-def follow(plan: Plan, key: str, records: list[dict], today: dt.date) -> dict | None:
+def follow(plan: Plan, records: list[dict], quotes: Quotes) -> dict | None:
     """None until a session has passed since every part was first decided."""
-    began = next((r["as_of"] for r in records if len(idea_record.decided([r], key, r["as_of"])) == len(plan.after)), None)
-    if began is None or began >= today.isoformat():
+    began = next((r["as_of"] for r in records if len(idea_record.decided([r], r["as_of"])) == len(plan.after)), None)
+    days, shares, won = quotes.days, quotes.shares, quotes.won
+    if began is None or (first := int(days.searchsorted(pd.Timestamp(began), side="right"))) >= len(days):
         return None
-    day = pd.Timestamp(today)
-    names, days = live.span(day)
-    shares, opened, won, dead = panel.fills(names, days)
-    first = int(days.searchsorted(pd.Timestamp(began), side="right"))
-    if first >= len(days):
-        return None
-    funds = allweather.returns(days, _fund, load_usdkrw().dropna()).to_numpy()
+    funds = parked(days)
     index = load_kospi_total_return()
     level = index.reindex(index.index.union(days)).ffill().reindex(days).to_numpy(float)
     moves = level / np.concatenate([level[:1], level[:-1]]) - 1
@@ -44,7 +38,7 @@ def follow(plan: Plan, key: str, records: list[dict], today: dt.date) -> dict | 
     for after in plan.after:
         known: dict[str, dict] = {}  # the evening each decision of this part was recorded
         for r in records:
-            part = idea_record.decided([r], key, r["as_of"]).get(after)
+            part = idea_record.decided([r], r["as_of"]).get(after)
             if part and r["as_of"] >= began and part["day"] not in {p["day"] for p in known.values()}:
                 known[r["as_of"]] = part
         decides, on, wide = np.zeros(len(days), bool), np.zeros(len(days)), np.zeros(len(days))
@@ -58,7 +52,7 @@ def follow(plan: Plan, key: str, records: list[dict], today: dt.date) -> dict | 
                     if share in at:
                         scores[t, at[share]] = -rank
         for name, scores, share_of, hold in (("rule", chosen, on, plan.hold), ("basket", passed, wide, len(shares))):
-            runs[name].append(engine()(opened, won, scores, zero.astype(bool), dead, zero, np.full(shape, np.nan), decides, share_of, funds, hold, plan.size, hold, True, False,
+            runs[name].append(engine()(quotes.opened, won, scores, zero.astype(bool), quotes.dead, zero, np.full(shape, np.nan), decides, share_of, funds, hold, plan.size, hold, True, False,
                                        0.0, 0.0, 0, 0, costs.BASE.buy, costs.BASE.sell, costs.BASE.park, first))
         held = np.concatenate([[0.0], on[:-1]])  # moved at the close after the decision's next open: close enough for an index
         cost = np.abs(np.diff(held, prepend=0.0)) * (costs.BASE.buy + costs.BASE.park)
@@ -68,5 +62,8 @@ def follow(plan: Plan, key: str, records: list[dict], today: dt.date) -> dict | 
     return {"since": began, "dates": [f"{d:%Y-%m-%d}" for d in days[first:]], **{name: [round(100 * (float(v) - 1), 2) for v in values] for name, values in out.items()}}
 
 
-def _fund(ticker: str) -> pd.Series:
-    return pd.read_csv(lake.SILVER_PRICES / f"US_{ticker}.csv", index_col=0, parse_dates=True)["close"].dropna()
+def parked(days: pd.DatetimeIndex) -> np.ndarray:
+    """What the all-weather mix returned in won, on the prices the evening's batch stored."""
+    def price(ticker: str) -> pd.Series:
+        return pd.read_csv(lake.SILVER_PRICES / f"US_{ticker}.csv", index_col=0, parse_dates=True)["close"].dropna()
+    return allweather.returns(days, price, load_usdkrw().dropna()).to_numpy()

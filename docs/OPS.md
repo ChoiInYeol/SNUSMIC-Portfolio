@@ -6,10 +6,9 @@
 
 | 워크플로 | 시작 | 하는 일 |
 |---|---|---|
-| `refresh-daily` | Vercel Schedules 평일 18:30 KST, GitHub 예약(예비), 수동, 텔레그램 `/refresh` | 수집, 시세, 채점, 백테스트, 매수 후보, 계좌, 상태 검사, 빌드, 커밋, 배포 |
-| `funded-orders` | `refresh-daily`가 성공한 뒤, 수동 | 저녁 알림 |
+| `refresh-daily` | Vercel Schedules 평일 18:30 KST, GitHub 예약(예비), 수동, 텔레그램 `/refresh` | 수집, 시세, 채점, 전략의 판단과 기록, 상태 검사, 빌드, 커밋, 배포 |
+| `evening-message` | `refresh-daily`가 성공한 뒤, 수동 | 저녁 알림([STRATEGY.md](STRATEGY.md#저녁-알림)) |
 | `refresh-market` | Vercel Schedules 매일 21시~2시와 6시(KST), 수동 | naver-stock의 새 적재를 확인하고, 있으면 시장 자료만 다시 계산해 배포 |
-| `stop-watch` | Vercel Schedules 평일 14:00 KST, 수동 | 국내 보유 종목이 손절가 아래면 알림 |
 | `tests` | `main` push, PR | `uv run va check`와 같은 검사: pytest, 웹 테스트, ruff와 ESLint, 타입, 빌드 |
 | `telegram-webhook-setup` | 수동 | 봇 주소와 Vercel 환경변수 등록 |
 | `prune-deployments` | Vercel 배포 성공, 수동 | 라이브 배포 하나만 남김 |
@@ -46,7 +45,7 @@ gh run list --limit 10
 3. 화면 자료의 형식(zod). export 직후와 빌드에서 본다. 따로 확인하려면 `npm run check:data`.
 
 텔레그램으로 알리기만 하는 것: 시세가 하루라도 늦음, 시장 자료가 2거래일 이상 늦음(naver-stock은 이 검사 뒤에 적재하므로 하루는 늘 늦다), 수집 실패,
-파싱 이슈 15행 이상 증가, 전략 수 변동, 판단일의 종가가 판단에 들어가지 않음.
+파싱 이슈 15행 이상 증가, 전략 종목의 시세 누락, 판단일의 종가가 판단에 들어가지 않음.
 
 ```bash
 uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 진단
@@ -65,7 +64,7 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
   공식 일봉이 나오면 바꾼다. 종가는 Yahoo가 따로 알려 주는 공식 종가이고, 거래량은 마감 동시호가가 빠져 실제보다 적다. 배치 로그에 몇 종목을 그렇게 만들었는지 나온다.
   지수에서는 며칠 전 종가를 전일 종가로 알려 준 적이 있다. 그래서 이미 저장한 날은 다시 만들지 않고, 처음 만드는 날에 그런 값이 오면 마지막 체결가를 쓴다.
 - 시간봉 요청이 거절되면 20초와 90초 뒤 다시 묻는다. 끝내 못 받은 종목은 그날을 비워 둔다. 직전 종가를 그날 가격으로 쓰지 않는다. 다음 실행이 종목마다
-  마지막으로 가진 날부터 채우고, 보유하거나 살 종목이면 상태 경고에 이름이 나온다. 국내 거래정지는 KRX 목록의 거래량이 0일 때만 인정한다.
+  마지막으로 가진 날부터 채우고, 전략의 종목이면 상태 경고에 이름이 나온다. 국내 거래정지는 KRX 목록의 거래량이 0일 때만 인정한다.
 - Yahoo는 짧은 시간의 많은 요청을 막는다(약 2,000건에서 확인). 지수를 먼저 받고, 국내 종목이 5% 넘게 빠지면 1분과 3분 뒤 다시 받는다. 그래도 안 되면 저장된
   시세를 유지하고 알린다. 국내는 상장 종목의 95%에 값이 있는 날만 쓴다. 일부만 섞지 않는다.
 
@@ -76,7 +75,7 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
 | 기준일이 며칠째 그대로 | `gh run list --workflow refresh-daily.yml` | 실패한 단계의 로그를 보고 고친 뒤 수동 실행 |
 | 텔레그램 "갱신 실패" | 알림의 `실패 단계` | 위와 같다 |
 | "한국(미국) 시세 N거래일 지연" | 시세 배치 로그의 `KR prices:`, `US prices:`, `Yahoo left …`와 `::warning::` | Yahoo 제한이면 나중에 다시. `KRX listing … unavailable`이 이어지면 `fdr_krx_data_cache` 저장소가 살아 있는지 확인 |
-| "보유·매수 종목의 시세 누락" | 시세 배치 로그의 `Yahoo refused …` | `refresh-daily`를 다시 실행하면 빠진 종목만 채운다. 며칠 이어지면 그 종목이 거래정지인지 확인 |
+| "전략 종목의 시세 누락" | 시세 배치 로그의 `Yahoo refused …` | `refresh-daily`를 다시 실행하면 빠진 종목만 채운다. 며칠 이어지면 그 종목이 거래정지인지 확인 |
 | "RS와 업종 자료 N거래일 지연" | 갱신 로그의 `[market]` 줄, naver-stock의 `daily` 실행 | 토큰이 만료됐으면 새로 등록. 적재가 실패했으면 naver-stock에서 다시 실행 |
 | `marcap-…parquet is missing` | Actions 캐시가 지워짐 | 개발 PC에 백업을 복원하고 캐시를 다시 채운다 |
 | "… 감소" | `data/gold/ops/health.json`과 비교 | 중복 제거처럼 의도한 감소면 새 값으로 커밋 |
@@ -92,6 +91,21 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
 | 데이터 갱신 | CI가 `vercel build`로 만들고, 자료를 `main`에 먼저 올린 뒤 그 결과를 배포한다. 커밋의 `[prebuilt]`는 Vercel이 다시 빌드하지 않게 하는 표시다. 그사이 `main`이 움직였으면 표시 없이 올리고, 배포에 실패하면 빈 커밋을 올려 Vercel이 빌드한다. 올리다 충돌하면 배포하지 않고 실패로 끝난다 |
 | 함수 | `/stocks/[ticker]`의 종목별 부분, `/api/quotes`, `/api/prices/[ticker]`, `/api/cron/[job]`, `/api/telegram/webhook`. 지역은 서울(`icn1`) |
 | 한도(무료) | 한 달 함수 호출 100만, CPU 4시간, 전송 100GB. 넘으면 사이트가 멈춘다. 시세 응답은 CDN이 나눠 주고(장중 현재가 30초, 차트 2분), 함수도 한 종목을 20초에 한 번만 Yahoo에 묻는다. 배포 하나만 남겨 저장 용량을 줄인다. 누가 시세 주소를 일부러 많이 부르면 호출 한도는 줄어든다. 그런 일이 생기면 Vercel 방화벽에 횟수 제한을 건다 |
+
+## 프로젝트를 보관할 때
+
+순서대로 한다. 사이트는 마지막 자료로 계속 열리고, 현재가와 종목 차트도 Yahoo가 막지 않는 동안 나온다.
+
+1. 저녁 갱신이 성공한 날에 멈춘다. 그날의 자료가 마지막 기록이 된다.
+2. 예약을 끈다: `npx vercel schedules disable refresh`, `npx vercel schedules disable market`.
+3. 워크플로를 끈다: `gh workflow disable`에 `refresh-daily.yml`, `refresh-market.yml`, `evening-message.yml`, `prune-deployments.yml`, `telegram-webhook-setup.yml`.
+4. 저장소를 읽기 전용으로 바꾼다: `gh repo archive ChoiInYeol/verdict-archive`. 다시 열려면 `gh repo unarchive`.
+5. 쓰지 않는 토큰을 없앤다: `TELEGRAM_ACTIONS_TOKEN`, `NAVER_STOCK_TOKEN`, `VERCEL_TOKEN`. 봇의 웹훅과 `TELEGRAM_BOT_TOKEN`은 두어도 된다.
+
+- 화면과 봇은 일주일이 지나면 스스로 할 일과 수량을 내리고 마지막 기록이라고 적는다. 따로 고칠 것이 없다.
+- 멈추는 것은 새 리포트 수집, 채점, 전략의 판단과 공개 뒤의 기록, 저녁 알림이다. 공개 뒤의 기록은 며칠치뿐이라 전략의 증거로는 모자란다.
+- Actions 캐시의 시세는 7일 뒤 지워진다. 다시 시작하려면 `marcap` 백업을 복원하고 `uv run va refresh`로 처음부터 받는다(약 20분).
+- naver-stock은 이 저장소의 `reports.json`을 계속 읽을 수 있지만 목록은 더 늘지 않는다.
 
 ## 이력
 

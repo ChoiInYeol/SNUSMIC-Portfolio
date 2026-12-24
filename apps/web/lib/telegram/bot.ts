@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { LEDGER_COMMANDS, ledgerText, ledgerUrl, type Book } from "./ledger.ts";
+import { SITE } from "../links.ts";
 
 const MessageSchema = z.object({
   message_id: z.number().int(), date: z.number().int(), text: z.string().optional(),
@@ -30,13 +30,7 @@ export function roleFor(update: TelegramUpdate, config: BotConfig): "admin" | "m
 }
 
 export function help(role: "admin" | "member"): string {
-  return ["3000만: 매수 후보와 수량", "삼성전자: 종목 조회", "/follow 3000만: 모델 비중대로 매수할 때 수량", "/holdings: 모델 보유와 손절가", "/trades: 체결 내역",
-    ...(role === "admin" ? ["/refresh: 데이터 갱신"] : []), "", ledgerUrl()].join("\n");
-}
-
-export function renderCommand(command: string, doc: Book): string {
-  const key = LEDGER_COMMANDS.find((key) => key === command);
-  return key ? ledgerText(key, doc) : help("member");
+  return ["3000만: 보유 종목과 수량", "삼성전자: 종목 조회", ...(role === "admin" ? ["/refresh: 데이터 갱신"] : []), "", `${SITE}/strategy`].join("\n");
 }
 
 export function splitTelegram(text: string): string[] {
