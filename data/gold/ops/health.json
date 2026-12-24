@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-23",
+ "checked_at": "2026-12-24",
  "manifest_pdfs": 2492,
  "transcripts_md": 1718,
  "parsed_rows": 1716,
@@ -8,7 +8,7 @@
  "priced_rows": 1497,
  "doubtful_reports": [],
  "latest_bar": {
-  "KR": "2026-12-23",
+  "KR": "2026-12-24",
   "US": "2026-12-23"
  },
  "report_performance_json_valid": true,
@@ -17,7 +17,7 @@
  "aux_json_invalid": [],
  "shape_issues": [],
  "source_status_failures": [],
- "backtest_as_of": "2026-12-23",
+ "backtest_as_of": "2026-12-24",
  "strategy_count": 2,
  "signals_latest_exists": true,
  "late_prices": [],

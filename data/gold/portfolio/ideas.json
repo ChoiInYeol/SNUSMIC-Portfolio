@@ -1,6 +1,6 @@
 {
- "as_of": "2026-12-23",
- "usdkrw": 1331.51,
+ "as_of": "2026-12-24",
+ "usdkrw": 1336.33,
  "lists": [
   {
    "key": "steady",
@@ -17,7 +17,7 @@
      "weight_pct": 30.0,
      "rs": null,
      "held": false,
-     "traded_krw": 2320140000000.0
+     "traded_krw": 2328538000000.0
     },
     {
      "market": "US",
@@ -30,7 +30,7 @@
      "weight_pct": 40.0,
      "rs": null,
      "held": false,
-     "traded_krw": 3794270000000.0
+     "traded_krw": 3808005000000.0
     },
     {
      "market": "US",
@@ -43,7 +43,7 @@
      "weight_pct": 15.0,
      "rs": null,
      "held": false,
-     "traded_krw": 1232469000000.0
+     "traded_krw": 1236930000000.0
     },
     {
      "market": "US",
@@ -56,7 +56,7 @@
      "weight_pct": 7.5,
      "rs": null,
      "held": false,
-     "traded_krw": 439512000000.0
+     "traded_krw": 441103000000.0
     },
     {
      "market": "US",
@@ -69,14 +69,14 @@
      "weight_pct": 7.5,
      "rs": null,
      "held": false,
-     "traded_krw": 26284000000.0
+     "traded_krw": 26379000000.0
     }
    ],
    "trend": {
     "up": false,
     "next": "2026-12-30",
-    "gap": -13.4,
-    "as_of": "2026-12-23",
+    "gap": -12.9,
+    "as_of": "2026-12-24",
     "average": 100,
     "parts": [
      {
@@ -100,16 +100,42 @@
    "waiting": [
     {
      "market": "KR",
-     "ticker": "170790",
-     "name": "파이오링크",
-     "price": 23200.0,
-     "quote_date": "2026-12-23",
+     "ticker": "263860",
+     "name": "지니언스",
+     "price": 75000.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "STAR 매수 리포트 2026.09.08",
      "weight_pct": 5.0,
      "rs": 99,
      "held": false,
-     "traded_krw": 6783000000.0
+     "traded_krw": 156066000000.0
+    },
+    {
+     "market": "KR",
+     "ticker": "170790",
+     "name": "파이오링크",
+     "price": 25150.0,
+     "quote_date": "2026-12-24",
+     "stop": null,
+     "reason": "STAR 매수 리포트 2026.09.08",
+     "weight_pct": 5.0,
+     "rs": 99,
+     "held": false,
+     "traded_krw": 6981000000.0
+    },
+    {
+     "market": "KR",
+     "ticker": "092870",
+     "name": "엑시콘",
+     "price": 64800.0,
+     "quote_date": "2026-12-24",
+     "stop": null,
+     "reason": "STAR 매수 리포트 2025.12.12",
+     "weight_pct": 5.0,
+     "rs": 98,
+     "held": false,
+     "traded_krw": 22537000000.0
     },
     {
      "market": "US",
@@ -122,27 +148,40 @@
      "weight_pct": 5.0,
      "rs": 98,
      "held": false,
-     "traded_krw": 568551000000.0
+     "traded_krw": 570609000000.0
+    },
+    {
+     "market": "KR",
+     "ticker": "468530",
+     "name": "프로티나",
+     "price": 95400.0,
+     "quote_date": "2026-12-24",
+     "stop": null,
+     "reason": "KUVIC 매수 리포트 2025.11.17",
+     "weight_pct": 5.0,
+     "rs": 97,
+     "held": false,
+     "traded_krw": 19918000000.0
     },
     {
      "market": "KR",
      "ticker": "281820",
      "name": "케이씨텍",
-     "price": 114200.0,
-     "quote_date": "2026-12-23",
+     "price": 115000.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "STAR 매수 리포트 2026.09.08",
      "weight_pct": 5.0,
      "rs": 97,
      "held": false,
-     "traded_krw": 21332000000.0
+     "traded_krw": 20206000000.0
     },
     {
      "market": "KR",
      "ticker": "028050",
      "name": "삼성E&A",
-     "price": 71700.0,
-     "quote_date": "2026-12-23",
+     "price": 71100.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "KUVIC 매수 리포트 2026.11.06",
      "weight_pct": 5.0,
@@ -161,72 +200,33 @@
      "weight_pct": 5.0,
      "rs": 96,
      "held": true,
-     "traded_krw": 55176000000.0
-    },
-    {
-     "market": "KR",
-     "ticker": "251970",
-     "name": "펌텍코리아",
-     "price": 75100.0,
-     "quote_date": "2026-12-23",
-     "stop": null,
-     "reason": "KUVIC 매수 리포트 2026.11.06",
-     "weight_pct": 5.0,
-     "rs": 94,
-     "held": true,
-     "traded_krw": 3893000000.0
+     "traded_krw": 55376000000.0
     },
     {
      "market": "KR",
      "ticker": "236200",
      "name": "슈프리마",
-     "price": 68200.0,
-     "quote_date": "2026-12-23",
+     "price": 71400.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "STAR 매수 리포트 2026.03.14",
      "weight_pct": 5.0,
-     "rs": 93,
+     "rs": 94,
      "held": false,
-     "traded_krw": 3159000000.0
+     "traded_krw": 3205000000.0
     },
     {
      "market": "KR",
      "ticker": "007700",
      "name": "F&F홀딩스",
-     "price": 21200.0,
-     "quote_date": "2026-12-23",
+     "price": 20950.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "SMIC 매수 리포트 2026.06.10",
      "weight_pct": 5.0,
      "rs": 90,
      "held": false,
-     "traded_krw": 845000000.0
-    },
-    {
-     "market": "KR",
-     "ticker": "013580",
-     "name": "계룡건설",
-     "price": 29800.0,
-     "quote_date": "2026-12-23",
-     "stop": null,
-     "reason": "SMIC 매수 리포트 2026.11.07",
-     "weight_pct": 5.0,
-     "rs": 90,
-     "held": true,
-     "traded_krw": 2547000000.0
-    },
-    {
-     "market": "KR",
-     "ticker": "068270",
-     "name": "셀트리온",
-     "price": 216000.0,
-     "quote_date": "2026-12-23",
-     "stop": null,
-     "reason": "SMIC 매수 리포트 2026.12.17",
-     "weight_pct": 5.0,
-     "rs": 86,
-     "held": true,
-     "traded_krw": 106957000000.0
+     "traded_krw": 969000000.0
     }
    ],
    "evidence": {
@@ -263,7 +263,7 @@
      "weight_pct": 30.0,
      "rs": null,
      "held": false,
-     "traded_krw": 2320140000000.0
+     "traded_krw": 2328538000000.0
     },
     {
      "market": "US",
@@ -276,7 +276,7 @@
      "weight_pct": 40.0,
      "rs": null,
      "held": false,
-     "traded_krw": 3794270000000.0
+     "traded_krw": 3808005000000.0
     },
     {
      "market": "US",
@@ -289,7 +289,7 @@
      "weight_pct": 15.0,
      "rs": null,
      "held": false,
-     "traded_krw": 1232469000000.0
+     "traded_krw": 1236930000000.0
     },
     {
      "market": "US",
@@ -302,7 +302,7 @@
      "weight_pct": 7.5,
      "rs": null,
      "held": false,
-     "traded_krw": 439512000000.0
+     "traded_krw": 441103000000.0
     },
     {
      "market": "US",
@@ -315,14 +315,14 @@
      "weight_pct": 7.5,
      "rs": null,
      "held": false,
-     "traded_krw": 26284000000.0
+     "traded_krw": 26379000000.0
     }
    ],
    "trend": {
     "up": false,
     "next": "2026-12-30",
-    "gap": -14.9,
-    "as_of": "2026-12-23",
+    "gap": -14.1,
+    "as_of": "2026-12-24",
     "average": 100,
     "parts": [
      {
@@ -348,8 +348,8 @@
      "market": "KR",
      "ticker": "028050",
      "name": "삼성E&A",
-     "price": 71700.0,
-     "quote_date": "2026-12-23",
+     "price": 71100.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "건설",
      "weight_pct": 5.0,
@@ -361,34 +361,47 @@
      "market": "KR",
      "ticker": "192820",
      "name": "코스맥스",
-     "price": 351500.0,
-     "quote_date": "2026-12-23",
+     "price": 344000.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "화장품",
      "weight_pct": 5.0,
-     "rs": 96,
+     "rs": 95,
      "held": false,
-     "traded_krw": 28490000000.0
+     "traded_krw": 26928000000.0
+    },
+    {
+     "market": "KR",
+     "ticker": "008930",
+     "name": "한미사이언스",
+     "price": 59900.0,
+     "quote_date": "2026-12-24",
+     "stop": null,
+     "reason": "제약",
+     "weight_pct": 5.0,
+     "rs": 94,
+     "held": false,
+     "traded_krw": 9816000000.0
     },
     {
      "market": "KR",
      "ticker": "280360",
      "name": "롯데웰푸드",
-     "price": 147000.0,
-     "quote_date": "2026-12-23",
+     "price": 140400.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "식품",
      "weight_pct": 5.0,
-     "rs": 89,
+     "rs": 87,
      "held": false,
-     "traded_krw": 4361000000.0
+     "traded_krw": 4047000000.0
     },
     {
      "market": "KR",
      "ticker": "068270",
      "name": "셀트리온",
-     "price": 216000.0,
-     "quote_date": "2026-12-23",
+     "price": 212000.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "제약",
      "weight_pct": 5.0,
@@ -400,34 +413,21 @@
      "market": "KR",
      "ticker": "011200",
      "name": "HMM",
-     "price": 24050.0,
-     "quote_date": "2026-12-23",
+     "price": 23900.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "해운사",
      "weight_pct": 5.0,
-     "rs": 84,
-     "held": false,
-     "traded_krw": 22034000000.0
-    },
-    {
-     "market": "KR",
-     "ticker": "282330",
-     "name": "BGF리테일",
-     "price": 141900.0,
-     "quote_date": "2026-12-23",
-     "stop": null,
-     "reason": "백화점과일반상점",
-     "weight_pct": 5.0,
      "rs": 83,
      "held": false,
-     "traded_krw": 5669000000.0
+     "traded_krw": 21680000000.0
     },
     {
      "market": "KR",
      "ticker": "138040",
      "name": "메리츠금융지주",
-     "price": 135300.0,
-     "quote_date": "2026-12-23",
+     "price": 133500.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "증권",
      "weight_pct": 5.0,
@@ -437,40 +437,40 @@
     },
     {
      "market": "KR",
-     "ticker": "003490",
-     "name": "대한항공",
-     "price": 29800.0,
-     "quote_date": "2026-12-23",
+     "ticker": "282330",
+     "name": "BGF리테일",
+     "price": 138900.0,
+     "quote_date": "2026-12-24",
      "stop": null,
-     "reason": "항공사",
+     "reason": "백화점과일반상점",
      "weight_pct": 5.0,
-     "rs": 82,
+     "rs": 81,
      "held": false,
-     "traded_krw": 54528000000.0
+     "traded_krw": 5669000000.0
     },
     {
      "market": "KR",
      "ticker": "001800",
      "name": "오리온홀딩스",
      "price": 26000.0,
-     "quote_date": "2026-12-23",
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "식품",
      "weight_pct": 5.0,
-     "rs": 77,
+     "rs": 78,
      "held": false,
-     "traded_krw": 2079000000.0
+     "traded_krw": 2116000000.0
     },
     {
      "market": "KR",
      "ticker": "002840",
      "name": "미원상사",
-     "price": 140200.0,
-     "quote_date": "2026-12-23",
+     "price": 144700.0,
+     "quote_date": "2026-12-24",
      "stop": null,
      "reason": "화학",
      "weight_pct": 5.0,
-     "rs": 71,
+     "rs": 75,
      "held": false,
      "traded_krw": 374000000.0
     }
@@ -493,8 +493,8 @@
    "trend": {
     "up": false,
     "next": "2026-12-30",
-    "gap": -23.1,
-    "as_of": "2026-12-23",
+    "gap": -23.3,
+    "as_of": "2026-12-24",
     "average": 200,
     "parts": []
    },
@@ -521,7 +521,7 @@
      "weight_pct": 30.0,
      "rs": null,
      "held": false,
-     "traded_krw": 2320140000000.0
+     "traded_krw": 2328538000000.0
     },
     {
      "market": "US",
@@ -534,7 +534,7 @@
      "weight_pct": 40.0,
      "rs": null,
      "held": false,
-     "traded_krw": 3794270000000.0
+     "traded_krw": 3808005000000.0
     },
     {
      "market": "US",
@@ -547,7 +547,7 @@
      "weight_pct": 15.0,
      "rs": null,
      "held": false,
-     "traded_krw": 1232469000000.0
+     "traded_krw": 1236930000000.0
     },
     {
      "market": "US",
@@ -560,7 +560,7 @@
      "weight_pct": 7.5,
      "rs": null,
      "held": false,
-     "traded_krw": 439512000000.0
+     "traded_krw": 441103000000.0
     },
     {
      "market": "US",
@@ -573,7 +573,7 @@
      "weight_pct": 7.5,
      "rs": null,
      "held": false,
-     "traded_krw": 26284000000.0
+     "traded_krw": 26379000000.0
     }
    ],
    "record": null
@@ -595,10 +595,21 @@
    "record": {
     "since": "2026-12-21",
     "scored": 12,
-    "avg_return_pct": 0.33,
-    "avg_index_pct": 0.83,
-    "beat": 4,
+    "avg_return_pct": 2.3,
+    "avg_index_pct": 1.12,
+    "beat": 6,
     "picks": [
+     {
+      "market": "KR",
+      "ticker": "290550",
+      "name": "디케이티",
+      "listed": "2026-12-24",
+      "status": "waiting",
+      "entry_date": null,
+      "exit_date": null,
+      "return_pct": null,
+      "index_pct": null
+     },
      {
       "market": "KR",
       "ticker": "282330",
@@ -607,8 +618,8 @@
       "status": "held",
       "entry_date": "2026-12-23",
       "exit_date": null,
-      "return_pct": 2.97,
-      "index_pct": 0.97
+      "return_pct": 0.79,
+      "index_pct": 1.41
      },
      {
       "market": "KR",
@@ -618,8 +629,8 @@
       "status": "held",
       "entry_date": "2026-12-23",
       "exit_date": null,
-      "return_pct": -0.03,
-      "index_pct": 0.97
+      "return_pct": -4.69,
+      "index_pct": 1.41
      },
      {
       "market": "US",
@@ -640,8 +651,8 @@
       "status": "held",
       "entry_date": "2026-12-23",
       "exit_date": null,
-      "return_pct": -1.31,
-      "index_pct": 0.97
+      "return_pct": 3.32,
+      "index_pct": 1.41
      },
      {
       "market": "US",
@@ -662,8 +673,8 @@
       "status": "held",
       "entry_date": "2026-12-23",
       "exit_date": null,
-      "return_pct": -1.58,
-      "index_pct": 0.97
+      "return_pct": 1.56,
+      "index_pct": 1.41
      },
      {
       "market": "US",
@@ -684,8 +695,8 @@
       "status": "held",
       "entry_date": "2026-12-23",
       "exit_date": null,
-      "return_pct": 0.26,
-      "index_pct": 0.97
+      "return_pct": -0.58,
+      "index_pct": 1.41
      },
      {
       "market": "KR",
@@ -695,18 +706,18 @@
       "status": "held",
       "entry_date": "2026-12-23",
       "exit_date": null,
-      "return_pct": 0.94,
-      "index_pct": 0.97
+      "return_pct": 1.64,
+      "index_pct": 1.41
      },
      {
       "market": "KR",
       "ticker": "290550",
       "name": "디케이티",
       "listed": "2026-12-22",
-      "status": "held",
+      "status": "sold",
       "entry_date": "2026-12-23",
-      "exit_date": null,
-      "return_pct": -5.2,
+      "exit_date": "2026-12-24",
+      "return_pct": -1.47,
       "index_pct": 0.97
      },
      {
@@ -717,8 +728,8 @@
       "status": "held",
       "entry_date": "2026-12-23",
       "exit_date": null,
-      "return_pct": 3.88,
-      "index_pct": 0.97
+      "return_pct": 8.4,
+      "index_pct": 1.41
      },
      {
       "market": "KR",
@@ -728,8 +739,8 @@
       "status": "held",
       "entry_date": "2026-12-23",
       "exit_date": null,
-      "return_pct": 4.8,
-      "index_pct": 0.97
+      "return_pct": 19.45,
+      "index_pct": 1.41
      }
     ]
    }
@@ -738,22 +749,22 @@
  "indices": {
   "KOSPI": [
    {
-    "day": "2026-12-22",
-    "close": 5173.41
-   },
-   {
     "day": "2026-12-23",
     "close": 5223.44
+   },
+   {
+    "day": "2026-12-24",
+    "close": 5246.43
    }
   ],
   "KOSDAQ": [
    {
-    "day": "2026-12-22",
-    "close": 744.27
-   },
-   {
     "day": "2026-12-23",
     "close": 740.53
+   },
+   {
+    "day": "2026-12-24",
+    "close": 737.23
    }
   ],
   "SP500": [
@@ -778,12 +789,12 @@
   ],
   "USDKRW": [
    {
-    "day": "2026-12-21",
-    "close": 1342.4
-   },
-   {
     "day": "2026-12-22",
     "close": 1331.51
+   },
+   {
+    "day": "2026-12-23",
+    "close": 1336.33
    }
   ]
  }

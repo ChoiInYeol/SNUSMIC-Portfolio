@@ -1,6 +1,6 @@
 {
  "schema_version": "1.0",
- "generated_at": "2026-12-23T23:58:35+00:00",
+ "generated_at": "2026-12-24T09:37:07+00:00",
  "method": "신호 스냅샷(append-only, 커밋 시점 박제)의 매수 신호를 이후 실현 시세로 채점. 진입 = 신호일 익일 시가, 수익률 = 로컬 통화 종가 기준, 시장+티커 7일 내 중복 신호 제외. 전략 규칙(스탑·슬롯) 재현이 아니라 공표된 신호 자체의 전진 성적; 가격 미가용은 unavailable로 보존.",
  "provenance": {
   "first_public_commit": "unknown",
@@ -15,13 +15,13 @@
   "n_unavailable": 0,
   "n_pending": 0,
   "coverage_pct": 100.0,
-  "avg_return_pct": 1.81,
-  "win_rate_pct": 28.6,
-  "best_pct": 327.83,
-  "worst_pct": -68.52,
+  "avg_return_pct": 3.59,
+  "win_rate_pct": 26.2,
+  "best_pct": 387.65,
+  "worst_pct": -66.18,
   "first_snapshot": "2026-06-11",
-  "last_snapshot": "2026-12-23",
-  "n_snapshots": 88
+  "last_snapshot": "2026-12-24",
+  "n_snapshots": 89
  },
  "entries": [
   {
@@ -32,10 +32,10 @@
    "basis_price": null,
    "entry_date": "2026-12-22",
    "entry_price": 468500.0,
-   "current_price": 431500.0,
-   "return_pct": -7.9,
+   "current_price": 427500.0,
+   "return_pct": -8.75,
    "peak_pct": -5.87,
-   "days": 1,
+   "days": 2,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -68,10 +68,10 @@
    "basis_price": 37800.0,
    "entry_date": "2026-12-21",
    "entry_price": 38000.0,
-   "current_price": 38000.0,
-   "return_pct": 0.0,
-   "peak_pct": 2.63,
-   "days": 2,
+   "current_price": 40500.0,
+   "return_pct": 6.58,
+   "peak_pct": 6.58,
+   "days": 3,
    "status": "tracking",
    "trigger_schools": [
     "smic"
@@ -86,10 +86,10 @@
    "basis_price": 192500.0,
    "entry_date": "2026-12-21",
    "entry_price": 187800.0,
-   "current_price": 181700.0,
-   "return_pct": -3.25,
+   "current_price": 183500.0,
+   "return_pct": -2.29,
    "peak_pct": -1.38,
-   "days": 2,
+   "days": 3,
    "status": "tracking",
    "trigger_schools": [
     "smic"
@@ -104,10 +104,10 @@
    "basis_price": 80800.0,
    "entry_date": "2026-12-21",
    "entry_price": 79800.0,
-   "current_price": 70900.0,
-   "return_pct": -11.15,
+   "current_price": 71800.0,
+   "return_pct": -10.03,
    "peak_pct": -4.64,
-   "days": 2,
+   "days": 3,
    "status": "tracking",
    "trigger_schools": [
     "smic"
@@ -122,10 +122,10 @@
    "basis_price": 215500.0,
    "entry_date": "2026-12-21",
    "entry_price": 212000.0,
-   "current_price": 216000.0,
-   "return_pct": 1.89,
+   "current_price": 212000.0,
+   "return_pct": 0.0,
    "peak_pct": 1.89,
-   "days": 2,
+   "days": 3,
    "status": "tracking",
    "trigger_schools": [
     "smic"
@@ -140,10 +140,10 @@
    "basis_price": 303500.0,
    "entry_date": "2026-12-21",
    "entry_price": 284500.0,
-   "current_price": 296000.0,
-   "return_pct": 4.04,
+   "current_price": 284000.0,
+   "return_pct": -0.18,
    "peak_pct": 4.04,
-   "days": 2,
+   "days": 3,
    "status": "tracking",
    "trigger_schools": [
     "smic"
@@ -176,10 +176,10 @@
    "basis_price": 80900.0,
    "entry_date": "2026-12-15",
    "entry_price": 80800.0,
-   "current_price": 91400.0,
-   "return_pct": 13.12,
+   "current_price": 90500.0,
+   "return_pct": 12.0,
    "peak_pct": 13.12,
-   "days": 8,
+   "days": 9,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -194,10 +194,10 @@
    "basis_price": 79900.0,
    "entry_date": "2026-12-15",
    "entry_price": 79000.0,
-   "current_price": 75900.0,
-   "return_pct": -3.92,
+   "current_price": 76100.0,
+   "return_pct": -3.67,
    "peak_pct": 1.9,
-   "days": 8,
+   "days": 9,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -212,10 +212,10 @@
    "basis_price": 28100.0,
    "entry_date": "2026-12-14",
    "entry_price": 26800.0,
-   "current_price": 30000.0,
-   "return_pct": 11.94,
+   "current_price": 29850.0,
+   "return_pct": 11.38,
    "peak_pct": 18.47,
-   "days": 9,
+   "days": 10,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -230,10 +230,10 @@
    "basis_price": 24350.0,
    "entry_date": "2026-12-14",
    "entry_price": 22150.0,
-   "current_price": 23100.0,
-   "return_pct": 4.29,
+   "current_price": 22950.0,
+   "return_pct": 3.61,
    "peak_pct": 12.42,
-   "days": 9,
+   "days": 10,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -248,10 +248,10 @@
    "basis_price": 87900.0,
    "entry_date": "2026-12-14",
    "entry_price": 86500.0,
-   "current_price": 84000.0,
-   "return_pct": -2.89,
+   "current_price": 83000.0,
+   "return_pct": -4.05,
    "peak_pct": 4.28,
-   "days": 9,
+   "days": 10,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -266,10 +266,10 @@
    "basis_price": 90500.0,
    "entry_date": "2026-12-14",
    "entry_price": 87900.0,
-   "current_price": 87800.0,
-   "return_pct": -0.11,
+   "current_price": 85200.0,
+   "return_pct": -3.07,
    "peak_pct": 1.93,
-   "days": 9,
+   "days": 10,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -284,10 +284,10 @@
    "basis_price": null,
    "entry_date": "2026-09-10",
    "entry_price": 31100.0,
-   "current_price": 29950.0,
-   "return_pct": -3.7,
+   "current_price": 30550.0,
+   "return_pct": -1.77,
    "peak_pct": 10.93,
-   "days": 104,
+   "days": 105,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -302,10 +302,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 42000.0,
-   "current_price": 36150.0,
-   "return_pct": -13.93,
+   "current_price": 36100.0,
+   "return_pct": -14.05,
    "peak_pct": -0.71,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -320,10 +320,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 15680.0,
-   "current_price": 18170.0,
-   "return_pct": 15.88,
+   "current_price": 17870.0,
+   "return_pct": 13.97,
    "peak_pct": 39.99,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -338,10 +338,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 169900.0,
-   "current_price": 162600.0,
-   "return_pct": -4.3,
+   "current_price": 159200.0,
+   "return_pct": -6.3,
    "peak_pct": 15.48,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -356,10 +356,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 58100.0,
-   "current_price": 46600.0,
-   "return_pct": -19.79,
+   "current_price": 44250.0,
+   "return_pct": -23.84,
    "peak_pct": 0.69,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -374,10 +374,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 20900.0,
-   "current_price": 12060.0,
-   "return_pct": -42.3,
+   "current_price": 11430.0,
+   "return_pct": -45.31,
    "peak_pct": 8.13,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -392,10 +392,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 36350.0,
-   "current_price": 20500.0,
-   "return_pct": -43.6,
+   "current_price": 20400.0,
+   "return_pct": -43.88,
    "peak_pct": 9.49,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -410,10 +410,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 23750.0,
-   "current_price": 15600.0,
-   "return_pct": -34.32,
+   "current_price": 15450.0,
+   "return_pct": -34.95,
    "peak_pct": 4.42,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -428,10 +428,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 27850.0,
-   "current_price": 23500.0,
-   "return_pct": -15.62,
+   "current_price": 23250.0,
+   "return_pct": -16.52,
    "peak_pct": 8.26,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -446,10 +446,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 283500.0,
-   "current_price": 260500.0,
-   "return_pct": -8.11,
+   "current_price": 265500.0,
+   "return_pct": -6.35,
    "peak_pct": 14.46,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -464,10 +464,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 258000.0,
-   "current_price": 158100.0,
-   "return_pct": -38.72,
+   "current_price": 161900.0,
+   "return_pct": -37.25,
    "peak_pct": 27.71,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -482,10 +482,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 64100.0,
-   "current_price": 65300.0,
-   "return_pct": 1.87,
-   "peak_pct": 1.87,
-   "days": 105,
+   "current_price": 65400.0,
+   "return_pct": 2.03,
+   "peak_pct": 2.03,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -500,10 +500,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 8230.0,
-   "current_price": 23200.0,
-   "return_pct": 181.9,
-   "peak_pct": 198.91,
-   "days": 105,
+   "current_price": 25150.0,
+   "return_pct": 205.59,
+   "peak_pct": 205.59,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -518,10 +518,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 122700.0,
-   "current_price": 100900.0,
-   "return_pct": -17.77,
+   "current_price": 101100.0,
+   "return_pct": -17.6,
    "peak_pct": 42.62,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -536,10 +536,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 98500.0,
-   "current_price": 106500.0,
-   "return_pct": 8.12,
+   "current_price": 106600.0,
+   "return_pct": 8.22,
    "peak_pct": 24.57,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -554,10 +554,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 53200.0,
-   "current_price": 50900.0,
-   "return_pct": -4.32,
+   "current_price": 51700.0,
+   "return_pct": -2.82,
    "peak_pct": 18.23,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -572,10 +572,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 15380.0,
-   "current_price": 65800.0,
-   "return_pct": 327.83,
-   "peak_pct": 382.44,
-   "days": 105,
+   "current_price": 75000.0,
+   "return_pct": 387.65,
+   "peak_pct": 387.65,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -590,10 +590,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 67900.0,
-   "current_price": 114200.0,
-   "return_pct": 68.19,
+   "current_price": 115000.0,
+   "return_pct": 69.37,
    "peak_pct": 82.62,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -608,10 +608,10 @@
    "basis_price": null,
    "entry_date": "2026-09-09",
    "entry_price": 18300.0,
-   "current_price": 16870.0,
-   "return_pct": -7.81,
+   "current_price": 16170.0,
+   "return_pct": -11.64,
    "peak_pct": 24.59,
-   "days": 105,
+   "days": 106,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -626,10 +626,10 @@
    "basis_price": null,
    "entry_date": "2026-06-15",
    "entry_price": 304000.0,
-   "current_price": 181700.0,
-   "return_pct": -40.23,
+   "current_price": 183500.0,
+   "return_pct": -39.64,
    "peak_pct": 4.61,
-   "days": 191,
+   "days": 192,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -644,10 +644,10 @@
    "basis_price": null,
    "entry_date": "2026-06-15",
    "entry_price": 1091000.0,
-   "current_price": 343500.0,
-   "return_pct": -68.52,
+   "current_price": 369000.0,
+   "return_pct": -66.18,
    "peak_pct": 17.6,
-   "days": 191,
+   "days": 192,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -662,10 +662,10 @@
    "basis_price": null,
    "entry_date": "2026-06-15",
    "entry_price": 375500.0,
-   "current_price": 249500.0,
-   "return_pct": -33.56,
+   "current_price": 254000.0,
+   "return_pct": -32.36,
    "peak_pct": 3.86,
-   "days": 191,
+   "days": 192,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -680,10 +680,10 @@
    "basis_price": null,
    "entry_date": "2026-06-15",
    "entry_price": 33899.56,
-   "current_price": 31300.0,
-   "return_pct": -7.67,
+   "current_price": 31000.0,
+   "return_pct": -8.55,
    "peak_pct": 2.95,
-   "days": 191,
+   "days": 192,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -698,10 +698,10 @@
    "basis_price": null,
    "entry_date": "2026-06-15",
    "entry_price": 186000.0,
-   "current_price": 104400.0,
-   "return_pct": -43.87,
+   "current_price": 110300.0,
+   "return_pct": -40.7,
    "peak_pct": 16.94,
-   "days": 191,
+   "days": 192,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -716,10 +716,10 @@
    "basis_price": null,
    "entry_date": "2026-06-15",
    "entry_price": 163500.0,
-   "current_price": 142700.0,
-   "return_pct": -12.72,
+   "current_price": 143500.0,
+   "return_pct": -12.23,
    "peak_pct": 13.88,
-   "days": 191,
+   "days": 192,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -737,7 +737,7 @@
    "current_price": 62700.0,
    "return_pct": -63.07,
    "peak_pct": -3.71,
-   "days": 191,
+   "days": 192,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -752,10 +752,10 @@
    "basis_price": null,
    "entry_date": "2026-06-15",
    "entry_price": 412000.0,
-   "current_price": 349500.0,
-   "return_pct": -15.17,
+   "current_price": 338500.0,
+   "return_pct": -17.84,
    "peak_pct": 4.85,
-   "days": 191,
+   "days": 192,
    "status": "tracking",
    "trigger_schools": [
     "star"
@@ -869,6 +869,7 @@
   "2026-12-18": "S_msharpe",
   "2026-12-21": "S_msharpe",
   "2026-12-22": "W_allweather_chandelier",
-  "2026-12-23": "W_allweather_chandelier"
+  "2026-12-23": "W_allweather_chandelier",
+  "2026-12-24": "W_allweather_chandelier"
  }
 }

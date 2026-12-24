@@ -1,0 +1,249 @@
+{
+ "as_of": "2026-12-24",
+ "recorded_at": "2026-12-24T09:37:03+00:00",
+ "decided": {
+  "steady": [
+   {
+    "after": 0,
+    "day": "2026-11-30",
+    "up": false,
+    "shares": []
+   },
+   {
+    "after": 5,
+    "day": "2026-12-07",
+    "up": false,
+    "shares": [],
+    "ranked": [
+     "KR_263860",
+     "KR_170790",
+     "KR_028050",
+     "KR_251970",
+     "US_PGNY",
+     "KR_204620",
+     "KR_236200",
+     "KR_013580",
+     "KR_068270",
+     "KR_054950",
+     "US_SXT",
+     "KR_282330",
+     "KR_000080"
+    ]
+   },
+   {
+    "after": 10,
+    "day": "2026-12-14",
+    "up": false,
+    "shares": [],
+    "ranked": [
+     "KR_263860",
+     "KR_170790",
+     "KR_028050",
+     "KR_251970",
+     "KR_236200",
+     "KR_086450",
+     "US_PGNY",
+     "KR_068270",
+     "US_SXT",
+     "KR_021240",
+     "KR_054950",
+     "US_IMAX",
+     "KR_282330",
+     "KR_000080",
+     "KR_072710"
+    ]
+   },
+   {
+    "after": 15,
+    "day": "2026-12-21",
+    "up": false,
+    "shares": [],
+    "ranked": [
+     "KR_468530",
+     "KR_028050",
+     "US_RBRK",
+     "US_PGNY",
+     "KR_236200",
+     "US_RBLX",
+     "KR_054950",
+     "KR_068270",
+     "US_SXT",
+     "US_IMAX",
+     "KR_072710"
+    ]
+   }
+  ],
+  "KOSPI200": [
+   {
+    "after": 0,
+    "day": "2026-11-30",
+    "up": false,
+    "shares": [],
+    "ranked": [
+     "KR_180640",
+     "KR_192820",
+     "KR_028050",
+     "KR_008930",
+     "KR_012750",
+     "KR_003490",
+     "KR_068270",
+     "KR_138040",
+     "KR_011200",
+     "KR_002840",
+     "KR_003230"
+    ]
+   },
+   {
+    "after": 5,
+    "day": "2026-12-07",
+    "up": false,
+    "shares": [],
+    "ranked": [
+     "KR_028050",
+     "KR_192820",
+     "KR_012750",
+     "KR_003490",
+     "KR_009420",
+     "KR_011200",
+     "KR_068270",
+     "KR_280360",
+     "KR_138040",
+     "KR_002840",
+     "KR_282330",
+     "KR_086790",
+     "KR_000080"
+    ]
+   },
+   {
+    "after": 10,
+    "day": "2026-12-14",
+    "up": false,
+    "shares": [],
+    "ranked": [
+     "KR_192820",
+     "KR_028050",
+     "KR_012750",
+     "KR_003490",
+     "KR_068270",
+     "KR_021240",
+     "KR_280360",
+     "KR_009420",
+     "KR_011200",
+     "KR_090430",
+     "KR_282330",
+     "KR_001800",
+     "KR_000080",
+     "KR_002840"
+    ]
+   },
+   {
+    "after": 15,
+    "day": "2026-12-21",
+    "up": false,
+    "shares": [],
+    "ranked": [
+     "KR_028050",
+     "KR_192820",
+     "KR_008930",
+     "KR_280360",
+     "KR_068270",
+     "KR_011200",
+     "KR_138040",
+     "KR_002840"
+    ]
+   }
+  ]
+ },
+ "lists": {
+  "steady": [],
+  "reports": [
+   {
+    "market": "KR",
+    "ticker": "263860",
+    "name": "지니언스",
+    "price": 75000.0
+   },
+   {
+    "market": "KR",
+    "ticker": "092870",
+    "name": "엑시콘",
+    "price": 64800.0
+   },
+   {
+    "market": "KR",
+    "ticker": "290550",
+    "name": "디케이티",
+    "price": 30000.0
+   },
+   {
+    "market": "KR",
+    "ticker": "281820",
+    "name": "케이씨텍",
+    "price": 115000.0
+   },
+   {
+    "market": "US",
+    "ticker": "RBRK",
+    "name": "RBRK",
+    "price": 141.25
+   },
+   {
+    "market": "KR",
+    "ticker": "028050",
+    "name": "삼성E&A",
+    "price": 71100.0
+   },
+   {
+    "market": "US",
+    "ticker": "PGNY",
+    "name": "PGNY",
+    "price": 37.85
+   },
+   {
+    "market": "KR",
+    "ticker": "236200",
+    "name": "슈프리마",
+    "price": 71400.0
+   },
+   {
+    "market": "KR",
+    "ticker": "282330",
+    "name": "BGF리테일",
+    "price": 138900.0
+   }
+  ],
+  "KOSPI200": [],
+  "KOSDAQ150": [
+   {
+    "market": "US",
+    "ticker": "SPYM",
+    "name": "SPYM",
+    "price": 86.42
+   },
+   {
+    "market": "US",
+    "ticker": "TLT",
+    "name": "TLT",
+    "price": 79.89
+   },
+   {
+    "market": "US",
+    "ticker": "IEF",
+    "name": "IEF",
+    "price": 90.75
+   },
+   {
+    "market": "US",
+    "ticker": "GLDM",
+    "name": "GLDM",
+    "price": 71.56
+   },
+   {
+    "market": "US",
+    "ticker": "DBC",
+    "name": "DBC",
+    "price": 28.44
+   }
+  ]
+ }
+}

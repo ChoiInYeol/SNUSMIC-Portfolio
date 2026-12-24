@@ -1,13 +1,13 @@
 {
- "generated_at": "2026-12-23T23:58:31+00:00",
+ "generated_at": "2026-12-24T09:36:59+00:00",
  "metrics": {
   "start": "2020-01-02",
-  "end": "2026-12-23",
+  "end": "2026-12-24",
   "initial_capital_krw": 100000000.0,
-  "final_nav_krw": 340871169.54,
-  "pnl_krw": 240871169.54,
-  "total_return_pct": 240.87,
-  "cagr_pct": 19.23,
+  "final_nav_krw": 342278196.98,
+  "pnl_krw": 242278196.98,
+  "total_return_pct": 242.28,
+  "cagr_pct": 19.29,
   "sharpe": 0.64,
   "mdd_pct": -46.55,
   "trades": 330,
@@ -22,13 +22,13 @@
     "label": "S_msharpe",
     "metrics": {
      "start": "2020-01-02",
-     "end": "2026-12-23",
+     "end": "2026-12-24",
      "initial_capital_krw": 100000000.0,
-     "final_nav_krw": 362156765.67,
-     "pnl_krw": 262156765.67,
-     "total_return_pct": 262.16,
-     "cagr_pct": 20.27,
-     "sharpe": 0.7,
+     "final_nav_krw": 372350397.68,
+     "pnl_krw": 272350397.68,
+     "total_return_pct": 272.35,
+     "cagr_pct": 20.74,
+     "sharpe": 0.72,
      "mdd_pct": -44.0,
      "trades": 1359,
      "win_rate_pct": 50.0,
@@ -44,16 +44,16 @@
     },
     "out_of_sample": {
      "start": "2024-01-02",
-     "end": "2026-12-23",
-     "total_return_pct": 56.22,
-     "cagr_pct": 16.19,
-     "sharpe": 0.58,
+     "end": "2026-12-24",
+     "total_return_pct": 60.62,
+     "cagr_pct": 17.26,
+     "sharpe": 0.61,
      "mdd_pct": -44.0
     },
     "dsr": {
-     "psr": 0.9694,
-     "dsr": 0.3437,
-     "sr0_annualized": 0.852,
+     "psr": 0.9719,
+     "dsr": 0.3567,
+     "sr0_annualized": 0.853,
      "n_trials": 26,
      "significant_after_deflation": false
     }
@@ -63,12 +63,12 @@
     "label": "W_allweather_chandelier",
     "metrics": {
      "start": "2020-01-02",
-     "end": "2026-12-23",
+     "end": "2026-12-24",
      "initial_capital_krw": 100000000.0,
-     "final_nav_krw": 340871169.54,
-     "pnl_krw": 240871169.54,
-     "total_return_pct": 240.87,
-     "cagr_pct": 19.23,
+     "final_nav_krw": 342278196.98,
+     "pnl_krw": 242278196.98,
+     "total_return_pct": 242.28,
+     "cagr_pct": 19.29,
      "sharpe": 0.64,
      "mdd_pct": -46.55,
      "trades": 330,
@@ -85,16 +85,16 @@
     },
     "out_of_sample": {
      "start": "2024-01-02",
-     "end": "2026-12-23",
-     "total_return_pct": 59.97,
-     "cagr_pct": 17.12,
-     "sharpe": 0.53,
+     "end": "2026-12-24",
+     "total_return_pct": 60.63,
+     "cagr_pct": 17.26,
+     "sharpe": 0.54,
      "mdd_pct": -46.55
     },
     "dsr": {
-     "psr": 0.9555,
-     "dsr": 0.29,
-     "sr0_annualized": 0.852,
+     "psr": 0.956,
+     "dsr": 0.2907,
+     "sr0_annualized": 0.853,
      "n_trials": 26,
      "significant_after_deflation": false
     }
@@ -132,13 +132,13 @@
   "methodology": "IS 2-폴드 (2020-21, 2022-23), 목적함수 = min(fold1, fold2) − 0.1×|fold1−fold2|. TPE sampler, seed=42, 120 trials. W가 이 값을 그대로 쓴다. 탐색공간 이산화: atr_mult step=0.25 (2-decimal grid). 파라미터 소수점 2자리 반올림."
  },
  "signals": {
-  "as_of": "2026-12-23",
+  "as_of": "2026-12-24",
   "headline_strategy": "W_allweather_chandelier",
   "regime": {
    "applies": false,
    "state": "OFF",
-   "kospi_close": 5223.44,
-   "kospi_ma200": 6483.34,
+   "kospi_close": 5246.43,
+   "kospi_ma200": 6481.65,
    "note": "레짐 필터 없는 전략 — 참고용 KOSPI 200MA 상태."
   },
   "slots": {
@@ -153,9 +153,9 @@
     "display_name": "KT&G",
     "entry_date": "2026-11-16",
     "entry_price": 175800.0,
-    "current_price": 162600.0,
-    "unrealized_pct": -7.51,
-    "days_elapsed": 37,
+    "current_price": 159200.0,
+    "unrealized_pct": -9.44,
+    "days_elapsed": 38,
     "trigger_schools": [
      "ewha",
      "star",
@@ -183,7 +183,7 @@
     ],
     "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: voera 2026-11-15, star 2026-09-08, ewha 2021-03-13)",
     "stop_level": 153600,
-    "dist_to_stop_pct": 5.54,
+    "dist_to_stop_pct": 3.52,
     "stop_hit": false
    },
    {
@@ -194,7 +194,7 @@
     "entry_price": 5.2,
     "current_price": 4.79,
     "unrealized_pct": -7.88,
-    "days_elapsed": 44,
+    "days_elapsed": 45,
     "trigger_schools": [
      "smic"
     ],
@@ -212,39 +212,14 @@
     "stop_hit": false
    },
    {
-    "ticker": "PGNY",
-    "market": "US",
-    "display_name": "PGNY",
-    "entry_date": "2026-12-03",
-    "entry_price": 36.33,
-    "current_price": 37.85,
-    "unrealized_pct": 4.18,
-    "days_elapsed": 20,
-    "trigger_schools": [
-     "smic"
-    ],
-    "trigger_reports": [
-     {
-      "school": "smic",
-      "report_date": "2026-12-02",
-      "target_price": 66.62,
-      "stated_upside_pct": 81.8231
-     }
-    ],
-    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: smic 2026-12-02)",
-    "stop_level": 31.81,
-    "dist_to_stop_pct": 15.96,
-    "stop_hit": false
-   },
-   {
     "ticker": "068270",
     "market": "KR",
     "display_name": "셀트리온",
     "entry_date": "2026-11-10",
     "entry_price": 211000.0,
-    "current_price": 216000.0,
-    "unrealized_pct": 2.37,
-    "days_elapsed": 43,
+    "current_price": 212000.0,
+    "unrealized_pct": 0.47,
+    "days_elapsed": 44,
     "trigger_schools": [
      "ewha",
      "kuvic",
@@ -286,7 +261,84 @@
     ],
     "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: voera 2026-11-09, ewha 2024-10-04, kuvic 2024-06-27, smic 2022-12-08)",
     "stop_level": 181400,
-    "dist_to_stop_pct": 16.02,
+    "dist_to_stop_pct": 14.43,
+    "stop_hit": false
+   },
+   {
+    "ticker": "PGNY",
+    "market": "US",
+    "display_name": "PGNY",
+    "entry_date": "2026-12-03",
+    "entry_price": 36.33,
+    "current_price": 37.85,
+    "unrealized_pct": 4.18,
+    "days_elapsed": 21,
+    "trigger_schools": [
+     "smic"
+    ],
+    "trigger_reports": [
+     {
+      "school": "smic",
+      "report_date": "2026-12-02",
+      "target_price": 66.62,
+      "stated_upside_pct": 81.8231
+     }
+    ],
+    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: smic 2026-12-02)",
+    "stop_level": 31.81,
+    "dist_to_stop_pct": 15.96,
+    "stop_hit": false
+   },
+   {
+    "ticker": "010950",
+    "market": "KR",
+    "display_name": "S-Oil",
+    "entry_date": "2026-11-16",
+    "entry_price": 103900.0,
+    "current_price": 95300.0,
+    "unrealized_pct": -8.28,
+    "days_elapsed": 38,
+    "trigger_schools": [
+     "ewha",
+     "smic",
+     "star",
+     "voera"
+    ],
+    "trigger_reports": [
+     {
+      "school": "voera",
+      "report_date": "2026-11-13",
+      "target_price": 175000.0,
+      "stated_upside_pct": 67.9463
+     },
+     {
+      "school": "smic",
+      "report_date": "2025-12-15",
+      "target_price": 128400.0,
+      "stated_upside_pct": 48.6111
+     },
+     {
+      "school": "star",
+      "report_date": "2025-12-12",
+      "target_price": 119900.0,
+      "stated_upside_pct": 46.9363
+     },
+     {
+      "school": "ewha",
+      "report_date": "2023-03-11",
+      "target_price": 117400.0,
+      "stated_upside_pct": 44.4034
+     },
+     {
+      "school": "smic",
+      "report_date": "2022-11-13",
+      "target_price": 122500.0,
+      "stated_upside_pct": 36.7188
+     }
+    ],
+    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: voera 2026-11-13, smic 2025-12-15, star 2025-12-12, ewha 2023-03-11)",
+    "stop_level": 76900,
+    "dist_to_stop_pct": 19.31,
     "stop_hit": false
    },
    {
@@ -295,9 +347,9 @@
     "display_name": "진성티이씨",
     "entry_date": "2026-11-16",
     "entry_price": 9510.0,
-    "current_price": 9180.0,
-    "unrealized_pct": -3.47,
-    "days_elapsed": 37,
+    "current_price": 9210.0,
+    "unrealized_pct": -3.15,
+    "days_elapsed": 38,
     "trigger_schools": [
      "ewha",
      "kuvic",
@@ -338,137 +390,8 @@
      }
     ],
     "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: voera 2026-11-15, kuvic 2026-05-18, star 2026-03-14, ewha 2020-11-21, smic 2020-10-31)",
-    "stop_level": 7410,
-    "dist_to_stop_pct": 19.28,
-    "stop_hit": false
-   },
-   {
-    "ticker": "010950",
-    "market": "KR",
-    "display_name": "S-Oil",
-    "entry_date": "2026-11-16",
-    "entry_price": 103900.0,
-    "current_price": 96600.0,
-    "unrealized_pct": -7.03,
-    "days_elapsed": 37,
-    "trigger_schools": [
-     "ewha",
-     "smic",
-     "star",
-     "voera"
-    ],
-    "trigger_reports": [
-     {
-      "school": "voera",
-      "report_date": "2026-11-13",
-      "target_price": 175000.0,
-      "stated_upside_pct": 67.9463
-     },
-     {
-      "school": "smic",
-      "report_date": "2025-12-15",
-      "target_price": 128400.0,
-      "stated_upside_pct": 48.6111
-     },
-     {
-      "school": "star",
-      "report_date": "2025-12-12",
-      "target_price": 119900.0,
-      "stated_upside_pct": 46.9363
-     },
-     {
-      "school": "ewha",
-      "report_date": "2023-03-11",
-      "target_price": 117400.0,
-      "stated_upside_pct": 44.4034
-     },
-     {
-      "school": "smic",
-      "report_date": "2022-11-13",
-      "target_price": 122500.0,
-      "stated_upside_pct": 36.7188
-     }
-    ],
-    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: voera 2026-11-13, smic 2025-12-15, star 2025-12-12, ewha 2023-03-11)",
-    "stop_level": 76500,
-    "dist_to_stop_pct": 20.81,
-    "stop_hit": false
-   },
-   {
-    "ticker": "290550",
-    "market": "KR",
-    "display_name": "디케이티",
-    "entry_date": "2026-11-18",
-    "entry_price": 27100.0,
-    "current_price": 27100.0,
-    "unrealized_pct": 0.0,
-    "days_elapsed": 35,
-    "trigger_schools": [
-     "ewha",
-     "star",
-     "yig"
-    ],
-    "trigger_reports": [
-     {
-      "school": "yig",
-      "report_date": "2026-11-17",
-      "target_price": 42000.0,
-      "stated_upside_pct": 61.2284
-     },
-     {
-      "school": "ewha",
-      "report_date": "2026-10-03",
-      "target_price": 34700.0,
-      "stated_upside_pct": 45.7983
-     },
-     {
-      "school": "ewha",
-      "report_date": "2024-08-24",
-      "target_price": 17700.0,
-      "stated_upside_pct": 49.4932
-     },
-     {
-      "school": "star",
-      "report_date": "2024-06-30",
-      "target_price": 19640.0,
-      "stated_upside_pct": 73.0396
-     }
-    ],
-    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: yig 2026-11-17, ewha 2026-10-03, star 2024-06-30)",
-    "stop_level": 21000,
-    "dist_to_stop_pct": 22.51,
-    "stop_hit": false
-   },
-   {
-    "ticker": "443060",
-    "market": "KR",
-    "display_name": "HD현대마린솔루션",
-    "entry_date": "2026-11-16",
-    "entry_price": 175000.0,
-    "current_price": 207000.0,
-    "unrealized_pct": 18.29,
-    "days_elapsed": 37,
-    "trigger_schools": [
-     "smic",
-     "voera"
-    ],
-    "trigger_reports": [
-     {
-      "school": "voera",
-      "report_date": "2026-11-15",
-      "target_price": 281000.0,
-      "stated_upside_pct": 60.4797
-     },
-     {
-      "school": "smic",
-      "report_date": "2026-05-02",
-      "target_price": 393000.0,
-      "stated_upside_pct": 48.0226
-     }
-    ],
-    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: voera 2026-11-15, smic 2026-05-02)",
-    "stop_level": 155500,
-    "dist_to_stop_pct": 24.88,
+    "stop_level": 7420,
+    "dist_to_stop_pct": 19.44,
     "stop_hit": false
    },
    {
@@ -477,9 +400,9 @@
     "display_name": "동국제약",
     "entry_date": "2026-11-09",
     "entry_price": 23400.0,
-    "current_price": 25800.0,
-    "unrealized_pct": 10.26,
-    "days_elapsed": 44,
+    "current_price": 24200.0,
+    "unrealized_pct": 3.42,
+    "days_elapsed": 45,
     "trigger_schools": [
      "kuvic",
      "smic"
@@ -506,57 +429,39 @@
     ],
     "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: smic 2026-11-07, kuvic 2026-11-06)",
     "stop_level": 19110,
-    "dist_to_stop_pct": 25.93,
+    "dist_to_stop_pct": 21.03,
     "stop_hit": false
    },
    {
-    "ticker": "RBLX",
-    "market": "US",
-    "display_name": "RBLX",
-    "entry_date": "2026-12-03",
-    "entry_price": 57.15,
-    "current_price": 76.75,
-    "unrealized_pct": 34.3,
-    "days_elapsed": 20,
-    "trigger_schools": [
-     "smic"
-    ],
-    "trigger_reports": [
-     {
-      "school": "smic",
-      "report_date": "2026-12-02",
-      "target_price": 77.04,
-      "stated_upside_pct": 32.8963
-     }
-    ],
-    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: smic 2026-12-02)",
-    "stop_level": 56.78,
-    "dist_to_stop_pct": 26.02,
-    "stop_hit": false
-   },
-   {
-    "ticker": "013580",
+    "ticker": "443060",
     "market": "KR",
-    "display_name": "계룡건설",
-    "entry_date": "2026-11-09",
-    "entry_price": 23400.0,
-    "current_price": 29800.0,
-    "unrealized_pct": 27.35,
-    "days_elapsed": 44,
+    "display_name": "HD현대마린솔루션",
+    "entry_date": "2026-11-16",
+    "entry_price": 175000.0,
+    "current_price": 204500.0,
+    "unrealized_pct": 16.86,
+    "days_elapsed": 38,
     "trigger_schools": [
-     "smic"
+     "smic",
+     "voera"
     ],
     "trigger_reports": [
      {
+      "school": "voera",
+      "report_date": "2026-11-15",
+      "target_price": 281000.0,
+      "stated_upside_pct": 60.4797
+     },
+     {
       "school": "smic",
-      "report_date": "2026-11-07",
-      "target_price": 36400.0,
-      "stated_upside_pct": 53.2632
+      "report_date": "2026-05-02",
+      "target_price": 393000.0,
+      "stated_upside_pct": 48.0226
      }
     ],
-    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: smic 2026-11-07)",
-    "stop_level": 21950,
-    "dist_to_stop_pct": 26.34,
+    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: voera 2026-11-15, smic 2026-05-02)",
+    "stop_level": 157100,
+    "dist_to_stop_pct": 23.18,
     "stop_hit": false
    },
    {
@@ -565,9 +470,9 @@
     "display_name": "펌텍코리아",
     "entry_date": "2026-11-09",
     "entry_price": 70300.0,
-    "current_price": 75100.0,
-    "unrealized_pct": 6.83,
-    "days_elapsed": 44,
+    "current_price": 71600.0,
+    "unrealized_pct": 1.85,
+    "days_elapsed": 45,
     "trigger_schools": [
      "kuvic",
      "smic",
@@ -607,7 +512,57 @@
     ],
     "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: kuvic 2026-11-06, star 2025-03-10, smic 2020-05-06)",
     "stop_level": 54800,
-    "dist_to_stop_pct": 27.03,
+    "dist_to_stop_pct": 23.46,
+    "stop_hit": false
+   },
+   {
+    "ticker": "013580",
+    "market": "KR",
+    "display_name": "계룡건설",
+    "entry_date": "2026-11-09",
+    "entry_price": 23400.0,
+    "current_price": 28750.0,
+    "unrealized_pct": 22.86,
+    "days_elapsed": 45,
+    "trigger_schools": [
+     "smic"
+    ],
+    "trigger_reports": [
+     {
+      "school": "smic",
+      "report_date": "2026-11-07",
+      "target_price": 36400.0,
+      "stated_upside_pct": 53.2632
+     }
+    ],
+    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: smic 2026-11-07)",
+    "stop_level": 21950,
+    "dist_to_stop_pct": 23.65,
+    "stop_hit": false
+   },
+   {
+    "ticker": "RBLX",
+    "market": "US",
+    "display_name": "RBLX",
+    "entry_date": "2026-12-03",
+    "entry_price": 57.15,
+    "current_price": 76.75,
+    "unrealized_pct": 34.3,
+    "days_elapsed": 21,
+    "trigger_schools": [
+     "smic"
+    ],
+    "trigger_reports": [
+     {
+      "school": "smic",
+      "report_date": "2026-12-02",
+      "target_price": 77.04,
+      "stated_upside_pct": 32.8963
+     }
+    ],
+    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: smic 2026-12-02)",
+    "stop_level": 56.78,
+    "dist_to_stop_pct": 26.02,
     "stop_hit": false
    },
    {
@@ -616,9 +571,9 @@
     "display_name": "삼성E&A",
     "entry_date": "2026-11-09",
     "entry_price": 60000.0,
-    "current_price": 71700.0,
-    "unrealized_pct": 19.5,
-    "days_elapsed": 44,
+    "current_price": 71100.0,
+    "unrealized_pct": 18.5,
+    "days_elapsed": 45,
     "trigger_schools": [
      "ewha",
      "kuvic",
@@ -658,40 +613,8 @@
      }
     ],
     "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: kuvic 2026-11-06, ewha 2026-10-03, star 2025-12-12, smic 2022-12-08)",
-    "stop_level": 51600,
-    "dist_to_stop_pct": 28.03,
-    "stop_hit": false
-   },
-   {
-    "ticker": "001430",
-    "market": "KR",
-    "display_name": "세아베스틸지주",
-    "entry_date": "2026-11-18",
-    "entry_price": 29650.0,
-    "current_price": 38000.0,
-    "unrealized_pct": 28.16,
-    "days_elapsed": 35,
-    "trigger_schools": [
-     "smic",
-     "yig"
-    ],
-    "trigger_reports": [
-     {
-      "school": "smic",
-      "report_date": "2026-12-17",
-      "target_price": 62500.0,
-      "stated_upside_pct": 68.4636
-     },
-     {
-      "school": "yig",
-      "report_date": "2026-11-17",
-      "target_price": 45500.0,
-      "stated_upside_pct": 55.0256
-     }
-    ],
-    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: yig 2026-11-17)",
-    "stop_level": 26800,
-    "dist_to_stop_pct": 29.47,
+    "stop_level": 51800,
+    "dist_to_stop_pct": 27.14,
     "stop_hit": false
    },
    {
@@ -700,9 +623,9 @@
     "display_name": "비나텍",
     "entry_date": "2026-11-09",
     "entry_price": 73000.0,
-    "current_price": 102400.0,
-    "unrealized_pct": 40.27,
-    "days_elapsed": 44,
+    "current_price": 104500.0,
+    "unrealized_pct": 43.15,
+    "days_elapsed": 45,
     "trigger_schools": [
      "ewha",
      "kuvic",
@@ -741,8 +664,53 @@
      }
     ],
     "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: kuvic 2026-11-06, ewha 2026-02-21, star 2022-10-31)",
-    "stop_level": 71700,
-    "dist_to_stop_pct": 29.98,
+    "stop_level": 73200,
+    "dist_to_stop_pct": 29.95,
+    "stop_hit": false
+   },
+   {
+    "ticker": "290550",
+    "market": "KR",
+    "display_name": "디케이티",
+    "entry_date": "2026-11-18",
+    "entry_price": 27100.0,
+    "current_price": 30000.0,
+    "unrealized_pct": 10.7,
+    "days_elapsed": 36,
+    "trigger_schools": [
+     "ewha",
+     "star",
+     "yig"
+    ],
+    "trigger_reports": [
+     {
+      "school": "yig",
+      "report_date": "2026-11-17",
+      "target_price": 42000.0,
+      "stated_upside_pct": 61.2284
+     },
+     {
+      "school": "ewha",
+      "report_date": "2026-10-03",
+      "target_price": 34700.0,
+      "stated_upside_pct": 45.7983
+     },
+     {
+      "school": "ewha",
+      "report_date": "2024-08-24",
+      "target_price": 17700.0,
+      "stated_upside_pct": 49.4932
+     },
+     {
+      "school": "star",
+      "report_date": "2024-06-30",
+      "target_price": 19640.0,
+      "stated_upside_pct": 73.0396
+     }
+    ],
+    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: yig 2026-11-17, ewha 2026-10-03, star 2024-06-30)",
+    "stop_level": 21000,
+    "dist_to_stop_pct": 30.0,
     "stop_hit": false
    },
    {
@@ -751,9 +719,9 @@
     "display_name": "샘씨엔에스",
     "entry_date": "2026-11-09",
     "entry_price": 11200.0,
-    "current_price": 12260.0,
-    "unrealized_pct": 9.46,
-    "days_elapsed": 44,
+    "current_price": 12300.0,
+    "unrealized_pct": 9.82,
+    "days_elapsed": 45,
     "trigger_schools": [
      "kuvic",
      "smic"
@@ -773,8 +741,40 @@
      }
     ],
     "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: kuvic 2026-11-06, smic 2026-05-02)",
-    "stop_level": 8290,
-    "dist_to_stop_pct": 32.38,
+    "stop_level": 8390,
+    "dist_to_stop_pct": 31.79,
+    "stop_hit": false
+   },
+   {
+    "ticker": "001430",
+    "market": "KR",
+    "display_name": "세아베스틸지주",
+    "entry_date": "2026-11-18",
+    "entry_price": 29650.0,
+    "current_price": 40500.0,
+    "unrealized_pct": 36.59,
+    "days_elapsed": 36,
+    "trigger_schools": [
+     "smic",
+     "yig"
+    ],
+    "trigger_reports": [
+     {
+      "school": "smic",
+      "report_date": "2026-12-17",
+      "target_price": 62500.0,
+      "stated_upside_pct": 68.4636
+     },
+     {
+      "school": "yig",
+      "report_date": "2026-11-17",
+      "target_price": 45500.0,
+      "stated_upside_pct": 55.0256
+     }
+    ],
+    "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: yig 2026-11-17)",
+    "stop_level": 27550,
+    "dist_to_stop_pct": 31.98,
     "stop_hit": false
    },
    {
@@ -785,7 +785,7 @@
     "entry_price": 26.0,
     "current_price": 26.16,
     "unrealized_pct": 0.62,
-    "days_elapsed": 20,
+    "days_elapsed": 21,
     "trigger_schools": [
      "smic",
      "star"
@@ -815,9 +815,9 @@
     "display_name": "올릭스",
     "entry_date": "2026-11-09",
     "entry_price": 73600.0,
-    "current_price": 106500.0,
-    "unrealized_pct": 44.7,
-    "days_elapsed": 44,
+    "current_price": 106600.0,
+    "unrealized_pct": 44.84,
+    "days_elapsed": 45,
     "trigger_schools": [
      "smic",
      "star"
@@ -838,7 +838,7 @@
     ],
     "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: smic 2026-11-07, star 2026-09-08)",
     "stop_level": 62300,
-    "dist_to_stop_pct": 41.5,
+    "dist_to_stop_pct": 41.56,
     "stop_hit": false
    },
    {
@@ -847,9 +847,9 @@
     "display_name": "RF머트리얼즈",
     "entry_date": "2026-11-18",
     "entry_price": 29850.0,
-    "current_price": 33750.0,
-    "unrealized_pct": 13.07,
-    "days_elapsed": 35,
+    "current_price": 36200.0,
+    "unrealized_pct": 21.27,
+    "days_elapsed": 36,
     "trigger_schools": [
      "ewha",
      "yig"
@@ -869,8 +869,8 @@
      }
     ],
     "entry_reason": "학회 매수리포트 → 익일 시가 (올웨더 파킹 전환) (트리거: yig 2026-11-17, ewha 2026-04-04)",
-    "stop_level": 17980,
-    "dist_to_stop_pct": 46.73,
+    "stop_level": 18680,
+    "dist_to_stop_pct": 48.4,
     "stop_hit": false
    }
   ],
@@ -917,75 +917,12 @@
       "stated_upside_pct": 39.2959
      }
     ]
-   },
-   {
-    "ticker": "010060",
-    "market": "KR",
-    "display_name": "OCI홀딩스",
-    "n_schools": 1,
-    "entry_basis_date": "2026-12-18",
-    "entry_basis_price": 192500.0,
-    "entry_pending": false,
-    "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: smic 2026-12-17)",
-    "trigger_schools": [
-     "smic"
-    ],
-    "trigger_reports": [
-     {
-      "school": "smic",
-      "report_date": "2026-12-17",
-      "target_price": 364900.0,
-      "stated_upside_pct": 90.0521
-     }
-    ]
-   },
-   {
-    "ticker": "053610",
-    "market": "KR",
-    "display_name": "프로텍",
-    "n_schools": 1,
-    "entry_basis_date": "2026-12-18",
-    "entry_basis_price": 80800.0,
-    "entry_pending": false,
-    "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: smic 2026-12-17)",
-    "trigger_schools": [
-     "smic"
-    ],
-    "trigger_reports": [
-     {
-      "school": "smic",
-      "report_date": "2026-12-17",
-      "target_price": 140900.0,
-      "stated_upside_pct": 72.8834
-     }
-    ]
-   },
-   {
-    "ticker": "278470",
-    "market": "KR",
-    "display_name": "에이피알",
-    "n_schools": 1,
-    "entry_basis_date": "2026-12-18",
-    "entry_basis_price": 303500.0,
-    "entry_pending": false,
-    "entry_reason": "학회 매수리포트 발간 → 익일 시가 진입 (트리거: smic 2026-12-17)",
-    "trigger_schools": [
-     "smic"
-    ],
-    "trigger_reports": [
-     {
-      "school": "smic",
-      "report_date": "2026-12-17",
-      "target_price": 506000.0,
-      "stated_upside_pct": 69.5142
-     }
-    ]
    }
   ],
   "counts": {
    "open": 19,
    "approaching_stop": 0,
-   "imminent_buys": 5,
+   "imminent_buys": 2,
    "watching": 536
   }
  }
