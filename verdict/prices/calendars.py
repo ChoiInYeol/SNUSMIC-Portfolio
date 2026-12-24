@@ -91,7 +91,6 @@ SPECIAL_HOURS: dict[tuple[str, dt.date], tuple[dt.time, dt.time]] = {
     ("US", dt.date(2026, 12, 24)): (dt.time(9, 30), dt.time(13)),
     ("US", dt.date(2027, 11, 26)): (dt.time(9, 30), dt.time(13)),
 }
-_ZONES = {"KR": ZoneInfo("Asia/Seoul"), "US": ZoneInfo("America/New_York")}
 BAR_SETTLE = dt.timedelta(minutes=15)  # clock.py waits for close + this before a bar counts as complete
 
 
