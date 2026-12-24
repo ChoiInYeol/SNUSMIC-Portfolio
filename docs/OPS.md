@@ -96,8 +96,8 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
 
 순서대로 한다. 사이트는 마지막 자료로 계속 열리고, 현재가와 종목 차트도 Yahoo가 막지 않는 동안 나온다.
 
-1. 저녁 갱신이 성공한 날에 멈춘다. 그날의 자료가 마지막 기록이 된다.
-2. 예약을 끈다: `npx vercel schedules disable refresh`, `npx vercel schedules disable market`.
+1. 저녁 갱신이 성공한 날에 멈춘다. 그날의 자료가 마지막 기록이 된다. 텔레그램의 명령 메뉴가 예전 것이면 `telegram-webhook-setup`을 먼저 한 번 돌린다. 저장소를 잠근 뒤에는 돌릴 수 없다.
+2. 예약을 끈다. `npx vercel link`로 폴더를 `verdict-archive`에 연결한 뒤 `npx vercel schedules disable refresh`, `npx vercel schedules disable market`.
 3. 워크플로를 끈다: `gh workflow disable`에 `refresh-daily.yml`, `refresh-market.yml`, `evening-message.yml`, `prune-deployments.yml`, `telegram-webhook-setup.yml`.
 4. 저장소를 읽기 전용으로 바꾼다: `gh repo archive ChoiInYeol/verdict-archive`. 다시 열려면 `gh repo unarchive`.
 5. 쓰지 않는 토큰을 없앤다: `TELEGRAM_ACTIONS_TOKEN`, `NAVER_STOCK_TOKEN`, `VERCEL_TOKEN`. 봇의 웹훅과 `TELEGRAM_BOT_TOKEN`은 두어도 된다.
