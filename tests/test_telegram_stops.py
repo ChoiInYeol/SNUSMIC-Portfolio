@@ -3,6 +3,7 @@
 import datetime as dt
 import json
 
+import pandas as pd
 import pytest
 
 from verdict import lake
@@ -54,3 +55,18 @@ def test_no_quotes_at_all_is_a_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(stops, "utc_now", lambda: AT)
     monkeypatch.setattr(stops, "todays_quotes", lambda tickers, today: {})
     assert stops.main([]) == 1
+
+
+def test_a_share_is_asked_for_on_its_own_board_and_only_a_trade_of_today_counts(tmp_path, monkeypatch):
+    import yfinance
+    boards, now, asked = tmp_path / "boards.json", pd.Timestamp(AT).tz_convert("UTC"), []
+    boards.write_text(json.dumps({"000001": "KOSPI", "000002": "KOSDAQ", "000003": "KOSPI"}), encoding="utf-8")
+
+    def download(symbols, **_):
+        asked.extend(symbols)
+        trades = {"000001.KS": {now - pd.Timedelta(minutes=1): 100.0, now: 99.0}, "000002.KQ": {now - pd.Timedelta(days=1): 50.0}}  # the second is halted
+        return pd.concat({symbol: pd.Series(closes).to_frame("Close") for symbol, closes in trades.items()}, axis=1)
+    monkeypatch.setattr(lake, "SILVER_BOARDS", boards)
+    monkeypatch.setattr(yfinance, "download", download)
+    assert stops.todays_quotes(["000001", "000002", "000003"], DAY) == {"000001": (AT, 99.0)}
+    assert asked == ["000001.KS", "000002.KQ", "000003.KS"]

@@ -16,6 +16,7 @@ from pathlib import Path
 from verdict import lake
 from verdict.portfolio.account.rules import price_text
 from verdict.prices.calendars import is_trading_day, next_trading_day, session_close
+from verdict.prices.marcap import YAHOO_SUFFIX
 from verdict.telegram.delivery import chunk, deliver, preview
 from verdict.telegram.orders import KST, SITE, day_text, utc_now, validate
 
@@ -25,19 +26,16 @@ PRICE_LIMIT = 0.31  # KRX moves a share at most 30% a day: beyond it the share c
 def todays_quotes(tickers: list[str], today: dt.date) -> dict[str, tuple[dt.datetime, float]]:
     """Each ticker's latest traded minute of `today`; a halted or unserved ticker is absent."""
     import yfinance as yf
+    boards = json.loads(lake.SILVER_BOARDS.read_text(encoding="utf-8"))
+    symbols = {ticker: ticker + YAHOO_SUFFIX[boards[ticker]] for ticker in tickers if ticker in boards}
+    raw = yf.download(list(symbols.values()), period="1d", interval="1m", group_by="ticker", auto_adjust=False, progress=False)
     quotes = {}
-    for suffix in (".KS", ".KQ"):  # the account does not record KOSPI or KOSDAQ
-        wanted = [t for t in tickers if t not in quotes]
-        if not wanted:
-            break
-        raw = yf.download([t + suffix for t in wanted], period="1d", interval="1m", group_by="ticker",
-                          auto_adjust=False, progress=False)
-        for ticker in wanted:
-            if ticker + suffix not in raw.columns.get_level_values(0):
-                continue
-            close = raw[ticker + suffix]["Close"].dropna()
-            if len(close) and (at := close.index[-1].tz_convert(KST)).date() == today:
-                quotes[ticker] = (at.to_pydatetime(), float(close.iloc[-1]))
+    for ticker, symbol in symbols.items():
+        if symbol not in raw.columns.get_level_values(0):
+            continue
+        close = raw[symbol]["Close"].dropna()
+        if len(close) and (at := close.index[-1].tz_convert(KST)).date() == today:
+            quotes[ticker] = (at.to_pydatetime(), float(close.iloc[-1]))
     return quotes
 
 
