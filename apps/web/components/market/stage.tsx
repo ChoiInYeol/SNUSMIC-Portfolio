@@ -39,5 +39,5 @@ export function StageMark({ stage, className }: { stage: Stage | null; className
 
 /** Marks a share the strategy holds. */
 export function Held() {
-  return <span className="shrink-0 rounded-sm bg-highlight px-1 py-0.5 text-[0.65rem] leading-none font-medium text-highlight-foreground">보유</span>
+  return <span className="shrink-0 rounded-sm bg-highlight ended:hidden px-1 py-0.5 text-[0.65rem] leading-none font-medium text-highlight-foreground">보유</span>
 }

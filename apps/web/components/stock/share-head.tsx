@@ -51,7 +51,7 @@ export function ShareHead({ page }: { page: SharePage }) {
         )}
       </div>
       {strategy && (
-        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs tabular-nums">
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs tabular-nums ended:hidden">
           <Link href="/strategy" className="tap-area shrink-0 rounded-md bg-accent px-2 py-1 font-semibold text-accent-foreground underline-offset-4 hover:underline">{strategy.state}</Link>
           <span>{STRATEGY.name}, 비중 {pct(strategy.weight_pct, strategy.weight_pct % 1 ? 1 : 0, false)}, {date(strategy.as_of)} 기준</span>
         </p>

@@ -99,7 +99,7 @@ export function StockScreener({ screen: asked, industries, initial, total, marks
           })}
           <fieldset className="flex flex-wrap gap-2">
             <legend className="mb-2.5 text-xs font-semibold">기록</legend>
-            {FLAG_KEYS.map((flag) => <Toggle key={flag} variant="outline" pressed={screen.flags.includes(flag)} onPressedChange={(on) => change({ [flag]: on ? "1" : null })}>{FLAGS[flag]}</Toggle>)}
+            {FLAG_KEYS.map((flag) => <Toggle key={flag} variant="outline" className={flag === "idea" ? "ended:hidden" : undefined} pressed={screen.flags.includes(flag)} onPressedChange={(on) => change({ [flag]: on ? "1" : null })}>{FLAGS[flag]}</Toggle>)}
           </fieldset>
         </div>
       )}

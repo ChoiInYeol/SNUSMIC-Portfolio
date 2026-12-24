@@ -83,7 +83,7 @@ const Dots = memo(function Dots({ tracks, week, last, moving, fade, labels, own,
             "relative grid size-(--small) place-items-center rounded-full ring-1 ring-card group-hover:ring-2 group-hover:ring-foreground/60 outline-offset-3 outline-ring group-focus-visible:outline-2 sm:size-(--d)",
             on && "ring-2 ring-foreground group-hover:ring-foreground",
           )}>
-            {held.has(name) && <span className="size-1.5 rounded-full bg-card" />}
+            {held.has(name) && <span className="size-1.5 rounded-full bg-card ended:hidden" />}
             {hover === name ? (
               <span className={cn("pointer-events-none absolute flex items-center gap-1.5 rounded-md border bg-popover px-2 py-1.5 text-xs leading-none whitespace-nowrap text-popover-foreground shadow-md", SIDE[side])}>
                 <span className="font-semibold">{name}</span>{f && !moving && <span className="text-muted-foreground tabular-nums">RS {num(f.rs)} ({signed(f.change)})</span>}
@@ -246,7 +246,7 @@ export function RotationMap({ year, moves, since, held, selected, onSelect }: {
       </div>
       <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span>가로 RS, 세로 RS의 한 달 변화, 크기 종목 수{own ? `, 꼬리 최근 ${TRAIL}주` : trails.length > 0 && `, 꼬리 ${date(year.dates[since])}부터 이동`}</span>
-        {held.size > 0 && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="grid size-3 place-items-center rounded-full bg-primary"><span className="size-1 rounded-full bg-card" /></span>보유 종목이 있는 업종</span>}
+        {held.size > 0 && <span className="inline-flex items-center gap-1.5 ended:hidden"><span aria-hidden className="grid size-3 place-items-center rounded-full bg-primary"><span className="size-1 rounded-full bg-card" /></span>보유 종목이 있는 업종</span>}
       </figcaption>
     </figure>
   )

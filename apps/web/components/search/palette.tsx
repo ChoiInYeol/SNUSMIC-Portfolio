@@ -143,7 +143,7 @@ function ShareRow({ share, tag }: { share: Share; tag: string | undefined }) {
           <span className="flex items-baseline gap-2">
             <span className="truncate text-sm font-medium">{share.name}</span>
             {share.name !== share.ticker && <span className="shrink-0 text-muted-foreground tabular-nums">{share.ticker}</span>}
-            {tag && <Badge variant="outline" className="shrink-0 self-center">{tag}</Badge>}
+            {tag && <Badge variant="outline" className="shrink-0 self-center ended:hidden">{tag}</Badge>}
           </span>
           <span className="block truncate text-muted-foreground">{share.market === "US" ? "미국" : "국내"}{share.industry && `, ${share.industry}`}{!share.symbol && ", 거래 종료"}</span>
         </span>

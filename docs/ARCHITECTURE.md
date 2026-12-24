@@ -75,7 +75,7 @@ flowchart LR
 - **차트**: 시간에 따른 선과 캔들은 TradingView Lightweight Charts(`components/charts/time-chart.tsx`, 로고는 라이선스 조건이라 지우지 않는다). 나머지 작은 그림은 SVG다.
 - **큰 목록**: 리포트와 종목 표는 `public/data/`의 열 단위 파일로 한 번만 받는다(`lib/download.ts`).
 - **글꼴**: `scripts/font.ts`가 빌드 전에 소스와 데이터에 나오는 글자만 골라 Pretendard를 파일 하나(약 120KB)로 만든다. 새 글자는 다음 빌드에 들어간다.
-- **늦은 자료**: 갱신이 늦으면 화면과 봇이 그렇다고 적고, 일주일 넘게 멈추면 할 일과 수량을 내리고 마지막 기록만 보여 준다(`lib/moments.ts`의 `ageOf`).
+- **늦은 자료**: 갱신이 늦으면 화면과 봇이 그렇다고 적고, 일주일 넘게 멈추면 할 일과 수량을 내리고 마지막 기록만 보여 준다(`lib/moments.ts`의 `ageOf`). 종목마다 붙는 "보유", "매수 대기" 표시는 `ended:hidden` 클래스로 함께 사라진다.
 
 ## 되풀이된 문제와 지금의 장치
 

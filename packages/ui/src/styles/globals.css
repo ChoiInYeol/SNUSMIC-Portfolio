@@ -5,6 +5,8 @@
 @import "./shadcn.css";
 
 @custom-variant dark (&:is(.dark *));
+/* app/layout.tsx marks <html> once the updates have ended: what the strategy holds or would buy is not shown after that. */
+@custom-variant ended (html[data-ended] &);
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
 

@@ -27,7 +27,7 @@ function StockMarks({ ticker, marks }: { ticker: string; marks: Marks }) {
   return (
     <span className="inline-flex items-center gap-1 align-middle font-normal">
       {marks.held.has(ticker) && <Held />}
-      {marks.waiting.has(ticker) && <span className="shrink-0 rounded-sm bg-secondary px-1 py-0.5 text-[0.65rem] leading-none font-medium">매수 대기</span>}
+      {marks.waiting.has(ticker) && <span className="shrink-0 rounded-sm bg-secondary px-1 py-0.5 text-[0.65rem] leading-none font-medium ended:hidden">매수 대기</span>}
       {marks.reports.has(ticker) && <span className="text-[0.65rem] text-muted-foreground">리포트</span>}
     </span>
   )

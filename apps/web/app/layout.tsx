@@ -3,10 +3,13 @@ import localFont from "next/font/local"
 import { Suspense } from "react"
 import "@workspace/ui/globals.css"
 
+import { InlineScript } from "@/components/inline-script"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
+import { NEXT_SESSION } from "@/lib/data"
 import { SITE } from "@/lib/links"
+import { endedAt } from "@/lib/moments"
 import { QuerySync } from "@/lib/query"
 
 // scripts/font.ts makes the file. Not preloaded: on a slow phone it took the line from the styles and the page came 0.1 s later.
@@ -27,6 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={pretendard.variable} suppressHydrationWarning>
       <body className="flex min-h-svh flex-col ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] font-sans antialiased">
+        {/* For the `ended:` classes: long after the last update, no share is marked as one to hold or to buy. */}
+        <InlineScript html={`if(Date.now()>=${endedAt(NEXT_SESSION)})document.documentElement.dataset.ended=""`} />
         <Suspense><QuerySync /></Suspense>
         <ThemeProvider>
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring">
