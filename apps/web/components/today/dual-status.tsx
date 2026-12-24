@@ -5,7 +5,7 @@ import { WaitingList } from "@/components/ideas/waiting-list"
 import { GapGauge } from "@/components/today/gap-gauge"
 import { ideasData } from "@/lib/data"
 import { num, pct } from "@/lib/format"
-import { nextSession, placeOf } from "@/lib/holdings"
+import { placeOf } from "@/lib/holdings"
 import { monthDay, weekday } from "@/lib/moments"
 import { LIST_TEXT, waitingText } from "@/lib/sizing"
 
@@ -26,7 +26,7 @@ export function DualStatus() {
       </header>
       <div className="grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="flex flex-col justify-between gap-6 p-4 sm:p-5">
-          <GapGauge index="KOSPI" published={trend} average={trend.average} next={nextSession("KR")} decides={trend.next} />
+          <GapGauge index="KOSPI" published={trend} average={trend.average} decides={trend.next} />
           <section aria-label="자금 4분의 1씩의 보유와 다음 판단일" className="flex flex-col gap-2">
             <h4 className="text-xs text-muted-foreground">자금 4분의 1씩의 보유와 다음 판단일</h4>
             <ol className="grid grid-cols-4 gap-2">

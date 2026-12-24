@@ -64,7 +64,7 @@ export default function IdeasPage() {
   return (
     <>
       <PageHeader title="매수 후보" description="투자금 전액을 한 가지 방식으로 투자할 때의 수량입니다. 매수 비용 0.3%를 반영합니다." />
-      <OrderSizer lists={listsOf()} usdkrw={usdkrw} asOf={as_of} next={DAY.KR} />
+      <OrderSizer lists={listsOf()} usdkrw={usdkrw} asOf={as_of} />
       {track && <TrackSection track={track} />}
       <Section id="record" title="선정 종목 성과" description="공개 후 첫 시가에 매수하고 안내한 조건에 매도한 모의 성과입니다. 매매 비용 0.3%를 반영하고 코스피, S&P 500과 비교합니다.">
         <TrackRecord lists={[

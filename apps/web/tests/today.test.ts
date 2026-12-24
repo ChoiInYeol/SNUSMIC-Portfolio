@@ -5,8 +5,8 @@ import type { Report, StrategyPage } from "../lib/schemas.ts"
 
 import { bookNow, byIndustry, crowded, moveOf, returnNow, roomTo, type Holding, type Placed } from "../lib/book.ts"
 import { gapNow, leaning } from "../lib/gap.ts"
-import { closeBefore, dayWord, isLate, isOver, openingText, stampOf } from "../lib/moments.ts"
-import { closing, isMoving, movesAt, opening, sessionAfter, shelfLife } from "../lib/prices/session.ts"
+import { dayWord, isLate, isOver, openingText, stampOf } from "../lib/moments.ts"
+import { closeBefore, closing, isMoving, movesAt, opening, sessionAfter, shelfLife } from "../lib/prices/session.ts"
 import { sized, whyOf } from "../lib/sizing.ts"
 import { closedTrades, matches, summarize } from "../lib/trades.ts"
 
@@ -33,6 +33,7 @@ test("a price is measured against our own close of the session before it, and ag
   assert.equal(at("2026-12-23T18:05"), 744.27)
   assert.equal(at("2026-12-24T09:20"), 740.53)
   assert.equal(at("2026-12-28T09:20"), 746.92, "a session on the 24th that this page has not seen lies between")
+  assert.equal(closeBefore("KR", { at: seconds("2026-12-24T09:20"), previous: 178_900 }), 178_900, "a share: we keep no close of it here")
 })
 
 test("prices move from the first late one to the last, and the next time is known", () => {
@@ -91,11 +92,14 @@ test("a price is named by what it is: running, a close, or neither", () => {
 
 test("the gap now moves with the index from the published close, on the day itself and on the next", () => {
   const published = { gap: -10, as_of: "2026-12-23" } // a close of 90 against an average of 100
-  const same = gapNow(published, { price: 90, previous: 80, at: seconds("2026-12-23T15:30"), day: [] }, "KR", "2026-12-24")!
+  const at = (text: string, previous: number | null = 90) => gapNow(published, { price: 103, previous, at: seconds(text), day: [] }, "KR")
+  const same = gapNow(published, { price: 90, previous: 80, at: seconds("2026-12-23T15:30"), day: [] }, "KR")!
   near(same.gap, -10); near(same.line, 100)
-  near(gapNow(published, { price: 103, previous: 90, at: seconds("2026-12-24T14:00"), day: [] }, "KR", "2026-12-24")!.gap, 3)
-  assert.equal(gapNow(published, { price: 103, previous: 90, at: seconds("2026-12-28T14:00"), day: [] }, "KR", "2026-12-24"), null, "a session was missed: `previous` is another day's close")
-  assert.equal(gapNow(published, undefined, "KR", "2026-12-24"), null)
+  near(at("2026-12-24T14:00")!.gap, 3)
+  assert.equal(at("2026-12-28T14:00"), null, "a session was missed: `previous` is another day's close")
+  assert.equal(at("2026-12-24T14:00", null), null)
+  assert.equal(gapNow(published, undefined, "KR"), null)
+  near(gapNow({ gap: -10, as_of: "2026-12-24" }, { price: 103, previous: 90, at: seconds("2026-12-28T09:20"), day: [] }, "KR")!.gap, 3) // over Christmas and a weekend
 })
 
 test("on the line there is no decision to name yet", () => {

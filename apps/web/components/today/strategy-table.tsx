@@ -5,7 +5,6 @@ import { LiveGap } from "@/components/live/live-gap"
 import { bookStrategy, ideasData, overfitData, strategyData } from "@/lib/data"
 import { num, pct } from "@/lib/format"
 import type { Gap } from "@/lib/gap"
-import { nextSession } from "@/lib/holdings"
 import { monthDay, weekday } from "@/lib/moments"
 import type { InstrumentKey } from "@/lib/prices/instruments"
 import { LIST_INDEX, LIST_TEXT } from "@/lib/sizing"
@@ -35,7 +34,7 @@ function rows(): Row[] {
 }
 
 const Name = ({ row }: { row: Row }) => <Link href={`/ideas?list=${row.list}`} className="tap-area underline-offset-4 hover:underline">{row.name}</Link>
-const Distance = ({ index }: { index: NonNullable<Row["index"]> }) => <><LiveGap of={index.of} published={index.published} next={nextSession("KR")} className="font-semibold" /> <span className="text-muted-foreground">{index.name} {index.average}일선</span></>
+const Distance = ({ index }: { index: NonNullable<Row["index"]> }) => <><LiveGap of={index.of} published={index.published} className="font-semibold" /> <span className="text-muted-foreground">{index.name} {index.average}일선</span></>
 
 /** The strategies a reader can follow: what each holds, how near it is to changing, and what its backtest made beside the index. */
 export function StrategyTable() {

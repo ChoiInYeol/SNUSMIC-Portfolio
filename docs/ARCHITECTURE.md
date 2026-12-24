@@ -70,6 +70,7 @@ flowchart LR
 - **렌더링**: 모든 주소는 미리 만든 껍데기가 CDN에서 바로 나오고, 주소에 따라 달라지는 부분은 `<Suspense>` 안에서 이어서 나온다(Cache Components).
   종목 2,272개를 배포 때마다 만들지 않아도 된다. ISR은 쓰지 않는다. 배포 때마다 2천여 쪽을 다시 쓰면 요금제의 쓰기 한도를 넘을 수 있다.
 - **현재가**: `/api/quotes`와 `/api/prices/{종목}`이 Yahoo를 CDN 뒤에 둔다. 화면은 게시된 종가를 먼저 보여 주고 현재가가 오면 바꾼다. 실패해도 빈칸이 생기지 않는다.
+  지수의 전일 종가는 저녁에 저장한 값(`ideas.json`의 `indices`)을 쓴다. Yahoo가 알려 주는 것은 며칠 전 값일 때가 있었다.
   미국은 실시간, 국내는 약 20분 늦다. 공식 API가 아니라서 언제든 막힐 수 있다. 휴장일과 특별 거래 시간은 파이프라인의 달력(`verdict/prices/calendars.py`)이
   `calendar.json`으로 나가 화면도 같은 달력을 쓴다. "종가"는 체결 시각이 마감 뒤인 값에만 붙인다.
 - **차트**: 시간에 따른 선과 캔들은 TradingView Lightweight Charts(`components/charts/time-chart.tsx`, 로고는 라이선스 조건이라 지우지 않는다). 나머지 작은 그림은 SVG다.

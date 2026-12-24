@@ -3,7 +3,6 @@ import "server-only"
 import clubsJson from "@/data/clubs.json"
 import factoryJson from "@/data/factory.json"
 import growthJson from "@/data/growth.json"
-import ideasJson from "@/data/ideas.json"
 import labJson from "@/data/lab.json"
 import marketJson from "@/data/market.json"
 import navJson from "@/data/nav.json"
@@ -19,6 +18,7 @@ import { CONTRACT } from "@/lib/contract"
 import { defaultView, REPORT_PAGE } from "@/lib/report-rows"
 import type { Market, Report } from "@/lib/schemas"
 
+export { ideasData } from "@/lib/ideas"
 export { shareOf, universeData } from "@/lib/universe"
 
 // Parsed once when the build loads this module: invalid data fails `next build`, never a page at runtime.
@@ -31,7 +31,6 @@ export const marketData = CONTRACT.market.parse(marketJson)
 export const stocksData = CONTRACT.stocks.parse(stocksJson)
 export const sectorsData = CONTRACT.sectors.parse(sectorsJson)
 export const rsHistoryData = CONTRACT["rs-history"].parse(rsHistoryJson)
-export const ideasData = CONTRACT.ideas.parse(ideasJson)
 export const labData = CONTRACT.lab.parse(labJson)
 export const overfitData = CONTRACT.overfit.parse(overfitJson)
 export const factoryData = CONTRACT.factory.parse(factoryJson)

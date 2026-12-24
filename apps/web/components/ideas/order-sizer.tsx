@@ -44,7 +44,7 @@ const PLACE = { KR: "국내", US: "미국" } as const
 const closes = (items: Candidate[]) => (["KR", "US"] as const).flatMap((market) => { const day = items.find((i) => i.market === market)?.closed; return day ? [`${PLACE[market]} ${monthDay(day)}`] : [] }).join(", ")
 
 /** Whole shares for the reader's own amount. One list at a time: each spends all of it. */
-export function OrderSizer({ lists, usdkrw, asOf, next }: { lists: SizerList[]; usdkrw: number; asOf: string; next: string }) {
+export function OrderSizer({ lists, usdkrw, asOf }: { lists: SizerList[]; usdkrw: number; asOf: string }) {
   const [chosen, choose] = useQueryState("list", lists[0]!.key), list = lists.find((l) => l.key === chosen) ?? lists[0]!
   const [kept, keep] = useRemembered("va:capital", String(DEFAULT_CAPITAL)), capital = parseAmount(`${kept}원`) ?? DEFAULT_CAPITAL
   const [basis, setBasis] = useRemembered("va:basis", "now"), at = basis === "close" ? "close" : "now"
@@ -102,7 +102,7 @@ export function OrderSizer({ lists, usdkrw, asOf, next }: { lists: SizerList[]; 
             </div>
             {list.changes.map((line) => <p key={line} className="text-sm">{line}</p>)}
             {list.trend && (
-              <p className="text-xs text-muted-foreground tabular-nums">다음 판단 {monthDay(list.trend.next)}({weekday(list.trend.next)}), {list.trend.name} {list.trend.average}일선 대비 <LiveGap of={list.trend.of} published={list.trend} next={next} /></p>
+              <p className="text-xs text-muted-foreground tabular-nums">다음 판단 {monthDay(list.trend.next)}({weekday(list.trend.next)}), {list.trend.name} {list.trend.average}일선 대비 <LiveGap of={list.trend.of} published={list.trend} /></p>
             )}
             {markets.length > 0 && <p className="text-xs text-muted-foreground tabular-nums">{markets.map((market) => openingText(market, list.day![market], now)).join(", ")}{past ? "가 지난 신호입니다. 새 신호는 평일 저녁 7시쯤 나옵니다." : "에 매수합니다."}</p>}
           </div>

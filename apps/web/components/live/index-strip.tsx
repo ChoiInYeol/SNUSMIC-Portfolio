@@ -7,7 +7,7 @@ import { Tick } from "@/components/live/live"
 import { useNow } from "@/components/live/use-now"
 import { Signed } from "@/components/signed"
 import { num } from "@/lib/format"
-import { closeBefore, monthDay, stampOf } from "@/lib/moments"
+import { monthDay, stampOf } from "@/lib/moments"
 import type { Quote } from "@/lib/prices/contract"
 import { INSTRUMENTS } from "@/lib/prices/instruments"
 import { useQuotes } from "@/lib/prices/use-quote"
@@ -16,15 +16,14 @@ import type { Close, Ideas, Market } from "@/lib/schemas"
 const SHOWN = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ100", "USDKRW"] as const satisfies (keyof Ideas["indices"])[]
 
 function Cell({ of, quote, closes }: { of: (typeof SHOWN)[number]; quote: Quote | undefined; closes: readonly [Close, Close] }) {
-  const { name, market } = INSTRUMENTS[of], [earlier, last] = closes
+  const [earlier, last] = closes
   const price = quote?.price ?? last.close
-  // The won's rate trades past midnight in New York, so its day is Yahoo's to tell.
-  const before = !quote ? earlier.close : of === "USDKRW" ? quote.previous : closeBefore(market, quote, closes)
+  const before = quote ? quote.previous : earlier.close
   const change = before ? (price / before - 1) * 100 : null
   return (
     <div className="flex min-w-0 flex-col gap-0.5 bg-background px-1.5 py-2 min-[390px]:px-2 sm:px-3">
       <dt className="flex items-center justify-between gap-1 text-[0.7rem] whitespace-nowrap text-muted-foreground">
-        {name}
+        {INSTRUMENTS[of].name}
         <Sparkline values={quote?.day ?? []} base={before} className={cn("h-3.5 w-8 sm:w-14", change != null && (change > 0 ? "text-up" : change < 0 ? "text-down" : ""))} />
       </dt>
       <dd className="flex h-5 items-baseline justify-between gap-1 whitespace-nowrap">

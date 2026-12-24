@@ -1,10 +1,16 @@
 import type { NextRequest } from "next/server"
 
+import { ideasData } from "@/lib/ideas"
 import type { Quote } from "@/lib/prices/contract"
 import { INSTRUMENTS, isInstrument, MAX_KEYS } from "@/lib/prices/instruments"
-import { shelfLife } from "@/lib/prices/session"
+import { closeBefore, shelfLife } from "@/lib/prices/session"
 import { quotes } from "@/lib/prices/yahoo"
+import type { Close } from "@/lib/schemas"
 import { shareOf } from "@/lib/universe"
+
+/** What the indices last closed at. Not the won: it trades past midnight, so the day of its price is Yahoo's to tell. */
+const { KOSPI, KOSDAQ, SP500, NASDAQ100 } = ideasData.indices
+const CLOSES: Record<string, readonly Close[]> = { KOSPI, KOSDAQ, SP500, NASDAQ100 }
 
 /** Latest prices: /api/quotes?of=005930,KOSPI,NVDA. Keys that are not on the site are left out of the answer. */
 export async function GET(request: NextRequest) {
@@ -18,7 +24,10 @@ export async function GET(request: NextRequest) {
   try {
     const found = await quotes(known.map((k) => k.symbol))
     const out: Record<string, Quote> = {}
-    for (const { key, symbol } of known) { const quote = found.get(symbol); if (quote) out[key] = quote }
+    for (const { key, symbol, market } of known) {
+      const quote = found.get(symbol)
+      if (quote) out[key] = { ...quote, previous: closeBefore(market, quote, CLOSES[key]) }
+    }
     return answer({ quotes: out }, 200, ...shelfLife(known.map((k) => k.market), [30, 10], [900, 3600]))
   } catch (error) {
     console.error("quotes:", error)

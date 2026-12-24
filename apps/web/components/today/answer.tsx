@@ -45,7 +45,7 @@ export function Answer({ pending, unfunded, stuck, dual, held, book, asOf, next,
 }) {
   const quotes = useFreshQuotes([...held, ...dual.funds, { ticker: "KOSPI" }, { ticker: "USDKRW" }].map((h) => h.ticker))
   const switched = dual.decision.filter((line) => !QUIET.test(line)), deciding = dual.parts.filter((p) => p.next === next).length
-  const gap = gapNow(dual.index, quotes.KOSPI, "KR", next)?.gap ?? dual.index.gap, side = leaning(gap)
+  const gap = gapNow(dual.index, quotes.KOSPI, "KR")?.gap ?? dual.index.gap, side = leaning(gap)
   const rooms = held.flatMap((h) => (h.stop == null || h.leaving ? [] : [{ ...h, room: roomTo(h.stop, quotes[h.ticker]?.price ?? h.price) }])).sort((a, b) => a.room - b.room)
   const below = rooms.filter((r) => r.room <= 0), near = rooms.filter((r) => r.room > 0 && r.room <= NEAR)
   const nextDay = dual.parts.map((p) => p.next).sort()[0]!

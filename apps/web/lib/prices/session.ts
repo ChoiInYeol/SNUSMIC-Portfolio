@@ -1,4 +1,5 @@
-import type { Market } from "@/lib/schemas"
+import type { Quote } from "@/lib/prices/contract"
+import type { Close, Market } from "@/lib/schemas"
 
 import calendar from "../../data/calendar.json" with { type: "json" }
 
@@ -51,6 +52,15 @@ export function sessionAfter(market: Market, day: string): string {
   do next = new Date(Date.parse(next) + DAY).toISOString().slice(0, 10)
   while (!hoursOf(market, next))
   return next
+}
+
+/**
+ * The close before the session a quote is from: ours when that session follows it, for the one Yahoo states can be of an
+ * older day (the KOSDAQ's on 2026-12-24 was two sessions late).
+ */
+export function closeBefore(market: Market, quote: Pick<Quote, "at" | "previous">, closes: readonly Close[] = []): number | null {
+  const { day } = localTime(market, new Date(quote.at * 1000)), before = closes.filter((c) => c.day < day).at(-1)
+  return before && sessionAfter(market, before.day) === day ? before.close : quote.previous
 }
 
 /** Whether the market's prices can change at a moment. */

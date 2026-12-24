@@ -11,17 +11,15 @@ import { monthDay, weekday } from "@/lib/moments"
 import { INSTRUMENTS, type InstrumentKey } from "@/lib/prices/instruments"
 
 /** Where the index stands against the line that decides: the published close as a ring, the price now as a dot. */
-export function GapGauge({ index, published, average, next, decides }: {
+export function GapGauge({ index, published, average, decides }: {
   index: InstrumentKey
   published: Gap
   average: number
-  /** The session after the published close. */
-  next: string
   /** The day whose close decides. */
   decides: string
 }) {
   const { market, name } = INSTRUMENTS[index]
-  const quote = useFresh(index), now = gapNow(published, quote, market, next)
+  const quote = useFresh(index), now = gapNow(published, quote, market)
   const gap = now?.gap ?? published.gap, side = leaning(gap), moved = Math.abs(gap - published.gap) >= 0.05
   const reach = Math.ceil(Math.max(Math.abs(gap), Math.abs(published.gap), 5) / 5) * 5 + 5
   const at = (value: number) => `${50 + (value / reach) * 50}%`

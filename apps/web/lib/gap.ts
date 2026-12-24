@@ -2,6 +2,7 @@ import type { Quote } from "@/lib/prices/contract"
 import type { Market } from "@/lib/schemas"
 
 import { dayOf } from "./moments.ts"
+import { sessionAfter } from "./prices/session.ts"
 
 /**
  * An index against its moving average, now. The pipeline publishes the gap at a close (verdict/factory/live.py: the close over
@@ -15,10 +16,10 @@ export type Gap = { gap: number; as_of: string }
 export const UNDECIDED = 0.3
 
 /** Null when the quote is not from the published day or the session after it: then the published gap is all we know. */
-export function gapNow({ gap, as_of }: Gap, quote: Quote | undefined, market: Market, next: string): { gap: number; line: number } | null {
+export function gapNow({ gap, as_of }: Gap, quote: Quote | undefined, market: Market): { gap: number; line: number } | null {
   if (!quote) return null
   const day = dayOf(market, quote.at)
-  const close = day === as_of ? quote.price : day === next ? quote.previous : null
+  const close = day === as_of ? quote.price : day === sessionAfter(market, as_of) ? quote.previous : null
   if (!close) return null
   const line = close / (1 + gap / 100)
   return { gap: (quote.price / line - 1) * 100, line }
