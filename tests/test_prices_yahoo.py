@@ -86,6 +86,18 @@ def test_the_close_before_a_running_session_is_the_previous_one_stated():
     assert days["Close"].tolist() == [12.9, 15.2] and days["Low"].tolist() == [12, 14]
 
 
+def test_an_index_keeps_the_close_it_has_when_yahoo_states_an_older_one_as_the_previous(vendor, monkeypatch):
+    """The KOSDAQ on 2026-12-23: the 22nd and the 23rd empty, and beside the hours the close of the 18th as the one before."""
+    late = stated(D23, 740.53, 746.92) | {"instrumentType": "INDEX"}
+    vendor.daily, vendor.stated = {"^KS11": {D18: 746.92, D21: 759.19}}, late
+    vendor.hourly = {"^KS11": pd.concat([hours(D18, 746.8), hours(D21, 759.3), hours(D22, 750.0, 744.1), hours(D23, 740.6)])}
+    monkeypatch.setattr(indices, "closed_bar_end", lambda market: D23.date())
+    pd.DataFrame({"close": [746.92, 759.19, 744.27]}, index=[D18, D21, D22]).to_csv(lake.SILVER_PRICES / "IDX_KOSPI.csv")
+    assert indices.fetch_yahoo_index("^KS11", "KOSPI").loc[D18:].tolist() == [746.92, 759.19, 744.27, 740.53]
+    assert yahoo.day_bars(vendor.hourly["^KS11"], late, adjusted=True)["Close"].tolist() == [746.8, 759.3, 744.1, 740.53]  # not held: its last trade
+    assert yahoo.day_bars(vendor.hourly["^KS11"], late | {"previousClose": 744.27}, adjusted=True)["Close"][D22] == 744.27
+
+
 def test_a_dividend_comes_off_the_built_days_before_it_and_off_no_unadjusted_answer(vendor):
     """TLT as Yahoo served it: 0.326 dollars went ex on 2026-12-18 and the close of the 17th, 80.57, became 80.244."""
     D17 = pd.Timestamp("2026-12-17")

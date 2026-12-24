@@ -41,14 +41,15 @@ def fetch_yahoo_index(ticker: str, cache_name: str) -> pd.Series:
     """Daily closes of an index, a fund or the dollar, stored as IDX_{cache_name} and brought up to the last finished session."""
     key, market = f"IDX_{cache_name}", yahoo.market_of(ticker)
     path, end = lake.SILVER_PRICES / f"{key}.csv", closed_bar_end(market)
+    stored = read_price_csv(path) if path.exists() else pd.DataFrame()
+    stored = stored.loc[stored.index <= pd.Timestamp(end)] if len(stored) else stored
+    held = {ticker: stored.index[-1].date()} if len(stored) else {}  # only the sessions after it are built from hours
 
     def ask(since: dt.date) -> pd.DataFrame:
-        days = yahoo.rows(yahoo.daily([ticker], since, end, names={ticker: key}), ticker)
+        days = yahoo.rows(yahoo.daily([ticker], since, end, held=held, names={ticker: key}), ticker)
         # A Korean holiday unknown to Yahoo repeats the close before, without volume. A real session may lack its volume too.
         return days[(days["volume"] > 0) | (days["close"] != days["close"].shift())] if market == "KR" else days
 
-    stored = read_price_csv(path) if path.exists() else pd.DataFrame()
-    stored = stored.loc[stored.index <= pd.Timestamp(end)] if len(stored) else stored
     if stored.empty:
         whole = ask(FIRST_DAY)
         if whole.empty:

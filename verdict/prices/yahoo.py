@@ -135,14 +135,17 @@ def _from_hours(symbol: str, days: list[pd.Timestamp], adjusted: bool) -> pd.Dat
 
 
 def day_bars(hours: pd.DataFrame, stated: dict, adjusted: bool) -> pd.DataFrame:
-    """Hourly bars as one bar a day. The last two closes are the ones Yahoo states: the hours end before the auction."""
+    """Hourly bars as one bar a day. The last two closes are the ones Yahoo states: the hours end before the auction. Of an index
+    it can state the close of a session further back as the previous one: then the last trade stands, 0.02% off the close."""
     days = hours.groupby(hours.index.tz_localize(None).normalize()).agg(A_DAY).astype(float).rename_axis("Date")
     today = pd.Timestamp(stated["regularMarketTime"], unit="s", tz=hours.index.tz).tz_localize(None).normalize()
     before = days.index[days.index < today]
     if today in days.index:
         days.loc[today, "Close"] = stated["regularMarketPrice"]
-    if len(before) and stated.get("previousClose"):
-        days.loc[before[-1], "Close"] = stated["previousClose"]
+    if len(before) and (previous := stated.get("previousClose")):
+        nearest = (days.loc[before, "Close"] - previous).abs().idxmin()
+        if nearest == before[-1] or stated.get("instrumentType") != "INDEX":
+            days.loc[before[-1], "Close"] = previous
     days = days.assign(High=days[["High", "Close"]].max(axis=1), Low=days[["Low", "Close"]].min(axis=1))
     dividends = days.pop("Dividends")
     if adjusted:
