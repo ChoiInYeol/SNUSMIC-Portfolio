@@ -31,7 +31,7 @@ const PERIODS = [
 export async function generateMetadata({ params }: PageProps<"/stocks/[ticker]">): Promise<Metadata> {
   const page = sharePage((await params).ticker)
   if (!page) return { title: "종목" }
-  const { share } = page, title = page.fund ? `${share.ticker} ETF` : page.named ? `${share.name} (${share.ticker})` : share.ticker
+  const { share } = page, title = page.title === share.ticker ? `${share.ticker}${page.fund ? " ETF" : ""}` : `${share.name} (${share.ticker})` // some US shares are known by their code alone
   const of = [share.symbol && "주가 차트", share.rs != null && "RS", share.industry && "업종", share.reports > 0 && `학회 리포트 ${share.reports}건`].filter(Boolean)
   return { title, description: `${title} ${of.join(", ")}` }
 }

@@ -58,6 +58,7 @@ GOLD_MARKET_RS = GOLD_MARKET / "rs.json"
 GOLD_MARKET_HISTORY = GOLD_MARKET / "history.json"             # market/history.py: weekly industries and share ranks
 GOLD_MARKET_TESTS = GOLD_MARKET / "tests.json"
 GOLD_MARKET_STRENGTHS = GOLD_MARKET / "strengths.json"         # every share's strength per market, to rank others by
+GOLD_SECTOR_FUNDS = GOLD_MARKET / "sector_funds.json"         # market/sector_funds.py: one ETF for each sector, ranked by strength
 GOLD_INDEX_TREND = GOLD_MARKET / "index_trend.json"           # KOSPI 200 / KOSDAQ 150: up or not, and the shares
 GOLD_FACTORY = GOLD_MARKET / "factory_years.json"             # factory/command.py windows: choosing anew each year, and every strategy file by year
 GOLD_PARAMETERS = GOLD_MARKET / "parameters.json"            # every setting of the retired strategies, run 2026-12-23 (kept)

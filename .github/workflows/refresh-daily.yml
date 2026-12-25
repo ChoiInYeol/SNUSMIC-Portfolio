@@ -124,8 +124,8 @@ jobs:
       # The price batch: the only steps that download quotes. Korean quotes come from the held marcap archive
       # through 2026-12-11 and from Yahoo with KRX base prices after it (verdict/prices/marcap.py), never from KRX
       # directly: its terms forbid automated collection. Month-end top-10 members are ranked once and frozen.
-      - name: "Price batch: report tickers, index members, indices, benchmarks"
-        run: uv run va refresh --from benchmarks --to price-frames
+      - name: "Price batch: report tickers, index members, indices, benchmarks, sector ETFs"
+        run: uv run va refresh --from benchmarks --to sector-funds
 
       # Everything below reads stored prices only (`va steps` lists it). The market step publishes computed values
       # alone and decides the index lists on this evening's closes; when it fails, its last result stands. The health

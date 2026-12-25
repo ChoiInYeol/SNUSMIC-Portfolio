@@ -10,7 +10,7 @@ Telegram으로 운영 알림을 보낸다. "조용한 데이터 부패" 방지�
     데이터 손실 (append-only 파이프라인에서 감소는 버그).
   * 파싱 이슈 급증 (경고, 비차단) — data/silver/reports/parse_issues.csv +15행 이상이면 소스 포맷 변경 의심.
   * 전략 신선도 — 보유 종목과 일별 평가액이 완료 거래일 기준으로 2세션 넘게 밀리면 갱신 실패.
-  * 시장 자료 (경고, 비차단) — RS와 업종 자료가 2세션 이상 밀리면 토큰 만료나 적재 실패.
+  * 시장 자료 (경고, 비차단) — RS와 업종 자료가 2세션 이상 밀리면 토큰 만료나 적재 실패, 업종 ETF 순위가 밀리면 Yahoo 시세 실패.
   * 수집기 실패 (경고, 비차단) — 워크플로가 FAILED_COLLECTORS 로 넘긴 학회 이름.
 
 Behavior contract: quality failures return nonzero and block publication; Telegram notification is best-effort and independent. Dry-run is strictly read-only.
@@ -229,6 +229,10 @@ def collect_metrics() -> dict:
         metrics["market_as_of"] = json.loads(lake.GOLD_MARKET_RS.read_text(encoding="utf-8"))["as_of"]
     except Exception:
         metrics["market_as_of"] = None
+    try:
+        metrics["sector_funds_as_of"] = {market: own["as_of"] for market, own in json.loads(lake.GOLD_SECTOR_FUNDS.read_text(encoding="utf-8")).items()}
+    except Exception:
+        metrics["sector_funds_as_of"] = None
     try:  # the next closes the index rule and the strategy decide on
         metrics["trend_due"] = min([i["next"] for i in json.loads(lake.GOLD_INDEX_TREND.read_text(encoding="utf-8"))["indexes"].values()] + [ideas["trend"]["next"]])
     except Exception:
@@ -316,9 +320,10 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
     for market, last in (metrics.get("latest_bar") or {}).items():
         if last and (behind := missed_sessions(last, (market,), instant)) and behind <= MAX_MISSED_SESSIONS:
             notes.append(f"{'한국' if market == 'KR' else '미국'} 시세 {behind}거래일 지연 (마지막 {last})")
-    for market, last in (metrics.get("market_as_of") or {}).items():
-        if (behind := missed_sessions(last, (market,), instant)) >= MARKET_LATE:
-            notes.append(f"{'한국' if market == 'KR' else '미국'} RS와 업종 자료 {behind}거래일 지연 (마지막 {last}), NAVER_STOCK_TOKEN과 naver-stock 실행 확인")
+    for key, name, look in (("market_as_of", "RS와 업종 자료", "NAVER_STOCK_TOKEN과 naver-stock 실행 확인"), ("sector_funds_as_of", "업종 ETF 순위", "저녁 갱신 로그의 'sector fund' 확인")):
+        for market, last in (metrics.get(key) or {}).items():
+            if (behind := missed_sessions(last, (market,), instant)) >= MARKET_LATE:
+                notes.append(f"{'한국' if market == 'KR' else '미국'} {name} {behind}거래일 지연 (마지막 {last}), {look}")
     if metrics.get("trend_due") and dt.date.fromisoformat(metrics["trend_due"]) <= closed_bar_end("KR", now=instant):
         notes.append(f"판단일({metrics['trend_due']})의 종가로 아직 판단하지 않음, 저녁 갱신 로그의 'nothing is decided'와 NAVER_STOCK_TOKEN 확인")
     if metrics.get("late_prices"):

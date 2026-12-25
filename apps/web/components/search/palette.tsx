@@ -14,7 +14,7 @@ import { toggleWatch, useShelf, useWatched } from "@/components/watch/use-shelf"
 import { stockPath } from "@/lib/links"
 import { PAGES as EVERY } from "@/lib/nav"
 import type { Share } from "@/lib/schemas"
-import { findPlaces, findShares, type Place } from "@/lib/search"
+import { findPlaces, findShares, isFund, type Place } from "@/lib/search"
 
 import { listsNow, prepare, type SearchContext } from "./lists"
 
@@ -144,7 +144,7 @@ function ShareRow({ share, tag }: { share: Share; tag: string | undefined }) {
             {share.name !== share.ticker && <span className="shrink-0 text-muted-foreground tabular-nums">{share.ticker}</span>}
             {tag && <Badge variant="outline" className="shrink-0 self-center ended:hidden">{tag}</Badge>}
           </span>
-          <span className="block truncate text-muted-foreground">{share.market === "US" ? "미국" : "국내"}{share.industry && `, ${share.industry}`}{!share.symbol && ", 거래 종료"}</span>
+          <span className="block truncate text-muted-foreground">{share.market === "US" ? "미국" : "국내"}{isFund(share) && " ETF"}{share.industry && `, ${share.industry}`}{!share.symbol && ", 거래 종료"}</span>
         </span>
         <span className="shrink-0 text-end tabular-nums">
           <span className="block text-sm">{share.rs != null && <><span className="text-xs text-muted-foreground">RS </span><span className="font-semibold">{share.rs}</span></>}</span>

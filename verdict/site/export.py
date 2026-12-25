@@ -8,7 +8,7 @@ it with zod (apps/web/lib/schemas.ts), so a bad file fails the build. The same g
   stats.json     what the reports looked like before they doubled
   ideas.json     what the strategy holds now, what it decided, and how that has done
   nav.json       daily value of the strategy and of every index beside it, and what trading costs
-  market.json    industries by relative strength
+  market.json    industries and one ETF for each sector, by relative strength
   stocks.json    every ranked share, one compact row each
   sectors.json   three years of weeks per industry, and how the clubs' calls on its shares did
   universe.json  every share with a page, ranked or reported: what the search looks through and prices are asked for
@@ -40,7 +40,7 @@ def main() -> int:
     names = share_names(rs, dataset["records"])
     reports, clubs, rows = build_reports(dataset, names)
     stats = build_stats(load(lake.GOLD_REPORT_STATS))
-    market, stocks = build_market(rs, names)
+    market, stocks = build_market(rs, load(lake.GOLD_SECTOR_FUNDS), names)
     lab = build_lab(load(lake.GOLD_MARKET_TESTS))
     overfit = build_overfit(load(lake.GOLD_PARAMETERS))
     trend = build_trend(load(lake.GOLD_INDEX_TREND), load(lake.GOLD_MARKET_TESTS))

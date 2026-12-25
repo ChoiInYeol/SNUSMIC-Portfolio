@@ -45,12 +45,13 @@ class Step:
     optional: bool = False  # when it fails, its last results stand and the refresh goes on
 
 
-# Same order as refresh-daily.yml (collect and transcribe run before, as their own commands). The first three
+# Same order as refresh-daily.yml (collect and transcribe run before, as their own commands). The first four
 # are the price batch: the only steps that download quotes. Everything after reads what they stored.
 STEPS = (
     Step("benchmarks", "verdict.prices.benchmarks", (), "price batch: DCA comparison indices, month-end top-10 members"),
     Step("prices", "verdict.reports.build", ("--fetch-prices-only", "--sleep", "0.3"), "price batch: indices and report tickers"),
     Step("price-frames", "verdict.prices.warm", (), "price batch: indices current, stored files parsed"),
+    Step("sector-funds", "verdict.market.sector_funds", (), "price batch: one ETF for each sector, ranked by strength", optional=True),
     Step("reports", "verdict.reports.build", ("--cached-prices-only",), "parse reports, score them on stored prices"),
     Step("first-seen", "verdict.reports.first_seen", (), "date each report was first held"),
     Step("market", "verdict.market.publish", (), "ranks, industries and index lists from the private data, where it is", optional=True),

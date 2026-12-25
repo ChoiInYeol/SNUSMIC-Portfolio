@@ -128,7 +128,7 @@ def test_published_files_hold_computed_fields_only(gold):
     assert out["as_of"] == {"KR": "2026-12-16", "US": "2026-12-15"}
     assert {s["ticker"]: s["name"] for s in out["stocks"]} == {"000001": "000001", "BRK-B": "BRK-B"}  # an empty name becomes the ticker
     assert out["unranked"] == [{"market": "KR", "ticker": "000009", "name": "작은제약", "industry": "제약"}]  # written about, too small to be ranked
-    market, stocks = market_page.build_market(out, {("KR", "000001"): "가", ("US", "BRK-B"): "버크셔"})
+    market, stocks = market_page.build_market(out, {m: {"as_of": "2026-12-16", "funds": []} for m in ("KR", "US")}, {("KR", "000001"): "가", ("US", "BRK-B"): "버크셔"})
     assert market["industries"][0]["spread"] == [70] and [s["name"] for s in stocks["stocks"]] == ["가", "버크셔"]
     lake.GOLD_MARKET_RS.write_text(json.dumps({"stocks": [{"market": "KR"}] * 10}), encoding="utf-8")
     assert publish.ranks() == {}  # one Korean share where ten were rated: the load stopped halfway
@@ -142,7 +142,7 @@ def test_only_the_market_step_and_the_price_batch_read_the_private_database():
         "reports/sectors.py",  # `factory build`, by hand
         "portfolio/universe.py"}  # whose prices to fetch: nobody's without the database
     steps = {step.module: step.optional for step in cli.STEPS if step.module.startswith("verdict.market")}
-    assert steps == {"verdict.market.publish": True}  # without it, or when it fails, the last values stand
+    assert steps == {"verdict.market.publish": True, "verdict.market.sector_funds": True}  # without the database, or when one fails, the last values stand
 
 
 def released(target, name):

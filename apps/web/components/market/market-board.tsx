@@ -8,17 +8,19 @@ import { IndustryList } from "@/components/market/industry-list"
 import { IndustryPanel } from "@/components/market/industry-panel"
 import { MarketSwitch } from "@/components/market/market-switch"
 import { RotationMap } from "@/components/market/rotation-map"
+import { SectorFunds } from "@/components/market/sector-funds"
 import { StockScreener } from "@/components/market/stock-screener"
 import { Section } from "@/components/section"
 import { num } from "@/lib/format"
 import { setQuery, useQueryState, useQueryText } from "@/lib/query"
 import { changesOf, FEW, type Rotation } from "@/lib/rotation"
-import type { Market, Stock } from "@/lib/schemas"
+import type { Market, SectorFunds as Ranking, Stock } from "@/lib/schemas"
 import { readScreen, toMarket, type Marks } from "@/lib/screen"
 
 type MarketBoardProps = {
   years: Record<Market, Rotation>
   heldIndustries: Record<Market, string[]>
+  funds: Record<Market, Ranking>
   overall: number | null // % of all the clubs' targets that were reached
   initial: Record<Market, Stock[]>
   totals: Record<Market, number>
@@ -26,7 +28,7 @@ type MarketBoardProps = {
 }
 
 /** One market and one industry are chosen for the whole page, in its address. */
-export function MarketBoard({ years, heldIndustries, overall, initial, totals, marks }: MarketBoardProps) {
+export function MarketBoard({ years, heldIndustries, funds, overall, initial, totals, marks }: MarketBoardProps) {
   const query = useQueryText(), screen = useMemo(() => readScreen(query), [query]), { market } = screen
   const [look, setLook] = useQueryState("look", "map")
   const [picked, setPicked] = useQueryState("at", "")
@@ -60,6 +62,7 @@ export function MarketBoard({ years, heldIndustries, overall, initial, totals, m
           </div>
         </div>}
       </Section>
+      <SectorFunds key={market} market={market} ranking={funds[market]} />
       <Section
         id="screener" title="종목 찾기"
         description={market === "KR"

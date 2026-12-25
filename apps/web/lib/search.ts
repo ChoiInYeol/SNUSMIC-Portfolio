@@ -125,6 +125,9 @@ export function findPlaces(places: Place[], typed: string): { places: Place[]; f
   return { places: fits.map((f) => f.place), fit: fits[0]?.fit ?? Infinity }
 }
 
+/** An ETF: it has no rank among the shares and no industry, and no club writes about it. */
+export const isFund = (share: Share) => share.rs == null && !share.industry && share.reports === 0
+
 const RANKED = 5 // an industry has a page when at least this many of its shares are ranked
 
 /** The industries with a page, from the shares themselves: the larger ones first, Korean before American. */

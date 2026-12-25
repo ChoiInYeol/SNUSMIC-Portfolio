@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from verdict.backtest.allweather import SMALLER
+from verdict.market.sector_funds import SUFFIX
 from verdict.prices import marcap
-from verdict.site.catalog import PARKED
+from verdict.site.catalog import PARKED, SECTOR_FUNDS
 from verdict.site.page import num
 from verdict.site.reports import scorecard
 
@@ -12,8 +13,8 @@ FUNDS = PARKED | {small: PARKED[large] for large, small in SMALLER.items()}  # w
 STANDINGS = ("size", "earnings", "book", "roe", "growth", "foreign", "dividend")  # market/publish.py standings()
 
 
-def build_market(rs: dict, names: dict[tuple[str, str], str]) -> tuple[dict, dict]:
-    """Industries with the RS of every share in them, and the share list."""
+def build_market(rs: dict, funds: dict, names: dict[tuple[str, str], str]) -> tuple[dict, dict]:
+    """Industries with the RS of every share in them beside the ranked sector funds, and the share list."""
     stocks = [{
         "market": r["market"], "ticker": r["ticker"], "name": names[r["market"], r["ticker"]], "industry": r["industry"] or None, "rs": round(r["rs"]),
         **{k: None if r[k] is None else round(r[k]) for k in ("rs_month_ago", "rs_12m", "rs_6m", "rs_3m", "rs_1m", *STANDINGS)},
@@ -33,12 +34,14 @@ def build_market(rs: dict, names: dict[tuple[str, str], str]) -> tuple[dict, dic
             "leaders": [{"ticker": s["ticker"], "name": s["name"], "rs": s["rs"]} for s in own[:LEADERS]],
         })
     as_of = max(rs["as_of"].values())
-    return {"as_of": as_of, "as_of_by_market": rs["as_of"], "industries": industries}, {"as_of": as_of, "stocks": stocks}
+    ranking = {market: {"as_of": funds[market]["as_of"], "funds": [{"sector": listed[f["ticker"]][0], "name": listed[f["ticker"]][1], **f} for f in funds[market]["funds"] if f["ticker"] in listed]}
+               for market, listed in SECTOR_FUNDS.items()}
+    return {"as_of": as_of, "as_of_by_market": rs["as_of"], "industries": industries, "funds": ranking}, {"as_of": as_of, "stocks": stocks}
 
 
 def build_universe(rs: dict, stocks: list[dict], rows: list[dict], names: dict[tuple[str, str], str], boards: dict[str, str]) -> dict:
-    """Every share with a page, and the all-weather funds. `symbol` is what Yahoo calls it; a Korean share
-    without one is no longer listed."""
+    """Every share with a page, the all-weather funds and the sector funds. `symbol` is what Yahoo calls it; a Korean
+    share without one is no longer listed."""
     written: dict[tuple, list[dict]] = {}
     for r in rows:
         written.setdefault((r["market"], r["ticker"]), []).append(r)
@@ -54,8 +57,9 @@ def build_universe(rs: dict, stocks: list[dict], rows: list[dict], names: dict[t
             "rs": known.get("rs"), "reports": len(calls), "since": min((c["date"] for c in calls if c["date"]), default=None),
         })
     known = {s["ticker"] for s in shares}
-    shares += [{"market": "US", "ticker": t, "name": name, "industry": None, "symbol": t, "rs": None, "reports": 0, "since": None}
-               for t, name in sorted(FUNDS.items()) if t not in known]
+    funds = {("US", t): name for t, name in FUNDS.items()} | {(market, t): name for market, listed in SECTOR_FUNDS.items() for t, (_, name) in listed.items()}
+    shares += [{"market": market, "ticker": t, "name": name, "industry": None, "symbol": t + SUFFIX[market], "rs": None, "reports": 0, "since": None}
+               for (market, t), name in sorted(funds.items()) if t not in known]
     if len({s["ticker"] for s in shares}) != len(shares):
         raise ValueError("a ticker stands for two shares: pages are addressed by ticker alone")
     return {"as_of": max(rs["as_of"].values()), "shares": shares}

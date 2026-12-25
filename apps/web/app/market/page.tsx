@@ -15,7 +15,7 @@ import { STOCK_PAGE } from "@/lib/stock-rows"
 
 export const metadata: Metadata = {
   title: "시장",
-  description: "국내와 미국에서 지금 강한 업종과 약한 업종을 보고, 조건에 맞는 종목을 찾습니다.",
+  description: "국내와 미국에서 지금 강한 업종과 약한 업종, 업종 ETF 순위를 보고, 조건에 맞는 종목을 찾습니다.",
 }
 
 const STALE_DAYS = 5 // a long weekend apart is normal; more means the data stopped arriving
@@ -47,13 +47,14 @@ export default function MarketPage() {
       <MarketBoard
         years={both(yearOf)}
         heldIndustries={both((market) => [...new Set(ideasData.items.flatMap((i) => (i.market === market && shareOf(i.ticker)?.industry) || []))])}
+        funds={m.funds}
         overall={clubsData.all.hit_rate_pct}
         initial={both((market) => stocksData.stocks.filter((s) => s.market === market).slice(0, STOCK_PAGE))}
         totals={both((market) => stocksData.stocks.filter((s) => s.market === market).length)}
         marks={marks}
       />
       <p className="mt-8 max-w-3xl text-xs/relaxed text-muted-foreground">
-        수익률에 배당은 들어 있지 않습니다. 업종 분류와 주가는 네이버 증권 자료입니다.
+        종목과 업종의 수익률에는 배당이 들어 있지 않고, ETF 수익률에는 분배금이 들어 있습니다. 업종 분류와 종목 주가는 네이버 증권, ETF 주가는 Yahoo Finance 자료입니다.
       </p>
     </>
   )

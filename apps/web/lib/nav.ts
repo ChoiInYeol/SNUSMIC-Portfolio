@@ -12,7 +12,7 @@ export const NAV = [
       { href: "/stats", label: "2배 상승 종목", note: "2배 넘게 오른 종목의 특징", also: ["두 배", "멀티배거"] },
     ],
   },
-  { href: "/market", label: "시장", note: "강한 업종과 조건에 맞는 종목 찾기", also: ["업종", "종목 찾기"], pages: [] },
+  { href: "/market", label: "시장", note: "강한 업종과 업종 ETF, 조건에 맞는 종목 찾기", also: ["업종", "종목 찾기", "ETF", "업종 ETF"], pages: [] },
   {
     href: "/strategy", label: "전략",
     pages: [

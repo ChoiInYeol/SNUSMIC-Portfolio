@@ -24,6 +24,7 @@ flowchart LR
 | 학회 사이트가 바뀌었다 | `verdict/collect/` | `uv run va collect` |
 | 새 전략을 시험한다 | `strategies/*.toml` (코드가 아니라 파일) | [ALPHA-FACTORY.md](ALPHA-FACTORY.md) |
 | 사이트가 따르는 전략을 바꾼다 | `verdict/factory/live.py`의 `FOLLOWED`와 `verdict/site/catalog.py`의 이름 | `uv run python -m verdict.factory.history` 뒤에 `uv run va refresh --from ideas --to export` |
+| 업종 ETF 순위의 ETF를 바꾼다 | `verdict/site/catalog.py`의 `SECTOR_FUNDS` | `uv run va refresh --from sector-funds --to sector-funds` 뒤에 `uv run va refresh --from export --to export` |
 | 미국 지수의 구성 종목이 종목 코드를 바꿨다 | `data/silver/reference/us_index_members.json` | `uv run va factory build POOL`이 시세 없는 종목을 알려 준다 |
 | 화면에 값을 하나 더한다 | `verdict/site/` → `apps/web/lib/schemas.ts` → 화면, 한 번에 | `uv run va refresh --from export --to export` |
 | 전략, 학회, 업종의 표시 이름 | `verdict/site/catalog.py` | 이름이 없으면 export가 실패한다 |

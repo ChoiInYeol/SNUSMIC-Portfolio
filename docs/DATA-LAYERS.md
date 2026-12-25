@@ -43,14 +43,15 @@ data/gold/
   market/rs.json, history.json         종목과 업종의 RS와 순위, 3년의 주별 이력
   market/strengths.json                다른 종목의 RS를 매길 때 견주는 값
   market/index_trend.json              코스피 200과 코스닥 150의 추세와 종목
+  market/sector_funds.json             업종마다 ETF 하나씩(국내 28개, 미국 27개)의 RS 순위, 수익률, 마지막 종가
   market/tests.json, parameters.json   규칙 실험과 설정 격자
   market/factory_years.json            해마다 다시 고른 조건의 성적, 전략 파일마다의 성적 (ALPHA-FACTORY.md)
   market/report_trials.jsonl           2026-12-23까지 시험한 가설의 기록. 닫혔고 지우지 않는다
   ops/health.json                      상태 검사의 기준값
   _cache/ *                            시세 프레임의 사본
 apps/web/data/
-  universe, stocks, rs-history         화면에 있는 2,272종목, RS가 있는 2,005종목, 그 1년 이력
-  market, sectors                      RS와 단계가 있는 업종 116개, 그 3년 이력
+  universe, stocks, rs-history         화면에 있는 종목과 ETF 2,332개, RS가 있는 2,010종목, 그 1년 이력
+  market, sectors                      RS와 단계가 있는 업종 116개와 업종 ETF 순위, 업종의 3년 이력
   calendar                             두 거래소의 휴장일과 특별 거래 시간. 브라우저의 시계가 읽는다
   reports, clubs, stats                리포트, 학회, 특징
   ideas, nav                           전략의 보유와 판단, 일별 값
@@ -109,6 +110,16 @@ uv run python -m verdict.prices.rebuild --out-dir cache/check # 다른 곳에 �
 - **틀린 날**: 분할이 빠졌거나 다른 회사의 값이 섞인 날은 `verdict/market/breaks.json`에 적고 읽을 때 바로잡는다. 미국 전 종목은 Yahoo와, 국내 481종목은 silver와 대조했다.
 - **5분봉**: 국내 2026-12-09, 미국 2026-11-16부터 있다. 그 전은 구할 수 없다.
 - 백테스트는 긴 일봉이 새로 온 밤에 다시 돈다. 직접 돌리려면 `uv run va market --backtest`. 큰 표는 parquet로 두고 필요한 열만 읽는다.
+
+## 업종 ETF
+
+`/market`의 업종 ETF 순위는 저녁 시세 배치의 마지막 단계 `sector-funds`(`verdict/market/sector_funds.py`)가 만든다. ETF 55개의 종가는 Yahoo에서 받는다. 네이버의 ETF 시세는 싣지 않는다.
+
+- **ETF 목록**: `verdict/site/catalog.py`의 `SECTOR_FUNDS`. 2026-12-25에 그 업종만 담는 ETF 중 순자산이 가장 큰 것을 골랐다. 레버리지, 인버스, 커버드콜, 채권을 섞은 것과 상장한 지 1년이 안 된 것은 뺐다.
+  네이버의 국내 ETF 목록(1,206개)과 미국 ETF 목록(큰 것부터 700개)에서 골랐고, 이름만으로 알 수 없는 것은 구성 종목을 보고 업종을 정했다. RISE 네트워크인프라는 72%가 삼성전자, 삼성전기, SK하이닉스, LG이노텍이라 통신장비로 넣지 않았다.
+- **시세**: 상장일부터의 종가가 `silver/prices/IDX_{코드}.csv`에 쌓인다. 분배금을 다시 투자한 값이다. 처음에는 전체를, 그다음부터는 새 날짜만 받는다(55개에 약 17초).
+- **순위**: 전략과 같은 점수(3, 6, 9, 12개월 수익률의 40, 20, 20, 20%)로 매긴다. RS는 그 점수가 같은 시장의 종목들 사이에서 몇 번째인지다. 종목들의 점수는 비공개 자료로 계산해 둔 `market/strengths.json`이고, 저녁에는 하루 전 값이다.
+- **받지 못하면**: ETF 하나가 5거래일 넘게 시세가 없으면 순위에서 빠진다. 한 시장에서 80%를 채우지 못하면 마지막 순위가 남고, 2거래일 이상 밀리면 텔레그램으로 알린다. 저녁 갱신은 멈추지 않는다.
 
 ## 매수 후보의 과거 (비공개)
 

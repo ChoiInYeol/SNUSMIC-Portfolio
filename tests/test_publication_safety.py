@@ -125,6 +125,10 @@ def test_market_data_is_reported_from_the_second_missing_session():
     assert health.warnings_for(metrics, None, now=dt.datetime.fromisoformat("2026-12-23T09:40:00+00:00")) == []
     late = health.warnings_for(metrics, None, now=dt.datetime.fromisoformat("2026-12-24T09:40:00+00:00"))
     assert len(late) == 2 and all("NAVER_STOCK_TOKEN" in note for note in late)
+    funds = {"sector_funds_as_of": {"KR": "2026-12-22", "US": "2026-12-22"}}  # the sector funds come from Yahoo: another log to look at
+    assert health.warnings_for(funds, None, now=dt.datetime.fromisoformat("2026-12-23T09:40:00+00:00")) == []
+    late = health.warnings_for(funds, None, now=dt.datetime.fromisoformat("2026-12-24T09:40:00+00:00"))
+    assert len(late) == 1 and late[0].startswith("한국 업종 ETF 순위 2거래일 지연 (마지막 2026-12-22)") and "sector fund" in late[0]
 
 
 def test_a_month_end_that_was_not_decided_is_reported_the_same_evening():

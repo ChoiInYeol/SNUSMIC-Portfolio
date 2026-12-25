@@ -5,6 +5,28 @@ from __future__ import annotations
 # The funds held while an index does not trend up (backtest/allweather.py), as a reader knows them.
 PARKED: dict[str, str] = {"SPY": "미국 주식", "TLT": "미국 장기채", "IEF": "미국 중기채", "GLD": "금", "DBC": "원자재"}
 
+# One fund for each sector, by its code: the sector, and what the fund is called. Each was the largest, on 2026-12-25, of the
+# funds that hold that sector alone, without leverage, options or debt, and were a year old. verdict/market/sector_funds.py ranks them.
+SECTOR_FUNDS: dict[str, dict[str, tuple[str, str]]] = {
+    "KR": {
+        "396500": ("반도체", "TIGER 반도체TOP10"), "455850": ("반도체 소재·장비", "SOL AI반도체소부장"), "139260": ("IT·전자", "TIGER 200 IT"),
+        "157490": ("인터넷·소프트웨어", "TIGER 소프트웨어"), "487240": ("전력기기", "KODEX AI전력핵심설비"), "0091P0": ("원자력", "TIGER 코리아원자력"),
+        "385510": ("신재생에너지", "KODEX 신재생에너지액티브"), "305720": ("2차전지", "KODEX 2차전지산업"), "091180": ("자동차", "KODEX 자동차"),
+        "466920": ("조선", "SOL 조선TOP3플러스"), "139230": ("중공업", "TIGER 200 중공업"), "449450": ("방산", "PLUS K방산"),
+        "421320": ("우주항공", "PLUS 우주항공"), "445290": ("로봇", "KODEX 로봇액티브"), "117700": ("건설", "KODEX 건설"),
+        "117680": ("철강", "KODEX 철강"), "117460": ("에너지·화학", "KODEX 에너지화학"), "140710": ("해운·항공", "KODEX 운송"),
+        "462900": ("바이오·헬스케어", "KoAct 바이오헬스케어액티브"), "466940": ("은행", "TIGER 은행고배당플러스TOP10"), "102970": ("증권", "KODEX 증권"),
+        "140700": ("보험", "KODEX 보험"), "329200": ("리츠·인프라", "TIGER 리츠부동산인프라"), "228790": ("화장품", "TIGER 화장품"),
+        "438900": ("음식료", "HANARO Fn K-푸드"), "228800": ("여행·레저", "TIGER 여행레저"), "300950": ("게임", "KODEX 게임산업"),
+        "475050": ("엔터테인먼트", "ACE KPOP포커스"),
+    },
+    "US": {ticker: (sector, ticker) for ticker, sector in {
+        "VGT": "기술", "SMH": "반도체", "IGV": "소프트웨어", "CIBR": "사이버보안", "FDN": "인터넷", "BOTZ": "로봇", "XLC": "미디어·통신", "XLF": "금융", "KRE": "지역은행",
+        "XLV": "헬스케어", "IBB": "바이오", "IHI": "의료기기", "XLE": "에너지", "URA": "우라늄·원자력", "XLU": "유틸리티", "GRID": "전력망", "XLI": "산업재", "ITA": "항공·방산",
+        "IYT": "운송", "PAVE": "인프라 건설", "ITB": "주택 건설", "VNQ": "부동산", "XLB": "소재", "GDX": "금광", "COPX": "구리", "XLY": "경기소비재", "XLP": "필수소비재",
+    }.items()},
+}
+
 CLUBS: dict[str, str] = {
     "smic": "서울대 SMIC",
     "yig": "연세대 YIG",

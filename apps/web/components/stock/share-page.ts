@@ -1,7 +1,8 @@
 import "server-only"
 
-import { clubLabel, ideasData, industryOf, reportsData, rsHistoryData, sectorOf, sectorsData, shareOf, stockOf, stocksData } from "@/lib/data"
+import { clubLabel, ideasData, industryOf, marketData, reportsData, rsHistoryData, sectorOf, sectorsData, shareOf, stockOf, stocksData } from "@/lib/data"
 import { compareReports, DEFAULT_SORT } from "@/lib/report-rows"
+import { isFund } from "@/lib/search"
 import { waitingText, weightText } from "@/lib/sizing"
 
 const INDEX = { KS: { key: "KOSPI", label: "코스피" }, KQ: { key: "KOSDAQ", label: "코스닥" }, US: { key: "SP500", label: "S&P 500" } } as const
@@ -16,8 +17,7 @@ export function sharePage(ticker: string) {
     .map((r) => ({ ...r, club_label: clubLabel(r.club).split(" ").at(-1)! }))
   const held = ideasData.items.find((i) => i.ticker === ticker), waiting = ideasData.waiting.find((i) => i.ticker === ticker), priced = held ?? waiting
   const { trend } = ideasData, sector = sectorOf(market, share.industry), history = rsHistoryData.shares[ticker]
-  // Bought as part of the all-weather mix: no rank, no industry, no club writes about it. Its name is what it holds, so its code leads.
-  const fund = share.rs == null && !share.industry && share.reports === 0 && share.market === "US"
+  const { as_of, funds } = marketData.funds[market], ranked = funds.find((f) => f.ticker === ticker), fund = isFund(share)
   return {
     share, reports,
     stock: stockOf(ticker),
@@ -26,10 +26,10 @@ export function sharePage(ticker: string) {
     strategy: held ? { state: "전략 보유", text: `비중 ${weightText(held.weight_pct)}로 보유하고 있습니다.`, as_of: ideasData.as_of }
       : waiting ? { state: "매수 대기", text: `다음에 살 종목입니다. ${waitingText(trend.markets.find((m) => m.market === market)!, trend.average)}`, as_of: ideasData.as_of } : null,
     /** The last close the pipeline published, for the few shares it publishes one for. */
-    close: priced ? { price: priced.price, day: priced.quote_date } : null,
-    fund, title: fund ? ticker : share.name,
-    /** Some US shares are known by their code alone. */
-    named: share.name !== ticker,
+    close: priced ? { price: priced.price, day: priced.quote_date } : ranked ? { price: ranked.close, day: as_of } : null,
+    /** An ETF: what it holds, and its place if it is one of the sector ETFs. The all-weather mix's are named after what they hold, so an American one goes by its code. */
+    fund: fund ? { holds: ranked?.sector ?? (market === "US" && share.name !== ticker ? share.name : null), ranked, of: funds.length } : null,
+    title: fund && market === "US" ? ticker : share.name,
     index: INDEX[market === "US" ? "US" : share.symbol?.endsWith(".KQ") ? "KQ" : "KS"],
     sector: sector && { label: `${share.industry} 업종`, weeks: sectorsData.weeks[market], values: sector.index },
     rsHistory: history && { weeks: rsHistoryData.weeks[market], values: history.match(/../g)!.map(Number) },

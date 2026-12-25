@@ -124,10 +124,20 @@ const Industry = z.object({
 })
 export type Industry = z.infer<typeof Industry>
 
+/** One ETF for each sector. `rank` counts from the strongest; `rs` is where it would stand among the market's shares; returns hold distributions. */
+const SectorFund = z.object({
+  sector: z.string(), ticker: z.string(), name: z.string(), rank: z.number().int().positive(), rank_month_ago: z.number().int().positive().nullable(), rs,
+  return_1m: num, return_3m: num, return_12m: num, close: num.positive(),
+})
+export type SectorFund = z.infer<typeof SectorFund>
+const SectorFunds = z.object({ ...envelope, funds: z.array(SectorFund).min(1) })
+export type SectorFunds = z.infer<typeof SectorFunds>
+
 export const MarketSchema = z.object({
   ...envelope,
   as_of_by_market: z.object({ KR: day, US: day }),
   industries: z.array(Industry).min(1),
+  funds: z.object({ KR: SectorFunds, US: SectorFunds }),
 })
 
 const rank = z.number().int().min(1).max(99).nullable() // percentile in the market: 99 is cheapest, most profitable, fastest growing…
