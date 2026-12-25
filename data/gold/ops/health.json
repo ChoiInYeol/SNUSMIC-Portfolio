@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-24",
+ "checked_at": "2026-12-25",
  "manifest_pdfs": 2492,
  "transcripts_md": 1718,
  "parsed_rows": 1716,
@@ -9,17 +9,19 @@
  "doubtful_reports": [],
  "latest_bar": {
   "KR": "2026-12-24",
-  "US": "2026-12-23"
+  "US": "2026-12-24"
  },
  "report_performance_json_valid": true,
  "aux_json_invalid": [],
  "shape_issues": [],
- "source_status_failures": [],
+ "source_status_failures": [
+  "voera"
+ ],
  "strategy_as_of": "2026-12-24",
  "late_prices": [],
  "market_as_of": {
-  "KR": "2026-12-23",
-  "US": "2026-12-22"
+  "KR": "2026-12-24",
+  "US": "2026-12-23"
  },
  "trend_due": "2026-12-30"
 }

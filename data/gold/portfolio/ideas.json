@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-24",
- "usdkrw": 1336.33,
+ "usdkrw": 1336.25,
  "decision": [],
  "trend": {
   "up": false,
@@ -32,56 +32,56 @@
    "market": "US",
    "ticker": "SPYM",
    "name": "SPYM",
-   "price": 86.42,
-   "quote_date": "2026-12-23",
+   "price": 87.07,
+   "quote_date": "2026-12-24",
    "reason": "미국 주식",
    "weight_pct": 30.0,
    "rs": null,
-   "traded_krw": 2328538000000.0
+   "traded_krw": 2223082000000.0
   },
   {
    "market": "US",
    "ticker": "TLT",
    "name": "TLT",
-   "price": 79.89,
-   "quote_date": "2026-12-23",
+   "price": 79.67,
+   "quote_date": "2026-12-24",
    "reason": "미국 장기채",
    "weight_pct": 40.0,
    "rs": null,
-   "traded_krw": 3808005000000.0
+   "traded_krw": 3661126000000.0
   },
   {
    "market": "US",
    "ticker": "IEF",
    "name": "IEF",
-   "price": 90.75,
-   "quote_date": "2026-12-23",
+   "price": 90.73,
+   "quote_date": "2026-12-24",
    "reason": "미국 중기채",
    "weight_pct": 15.0,
    "rs": null,
-   "traded_krw": 1236930000000.0
+   "traded_krw": 1189739000000.0
   },
   {
    "market": "US",
    "ticker": "GLDM",
    "name": "GLDM",
-   "price": 71.56,
-   "quote_date": "2026-12-23",
+   "price": 71.79,
+   "quote_date": "2026-12-24",
    "reason": "금",
    "weight_pct": 7.5,
    "rs": null,
-   "traded_krw": 441103000000.0
+   "traded_krw": 412227000000.0
   },
   {
    "market": "US",
    "ticker": "DBC",
    "name": "DBC",
-   "price": 28.44,
-   "quote_date": "2026-12-23",
+   "price": 28.3,
+   "quote_date": "2026-12-24",
    "reason": "원자재",
    "weight_pct": 7.5,
    "rs": null,
-   "traded_krw": 26379000000.0
+   "traded_krw": 26378000000.0
   }
  ],
  "waiting": [
@@ -122,12 +122,12 @@
    "market": "US",
    "ticker": "RBRK",
    "name": "RBRK",
-   "price": 141.25,
-   "quote_date": "2026-12-23",
+   "price": 142.82,
+   "quote_date": "2026-12-24",
    "reason": "SMIC 매수 리포트 2026.12.02",
    "weight_pct": 5.0,
    "rs": 98,
-   "traded_krw": 570609000000.0
+   "traded_krw": 655424000000.0
   },
   {
    "market": "KR",
@@ -166,12 +166,23 @@
    "market": "US",
    "ticker": "PGNY",
    "name": "PGNY",
-   "price": 37.85,
-   "quote_date": "2026-12-23",
+   "price": 38.34,
+   "quote_date": "2026-12-24",
    "reason": "SMIC 매수 리포트 2026.12.02",
    "weight_pct": 5.0,
    "rs": 96,
-   "traded_krw": 55376000000.0
+   "traded_krw": 53925000000.0
+  },
+  {
+   "market": "US",
+   "ticker": "RBLX",
+   "name": "RBLX",
+   "price": 77.61,
+   "quote_date": "2026-12-24",
+   "reason": "SMIC 매수 리포트 2026.12.02",
+   "weight_pct": 5.0,
+   "rs": 95,
+   "traded_krw": 978146000000.0
   },
   {
    "market": "KR",
@@ -183,17 +194,6 @@
    "weight_pct": 5.0,
    "rs": 94,
    "traded_krw": 3205000000.0
-  },
-  {
-   "market": "KR",
-   "ticker": "007700",
-   "name": "F&F홀딩스",
-   "price": 20950.0,
-   "quote_date": "2026-12-24",
-   "reason": "SMIC 매수 리포트 2026.06.10",
-   "weight_pct": 5.0,
-   "rs": 90,
-   "traded_krw": 969000000.0
   }
  ],
  "record": {
@@ -207,12 +207,12 @@
  "track": null,
  "evidence": {
   "start": "2020-01-02",
-  "cagr_pct": 22.1,
-  "mdd_pct": -30.6,
+  "cagr_pct": 22.0,
+  "mdd_pct": -30.7,
   "index_cagr_pct": 16.0,
   "index_mdd_pct": -48.0,
-  "low": -11.6,
-  "high": 21.9,
+  "low": -11.7,
+  "high": 21.8,
   "made": "2026-12-23"
  },
  "indices": {
@@ -238,32 +238,32 @@
   ],
   "SP500": [
    {
-    "day": "2026-12-22",
-    "close": 7318.07
-   },
-   {
     "day": "2026-12-23",
     "close": 7378.44
+   },
+   {
+    "day": "2026-12-24",
+    "close": 7430.93
    }
   ],
   "NASDAQ100": [
    {
-    "day": "2026-12-22",
-    "close": 27528.26
-   },
-   {
     "day": "2026-12-23",
     "close": 27865.04
+   },
+   {
+    "day": "2026-12-24",
+    "close": 28003.51
    }
   ],
   "USDKRW": [
    {
-    "day": "2026-12-22",
-    "close": 1331.51
-   },
-   {
     "day": "2026-12-23",
     "close": 1336.33
+   },
+   {
+    "day": "2026-12-24",
+    "close": 1336.25
    }
   ]
  }
