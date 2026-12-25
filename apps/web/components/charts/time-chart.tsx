@@ -57,36 +57,38 @@ export function TimeChart({ label, dates, series, format, scale = "linear", stat
   const fallen = useMemo(() => (falls ? series.map((s) => (s.pane ? null : fallsFrom(s.values, view.from))) : null), [falls, series, view.from])
   const drawing = { label, series, format, scale, falls, timeline }
   const said = (s: TimeSeries) => { const value = valueOn(s, at, view.from, scale); return value == null ? "–" : isChange(s, scale) ? <Signed value={value} /> : textOf(s, value, format) }
+  const list = (of: TimeSeries[]) => (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="범례">
+      {of.map((s) => <li key={s.key} className="flex items-center gap-1.5"><Name of={s} /><span className="font-medium tabular-nums">{said(s)}</span></li>)}
+    </ul>
+  )
 
   return (
     <figure className="flex min-w-0 flex-col gap-3">
       <figcaption className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-xs text-muted-foreground tabular-nums">
-            {date(dates[at])}{point == null && scale === "percent" && <> ({date(dates[view.from])}부터)</>}
+            {point == null && scale === "percent" ? `${date(dates[view.from])}부터 ${date(dates[at])}까지` : date(dates[at])}
           </span>
-          {stats || falls ? (
+          {stats || falls ? <>
             <table className="w-fit text-xs [&_td]:ps-3 [&_td]:text-right [&_th]:ps-3 [&_th]:text-right [&_th]:font-normal [&_thead]:text-muted-foreground">
               <caption className="sr-only">{label}, {date(dates[view.from])}부터 {date(dates[view.to])}까지</caption>
               <thead>
-                <tr className="[&>th]:whitespace-nowrap"><td /><th scope="col">{scale === "percent" ? "수익률" : "값"}</th>{falls && <th scope="col">고점 대비</th>}{stats && <><th scope="col">CAGR</th><th scope="col">MDD</th></>}</tr>
+                <tr className="align-bottom [&>th]:whitespace-nowrap"><td /><th scope="col">{scale === "percent" ? "수익률" : "값"}</th>{falls && <th scope="col">고점 대비</th>}{stats && <><th scope="col">연평균<br />(CAGR)</th><th scope="col">최대 낙폭<br />(MDD)</th></>}</tr>
               </thead>
               <tbody>
-                {series.map((s, i) => (
+                {series.map((s, i) => !s.pane && (
                   <tr key={s.key}>
                     <th scope="row" className="ps-0! text-left!"><Name of={s} /></th>
                     <td className="font-medium">{said(s)}</td>
-                    {falls && <td>{!s.pane && pct(fallen![i]![at])}</td>}
-                    {stats && <><td>{!s.pane && <Signed value={measured![i]?.cagr} />}</td><td>{!s.pane && pct(measured![i]?.mdd)}</td></>}
+                    {falls && <td>{pct(fallen![i]![at])}</td>}
+                    {stats && <><td><Signed value={measured![i]?.cagr} /></td><td>{pct(measured![i]?.mdd)}</td></>}
                   </tr>
                 ))}
               </tbody>
             </table>
-          ) : (
-            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="범례">
-              {series.map((s) => <li key={s.key} className="flex items-center gap-1.5"><Name of={s} /><span className="font-medium tabular-nums">{said(s)}</span></li>)}
-            </ul>
-          )}
+            {series.some((s) => s.pane) && list(series.filter((s) => s.pane))}
+          </> : list(series)}
           {shade && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><span aria-hidden className="h-3 w-4 rounded-[2px] opacity-15" style={{ background: `var(${shade.color ?? "--up"})` }} />{shade.label}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

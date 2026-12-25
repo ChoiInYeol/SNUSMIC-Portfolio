@@ -35,7 +35,7 @@ gh run list --limit 10
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | 상태 경고, 실패 알림, 저녁 알림 |
 | `TELEGRAM_ALLOWED_CHAT_IDS`, `TELEGRAM_ALLOWED_USER_ID` | 봇 명령을 받을 대상 |
 | `TELEGRAM_ACTIONS_TOKEN` | 예약 라우트와 봇이 워크플로를 시작할 때 쓴다. 이 저장소의 Actions 쓰기 권한만 |
-| `NAVER_STOCK_TOKEN` | 비공개 naver-stock 릴리스를 읽는다. 그 저장소의 Contents 읽기 권한만. 만료되면 시장 화면이 옛 값으로 남고 상태 검사가 알린다 |
+| `NAVER_STOCK_TOKEN` | 비공개 naver-stock 릴리스를 읽는다. 그 저장소의 Contents 읽기 권한만. 만료되면 시장 화면이 옛 값으로 남고 전략은 새로 판단하지 못한다. 상태 검사가 알린다 |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | CI에서 빌드하고 배포한다 |
 
 ## 게시를 막는 것
@@ -45,7 +45,7 @@ gh run list --limit 10
 3. 화면 자료의 형식(zod). export 직후와 빌드에서 본다. 따로 확인하려면 `npm run check:data`.
 
 텔레그램으로 알리기만 하는 것: 시세가 하루라도 늦음, 시장 자료가 2거래일 이상 늦음(naver-stock은 이 검사 뒤에 적재하므로 하루는 늘 늦다), 수집 실패,
-파싱 이슈 15행 이상 증가, 전략 종목의 시세 누락, 판단일의 종가가 판단에 들어가지 않음.
+파싱 이슈 15행 이상 증가, 전략 종목의 시세 누락, 판단일이 지났는데 판단하지 못함.
 
 ```bash
 uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 진단
@@ -59,13 +59,14 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
   `gh release download marcap-2026-12-11 -R ChoiInYeol/marcap-backup -D cache/marcap --clobber`. KRX 자료라 공개하지 않는다.
 - 지수 구성종목과 지수 값(`cache/naver/index.sqlite`)은 비공개 `naver-stock`의 릴리스 `index`가 정본이다.
 - `cache/naver/history.parquet`는 `history.sqlite`에서 만든 사본이다. 지워도 된다.
-- 캐시가 모두 없으면 약 900종목을 처음부터 받는다(약 20분). 결과는 같아야 한다.
+- 캐시가 모두 없으면 약 1,000종목을 처음부터 받는다(약 20분). 결과는 같아야 한다.
 - Yahoo는 2026-12-23부터 마지막으로 끝난 거래일이나 그 전날의 일봉을 비워 두곤 한다. 그날은 시간봉으로 만들어 쓰고(`verdict/prices/yahoo.py`),
   공식 일봉이 나오면 바꾼다. 종가는 Yahoo가 따로 알려 주는 공식 종가이고, 거래량은 마감 동시호가가 빠져 실제보다 적다. 배치 로그에 몇 종목을 그렇게 만들었는지 나온다.
   지수에서는 며칠 전 종가를 전일 종가로 알려 준 적이 있다. 그래서 이미 저장한 날은 다시 만들지 않고, 처음 만드는 날에 그런 값이 오면 마지막 체결가를 쓴다.
 - 시간봉 요청이 거절되면 20초와 90초 뒤 다시 묻는다. 끝내 못 받은 종목은 그날을 비워 둔다. 직전 종가를 그날 가격으로 쓰지 않는다. 다음 실행이 종목마다
   마지막으로 가진 날부터 채우고, 전략의 종목이면 상태 경고에 이름이 나온다. 국내 거래정지는 KRX 목록의 거래량이 0일 때만 인정한다.
-- Yahoo는 짧은 시간의 많은 요청을 막는다(약 2,000건에서 확인). 지수를 먼저 받고, 국내 종목이 5% 넘게 빠지면 1분과 3분 뒤 다시 받는다. 그래도 안 되면 저장된
+- Yahoo는 짧은 시간의 많은 요청을 막는다(약 2,000건에서 확인). 저녁마다 묻는 것은 국내 약 700종목과 미국 약 140종목이고(새 전략의 첫 저녁은 약 180종목), 마지막 일봉이 비어 있으면 한 번씩 더 묻는다.
+  그래서 미국 지수의 구성 종목은 강한 종목만 받는다([STRATEGY.md](STRATEGY.md#규칙)). 지수를 먼저 받고, 국내 종목이 5% 넘게 빠지면 1분과 3분 뒤 다시 받는다. 그래도 안 되면 저장된
   시세를 유지하고 알린다. 국내는 상장 종목의 95%에 값이 있는 날만 쓴다. 일부만 섞지 않는다.
 
 ## 장애 대응
@@ -76,6 +77,7 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
 | 텔레그램 "갱신 실패" | 알림의 `실패 단계` | 위와 같다 |
 | "한국(미국) 시세 N거래일 지연" | 시세 배치 로그의 `KR prices:`, `US prices:`, `Yahoo left …`와 `::warning::` | Yahoo 제한이면 나중에 다시. `KRX listing … unavailable`이 이어지면 `fdr_krx_data_cache` 저장소가 살아 있는지 확인 |
 | "전략 종목의 시세 누락" | 시세 배치 로그의 `Yahoo refused …` | `refresh-daily`를 다시 실행하면 빠진 종목만 채운다. 며칠 이어지면 그 종목이 거래정지인지 확인 |
+| "판단일(…)의 종가로 아직 판단하지 않음" | 갱신 로그의 `nothing is decided …`에 무엇이 모자란지 적혀 있다 | 토큰이 만료됐으면 새로 등록. naver-stock이 늦었거나 Yahoo가 막았으면 나중에 `refresh-daily`를 다시 실행. 두어도 다음 저녁에 다시 판단하고, 그때도 원래 판단일의 종가를 쓴다([STRATEGY.md](STRATEGY.md#자료가-모자란-날)) |
 | "RS와 업종 자료 N거래일 지연" | 갱신 로그의 `[market]` 줄, naver-stock의 `daily` 실행 | 토큰이 만료됐으면 새로 등록. 적재가 실패했으면 naver-stock에서 다시 실행 |
 | `marcap-…parquet is missing` | Actions 캐시가 지워짐 | 개발 PC에 백업을 복원하고 캐시를 다시 채운다 |
 | "… 감소" | `data/gold/ops/health.json`과 비교 | 중복 제거처럼 의도한 감소면 새 값으로 커밋 |

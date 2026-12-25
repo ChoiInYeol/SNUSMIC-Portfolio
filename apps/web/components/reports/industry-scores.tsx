@@ -41,8 +41,8 @@ export function IndustryScores({ rows, few, average, caption }: {
     return x === null ? 1 : y === null ? -1 : (turned ? x - y : y - x) || b.reports - a.reports
   })
   const shown = all || small ? kept : kept.slice(0, FIRST), large = rows.filter((i) => i.reports >= few).length, years = rows.some((i) => i.year !== null)
-  const head = (label: string, key: string, className?: string, children?: React.ReactNode) => (
-    <SortHead label={label} desc={by === key ? !turned : null} onSort={() => press(key)} className={className}>{children}</SortHead>
+  const head = (label: string, key: string, className?: string, children?: React.ReactNode, detail?: string) => (
+    <SortHead label={label} detail={detail} desc={by === key ? !turned : null} onSort={() => press(key)} className={className}>{children}</SortHead>
   )
   /** Puts the industry in the filters and goes to the list, for the keyboard too. */
   function open(i: IndustryScore) {
@@ -64,15 +64,15 @@ export function IndustryScores({ rows, few, average, caption }: {
               <TableHead scope="col" className="w-30 md:w-48">업종</TableHead>
               {head("리포트", "count", "hidden w-20 md:table-cell")}
               {head("목표가 도달률", "hit", "text-left", <Scale domain={RATE} ticks={[0, 100]} format={(v) => pct(v, 0, false)} mark={average === null ? undefined : { value: average, label: `평균 ${pct(average, 0, false)}` }} className="me-11 mt-0.5" />)}
-              {head("현재 수익률 중앙값", "return", "hidden text-left md:table-cell", <Scale domain={CHANGE} ticks={[-100, 100]} format={(v) => pct(v, 0)} mark={{ value: 0, label: "0%" }} className="me-16 mt-0.5" />)}
-              {head("수익률", "return", "w-19 md:hidden")}
-              {years && head("1년 수익률", "year", "hidden w-26 md:table-cell")}
+              {head("현재 수익률 (가운데 값)", "return", "hidden text-left md:table-cell", <Scale domain={CHANGE} ticks={[-100, 100]} format={(v) => pct(v, 0)} mark={{ value: 0, label: "0%" }} className="me-16 mt-0.5" />)}
+              {head("현재 수익률", "return", "w-25 md:hidden", undefined, "가운데 값")}
+              {years && head("1년 뒤 수익률", "year", "hidden w-28 md:table-cell", undefined, "가운데 값")}
             </TableRow>
           </TableHeader>
           <TableBody>
             {shown.map((i) => {
               const thin = i.reports < THIN, tone = direction(i.change?.mid)
-              const count = <button type="button" onClick={() => open(i)} className="tap-area rounded-xs tabular-nums underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{num(i.reports)}건<span className="sr-only"> 보기</span></button>
+              const count = <button type="button" onClick={() => open(i)} className="tap-area rounded-xs tabular-nums underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{num(i.reports)}건<span className="sr-only"> 목록 보기</span></button>
               return (
                 <TableRow key={industryKey(i.market, i.name ?? "")} className={cn("h-9", i.reports < few && "text-muted-foreground")}>
                   <th scope="row" className="p-2 text-left font-medium [overflow-wrap:anywhere]">
@@ -83,7 +83,7 @@ export function IndustryScores({ rows, few, average, caption }: {
                   <TableCell className="hidden text-right md:table-cell">{count}</TableCell>
                   <TableCell className="h-9 px-2 py-0">
                     <span className="flex h-full items-center"><Interval span={i.hit} domain={RATE} mark={average} hollow={thin} /><Number wide="w-11">{i.hit ? pct(i.hit.mid, 0, false) : "–"}</Number></span>
-                    {i.hit?.range && <span className="sr-only">95% 구간 {pct(i.hit.range[0], 0, false)}에서 {pct(i.hit.range[1], 0, false)}</span>}
+                    {i.hit?.range && <span className="sr-only">실제로는 {pct(i.hit.range[0], 0, false)}에서 {pct(i.hit.range[1], 0, false)} 사이일 수 있음</span>}
                   </TableCell>
                   <TableCell className="hidden h-9 px-2 py-0 md:table-cell">
                     <span className="flex h-full items-center"><Interval span={i.change} domain={CHANGE} mark={0} tone={tone === "flat" ? "plain" : tone} hollow={thin} /><Number wide="w-16"><Signed value={i.change?.mid} /></Number></span>
@@ -97,8 +97,8 @@ export function IndustryScores({ rows, few, average, caption }: {
         </Table>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {!small && large > FIRST && <Button variant="outline" size="sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "접기" : `${large}개 모두 보기`}</Button>}
-        {rows.length > large && <Toggle variant="outline" size="sm" className="h-6 rounded-full px-2 text-xs/relaxed" pressed={small} onPressedChange={setSmall}>{few}건 미만 포함 ({rows.length - large}개)</Toggle>}
+        {!small && large > FIRST && <Button variant="outline" size="sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "접기" : `업종 ${large}개 모두 보기`}</Button>}
+        {rows.length > large && <Toggle variant="outline" size="sm" className="h-6 rounded-full px-2 text-xs/relaxed" pressed={small} onPressedChange={setSmall}>리포트 {few}건 미만 업종도 보기 ({rows.length - large}개)</Toggle>}
       </div>
     </div>
   )

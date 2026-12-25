@@ -6,6 +6,7 @@ import json
 import requests
 
 from verdict import lake
+from verdict.portfolio import ideas
 from verdict.telegram import card, delivery, orders
 
 
@@ -62,21 +63,38 @@ def test_the_picture_goes_out_only_on_the_evening_of_its_close(tmp_path, monkeyp
     path.write_text(json.dumps({"as_of": "2026-12-30", "decision": ["변경 없음."]}), encoding="utf-8")
     assert sent(31, 9)  # the month's decision still goes out before Seoul opens on the 4th
     assert orders.tonight(dt.datetime(2027, 1, 4, 11, tzinfo=orders.KST)) is None
+    drawn = []
+    monkeypatch.setattr(orders, "pictures", lambda *ways: "picture")
+    monkeypatch.setattr(orders, "preview", drawn.append)
+    assert orders.main(["--dry-run", "--now", "2026-12-30T19:10"]) == 0 and drawn == ["picture"]  # Seoul's time
 
 
 def test_the_picture_says_what_to_hold_and_what_changes(monkeypatch):
     drawn = []
     monkeypatch.setattr(card, "render", lambda cards: drawn.extend(cards) or [b"png"])
     fund = {"market": "US", "ticker": "SPYM", "name": "SPYM", "price": 100.0, "quote_date": "2026-12-21", "reason": "미국 주식", "weight_pct": 30, "rs": None}
-    share = {**fund, "market": "KR", "ticker": "000001", "name": "가나", "price": 1000.0, "reason": "STAR 매수 리포트", "rs": 91}
-    part = {"up": False, "next": "2026-12-30"}
-    doc = {"as_of": "2026-12-22", "usdkrw": 1400, "decision": [], "items": [fund], "waiting": [share],
-           "trend": {"up": False, "next": "2026-12-30", "gap": -12.9, "as_of": "2026-12-22", "average": 100, "parts": [part] * 4}}
-    orders.card(doc)
-    assert "오늘 할 일 없음. 다음 판단 12월 30일(수)" in drawn[0] and "올웨더 보유. 코스피는 100일선보다 12.9% 낮음" in drawn[0] and "미국 12월 21일(월) 종가" in drawn[0]
-    assert "<b>21주</b>" in drawn[0] and "상승장이 되면 살 종목" in drawn[0] and "가나" in drawn[0]  # 300만원 at $100 and 1,400 won, costs included
-    assert "SPYM 21주" in orders.text(doc)[0]
-    orders.card({**doc, "decision": ["팔 종목: 가나"], "waiting": [], "trend": {**doc["trend"], "parts": [part, part, part, {**part, "up": True}]}})
-    assert "매매할 것이 있습니다." in drawn[1] and "팔 종목: 가나" in drawn[1] and "자금의 4분의 1은 RS 상위 종목" in drawn[1] and "상승장이 되면" not in drawn[1]
-    orders.card({**doc, "trend": {**doc["trend"], "next": "2026-12-21"}})
-    assert "자료 갱신을 기다립니다" in drawn[2]
+    share = {**fund, "market": "KR", "ticker": "000001", "name": "가나", "price": 1000.0, "reason": "코스피 200", "weight_pct": 5, "rs": 91}
+    kospi, sp500 = {"market": "KR", "index": "KOSPI", "up": False, "gap": -12.9}, {"market": "US", "index": "SP500", "up": True, "gap": 1.2}
+    doc = {"as_of": "2026-12-22", "usdkrw": 1400, "decision": [], "items": [fund, {**fund, "name": "TLT", "weight_pct": 70}], "waiting": [share, {**share, "market": "US", "name": "라"}],
+           "trend": {"average": 100, "next": "2026-12-30", "markets": [kospi, sp500], "parts": [{"next": "2026-12-30", "stocks_pct": 0}] * 4}}
+
+    def picture(**changes):
+        orders.card({**doc, **changes})
+        return drawn[-1].replace("&amp;", "&")
+    quiet = picture()
+    assert "매매 없음. 다음 판단일 12월 30일(수)" in quiet and "보유: 올웨더 100%" in quiet and "한국 12월 22일(화), 미국 12월 21일(월) 종가" in quiet
+    assert "코스피가 100일선보다 12.9% 낮아 국내 종목은 사지 않습니다." in quiet and "S&P 500이 100일선보다 1.2% 높아 미국 종목을 살 수 있습니다." in quiet
+    assert "국내 매수 대기 종목: 가나. 판단일 종가에 코스피가 100일선보다 높으면 순서대로 삽니다." in quiet and "미국 매수 대기 종목: 라. 판단일에 새로 살 종목이 필요하면 순서대로 삽니다." in quiet
+    assert "<b>213주</b>" in quiet and "미국 주식 ETF" in quiet and orders.RS not in quiet  # 3,000만원 at $100 and 1,400 won, costs included
+    assert "SPYM 213주 (30%, 미국 주식 ETF)" in orders.text(doc)[0]
+
+    held = picture(items=[share, {**share, "market": "US", "name": "라", "price": 4000.0}, {**fund, "weight_pct": 90}], waiting=[], decision=["자금의 25%를 새로 판단했습니다.", "새로 살 종목: 가나"])
+    assert "매매 있음." in held and "새로 살 종목: 가나" in held and "보유: 국내 종목 5%, 미국 종목 5%, 올웨더 90%" in held and "매수 대기" not in held
+    assert "코스피가 100일선보다 12.9% 낮습니다. 판단일 종가에도 낮으면 국내 종목을 팝니다." in held and "높아 미국 종목을 보유합니다." in held
+    assert "RS 91, 코스피 200" in held and orders.RS in held and "1주 미만" in held  # a share at $4,000 costs more than 5% of 1억원
+    assert "매매 없음." in picture(decision=["자금의 25%를 새로 판단했습니다.", "변경 없음. 올웨더를 계속 보유합니다."])
+    assert "매매 없음. 판단에 필요한 자료를 기다립니다." in picture(decision=[ideas.WAITS], trend={**doc["trend"], "next": "2026-12-22"})
+
+
+def test_the_site_and_the_message_agree_on_what_asks_for_a_trade():
+    assert f"/{orders.QUIET.pattern}/" in (lake.ROOT / "apps" / "web" / "lib" / "sizing.ts").read_text(encoding="utf-8")

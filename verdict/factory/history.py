@@ -1,84 +1,114 @@
 """The followed strategy's daily value since 2020, beside what a reader could have held instead.
 
-The rule is run again each evening on the reports and prices known now, by the engine and at the costs of every backtest.
-From the evening its first decisions were published, the line goes on with those (factory/track.py): a report or a price
-corrected later must not change what the rule is said to have earned since.
+Until the rule was published the line is a backtest, run once on every share that was in the pool at the time and kept in
+data/gold/strategy/backtest.json: that takes private prices, and running it again would change what had been shown. From
+there the line goes on with what was decided and published (factory/track.py). A session once shown keeps its value, but
+for the last one, on which New York had not closed yet.
+
+    uv run python -m verdict.factory.history    # once, before the first evening of a new rule
 """
 from __future__ import annotations
 
-import numpy as np
+import datetime as dt
+import json
+import sys
+
 import pandas as pd
 
 from verdict import lake
-from verdict.backtest import costs
 from verdict.backtest.config import SIM_START
-from verdict.factory import study, track
-from verdict.factory.engine import engine
-from verdict.factory.expr import Formulas
-from verdict.factory.live import Quotes
-from verdict.factory.spec import Plan
-from verdict.prices.indices import load_kospi, load_kospi_total_return, load_usdkrw
+from verdict.factory import live, panel, spec, study, track
+from verdict.files import replace_atomic
+from verdict.portfolio.idea_record import LIST, logs
+from verdict.prices.calendars import month_ended
+from verdict.prices.indices import load_kospi_total_return, load_usdkrw
 
 IN_DOLLARS = ("NASDAQ100", "SP500", "US_TOP10")
+MONTHS = 24  # of decisions, to know what is held at the end: a share stays while it is strong, but not for two years on nothing
 
 
-def backtest(plan: Plan, quotes: Quotes) -> pd.Series:
-    """What 1 put in the day before SIM_START was worth each day. Each part of the money decides at its own day after a
-    month's last Korean session, as on the published list."""
-    days, f = quotes.days, Formulas(quotes.fields, quotes.member)
-    ok = quotes.member.copy()
-    for test in plan.filters:
-        ok &= f.test(test)
-    score, up = np.where(ok, np.broadcast_to(f(plan.score), ok.shape), np.nan), f.test(plan.market)[:, 0]
-    seoul = np.flatnonzero(days.isin(load_kospi().index))
-    month, first = days[seoul].to_period("M"), int(days.searchsorted(pd.Timestamp(SIM_START)))
-    ends, funds, zero = np.flatnonzero(month[1:] != month[:-1]), track.parked(days), np.zeros(ok.shape)
-    runs = []
+def backtest(found: spec.Spec) -> dict:
+    """The line on the panel, at 100 the day before SIM_START, and what each part of the money holds at its end."""
+    plan, p = found.plan(), panel.load(found.doc["universe"])
+    values = pd.Series(study.run(plan)["values"], index=p.days[p.first:])
+    own = 100 * values[pd.Timestamp(SIM_START):] / values[:pd.Timestamp(SIM_START) - pd.Timedelta(days=1)].iloc[-1]
+    return {"made": found.doc["made"], "panel": p.id, "parts": standing(plan, p), "dates": [_before(own), *(f"{d:%Y-%m-%d}" for d in own.index)],
+            "values": [100.0, *(round(float(v), 2) for v in own)]}
+
+
+def standing(plan: spec.Plan, p: panel.Panel) -> list[dict]:
+    """The decision of each part of the money that stands at the panel's end, worked out month by month."""
+    rows, out = slice(-(MONTHS * 21 + 2 * 252), None), []
+    quotes = live.Quotes(p.days[rows], p.shares, {k: p.fields[k][rows] for k in ("close", "high", "report_age", "in_index", "home")}, p.member[rows],
+                         p.trade_open[rows], p.trade_close[rows], p.dead[rows], panel.sessions(p.days[rows], p.shares))
     for after in plan.after:
-        at = seoul[(ends + after)[ends + after < len(seoul)]]
-        decides, last = np.zeros(len(days), bool), np.searchsorted(at, np.arange(len(days)), side="right") - 1
-        decides[at] = True
-        on = np.where(last >= 0, up[at[np.maximum(last, 0)]], False).astype(float)
-        runs.append(engine()(quotes.opened, quotes.won, score, zero.astype(bool), quotes.dead, zero, np.full(ok.shape, np.nan), decides, on, funds, plan.hold, plan.size,
-                             max(plan.hold, round(plan.hold * plan.keep)), plan.reweight, plan.refill, 0.0, 0.0, 0, 0, costs.BASE.buy, costs.BASE.sell, costs.BASE.park, first))
-    return pd.Series(study.combined(runs, days[first:])[0], index=days[first:])
+        days, held = [month_ended(p.days[-1].date(), after)], ()
+        while len(days) < MONTHS:
+            days.append(month_ended(days[-1] - dt.timedelta(days=1), after))
+        for day in reversed(days):
+            held = live.decide(plan, quotes.until(day), set(held)).shares
+        out.append({"after": after, "day": days[0].isoformat(), "shares": list(held)})
+    return out
 
 
-def line(plan: Plan, quotes: Quotes, lived: dict | None) -> pd.Series:
-    """The backtest up to the evening of the first published decisions, then what `lived` (track.follow) says they earned."""
-    values = backtest(plan, quotes)
-    if lived is None:
-        return values
-    before = values[:pd.Timestamp(lived["since"])]
-    return pd.concat([before, before.iloc[-1] * (1 + pd.Series(lived["rule"], index=pd.to_datetime(lived["dates"])) / 100)])
+def past() -> dict:
+    return json.loads(lake.GOLD_BACKTEST.read_text(encoding="utf-8"))
+
+
+def line(plan: spec.Plan, past: dict, records: list[dict], quotes: live.Quotes) -> pd.Series:
+    """The backtest to its end, then what followed. The sessions shown before stay as they were."""
+    nav, frozen = json.loads(lake.GOLD_NAV.read_text(encoding="utf-8")), pd.Series(past["values"], index=pd.to_datetime(past["dates"]))
+    shown = pd.Series(nav["strategies"].get(LIST), index=pd.to_datetime(nav["dates"]))
+    kept = shown[shown.index < min(shown.index[-1], quotes.days[-1])]
+    if len(kept) < len(frozen) or not kept.iloc[:len(frozen)].equals(frozen):  # the line of another rule, or of this one's first evening
+        kept = frozen
+    end = {"as_of": past["dates"][-1], "decided": {LIST: past["parts"]}}
+    earned = track.follow(plan, [end, *(r for r in records if r["as_of"] > end["as_of"])], quotes)
+    return pd.concat([kept, (kept.iloc[-1] * earned[earned.index > kept.index[-1]] / earned[:kept.index[-1]].iloc[-1]).round(2)])
 
 
 def rivals(days: pd.DatetimeIndex) -> dict[str, pd.Series]:
-    """The KOSPI and the lines of prices/benchmarks.py, distributions reinvested, in won: 1 at the last close before `days`."""
-    before = days[0] - pd.Timedelta(days=1)
+    """The KOSPI and the lines of prices/benchmarks.py, distributions reinvested, in won: 100 on the first of `days`."""
     known, dollar = pd.read_csv(lake.GOLD_BENCHMARKS, index_col=0, parse_dates=True), load_usdkrw().dropna()
 
     def on_days(series: pd.Series) -> pd.Series:
-        return series.reindex(series.index.union([before, *days])).ffill()
+        return series.reindex(series.index.union(days)).ffill()[days]
     out = {}
     for name, own in {"KOSPI": load_kospi_total_return(), **{name: known[name].dropna() for name in known}}.items():
         worth = on_days(own) * (on_days(dollar) if name in IN_DOLLARS else 1.0)
-        out[name] = worth[days] / worth[before]
+        out[name] = 100 * worth / worth.iloc[0]
         if out[name].isna().any():
             raise RuntimeError(f"{name} has no close on the days it is compared on")
     return out
 
 
-def evidence(values: pd.Series, index: pd.Series, made: str) -> dict:
-    """The line in the numbers the pages show. `made` is the day the rule was: only what came after it is news."""
-    m = study.measure(values.to_numpy(), index.to_numpy(), values.index)
-    return {"start": f"{values.index[0]:%Y-%m-%d}", **{f"{k}_pct": round(m[k], 1) for k in ("cagr", "mdd", "index_cagr", "index_mdd")},
-            "low": round(m["gap"] - m["error"], 1), "high": round(m["gap"] + m["error"], 1), "made": made}
+def evidence(line: pd.Series, index: pd.Series, made: str) -> dict:
+    """What the pages say about the line: the day the rule was made, for only what came after it is news, and the low end of
+    what its yearly lead over the index may be, in %p. Below zero the lead may be luck."""
+    m = study.measure(line.to_numpy()[1:] / line.iloc[0], index.to_numpy()[1:] / index.iloc[0], line.index[1:])
+    return {"made": made, "low": round(m["gap"] - m["error"], 1)}
 
 
-def page(key: str, values: pd.Series, others: dict[str, pd.Series]) -> dict:
+def page(line: pd.Series, others: dict[str, pd.Series]) -> dict:
     """gold/strategy/nav.json: every line at 100 the day before the first session."""
-    def points(series: pd.Series) -> list[float]:
-        return [100.0, *(round(100 * float(v), 2) for v in series)]
-    return {"dates": [f"{d:%Y-%m-%d}" for d in (values.index[0] - pd.Timedelta(days=1), *values.index)],
-            "strategies": {key: points(values)}, "benchmarks": {name: points(series) for name, series in others.items()}}
+    return {"dates": [f"{d:%Y-%m-%d}" for d in line.index], "strategies": {LIST: [round(float(v), 2) for v in line]},
+            "benchmarks": {name: [round(float(v), 2) for v in series] for name, series in others.items()}}
+
+
+def _before(values: pd.Series) -> str:
+    return f"{values.index[0] - pd.Timedelta(days=1):%Y-%m-%d}"
+
+
+def main() -> int:
+    if any(LIST in record.get("decided", {}) for record in logs()):
+        print("the published line goes on from this backtest; a new one would change what has been shown")
+        return 1
+    found = spec.load(live.FOLLOWED)
+    doc = backtest(found)
+    replace_atomic(lake.GOLD_BACKTEST, lambda fh: json.dump(doc, fh, ensure_ascii=False, allow_nan=False))
+    print(f"{found.key} on {doc['panel']}: {doc['dates'][1]} to {doc['dates'][-1]}, 100 became {doc['values'][-1]}, {sum(len(part['shares']) for part in doc['parts'])} places in shares at the end")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

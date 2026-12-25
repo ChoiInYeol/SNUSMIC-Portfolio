@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { toggleWatch, useShelf, useWatched } from "@/components/watch/use-shelf"
 import { stockPath } from "@/lib/links"
-import { NAV, PAGES as EVERY } from "@/lib/nav"
+import { PAGES as EVERY } from "@/lib/nav"
 import type { Share } from "@/lib/schemas"
 import { findPlaces, findShares, type Place } from "@/lib/search"
 
@@ -21,8 +21,7 @@ import { listsNow, prepare, type SearchContext } from "./lists"
 export { prepare }
 
 const MOST = { shares: 8, places: 4, recent: 5 } // as many as show without scrolling; drawing them is most of the time a key takes
-const PAGES: Place[] = EVERY.map((page) => ({ href: page.href, name: page.label, note: "" }))
-const MENU = PAGES.filter((page) => page.href === "/market" || NAV.some((item) => item.href === page.href))
+const PAGES: Place[] = EVERY.map((page) => ({ href: page.href, name: page.label, note: page.note, also: page.also && [...page.also] }))
 
 type Props = SearchContext & { open: boolean; onOpenChange: (open: boolean) => void; back: React.RefObject<HTMLElement | null> }
 
@@ -65,7 +64,7 @@ function Search({ onDone, ...context }: SearchContext & { onDone: () => void }) 
     const [industries, schools, pages] = [lists?.industries ?? [], clubs, PAGES].map((places) => findPlaces(places, query))
     return [
       { key: "종목", fit: shares.fit, shares: shares.shares.slice(0, MOST.shares), places: [], more: Math.max(0, shares.shares.length - MOST.shares) },
-      ...([["업종", industries], ["학회", schools], ["바로가기", pages]] as const).map(([key, found]) => ({ key, fit: found!.fit, shares: [], places: found!.places.slice(0, MOST.places), more: 0 })),
+      ...([["업종", industries], ["학회", schools], ["메뉴", pages]] as const).map(([key, found]) => ({ key, fit: found!.fit, shares: [], places: found!.places.slice(0, MOST.places), more: 0 })),
     ].filter((group) => group.fit < Infinity).sort((a, b) => a.fit - b.fit) // the best one's kind leads: Enter opens the first row
   }, [typed, query, lists, clubs])
 
@@ -87,7 +86,7 @@ function Search({ onDone, ...context }: SearchContext & { onDone: () => void }) 
     event.stopPropagation()
     const share = lists?.index.entries.find((entry) => stockPath(entry.share.ticker) === command.getValue())?.share
     if (!share) return
-    setSaid(`${share.name} ${watched.includes(share.ticker) ? "관심 종목에서 뺌" : "관심 종목에 넣음"}`)
+    setSaid(`${watched.includes(share.ticker) ? "관심 종목에서 뺐습니다" : "관심 종목에 넣었습니다"}: ${share.name}`)
     toggleWatch(share.ticker)
   }
 
@@ -107,13 +106,13 @@ function Search({ onDone, ...context }: SearchContext & { onDone: () => void }) 
           <CommandGroup key={group.key} heading={group.key}>
             {group.shares.map(row)}
             {group.places.map((place) => <PlaceRow key={place.href} place={place} />)}
-            {group.more > 0 && <div aria-hidden className="px-2.5 py-1.5 text-xs text-muted-foreground tabular-nums">외 {group.more}종목. 더 입력하면 좁혀집니다.</div>}
+            {group.more > 0 && <div aria-hidden className="px-2.5 py-1.5 text-xs text-muted-foreground tabular-nums">이 밖에 {group.more}종목이 더 있습니다. 이름을 더 입력해 보세요.</div>}
           </CommandGroup>
         )) : (
           <>
             {shelf("관심 종목", watched.slice(0, MOST.shares))}
             {shelf("최근 본 종목", recent.filter((ticker) => !watched.includes(ticker)).slice(0, MOST.recent))}
-            <CommandGroup heading="바로가기">{MENU.map((place) => <PlaceRow key={place.href} place={place} />)}</CommandGroup>
+            <CommandGroup heading="메뉴">{PAGES.map((place) => <PlaceRow key={place.href} place={place} />)}</CommandGroup>
           </>
         )}
       </CommandList>
@@ -124,10 +123,10 @@ function Search({ onDone, ...context }: SearchContext & { onDone: () => void }) 
         </div>
       )}
       <CommandEmpty className="px-4 empty:p-0">
-        {({ empty }) => (typed && lists && empty ? <><span className="font-medium">맞는 종목이 없습니다</span><br /><span className="text-muted-foreground">미국 종목은 한글 이름이나 티커로 찾습니다.</span></> : null)}
+        {({ empty }) => (typed && lists && empty ? <><span className="font-medium">찾는 종목이 없습니다</span><br /><span className="text-muted-foreground">미국 종목은 한글 이름이나 티커(예: NVDA)로 찾아보세요.</span></> : null)}
       </CommandEmpty>
       <p aria-hidden className="hidden gap-4 border-t px-3.5 py-2 text-[0.65rem] text-muted-foreground sm:flex">
-        <span>↑↓ 이동</span><span>Enter 열기</span><span>Shift+Enter 관심 종목</span><span className="ms-auto">Esc 닫기</span>
+        <span>↑↓ 이동</span><span>Enter 열기</span><span>Shift+Enter 관심 종목에 넣기</span><span className="ms-auto">Esc 닫기</span>
       </p>
       <p role="status" className="sr-only">{said}</p>
     </Command>
@@ -154,7 +153,7 @@ function ShareRow({ share, tag }: { share: Share; tag: string | undefined }) {
       </CommandItem>
       {/* For the pointer only: an option may hold no button. From the keyboard Shift+Enter does the same. */}
       <button
-        type="button" aria-hidden tabIndex={-1} title="관심 종목" onPointerDown={(event) => event.preventDefault()} onClick={() => toggleWatch(share.ticker)}
+        type="button" aria-hidden tabIndex={-1} title={watched ? "관심 종목에서 빼기" : "관심 종목에 넣기"} onPointerDown={(event) => event.preventDefault()} onClick={() => toggleWatch(share.ticker)}
         className="absolute inset-y-0 end-0 grid w-11 place-items-center rounded-md text-muted-foreground hover:text-foreground"
       >
         {watched ? <IconStarFilled className="size-4 text-chart-4" /> : <IconStar className="size-4" />}

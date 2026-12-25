@@ -1,6 +1,6 @@
-name = "저변동성"
+name = "주가가 잔잔한 종목"
 source = "Ang, Hodrick, Xing & Zhang (2006), The Cross-Section of Volatility and Expected Returns"
-idea = "변동성이 큰 종목일수록 다음 달 수익률이 낮다"
+idea = "주가가 크게 출렁이는 종목일수록 다음 달 수익률이 낮다고 보고, 가장 잔잔한 20종목을 보유합니다."
 note = "원문은 3요인 모형의 잔차 변동성이다. 여기서는 일간 수익률의 변동성을 쓴다"
 universe = "KOSPI200"
 rebalance = "monthly"
@@ -14,9 +14,3 @@ score = "-std(change(close, 1), $window)"
 [portfolio]
 hold = 20
 keep = 1.0
-
-[search]
-window = [21, 63, 126, 252]
-"portfolio.hold" = [10, 20, 40, 60]
-"portfolio.keep" = [1.0, 1.5, 2.0]
-rebalance = ["monthly", "quarterly"]

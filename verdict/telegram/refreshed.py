@@ -24,12 +24,13 @@ def main():
         raise ValueError("invalid workflow identity")
     url = f"https://github.com/{repository}/actions/runs/{run_id}"
     if result == "success":
-        chunks = [f"✅ 갱신 완료, {json.loads(lake.GOLD_IDEAS.read_text(encoding='utf-8'))['as_of']} 종가 기준"]
+        close = json.loads(lake.GOLD_IDEAS.read_text(encoding="utf-8"))["as_of"].replace("-", ".")
+        chunks = [f"✅ 갱신을 마쳤습니다. {close} 종가 기준입니다."]
     else:
-        status = "취소" if result == "cancelled" else "실패"
+        what = "갱신이 취소됐습니다" if result == "cancelled" else "갱신에 실패했습니다"
         step = os.environ.get("FAILED_STEP", "").strip()[:120]
-        where = f"\n실패 단계: {step}" if step else ""
-        chunks = [f"⚠️ 갱신 {status}, 이전 자료 유지{where}\n{url}"]
+        where = f"\n멈춘 단계: {step}" if step else ""
+        chunks = [f"⚠️ {what}. 사이트에는 지난 자료가 그대로 있습니다.{where}\n{url}"]
     if not request_id and not (os.environ.get("TELEGRAM_BOT_TOKEN", "").strip() and os.environ.get("TELEGRAM_CHAT_ID", "").strip()):
         print(f"::warning::Refresh {result}; Telegram secrets not configured. {url}")
         return 0

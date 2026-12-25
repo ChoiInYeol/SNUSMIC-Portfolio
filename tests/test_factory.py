@@ -1,5 +1,6 @@
 """verdict/factory: formulas that cannot see ahead, a file that says everything, one engine that trades as written."""
 
+import itertools
 from dataclasses import fields, replace
 
 import numba
@@ -8,8 +9,9 @@ import pandas as pd
 import pytest
 
 from verdict.backtest import costs
-from verdict.factory import expr, graph, grow, panel, spec, study, sweep
+from verdict.factory import expr, graph, panel, spec, study, sweep, windows
 from verdict.factory.engine import engine
+from verdict.site.factory import factory_page, growth_page
 
 RNG = np.random.default_rng(3)
 
@@ -103,39 +105,38 @@ def write(tmp_path, text):
 
 
 def test_switches_parameters_and_values_are_put_in_place(tmp_path):
-    s = spec.load(write(tmp_path, '''off = ["filters.calm"]
-[params]
+    s = spec.load(write(tmp_path, '''[params]
 past = 252
+skip = 0
 [signal]
-score = "change(delay(close, 21), $past - 21)"
+score = "change(delay(close, 21), $past - 21) + $skip"
 [filters]
 trend = "close > mean(close, 200)"
-calm = "close > 1"
 [market]
 on = "index > mean(index, 200)"
 [portfolio]
 hold = 20
 [search]
-past = [126, 252]
+past = [0, 126, 252]
+skip = [0, 1]
 "filters.trend" = [true, false]
-"filters.calm" = [true, false]
 "market.on" = [false, "index > mean(index, 200)"]
 "portfolio.hold" = [10, 20]
 [limits]
-filters = 1
-''').replace("\\", "/"))
-    assert s.base() == (1, 0, 1, 1, 1)
-    plan = s.plan((0, 1, 0, 0, 0))
-    assert (plan.score, plan.filters, plan.market, plan.hold) == ("change(delay(close, 21), 105)", ("close > 1",), None, 10)
-    assert not s.allowed((0, 0, 0, 0, 0)) and all(s.allowed(at) for at in s.grid())
-    assert len(s.grid()) == 2 * 3 * 2 * 2
+some = ["past", "skip"]
+'''))
+    assert s.base() == (2, 0, 0, 1, 1)
+    plan = s.plan((1, 0, 1, 0, 0))
+    assert (plan.score, plan.filters, plan.market, plan.hold) == ("change(delay(close, 21), 105) + 0", (), None, 10)
+    assert len(s.grid()) == (3 * 2 - 1) * 2 ** 3 and all(at[:2] != (0, 0) for at in s.grid())  # not both at 0
 
 
 @pytest.mark.parametrize("text", ['[signal]\nscore = "close"\n[exit]\nstopp = 0.1', '[signal]\nscore = "$n"', '[signal]\nscore = "close"\n[params]\nn = 5\n[search]\nn = [1, 2]',
-                                  '[signal]\nscore = "close"\n[portfolio]\nparked = "gold"'])
+                                  '[signal]\nscore = "close"\n[portfolio]\nparked = "gold"', '[signal]\nscore = "close"\n[limits]\nnames = 3',
+                                  '[signal]\nscore = "$n"\n[params]\nn = 1\n[search]\nn = [0, 1]\n[limits]\nsome = ["m"]'])
 def test_a_slip_in_the_file_is_an_error(tmp_path, text):
     with pytest.raises(spec.SpecError):
-        spec.load(write(tmp_path, text)).base()
+        spec.load(write(tmp_path, text)).grid()
 
 
 def test_every_strategy_file_can_be_read():
@@ -157,34 +158,12 @@ def small(monkeypatch):
     p = panel.Panel("T", days, [f"KR_{i}" for i in range(30)], {"close": close, "high": close, "low": close, "index": level[:, None]}, np.ones(close.shape, bool), close, close,
                     np.zeros(close.shape, bool), level, {"cash": np.zeros(900)}, 260)
     monkeypatch.setattr(panel, "load", lambda name: p)
-    caches = (study.formulas, study.ends, study._list_moves, sweep._order)
+    caches = (study.formulas, study.ends, sweep._order)
     for cached in caches:
         cached.cache_clear()
     yield p
     for cached in caches:
         cached.cache_clear()
-
-
-def test_a_real_edge_is_found_and_its_source_named(small, tmp_path, monkeypatch):
-    monkeypatch.setattr(study, "LEDGER", tmp_path / "ledger.parquet")
-    s = spec.load(write(tmp_path, '[params]\npast = 120\n[signal]\nscore = "change(close, $past)"\n[portfolio]\nhold = 5\n[search]\npast = [60, 120, 240]\n"portfolio.hold" = [5, 10]'))
-    found = study.study(s, workers=2)
-    assert found["signal"]["t"] > 2 and found["choice"]["later"]["pick"] > 5
-    parts = found["choice"]["all"]
-    assert parts["timing"] + parts["list"] + parts["pick"] == pytest.approx(parts["gap"], abs=0.5)
-    assert found["tried"] == 6 == study.total_tried()
-    study.study(s, workers=2)
-    assert len(pd.read_parquet(study.LEDGER)) == 6 == study.total_tried()  # the same settings are not counted twice
-    pd.read_parquet(study.LEDGER).drop(columns=["panel", "engine"]).to_parquet(study.LEDGER)  # as rows were before 2026-12-23
-    study.study(s, workers=2)
-    kept = pd.read_parquet(study.LEDGER)
-    assert len(kept) == 12 and kept["engine"].isna().sum() == 6 == study.total_tried()  # other data or another engine: kept beside the old, still one setting
-
-
-def test_a_rule_made_from_the_results_is_not_judged_by_them(small, tmp_path, monkeypatch):
-    monkeypatch.setattr(study, "LEDGER", tmp_path / "ledger.parquet")
-    s = spec.load(write(tmp_path, 'made = "2026-12-23"\n[signal]\nscore = "change(close, 120)"\n[portfolio]\nhold = 5'))
-    assert all(g["value"] is None and not g["passed"] for g in study.study(s, workers=1)["gates"].values())
 
 
 def test_a_sweep_gives_what_one_run_gives(small, tmp_path, monkeypatch):
@@ -220,34 +199,31 @@ some = ["fast", "slow"]
 '''))
     grid = s.grid()
     assert len(grid) == 3 * 2 ** 8  # both signals off is not a strategy
-    found = sweep.run(s, "T")
-    monthly, held = sweep._reference(s, "T", grid, ends(small))
-    np.testing.assert_array_equal(found["monthly"], monthly)
-    np.testing.assert_allclose(found["held"], held, rtol=1e-6)
     monkeypatch.setattr(sweep, "FOLDER", tmp_path)
-    sweep.save(s, "T", found)
-    assert sweep.kept(s, "T").keys() == found.keys()
+    found, last = sweep.kept(s), sweep.month_ends(small.days[small.first:])
+    np.testing.assert_array_equal(found["monthly"], np.array([study.run(s.plan(at))["values"][last] for at in grid], np.float32))
+    np.testing.assert_array_equal(found["settings"], grid)
+    monkeypatch.setattr(sweep, "run", lambda spec, say: pytest.fail("computed anew"))
     renamed, other = (spec.Spec(s.key, {**s.doc, **change}) for change in ({"name": "z"}, {"params": {**s.doc["params"], "fast": 2}}))
-    assert sweep.kept(renamed, "T")
-    with pytest.raises(ValueError):
-        sweep.kept(other, "T")
+    np.testing.assert_array_equal(sweep.kept(renamed)["monthly"], found["monthly"])
+    with pytest.raises(pytest.fail.Exception):
+        sweep.kept(other)
     monkeypatch.setattr(panel, "load", lambda name: replace(small, id="other prices"))
-    with pytest.raises(ValueError):
-        sweep.kept(s, "T")
+    with pytest.raises(pytest.fail.Exception):
+        sweep.kept(s)
 
 
-def ends(p):
-    days = p.days[p.first:]
-    return np.append(np.flatnonzero(days.month[1:] != days.month[:-1]), len(days) - 1)
-
-
-def test_what_the_sweep_does_not_know_is_run_by_the_engine(small, tmp_path):
+def test_a_sweep_knows_every_choice_but_one_and_refuses_that(tmp_path):
     known = {"universe", "score", "filters", "rebalance", "market", "check", "hold", "size", "keep", "weight", "parked", "reweight", "stop", "trail", "atr", "when", "longest", "refill", "cooldown"}
-    assert {f.name for f in fields(spec.Plan)} - known == {"after"}  # a new choice is written into verdict/factory/sweep.py, or into what it leaves to verdict/factory/engine.py
-    s = spec.load(write(tmp_path, 'after = [0, 5]\n[signal]\nscore = "change(close, 120)"\n[portfolio]\nhold = 5\n[search]\n"portfolio.hold" = [3, 5]'))
-    found = sweep.run(s, "T")
-    for k, at in enumerate(s.grid()):
-        np.testing.assert_array_equal(found["monthly"][k], study.run(s.plan(at))["values"][ends(small)].astype(np.float32))
+    assert {f.name for f in fields(spec.Plan)} - known == {"after"}  # a new choice is written into verdict/factory/sweep.py, or refused there
+    with pytest.raises(spec.SpecError):
+        sweep.run(spec.load(write(tmp_path, 'after = [0, 5]\n[signal]\nscore = "close"\n[search]\n"portfolio.hold" = [20, 30]')))
+
+
+def test_a_month_counts_once_it_is_over():
+    days = pd.bdate_range("2026-10-28", "2026-12-30")
+    assert [f"{d:%m-%d}" for d in days[sweep.month_ends(days)]] == ["10-30", "11-30", "12-30"]  # Seoul's last session of the year
+    assert [f"{d:%m-%d}" for d in days[sweep.month_ends(days[days < "2026-12-23"])]] == ["10-30", "11-30"]
 
 
 @pytest.mark.parametrize("seed", range(6))
@@ -331,76 +307,6 @@ def test_a_target_is_reached_from_the_report_on_and_a_new_report_starts_again(mo
     assert f["report_clubs"][:, 0].tolist() == [0, 1, 1, 1, 1, 2, 2, 2]
 
 
-def test_a_trial_passes_only_when_every_test_does():
-    rng = np.random.default_rng(0)
-
-    def version(mean, gap=1.0, fall=0.0, months=(40, 30, 130)):
-        return {"gap": gap, "fall": fall, "better": 90.0, "months": tuple(rng.normal(m, 0.004, n) for m, n in zip(mean, months))}
-    assert grow.verdict([version((0.002,) * 3)] * 2)["kept"]
-    for name, bad in (("every_window", version((0.004, 0.004, -0.004))), ("sure", version((0.0,) * 3)), ("every_value", version((0.002,) * 3, gap=-0.1)), ("no_deeper_fall", version((0.002,) * 3, fall=-9.0))):
-        assert not grow.verdict([bad])["tests"][name]
-
-
-GROWN = '''off = ["market.on"]
-[params]
-n = 120
-[signal]
-score = "change(close, $n)"
-[market]
-on = "index > mean(index, 200)"
-[portfolio]
-hold = 5
-[search]
-n = [60, 120]
-"market.on" = [false, "index > mean(index, 200)"]
-"portfolio.hold" = [3, 5]
-'''
-
-
-def test_a_change_joins_the_strategy(tmp_path):
-    s = spec.load(write(tmp_path, GROWN))
-    on = "index > mean(index, 200)"
-    assert s.plan().market is None and grow.present(s, "market.on") is False
-    more = grow.moved(grow.moved(s, "market.on", on), "filters.strong", "close > 1")
-    assert more.plan().market == on and more.plan().filters == ("close > 1",) and list(more.axes) == list(s.axes)
-    assert grow.moved(more, "market.on", False).plan() == grow.moved(s, "filters.strong", "close > 1").plan()
-    assert "market.on" not in grow.fixed(more, {"market.on": False}).axes
-    assert grow.moved(s, "portfolio.hold", 8).plan().hold == 8  # a value the axis did not have joins it
-    assert grow.identity(more) != grow.identity(s) and grow.identity(more) == grow.identity(grow.moved(grow.moved(s, "filters.strong", "close > 1"), "market.on", on))
-    assert {(i.path, i.values[0]) for i in grow.turns(s)} == {("n", 60), ("market.on", on), ("portfolio.hold", 3)}
-    assert grow.crowd(s, 50)[0] == s.base() and len(grow.crowd(s, 50)) == 8
-
-
-def test_growth_keeps_a_record_and_goes_on_from_it(small, tmp_path, monkeypatch):
-    monkeypatch.setattr(spec, "FOLDER", tmp_path)
-    monkeypatch.setattr(grow, "FOLDER", tmp_path)
-    monkeypatch.setattr(sweep, "OLD", {"KOSPI200": "KOSPI200"})
-    write(tmp_path, GROWN)
-    # A share whose number is low falls in this market: leaving the best alone hurts, so the filter that removes them must fail.
-    (tmp_path / "g.toml").write_text("""base = "x"
-rounds = 2
-[[goal]]
-metric = "gap"
-window = "live"
-op = ">"
-value = 0
-[[idea]]
-path = "filters.weak"
-values = ["rank(change(close, 120)) < 0.3", "rank(change(close, 120)) < 0.2"]
-[[idea]]
-path = "exit.stop"
-values = [0.2]
-evidence = [{ file = "f", path = "a.0", op = ">", value = 5 }]
-""", encoding="utf-8")
-    kept, known = [], {}
-    out = grow.grow("g", {}, None, known, lambda file: {"a": [1]}, kept.append, say=lambda text: None)
-    assert "exit.stop" not in {t.path for t in kept}  # its evidence does not hold
-    weak = next(t for t in kept if t.path == "filters.weak")
-    assert weak.gap < 0 and not weak.kept and out["rounds"][-1]["joined"] is None and out["goals"][0]["reached"] is False
-    again = grow.grow("g", {}, {"line": [{k: v for k, v in e.items() if k != "standing"} for e in out["line"]], "rounds": out["rounds"]}, known, lambda file: {"a": [1]}, kept.append, say=lambda text: None)
-    assert again["line"][-1]["id"] == out["line"][-1]["id"] and len(kept) == len(known)  # nothing is computed twice
-
-
 def test_every_setting_climbs_one_choice_at_a_time_to_the_top_of_its_family(tmp_path):
     s = spec.load(write(tmp_path, '[params]\na = 1\nb = "x"\n[words]\nx = "1"\ny = "2"\nz = "3"\n[signal]\nscore = "$a * close + $b"\n[search]\na = [1, 2, 3, 4, 5]\nb = ["x", "y", "z"]'))
     grid = s.grid()
@@ -415,3 +321,229 @@ def test_every_setting_climbs_one_choice_at_a_time_to_the_top_of_its_family(tmp_
     near = [k for k, (a, b) in enumerate(grid) if (abs(a - 3) <= 1 and b == 1) or a == 3]
     assert tree["region"][top] == pytest.approx(values[near].mean())
     assert graph.below(tree["parent"], tree["depth"])[top] == len(grid)
+    marked = grid.index((0, 0))
+    shown = graph.draw(s, places, values, [marked], dots=6)
+    assert len(shown) == 6 and {marked, top} <= set(shown) and all(tree["parent"][k] in shown for k in shown)  # every dot has its way up
+
+
+def test_a_followed_file_is_placed_on_the_conditions_of_a_sweep(tmp_path):
+    s = spec.load(write(tmp_path, '''[params]
+rs = 1
+[signal]
+score = "$rs * close"
+[filters]
+above = "close > mean(close, 50)"
+[market]
+on = "index > mean(index, 200)"
+[portfolio]
+hold = 20
+keep = 1.0
+[exit]
+when = "close < 1"
+[search]
+rs = [0, 1]
+"filters.above" = [false, true]
+"market.on" = [false, "index > mean(index, 100)", "index > mean(index, 200)"]
+"portfolio.hold" = [10, 20, 30]
+"portfolio.keep" = [1.0, 2.0]
+"exit.when" = [false, true]
+'''))
+    other = spec.Spec("o", {"name": "o", "source": "", "universe": "KOSPI200", "signal": {"score": "close"}, "filters": {"above": "close > mean(close, 50)"},
+                            "market": {"on": "index > mean(index, 100)"}, "portfolio": {"hold": 28, "keep": 1.9}})
+    before = repr(other.doc)
+    assert graph.nearest(s, other) == (1, 1, 1, 2, 1, 0)  # its market test, the closest numbers, no early sale; the rest as this file has it
+    assert repr(other.doc) == before  # reading a file leaves it as it is
+
+
+# ── Sliding windows ──────────────────────────────────────────────────────────
+
+SIZES = (2, 3, 4)
+
+
+def made_up(seed=0, planted=0.0):
+    """Every setting of three conditions from 2008-01 to 2018-11, and a state for each month. The last value of the second condition is
+    better by `planted` a month; everything else is chance."""
+    rng, days = np.random.default_rng(seed), pd.date_range("2008-01-31", "2018-11-30", freq="ME")
+    settings = np.array(list(itertools.product(*map(range, SIZES))), np.int8)
+    gaps = rng.normal(0, 0.02, (len(settings), len(days))) + rng.normal(0, 0.02, len(days)) + planted * (settings[:, 1:2] == 2)
+    return windows.Table(SIZES, settings, gaps.astype(np.float32), np.zeros(len(days)), days), rng.integers(0, 4, len(days))
+
+
+def walked(t, state):
+    return windows.walk(t, windows.worth(t), state)
+
+
+def first_of(t, year):
+    return int(np.flatnonzero(t.months.year == year)[0])
+
+
+def test_a_choice_is_made_of_the_months_before_it():
+    t, state = made_up()
+    start, held = walked(t, state)
+    assert t.months[start] == pd.Period("2013-01") and set(held) == {"five", "three", "all", "alike", "top"}
+    for year in (2013, 2015, 2018):
+        cut = first_of(t, year)
+        again = walked(replace(t, gaps=np.concatenate([t.gaps[:, :cut], made_up(seed=year)[0].gaps[:, cut:]], axis=1)), state)[1]
+        for name, rows in held.items():  # the year itself is held as before, whatever it or a later one brought
+            until = (cut + 1 if name == "alike" else cut + 12) - start
+            np.testing.assert_array_equal(rows[:until], again[name][:until], err_msg=name)
+        assert year == 2018 or any((rows != again[name]).any() for name, rows in held.items())
+
+
+def test_a_window_looks_back_as_far_as_it_says():
+    t, state = made_up()
+    start, held = walked(t, state)
+    old = t.gaps.copy()
+    old[:, :36] = made_up(seed=9)[0].gaps[:, :36]
+    again, of_2016 = walked(replace(t, gaps=old), state)[1], first_of(t, 2016) - start
+    for name in ("five", "three", "top"):  # 2008 to 2010 are out of sight from 2016 on
+        np.testing.assert_array_equal(held[name][of_2016:], again[name][of_2016:])
+    assert (held["five"][:of_2016] != again["five"][:of_2016]).any()
+
+
+def test_a_forbidden_choice_gives_way_to_the_closest_one():
+    t, _ = made_up(planted=0.01)
+    means, past = windows.worth(t), slice(60)
+    np.testing.assert_allclose(means[2 + 1], t.gaps[t.settings[:, 1] == 1].mean(axis=0), atol=1e-7)  # the second value of the second condition
+    parts = np.split(means[:, past].mean(axis=1), np.cumsum(SIZES)[:-1])
+    total = np.array([sum(part[i] for part, i in zip(parts, at)) for at in t.settings])
+    best = windows.choose(t, means, past)
+    assert best == total.argmax() and t.settings[best].tolist() == [part.argmax() for part in parts]
+    left = np.delete(np.arange(len(t.settings)), best)
+    without = replace(t, settings=t.settings[left], gaps=t.gaps[left])
+    assert without.row(t.settings[best]) is None and [without.row(at) for at in without.settings] == list(range(len(left)))
+    assert windows.choose(without, means, past) == total[left].argmax()
+
+
+def test_the_record_is_the_looked_at_months_and_pays_for_every_change():
+    t, state = made_up()
+    start, held = walked(t, state)
+    for rows in held.values():
+        own = windows.record(t, rows)
+        assert len(own) == len(t.months) - start == 71
+        changed = [False, *(rows[1:] != rows[:-1])]
+        np.testing.assert_allclose(own, [t.gaps[row, start + k] + np.log(1 - 0.004) * c for k, (row, c) in enumerate(zip(rows, changed))], atol=1e-9)
+    np.testing.assert_allclose(windows.mixed(t), np.log(np.exp(t.gaps.astype(float)).mean(axis=0)), rtol=0, atol=1e-6)
+
+
+def test_a_market_is_known_before_the_month_begins():
+    days = pd.bdate_range("2007-03-27", "2013-12-31")
+    close = pd.Series(100 * np.exp(np.random.default_rng(1).normal(0, 0.012, len(days)).cumsum()), days)
+    months = pd.period_range("2008-01", "2013-12", freq="M")
+    state = windows.states(close, months)
+    assert set(state) == {0, 1, 2, 3}
+    for k in (0, 20, 50):
+        later = close.where(close.index < months[k].start_time, close[::-1].to_numpy())
+        np.testing.assert_array_equal(windows.states(later, months)[:k + 1], state[:k + 1])
+    # Up for two years, then down for one: the side changes once, and is new for 63 sessions.
+    line = pd.Series(np.concatenate([np.linspace(100, 200, 520), np.linspace(199, 100, 260)]), pd.bdate_range("2010-01-01", periods=780))
+    names = [windows.STATES[s] for s in windows.states(line, pd.period_range("2011-06", "2012-12", freq="M"))]
+    assert [name for name, _ in itertools.groupby(names)] == ["up", "turned_down", "down"] and names.count("turned_down") == 3
+    with pytest.raises(ValueError):
+        windows.states(line, pd.period_range("2010-01", "2010-12", freq="M"))
+
+
+def test_a_planted_signal_is_found_and_noise_is_not():
+    t, state = made_up(planted=0.01)
+    start, held = walked(t, state)
+    assert all((t.settings[held[name], 1] == 2).all() for name in ("five", "three", "all", "alike"))
+    for name in ("five", "three", "all"):  # `alike` finds it as well, but pays nearly every month for changing the two conditions that mean nothing
+        assert windows.told(windows.record(t, held[name]), windows.mixed(t)[start:], t.months[start:], state[start:])["sure"]
+    lead = {name: [] for name in held}
+    for seed in range(40):  # nothing to find: what is chosen does no better than everything, before the costs of changing
+        t, state = made_up(seed)
+        start, held = walked(t, state)
+        for name, rows in held.items():
+            lead[name].append((t.gaps[rows, np.arange(start, len(t.months))] - t.gaps[:, start:].mean(axis=0)).mean())
+    for name, own in lead.items():
+        assert abs(np.mean(own)) < 2.5 * np.std(own, ddof=1) / np.sqrt(len(own)), name
+
+
+def test_a_value_is_compared_with_doing_without_with_the_other_one_or_with_all(tmp_path):
+    t, state = made_up(planted=0.01)
+    s = spec.load(write(tmp_path, '''[signal]
+score = "close"
+[filters]
+near = "close > 1"
+[portfolio]
+parked = "cash"
+hold = 10
+[search]
+"portfolio.parked" = ["cash", "allweather"]
+"filters.near" = [false, "close > 1", "close > 2"]
+"portfolio.hold" = [10, 20, 30, 40]
+'''))
+    means = windows.worth(t)
+    found = windows.effects(s, means, t, state)
+    assert [(e["value"], e["against"]) for e in found] == [("allweather", "cash"), ("close > 1", False), ("close > 2", False), (10, None), (20, None), (30, None), (40, None)]
+    pace = lambda line: 100 * np.expm1(12 * line.mean())  # noqa: E731
+    beside = [means[0], means[2], means[2], *[means[5:].mean(axis=0)] * 4]
+    assert [e["gap"] for e in found] == pytest.approx([pace(own) - pace(other) for own, other in zip(means[[1, 3, 4, 5, 6, 7, 8]], beside)])
+    assert found[2]["gap"] > 8 and found[2]["sure"]  # the planted one
+    assert found[2]["most"]["rest"] > 6 and min(e["most"]["rest"] * np.sign(e["gap"]) - abs(e["gap"]) for e in found) < 0  # the best year is left out, and helps no more
+
+
+def test_a_file_is_told_by_its_own_returns_and_its_months_without_shares(small, tmp_path, monkeypatch):
+    monkeypatch.setattr(windows, "EARLIER", {})
+    months = pd.period_range("2021-01", "2023-05", freq="M")
+    always, never = (spec.load(write(tmp_path, f'[signal]\nscore = "change(close, 20)"\n[portfolio]\nhold = 5\n[market]\non = "index {sign} 0"')) for sign in "><")
+    own = windows.written(always, months)
+    values = pd.Series(study.run(always.plan())["values"], small.days[small.first:]).groupby(lambda day: day.to_period("M")).last()
+    np.testing.assert_allclose(own, np.diff(np.log(values.to_numpy()))[:29])  # the list begins in 2020-12
+    monkeypatch.setattr(panel, "load", lambda name: replace(small, bench=small.bench * np.exp(np.linspace(0, 5, 900))))  # the index of the list says nothing
+    np.testing.assert_array_equal(windows.written(always, months), own)
+    assert np.isnan(windows.written(never, months)).all()  # never a share: no record
+    t = windows.Table((1,), np.zeros((1, 1), np.int8), np.zeros((1, 29), np.float32), np.full(29, 0.01), months.to_timestamp("M"))
+    assert windows.without(always.plan(), t, 2022) == {"months": 0, "index": 0.0}
+    assert windows.without(never.plan(), t, 2022) == {"months": 12, "index": pytest.approx(100 * np.expm1(0.12))}
+
+
+def test_two_lines_are_compared_by_their_returns():
+    months, state = pd.period_range("2013-01", "2015-06", freq="M"), np.array([0, 1] * 15)
+    own, base = np.where(state == 0, 0.04, -0.01), np.full(30, 0.01)
+    told = windows.told(np.log1p(own), np.log1p(base), months, state)
+    made = lambda moves, of=slice(None): 100 * (np.prod(1 + moves[of]) - 1)  # noqa: E731
+    assert told["years"] == pytest.approx([made(own, of) - made(base, of) for of in (slice(0, 12), slice(12, 24), slice(24, 30))]) and told["ahead"] == 3  # the running year is not stretched
+    assert told["gap"] == pytest.approx(100 * (np.prod(1 + own) ** (12 / 30) - 1.01 ** 12))
+    assert told["states"] == [pytest.approx(100 * (1.04 ** 12 - 1.01 ** 12)), pytest.approx(100 * (0.99 ** 12 - 1.01 ** 12)), None, None]
+    assert not told["sure"] and windows.told(np.log1p(own + 0.02), np.log1p(base), months, state)["sure"]
+    assert windows.told(np.log1p(base), np.zeros(30), months, state)["years"] == pytest.approx([made(base, slice(12)), made(base, slice(12)), made(base, slice(6))])  # beside standing still: its own returns
+    without = windows.told(np.where(months.year == 2013, np.nan, np.log1p(own)), np.log1p(base), months, state)
+    assert without["years"][0] is None and without["gap"] == pytest.approx(100 * (np.prod(1 + own[12:]) ** (12 / 18) - 1.01 ** 12))  # both over the same months
+    assert told["cagr"] == pytest.approx(100 * (np.prod(1 + own) ** (12 / 30) - 1)) and windows.fall(np.log([1.1, 0.5, 1.0])) == pytest.approx(-50.0)
+
+
+def test_the_pages_call_everything_by_its_name():
+    line = {"cagr": 9.26, "gap": -0.04, "sure": False, "ahead": 1, "years": [3.26, -7.0], "states": [1.0, None, 2.0, 3.0]}
+    swept = spec.load("pool-signals")
+    axes = [{"part": path, "values": values, "signal": path in swept.doc["params"] and path != "leave"} for path, values in swept.axes.items()]
+    months, like = dict.fromkeys(windows.STATES, 6), list(swept.base())
+    other = [0, 1, 1, 0, 0, 1, 2, 0, 0, 1, 3, 1, 2, 0, 1]
+    found = {"as_of": "2014-12-30", "tried": 9, "settings": 64, "sweep": "pool-signals", "rule": "steady-reports", "learn_years": 5, "years": [2013, 2014], "tested": [2013, 2014],
+             "months": {"years": months, "tested": months}, "index": {"years": line, "tested": line}, "axes": axes, "choice": line, "all": {"beat": 38.9, **line},
+             "until": {"year": 2013, "cagr": 9.26, "gap": -0.04, "files": [{"ahead": 1, "of": 2}] * 4},
+             "methods": [{"key": key, "mdd": -2.0, **line} for key in ("five", "three", "all", "alike", "top", "mix", "KOSPI", "SP500")] + [{"key": "rule", "mdd": -2.0, **line, "cagr": 17.84, "gap": 8.56}],
+             "curves": {"dates": ["2012-12-28"], "lines": {"five": [100.0], "rule": [100.0]}}, "picks": [{"year": 2013, "at": other, "gap": 3.26, "out": {"months": 2, "index": 8.56}}],
+             "strategies": [{"key": "steady-reports", **line}, {"key": "report-rs", **line, "years": [None, -7.0]}],
+             "combos": [{"kind": "rule", "picked": [], "at": like, **line, "until": [1.26, 0.0, -2.0, 3.0]}, {"kind": "picked", "picked": [2013], "at": other, **line, "until": [1.0] * 4}],
+             "effects": [{"part": part, "value": value, "against": against, "most": {"year": 2013, "rest": -0.04}, **line} for part, value, against in (
+                 ("high", 1, 0), ("filters.home_up", "home > mean(home, 100)", False), ("portfolio.parked", "allweather", "cash"), ("portfolio.hold", 40, None))]}
+    page = factory_page(found)
+    assert page["pool"] == growth_page(found)["pool"] == "한국·미국 대표 지수 종목과 학회 리포트 종목"
+    pick = page["picks"][0]
+    assert pick["setting"][1] == {"name": "52주 고점", "value": "사용", "signal": True} and pick["setting"][6] == {"name": "매수 후보", "value": "리포트 종목만", "signal": False}
+    assert (pick["gap"], pick["out"]) == (3.3, {"months": 2, "index": 8.6})
+    assert page["until"] == {"year": 2013, "gap": 0.0, "files": [{"ahead": 1, "of": 2}] * 4}
+    five, rule = page["methods"][0], page["methods"][-1]
+    assert str(five["gap"]) == "0.0" and (rule["cagr"], rule["gap"]) == (17.8, 8.5)  # as a reader subtracts 9.3, not 8.6
+    assert rule["name"] == spec.load("steady-reports").doc["name"] and all(m["name"] and m["note"] for m in page["methods"])
+    rs, steady = page["strategies"]  # a rule made after seeing results comes last
+    assert (rs["key"], rs["of"], rs["years"], rs["worst"]) == ("report-rs", 1, [None, -7.0], {"year": 2014, "gap": -7.0}) and (steady["key"], steady["of"], steady["made"]) == ("steady-reports", 2, "2026-12-23")
+    grown = growth_page(found)
+    assert [c["name"] for c in grown["combos"]] == ["RS, 20종목, 매월 교체, 지수가 100일선 위일 때만", "52주 고점 + 거래대금 증가 + 최근 리포트, 40종목, 3개월마다 교체, 리포트 종목만"]
+    assert (grown["until"], grown["combos"][0]["until"]) == (2013, [1.3, 0.0, -2.0, 3.0]) and grown["effects"][0]["most"] == {"year": 2013, "rest": 0.0}
+    assert [(e["axis"], e["value"], e["against"], e["signal"]) for e in grown["effects"]] == [
+        ("52주 고점", "사용", "사용 안 함", True), ("주식을 보유하는 때", "지수가 100일선 위일 때만", "항상", False), ("주식을 사지 않은 돈", "올웨더", "현금", False), ("보유 종목 수", "40종목", "모든 값의 평균", False)]
+    assert all(len(axis["values"]) == len(values) and axis["note"] for axis, values in zip(grown["axes"], swept.axes.values())) and grown["all"]["beat"] == 39  # a value without a name is an error
+    state = {"key": "turned_up", "name": "막 오르기 시작한 시장", "note": "코스피가 200일선 위로 올라온 지 3개월이 안 된 때", "months": 6, "index": 1.0}
+    assert grown["states"][0] == state and page["states"][1]["index"] is None and page["index_years"] == [3.3, -7.0]

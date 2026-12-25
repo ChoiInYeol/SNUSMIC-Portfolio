@@ -9,13 +9,13 @@ import { WatchList } from "@/components/watch/watch-list"
 import { clubsData, ideasData, marketData, sectorsData, shareOf, stocksData } from "@/lib/data"
 import { date } from "@/lib/format"
 import { marks } from "@/lib/marks"
-import { rotationOf } from "@/lib/rotation"
+import { rotationOf, RS_TEXT } from "@/lib/rotation"
 import type { Market } from "@/lib/schemas"
 import { STOCK_PAGE } from "@/lib/stock-rows"
 
 export const metadata: Metadata = {
   title: "시장",
-  description: "국내와 미국 업종의 강약과 방향, 조건에 맞는 종목 찾기.",
+  description: "국내와 미국에서 지금 강한 업종과 약한 업종을 보고, 조건에 맞는 종목을 찾습니다.",
 }
 
 const STALE_DAYS = 5 // a long weekend apart is normal; more means the data stopped arriving
@@ -33,13 +33,13 @@ export default function MarketPage() {
     <>
       <PageHeader
         title="시장"
-        description="RS는 최근 1년 수익률을 같은 시장 종목과 비교한 순위로, 99가 가장 강합니다. 업종의 RS는 종목들의 중앙값입니다."
+        description={`지금 강한 업종과 종목을 찾습니다. ${RS_TEXT}`}
         meta={`국내 ${date(m.as_of_by_market.KR)}, 미국 ${date(m.as_of_by_market.US)} 종가 기준`}
       />
       {daysBetween(m.as_of, ideasData.as_of) > STALE_DAYS && (
         <Alert className="mb-8">
           <IconAlertTriangle aria-hidden />
-          <AlertTitle>{date(m.as_of)} 이후 갱신되지 않았습니다</AlertTitle>
+          <AlertTitle>{date(m.as_of)} 이후 새 자료를 받지 못했습니다. RS와 수익률은 그날 종가로 계산한 값입니다.</AlertTitle>
         </Alert>
       )}
       <IndexStrip closes={ideasData.indices} />
@@ -53,7 +53,7 @@ export default function MarketPage() {
         marks={marks}
       />
       <p className="mt-8 max-w-3xl text-xs/relaxed text-muted-foreground">
-        수익률은 배당 제외입니다. 업종 분류와 일봉 출처: 네이버 증권
+        수익률에 배당은 들어 있지 않습니다. 업종 분류와 주가는 네이버 증권 자료입니다.
       </p>
     </>
   )

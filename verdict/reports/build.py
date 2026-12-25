@@ -174,7 +174,7 @@ def main() -> int:
     for r in company:
         if r.ticker and r.report_date:
             wanted.setdefault((r.market or "", r.ticker), []).append(r)
-    for share in sorted(FUNDS | chosen_shares() | (index_members() if args.fetch_prices_only else set())):
+    for share in sorted(FUNDS | chosen_shares() | (index_members(as_of) if args.fetch_prices_only else set())):
         wanted.setdefault(share, [])
     if args.fetch_prices_only:  # indices before the Korean batch, whose ~700 requests can use up Yahoo's allowance
         index_prices(as_of, cached_only=False)

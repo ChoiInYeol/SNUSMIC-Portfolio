@@ -86,7 +86,7 @@ export const StatsSchema = z.object({
     horizon: z.number().int(),
     days: z.array(z.number().int()),
     groups: z.array(z.object({
-      key: z.enum(["all", "low", "mid", "high"]), label: z.string(), range: z.tuple([num, num]).optional(),
+      key: z.enum(["all", "low", "mid", "high"]), range: z.tuple([num, num]).optional(),
       n: z.array(z.number().int()), mean: z.array(num), median: z.array(num), lo: z.array(num), hi: z.array(num),
     })).length(4),
     year: z.object({ n: z.number().int(), mean: num, median: num, beat_pct: num, mean_without_top_decile: num }),
@@ -104,7 +104,7 @@ export const NavSchema = z.object({
   ...envelope,
   dates: z.array(day).min(2),
   lines: z.array(z.object({ key: z.string(), name: z.string(), kind: z.enum(["strategy", "index"]), values: z.array(num) })).min(1),
-  costs: z.object({ sell_tax_pct: num, friction_pct: num, cash_yield_pct: num }),
+  costs: z.object({ sell_tax_pct: num, friction_pct: num }),
 }).superRefine((doc, ctx) => {
   for (const line of doc.lines) if (line.values.length !== doc.dates.length) ctx.addIssue({ code: "custom", message: `${line.key}: one value per date` })
 })
@@ -187,18 +187,25 @@ const Close = z.object({ day, close: num.positive() })
 export type Close = z.infer<typeof Close>
 const TwoCloses = z.tuple([Close, Close]) // the last one second
 
+/** A country's index against the average that decides whether its shares may be held. */
+const IndexState = z.object({ market, index: z.enum(["KOSPI", "SP500"]), up: z.boolean(), gap: num, as_of: day })
+export type IndexState = z.infer<typeof IndexState>
+
 /** The strategy: what it holds, when it decides again, and what it has made. */
 export const IdeasSchema = z.object({
   ...envelope,
   usdkrw: num.positive(),
-  trend: z.object({ up: z.boolean(), next: day, gap: num, as_of: day, average: z.number().int(),
-    parts: z.array(z.object({ up: z.boolean(), next: day })).min(1) }), // equal parts of the money, each decided on its own day
+  trend: z.object({
+    average: z.number().int(), next: day, // the first day on which a part of the money is decided again
+    markets: z.array(IndexState).length(2), // Korea first
+    parts: z.array(z.object({ next: day, stocks_pct: num.min(0).max(100) })).min(1), // equal parts of the money, each decided on its own day; the rest of a part is in the all-weather funds
+  }),
   decision: z.array(z.string()), // what to sell and buy, from the evening it is decided until Seoul has opened on it
   items: z.array(IdeaItem).min(1),
-  waiting: z.array(IdeaItem), // what would be bought if the index were up today; empty while it is
-  evidence: z.object({ start: day, cagr_pct: num, mdd_pct: num, index_cagr_pct: num, index_mdd_pct: num, low: num, high: num, made: day }),
+  waiting: z.array(IdeaItem), // the strongest not held, up to ten of each country: bought next, in a country whose index is above its average
+  evidence: z.object({ made: day, low: num }), // the day the rule was made, and the low end of what its yearly lead over the KOSPI may be
   record: IdeaRecord,
-  track: z.object({ since: day, dates: z.array(day), rule: z.array(num), basket: z.array(num), switch: z.array(num), index: z.array(num) }).nullable(), // % since the first published decision
+  track: z.object({ since: day, dates: z.array(day), rule: z.array(num), kospi: z.array(num), sp500: z.array(num) }).nullable(), // % since the first published decision, in won and with dividends
   indices: z.object({ KOSPI: TwoCloses, KOSDAQ: TwoCloses, SP500: TwoCloses, NASDAQ100: TwoCloses, USDKRW: TwoCloses }),
 })
 export type Ideas = z.infer<typeof IdeasSchema>
@@ -211,7 +218,6 @@ const SlotTest = z.object({
   start: day,
   rows: z.array(z.object({ pile: z.string(), margin: z.string(), ...result })),
   index: z.object(result), breakout: z.object(result),
-  tried: z.number().int(), beat_index: z.number().int(),
 })
 export type SlotTest = z.infer<typeof SlotTest>
 
@@ -228,23 +234,23 @@ const OverfitRule = z.object({
   neighbours: z.object({ beat: num }),
   pbo: z.object({ below_median: num }),
   walk_forward: z.object({ plateau: num, index: num }),
-  bootstrap: z.object({ gap: num, low: num, high: num }),
   passed: z.object({ neighbours: z.boolean(), pbo: z.boolean(), walk_forward: z.boolean(), bootstrap: z.boolean() }),
 })
 export type OverfitRule = z.infer<typeof OverfitRule>
 export const OverfitSchema = z.object({
-  ...envelope, pass: z.object({ neighbours: num, pbo: num, walk_forward: num, bootstrap: num }), rules: z.array(OverfitRule).min(1),
+  ...envelope, pass: z.object({ neighbours: num, pbo: num }), rules: z.array(OverfitRule).min(1),
 })
 
 const TrendRow = z.object({
-  key: z.enum(["rule", "cash", "fund", "always", "parked", "index"]), name: z.string(), cagr_pct: num, mdd_pct: num, gap: num, low: num, high: num,
+  key: z.enum(["rule", "cash", "fund", "always", "parked", "index"]), name: z.string(), ...result,
 })
 export const TrendIndex = z.object({
   key: z.enum(["KOSPI200", "KOSDAQ150"]), name: z.string(), as_of: day, up: z.boolean(), decided: day, next: day, gap: num,
   chart: z.object({ dates: z.array(day).min(2), gap: z.array(num) }),
   shares: z.array(z.object({ ticker: z.string(), name: z.string(), rs })),
   test: z.object({
-    start: day, end: day, invested_pct: num, switches: z.number().int(), rows: z.array(TrendRow).length(6), late_gap: num,
+    start: day, end: day, invested_pct: num, switches: z.number().int(), rows: z.array(TrendRow).length(6),
+    lucky: z.boolean(), // the rule's lead over the index may be chance
     sweep: z.object({ tried: z.number().int(), beat: z.number().int() }),
     years: z.array(z.object({ year: z.number().int(), rule: num, index: num, parked: num })),
     dates: z.array(day).min(2), on: z.array(z.number().int()), curves: z.object({ rule: z.array(num), index: z.array(num), parked: z.array(num) }),
@@ -255,35 +261,30 @@ export const TrendSchema = z.object({
   ...envelope, indexes: z.array(TrendIndex).length(2), parked: z.array(z.object({ ticker: z.string(), name: z.string(), weight_pct: num.positive() })).min(1),
 })
 
-const Effect = z.object({ seen: num, later: num })
+const whole = z.number().int()
+const Gaps = { gap: num, years: z.array(num), states: z.array(num) }
+const Calendar = {
+  years: z.array(whole).min(1), index_years: z.array(num),
+  states: z.array(z.object({ key: z.enum(["turned_up", "up", "turned_down", "down"]), name: z.string(), note: z.string(), months: whole, index: num })).length(4),
+}
 export const FactorySchema = z.object({
-  ...envelope, tried: z.number().int(),
-  effects: z.array(z.object({ group: z.string(), name: z.string(), lists: z.object({ REPORTS: Effect.optional(), KOSPI200: Effect.optional(), KOSDAQ150: Effect.optional() }) })).min(1),
+  ...envelope, tried: whole, learn_years: whole, pool: z.string(), ...Calendar,
+  methods: z.array(z.object({ key: z.enum(["five", "three", "all", "alike", "top", "rule", "mix", "KOSPI", "SP500"]), name: z.string(), note: z.string(), cagr: num, mdd: num, ahead: whole, sure: z.boolean(), ...Gaps })).length(9),
+  choice: z.object({ gap: num }),
+  until: z.object({ year: whole, gap: num, files: z.array(z.object({ ahead: whole, of: whole })).length(4) }),
+  curves: z.object({ dates: z.array(day).min(2), lines: z.array(z.object({ key: z.string(), name: z.string(), values: z.array(num) })).min(1) }),
+  picks: z.array(z.object({ year: whole, setting: z.array(z.object({ name: z.string(), value: z.string(), signal: z.boolean() })), gap: num, out: z.object({ months: whole, index: num }) })).min(1),
   strategies: z.array(z.object({
-    key: z.string(), name: z.string(), source: z.string(), idea: z.string(), universe: z.enum(["REPORTS", "KOSPI200", "KOSDAQ150"]), start: day, cut: day, tried: z.number().int(), made: day.nullable(),
-    all_cagr: num, all_index_cagr: num, all_mdd: num, all_index_mdd: num, all_error: num, all_gap: num, all_timing: num, all_list: num, all_pick: num,
-    later_gap: num, later_timing: num, later_list: num, later_pick: num,
-    gates: z.object({ signal: z.boolean().nullable(), later: z.boolean().nullable(), neighbours: z.boolean().nullable(), walk: z.boolean().nullable(), sure: z.boolean().nullable() }),
+    key: z.string(), name: z.string(), source: z.string(), idea: z.string(), pool: z.string(), made: day.nullable(), of: whole, worst: z.object({ year: whole, gap: num }), sure: z.boolean(),
+    cagr: num, gap: num, ahead: whole, years: z.array(maybe), states: z.array(maybe),
   })).min(1),
 })
 export type Factory = z.infer<typeof FactorySchema>
-
-const Windows = { seen: num, later: num, old: num }
-const Beside = z.object({ cagr: num, index_cagr: num, mdd: num, index_mdd: num, gap: num })
-const Era = z.object({ reports: num, hit: num, hold: num, target: num, trend: num })
 export const GrowthSchema = z.object({
-  ...envelope, since: day, settings: z.number().int(), runs: z.number().int(), tried: z.number().int(), kept: z.number().int(),
-  periods: z.object({ seen: z.array(z.string()).length(2), later: z.array(z.string()).length(2), old: z.array(z.string()).length(2) }),
-  average: z.object(Windows), agree: z.object({ later: num }),
-  axes: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
-  /** A way to combine the signals: `at` is its choice on each of the `axes`. */
-  combos: z.array(z.object({ kind: z.enum(["setting", "start", "best"]), at: z.array(z.number().int()), ...Windows })).min(1),
-  deciles: z.array(z.object(Windows)).length(10),
-  goals: z.array(z.object({ name: z.string(), need: num, now: num.nullable(), reached: z.boolean() })),
-  trials: z.array(z.object({ name: z.string(), t: num })),
-  effects: z.array(z.object({ axis: z.string(), value: z.string(), chosen: z.boolean(), ...Windows })),
-  bundle: z.object({ signals: z.number().int(), ...Windows }),
-  strategies: z.array(z.object({ key: z.string(), name: z.string(), seen: Beside, later: Beside, old: Beside })).min(1),
-  groups: z.array(z.object({ key: z.string(), name: z.string(), old: Era, new: Era })),
+  ...envelope, settings: whole, pool: z.string(), until: whole, ...Calendar,
+  all: z.object({ beat: num, years: z.array(num) }),
+  axes: z.array(z.object({ name: z.string(), note: z.string(), values: z.array(z.string()) })).min(1),
+  combos: z.array(z.object({ kind: z.enum(["setting", "rule", "picked"]), picked: z.array(whole), name: z.string(), at: z.array(whole), until: z.array(num).length(4), ...Gaps })).min(1),
+  effects: z.array(z.object({ axis: z.string(), value: z.string(), against: z.string(), signal: z.boolean(), helped: whole, sure: z.boolean(), most: z.object({ year: whole, rest: num }), ...Gaps })).min(1),
 })
 export type Growth = z.infer<typeof GrowthSchema>

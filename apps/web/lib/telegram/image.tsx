@@ -22,30 +22,50 @@ function loadFonts() {
 }
 
 const won = (v: number) => `${Math.round(v).toLocaleString("en-US")}원`
+const WIDTH = 900, PAD = 32, ROW = 92, LEAD = 1.45, SPACE = 0.25
+/** Satori would break a line at the "&" of "S&P 500": every word is laid out on its own, and that name is one word. */
+const wordsOf = (text: string) => text.split(/ (?!500)/)
+
+/** About how tall a text is, rather too much than too little: the picture's height has to be known before it is drawn. */
+function tall(text: string, size: number): number {
+  const room = WIDTH - 2 * PAD, wide = (word: string) => size * [...word].reduce((sum, c) => sum + (c >= "ㄱ" ? 0.88 : 0.62), 0)
+  let lines = 1, left = room
+  for (const word of wordsOf(text)) {
+    if (wide(word) > left && left < room) { lines++; left = room }
+    left -= wide(word) + size * SPACE
+  }
+  return Math.ceil(lines * size * LEAD)
+}
 
 /** The share counts as one picture, narrow enough to read on a phone without zooming. */
 export async function renderSheet(sheet: Sheet): Promise<Uint8Array> {
-  const width = 900, height = 224 + sheet.rows.length * 92 + 34 + sheet.notes.length * 32 + (sheet.waiting ? 36 : 0)
+  const [first = "", ...rest] = sheet.how
+  const texts = [{ text: first, size: 24 }, ...rest.map((text) => ({ text, size: 21 })), { text: sheet.total, size: 22 }, ...sheet.notes.map((text) => ({ text, size: 19 }))]
+  const height = 2 * PAD + 50 + 8 + 16 + 2 + sheet.rows.length * ROW + 16 + texts.reduce((sum, { text, size }) => sum + tall(text, size), 0)
+  const line = (text: string, size: number, style: CSSProperties = {}) => (
+    <div key={text} style={flex({ flexWrap: "wrap", columnGap: size * SPACE, fontSize: size, lineHeight: LEAD, ...style })}>{wordsOf(text).map((word, i) => <span key={i} style={{ whiteSpace: "nowrap" }}>{word}</span>)}</div>
+  )
   const cell = (style: CSSProperties) => flex({ flexDirection: "column", alignItems: "flex-end", flexShrink: 0, ...style })
-  const image = new ImageResponse(<div style={flex({ width, height, padding: 32, flexDirection: "column", background: c.background, color: c.foreground, fontFamily: "Pretendard", fontSize: 26 })}>
-    <div style={flex({ justifyContent: "space-between", alignItems: "baseline" })}><div style={flex({ fontSize: 34, fontWeight: 700 })}>{sheet.title}</div><div style={flex({ fontSize: 22, color: c.muted })}>{sheet.heading}</div></div>
-    <div style={flex({ marginTop: 6, height: 56, fontSize: 20, lineHeight: 1.4, color: c.muted, overflow: "hidden" })}>{sheet.how}</div>
-    <div style={flex({ marginTop: 14, flexDirection: "column", borderTop: `2px solid ${c.foreground}` })}>
-      {sheet.rows.map((r) => <div key={r.id} style={flex({ height: 92, alignItems: "center", borderBottom: `1px solid ${c.border}` })}>
-        <div style={flex({ flexDirection: "column", width: 420, flexShrink: 0, overflow: "hidden" })}>
+  const image = new ImageResponse(<div style={flex({ width: WIDTH, height, padding: PAD, flexDirection: "column", background: c.background, color: c.foreground, fontFamily: "Pretendard", fontSize: 26 })}>
+    <div style={flex({ height: 50, marginBottom: 8, justifyContent: "space-between", alignItems: "baseline" })}><div style={flex({ fontSize: 34, fontWeight: 700 })}>{sheet.title}</div><div style={flex({ fontSize: 22, color: c.muted })}>{sheet.heading}</div></div>
+    {line(first, 24, { fontWeight: 700 })}
+    {rest.map((text) => line(text, 21))}
+    <div style={flex({ marginTop: 16, flexDirection: "column", borderTop: `2px solid ${c.foreground}` })}>
+      {sheet.rows.map((r) => <div key={r.id} style={flex({ height: ROW, alignItems: "center", borderBottom: `1px solid ${c.border}` })}>
+        <div style={flex({ flexDirection: "column", width: 480, flexShrink: 0, overflow: "hidden" })}>
           <div style={flex({ fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden" })}>{r.name}</div>
           <div style={flex({ marginTop: 2, fontSize: 18, color: c.muted, whiteSpace: "nowrap", overflow: "hidden" })}>{r.note}</div>
         </div>
-        <div style={cell({ width: 220 })}>
+        <div style={cell({ width: 190 })}>
           <div style={flex({ fontSize: r.shares ? 34 : 20, fontWeight: 700, color: r.shares ? c.foreground : c.muted })}>{r.shares ? `${r.shares.toLocaleString("en-US")}주` : "1주 미만"}</div>
           <div style={flex({ fontSize: 18, color: c.muted })}>{r.shares ? won(r.cost_krw) : ""}</div>
         </div>
-        <div style={cell({ width: 196 })}>{r.price}</div>
+        <div style={cell({ width: 166 })}><div style={flex()}>{r.price}</div><div style={flex({ fontSize: 18, color: c.muted })}>종가</div></div>
       </div>)}
     </div>
-    <div style={flex({ marginTop: 16, fontSize: 20 })}>{sheet.total}</div>
-    {sheet.notes.map((note) => <div key={note} style={flex({ marginTop: 6, fontSize: 18, color: c.muted })}>{note}</div>)}
-    {sheet.waiting && <div style={flex({ marginTop: 8, fontSize: 19, whiteSpace: "nowrap", overflow: "hidden" })}>{sheet.waiting}</div>}
-  </div>, { width, height, fonts: await loadFonts() })
+    <div style={flex({ height: 16 })} />
+    {line(sheet.total, 22)}
+    {sheet.notes.map((text) => line(text, 19, { color: c.muted }))}
+  </div>, { width: WIDTH, height, fonts: await loadFonts() })
   return new Uint8Array(await image.arrayBuffer())
 }

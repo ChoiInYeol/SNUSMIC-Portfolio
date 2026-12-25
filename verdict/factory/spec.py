@@ -3,14 +3,10 @@
     name = "12개월 모멘텀"
     source = "Jegadeesh & Titman (1993)"
     idea = "지난 1년 많이 오른 종목이 다음 달에도 오른다"
-    universe = "KOSPI200"                     # REPORTS, KOSPI200, KOSDAQ150
+    universe = "KOSPI200"                     # REPORTS, KOSPI200, KOSDAQ150, POOL (four indexes and the reports)
     rebalance = "monthly"                     # daily, weekly, monthly, quarterly
-    off = ["filters.calm"]                    # written below but switched off here; [search] may switch it on
-
-    made = "2026-12-23"                       # only for a rule thought of after seeing these very results: the past cannot
-                                              # judge it, so no gate is given until the days after this one are enough
-    aim = "index"                             # what [search] looks for: beating the index, or "pick", choosing better than
-                                              # the whole list in equal weights at the same exposure
+    made = "2026-12-23"                       # only for a rule thought of after seeing results: its past is no evidence, only
+                                              # the days after this one are
 
     [params]
     past = 252
@@ -44,23 +40,17 @@
     refill = true                             # an empty place is filled at once
     cooldown = 21
 
-    [search]                                  # what to try: a parameter, or any entry above by its path
+    [search]                                  # what a sweep tries: a parameter, or any entry above by its path
     past = [126, 252]
     "filters.trend" = [true, false]           # on and off
     "market.on" = [false, "index > mean(index, 200)"]
 
-    [limits]                                  # settings outside these are not strategies and are not counted
-    filters = 3                               # filters on at once
-    invested = 30                             # % of the time in shares, on average
-    names = 5                                 # shares held, while any are
-    some = ["rs", "upside"]                   # parameters of which at least one is not 0
+    [limits]
+    some = ["rs", "upside"]                   # parameters of a sweep of which at least one is not 0
 """
 from __future__ import annotations
 
-import hashlib
 import itertools
-import json
-import math
 import re
 import tomllib
 from dataclasses import dataclass
@@ -69,9 +59,9 @@ from pathlib import Path
 from verdict import lake
 
 FOLDER = lake.ROOT / "strategies"
-KNOWN = {"": {"name", "source", "idea", "note", "made", "aim", "universe", "rebalance", "after", "params", "words", "off", "signal", "filters", "market", "portfolio", "exit", "search", "limits"},
+KNOWN = {"": {"name", "source", "idea", "note", "made", "universe", "rebalance", "after", "params", "words", "signal", "filters", "market", "portfolio", "exit", "search", "limits"},
          "signal": {"score"}, "market": {"on", "check"}, "portfolio": {"hold", "size", "keep", "weight", "parked", "reweight"},
-         "exit": {"stop", "trail", "atr", "when", "days", "refill", "cooldown"}, "limits": {"filters", "invested", "names", "some"}}
+         "exit": {"stop", "trail", "atr", "when", "days", "refill", "cooldown"}, "limits": {"some"}}
 ALWAYS = 1e6  # times `hold`: more places than any list has, so that even a share without a rank stays
 REBALANCE = ("daily", "weekly", "monthly", "quarterly")
 PARKED = ("cash", "allweather", "four", "index")
@@ -120,37 +110,20 @@ class Spec:
     def axes(self) -> dict[str, list]:
         return self.doc.get("search", {})
 
-    @property
-    def digest(self) -> str:
-        """Changes with what the file does, not with how it is called."""
-        rule = {k: v for k, v in self.doc.items() if k not in ("name", "source", "idea", "note")}
-        return hashlib.sha256(json.dumps(rule, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
-
-    @property
-    def size(self) -> int:
-        return math.prod(len(v) for v in self.axes.values())
-
-    @property
-    def limits(self) -> dict:
-        return {"filters": 99, "invested": 30, "names": 5, "some": [], **self.doc.get("limits", {})}
-
     def grid(self) -> list[tuple[int, ...]]:
-        return [at for at in itertools.product(*(range(len(v)) for v in self.axes.values())) if self.allowed(at)]
-
-    def allowed(self, at: tuple[int, ...]) -> bool:
-        """No more filters on than the file permits, and not every signal off."""
-        some = self.limits["some"]
-        if some and not any(values[i] for (path, values), i in zip(self.axes.items(), at) if path in some):
-            return False
-        searched = {path: values[i] for (path, values), i in zip(self.axes.items(), at) if path.startswith("filters.")}
-        fixed = sum(f"filters.{name}" not in searched and f"filters.{name}" not in self.doc.get("off", []) for name in self.doc.get("filters", {}))
-        return fixed + sum(v is not False for v in searched.values()) <= max(self.limits["filters"], fixed)
+        """Every setting but those with all of [limits] some at 0."""
+        some = self.doc.get("limits", {}).get("some", [])
+        if unknown := set(some) - set(self.axes):
+            raise SpecError(f"{self.key}: [limits] some names {', '.join(sorted(unknown))}, which [search] does not list")
+        allowed = [k for k, path in enumerate(self.axes) if path in some]
+        zero = [values.index(0) for path, values in self.axes.items() if path in some]
+        return [at for at in itertools.product(*(range(len(v)) for v in self.axes.values())) if not some or [at[k] for k in allowed] != zero]
 
     def base(self) -> tuple[int, ...]:
         """Where the file itself stands on each axis; a value it does not search is an error in the file."""
         at = []
         for path, values in self.axes.items():
-            now = None if path in self.doc.get("off", []) else get(self.doc, path)
+            now = get(self.doc, path)
             # In Python 1 == True, so a number and a switch are told apart by type as well.
             places = {(isinstance(v, bool), v): i for i, v in enumerate(values)}
             here = (False, now) if now is not None and not isinstance(now, bool) else (True, bool(now))
@@ -162,37 +135,33 @@ class Spec:
         return tuple(at)
 
     def plan(self, at: tuple[int, ...] | None = None) -> Plan:
-        doc = {k: dict(v) if isinstance(v, dict) else v for k, v in self.doc.items() if k not in ("search", "limits", "off")}
-        for path in self.doc.get("off", []):
-            if path not in self.axes:
-                put(doc, path, False)
+        doc = {k: dict(v) if isinstance(v, dict) else v for k, v in self.doc.items() if k != "search"}
         for (path, values), i in zip(self.axes.items(), at if at is not None else self.base(), strict=True):
             put(doc, path, values[i])
         return _plan(self.key, doc)
 
-    def say(self, at: tuple[int, ...]) -> dict:
-        return {path: values[i] for (path, values), i in zip(self.axes.items(), at, strict=True)}
 
-
-def _where(doc: dict, path: str) -> tuple[dict, str]:
+def _where(path: str) -> tuple[str, str]:
+    """The table an entry is in, "" for the file itself, and its name there."""
     if "." in path:
         table, name = path.split(".", 1)
-        return doc.setdefault(table, {}), name
-    return (doc, path) if path == "rebalance" else (doc.setdefault("params", {}), path)
+        return table, name
+    return "" if path == "rebalance" else "params", path
 
 
 def get(doc: dict, path: str):
-    table, name = _where(doc, path)
-    return table.get(name)
+    table, name = _where(path)
+    return (doc.get(table, {}) if table else doc).get(name)
 
 
 def put(doc: dict, path: str, value) -> None:
     """False takes the entry away, true leaves it as written, anything else replaces it."""
-    table, name = _where(doc, path)
+    table, name = _where(path)
+    here = doc.setdefault(table, {}) if table else doc
     if value is False and name != "refill" and name != "reweight":
-        table.pop(name, None)
+        here.pop(name, None)
     elif value is not True or name in ("refill", "reweight"):
-        table[name] = value
+        here[name] = value
 
 
 def _fill(text: str, params: dict) -> str:
@@ -212,8 +181,6 @@ def _plan(key: str, doc: dict) -> Plan:
         extra = set(doc if table == "" else doc.get(table, {})) - names
         if extra:
             raise SpecError(f"{key}: unknown entry {', '.join(sorted(extra))} in {f'[{table}]' if table else 'the file'}")
-    if doc.get("aim", "index") not in ("index", "pick"):
-        raise SpecError(f"{key}: aim is index or pick")
     if "score" not in signal:
         raise SpecError(f"{key}: [signal] needs a score")
     rebalance, parked = doc.get("rebalance", "monthly"), book.get("parked", "cash")
@@ -250,7 +217,3 @@ def load(key: str) -> Spec:
 
 def every() -> list[Spec]:
     return [load(str(p)) for p in sorted(FOLDER.glob("*.toml"))]
-
-
-def text(at: dict) -> str:
-    return json.dumps(at, ensure_ascii=False, sort_keys=True)

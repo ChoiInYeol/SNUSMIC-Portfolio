@@ -3,20 +3,20 @@
 The grid is a box with one side per axis, so the graph is never written out: a neighbour is one step along a side, and
 everything below is array arithmetic over all settings at once.
 
-    region    a setting's gap averaged with its neighbours', on the first months only. A spike among poor neighbours is worth little.
+    region    a setting's gap averaged with its neighbours'. A spike among poor neighbours is worth little.
     parent    the neighbour with the highest region, if higher than its own: change one choice, the one that helps most.
     root      where following parents ends.
 
-The site shows the settings most others climb through. They are found on the first months alone, so the later months and the older
-years show whether climbing towards better settings led anywhere that lasted.
+The site shows the settings most others climb through, by the gap over all years. That is a picture of the past and no way to choose:
+what choosing by the past brings is in factory/windows.py.
 """
 from __future__ import annotations
 
 import numpy as np
 
-from verdict.factory.spec import Spec
-from verdict.factory.study import SEEN
-from verdict.factory.sweep import OLD, kept, monthly_gaps
+from verdict.factory.spec import Spec, get
+
+DOTS = 140
 
 
 def _steps(spec: Spec) -> list[tuple[int, int, bool]]:
@@ -74,29 +74,34 @@ def below(parent: np.ndarray, depth: np.ndarray) -> np.ndarray:
     return size
 
 
-def draw(spec: Spec, marks: dict[str, dict], hubs: int = 120) -> dict:
-    """What the site shows: the settings most others climb through, and the marked ones, each with its way up.
+def draw(spec: Spec, places: np.ndarray, gap: np.ndarray, marked: list[int], dots: int = DOTS) -> list[int]:
+    """The settings on the map: the marked ones and those most others climb through, each with its way up, about `dots` in all.
 
-    A parent always has more below it than its child, so the largest hubs have their way up among them already."""
-    universe = spec.doc["universe"]
-    new, old = (kept(spec, u) for u in (universe, OLD[universe]))
-    settings = new["settings"].astype(np.int64)
-    gaps = monthly_gaps(new)
-    cut = int(gaps.shape[1] * SEEN)
-    score = {"seen": 1200 * gaps[:, :cut].mean(axis=1), "later": 1200 * gaps[:, cut:].mean(axis=1), "old": 1200 * monthly_gaps(old).mean(axis=1)}
-    axes = list(spec.axes.items())
-    tree = climb(spec, score["seen"], np.ravel_multi_index(settings.T, tuple(len(values) for _, values in axes)))
-    marked = {}
-    for name, setting in marks.items():
-        at = [next(i for i, v in enumerate(values) if (isinstance(v, bool), v) == (isinstance(setting[path], bool), setting[path])) for path, values in axes]
-        marked[int(np.flatnonzero((settings == at).all(axis=1))[0])] = name
+    A parent always has more below it than its child, so a hub's way up is among the hubs before it."""
+    tree = climb(spec, gap, places)
     shown: set[int] = set()
-    for start in [*marked, *np.argsort(-below(tree["parent"], tree["depth"]), kind="stable")[:hubs]]:
-        while start not in shown:
-            shown.add(int(start))
-            start = int(tree["parent"][start])
-    # Does a better neighbourhood on the first months mean anything afterwards? Ten equal groups by region, lowest first.
-    tenth = np.minimum(np.argsort(np.argsort(tree["region"])) * 10 // len(settings), 9)
-    return {"settings": len(settings), "average": {w: float(s.mean()) for w, s in score.items()}, "axes": [{"part": p, "values": v} for p, v in axes],
-            "combos": [{"at": [int(i) for i in settings[k]], "mark": marked.get(k), **{w: float(s[k]) for w, s in score.items()}} for k in sorted(shown)],
-            "deciles": [{w: float(s[tenth == d].mean()) for w, s in score.items()} for d in range(10)]}
+
+    def show(row: int) -> None:
+        while row not in shown:
+            shown.add(int(row))
+            row = tree["parent"][row]
+    for row in marked:
+        show(row)
+    for row in np.argsort(-below(tree["parent"], tree["depth"]), kind="stable"):
+        if len(shown) >= dots:
+            break
+        show(row)
+    return sorted(shown)
+
+
+def nearest(spec: Spec, other: Spec) -> tuple[int, ...]:
+    """The setting closest to another file: on each condition what that file says, else the closest number, else what this file says."""
+    def place(path: str, values: list, own: int) -> int:
+        here, there = (get(file.doc, path) for file in (spec, other))
+        there = False if there is None and "." in path else there
+        if there == here:
+            return own
+        if isinstance(there, (int, float)) and not isinstance(there, bool):
+            return min(range(len(values)), key=lambda i: abs(values[i] - there))
+        return next((i for i, value in enumerate(values) if type(value) is type(there) and value == there), own)
+    return tuple(place(path, values, own) for (path, values), own in zip(spec.axes.items(), spec.base()))

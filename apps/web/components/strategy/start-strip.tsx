@@ -29,7 +29,7 @@ export function StartStrip({ dates, leads, from, onPick, unit, label }: {
     return { limit, end, over: known.at(-1)! > limit, area: `M0 ${HEIGHT / 2}${leads.slice(0, end).map((v, i) => `L${i} ${y(v!).toFixed(1)}`).join("")}L${end - 1} ${HEIGHT / 2}Z` }
   }, [leads])
   const years = useMemo(() => dates.flatMap((day, i) => (i && day.slice(0, 4) !== dates[i - 1]!.slice(0, 4) ? [{ year: day.slice(0, 4), at: (i / last) * 100 }] : [])), [dates, last])
-  const lead = leads[from], write = (v: number) => pct(v, 1).replace("%", unit)
+  const lead = leads[from], write = (v: number) => pct(Math.abs(v), 1, false).replace("%", unit)
 
   return (
     <div className="flex flex-col gap-1">
@@ -48,7 +48,7 @@ export function StartStrip({ dates, leads, from, onPick, unit, label }: {
         {/* The thumb is 20px wide and a native slider keeps it inside the track: half of it is added on each side, so its middle sits on the day. */}
         <input
           type="range" min={0} max={last} step={1} value={from} onChange={(event) => onPick(Math.min(Number(event.target.value), last - 5))}
-          aria-label={label} aria-valuetext={`${date(dates[from])}, ${lead == null ? "1년 미만" : write(lead)}`}
+          aria-label={label} aria-valuetext={`${date(dates[from])}에 시작하면 ${lead == null ? "1년이 안 되어 계산하지 않음" : `지수보다 ${write(lead)} ${lead > 0 ? "높음" : "낮음"}`}`}
           className="absolute inset-y-0 -left-2.5 m-0 h-full w-[calc(100%+1.25rem)] cursor-ew-resize touch-pan-y appearance-none bg-transparent outline-none [&::-moz-range-thumb]:h-14 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[linear-gradient(var(--foreground),var(--foreground))] [&::-moz-range-thumb]:bg-[length:2px_100%] [&::-moz-range-thumb]:bg-center [&::-moz-range-thumb]:bg-no-repeat [&::-webkit-slider-thumb]:h-14 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:bg-[linear-gradient(var(--foreground),var(--foreground))] [&::-webkit-slider-thumb]:bg-[length:2px_100%] [&::-webkit-slider-thumb]:bg-center [&::-webkit-slider-thumb]:bg-no-repeat focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring"
         />
         <span aria-hidden className="pointer-events-none absolute top-1/2 size-3 -translate-1/2 rounded-full border-2 border-background bg-foreground" style={{ left: `${(from / last) * 100}%` }} />

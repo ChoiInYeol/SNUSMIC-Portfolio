@@ -39,7 +39,7 @@ test("refresh dispatches main once and never queues behind an active run", async
     calls.push(init ?? {})
     return String(url).includes("/runs?") ? json({ workflow_runs: [] }) : new Response(null, { status: 204 })
   }
-  assert.ok((await requestRefresh(update("/refresh"), config, idle as typeof fetch)).includes("접수"))
+  assert.ok((await requestRefresh(update("/refresh"), config, idle as typeof fetch)).includes("시작"))
   assert.deepEqual(JSON.parse(String(calls[1]?.body)), { ref: "main", inputs: { telegram_request_id: "456" } })
   const busy = async () => json({ workflow_runs: [{ id: 1, display_title: "refresh-daily", status: "in_progress", html_url: "https://github.com/o/r/actions/runs/1" }] })
   assert.ok((await requestRefresh(update("/refresh"), config, busy as typeof fetch)).includes("이미"))
@@ -73,9 +73,9 @@ test("a message is a command, a button, an amount or a share", () => {
   const read = (text: string, plain = true) => { const i = readMessage(text, plain); return i && [i.command, i.capital, i.query, i.textOnly] }
   assert.deepEqual(read("/buy@bot 3천만원"), ["/buy", 3e7, "", false])
   assert.deepEqual(read("3000만"), ["/buy", 3e7, "", false])
-  assert.deepEqual(read("보유와 수량 3,000만원"), ["/buy", 3e7, "", false])
+  assert.deepEqual(read("보유 종목과 수량 3,000만원"), ["/buy", 3e7, "", false])
   // Buttons and commands of earlier versions still answer.
-  for (const old of ["매수 후보 3,000만원", "모델 비중 3,000만원", "모델 보유", "살 종목 3,000만원", "매매 대기", "/follow 3000만", "/holdings", "/trades", "/picks", "/signals", "/status"]) assert.equal(read(old)?.[0], "/buy", old)
+  for (const old of ["보유와 수량 3,000만원", "매수 후보 3,000만원", "모델 비중 3,000만원", "모델 보유", "살 종목 3,000만원", "매매 대기", "/follow 3000만", "/holdings", "/trades", "/picks", "/signals", "/status"]) assert.equal(read(old)?.[0], "/buy", old)
   assert.deepEqual(read("/buy text"), ["/buy", null, "", true])
   assert.deepEqual(read("SK 하이닉스 1억 5천"), ["/stock", 1.5e8, "SK 하이닉스", false])
   assert.deepEqual(read("/stock 005930"), ["/stock", null, "005930", false])
@@ -95,9 +95,23 @@ test("share counts fit the money, and every line of the sheet can be read", () =
   }
 })
 
+test("the sheet tells what to trade, what each index means and which shares come next in each country", () => {
+  const [kr, us] = ideas.trend.markets, share = { ...ideas.items[0]!, market: "US" as const, ticker: "NVDA", name: "엔비디아", reason: "S&P 500, 나스닥 100", rs: 99 }
+  const next = (market: "KR" | "US", name: string) => ({ ...share, market, ticker: name, name })
+  const sheet = orderSheet(3e7, {
+    ...ideas, items: [{ ...share, weight_pct: 25 }], decision: ["자금의 4분의 1을 새로 판단했습니다.", "새로 살 종목: 엔비디아"], waiting: [next("US", "모더나"), next("KR", "삼성전자")],
+    trend: { ...ideas.trend, next: "2026-12-30", markets: [{ ...kr!, up: false, gap: -12.9 }, { ...us!, up: true, gap: 2.4 }] },
+  })
+  assert.deepEqual(sheet.how, [
+    "보유: 미국 종목 25%", "새로 살 종목: 엔비디아", "코스피가 100일선보다 12.9% 낮아 국내 종목은 사지 않습니다.", "S&P 500이 100일선보다 2.4% 높아 미국 종목을 보유합니다.", "다음 판단일: 12.30(수)",
+  ])
+  assert.deepEqual(sheet.notes.slice(1, 3), ["코스피가 100일선보다 높아지면 살 국내 종목: 삼성전자", "다음에 살 미국 종목: 모더나"])
+  assert.equal(sheet.rows[0]!.note, "비중 25%, RS 99, S&P 500, 나스닥 100")
+})
+
 test("a list that is late says so, and one whose updates have ended gives no share counts", () => {
-  assert.ok(orderCaption(3e7, true, "late", "2026-12-24").includes("2026.12.24 자료, 갱신 지연"))
-  assert.ok(!orderCaption(3e7, true, "fresh", "2026-12-24").includes("지연"))
+  assert.ok(orderCaption(3e7, true, "late", "2026-12-24").includes("2026.12.24 종가까지의 내용입니다."))
+  assert.ok(!orderCaption(3e7, true, "fresh", "2026-12-24").includes("종가까지"))
   assert.match(endedText(ideas), /갱신이 끝났습니다/)
   assert.doesNotMatch(endedText(ideas), /\d주/)
   assert.doesNotMatch(stockCard(ideas.items[0]!.ticker, 3e7, { ...shelf, age: "ended" }), /이면 [\d,]+주/)
@@ -108,7 +122,10 @@ test("a share is found by code or name, and an unclear name asks back", () => {
   assert.ok(stockCard(first.ticker, null, shelf).includes(`/stocks/${first.ticker}`))
   assert.match(stockCard("삼성", null, shelf), /^종목을 골라[^]*삼성전자 005930/)
   assert.ok(stockCard("없는회사", null, shelf).includes("없습니다"))
-  const waiting = ideas.waiting.find((w) => !ideas.items.some((i) => i.ticker === w.ticker))
-  if (waiting) assert.match(stockCard(waiting.ticker, null, shelf), /일선 위면 .*매수합니다/)
+  const [waiting] = ideas.waiting
+  if (waiting) {
+    assert.match(stockCard(waiting.ticker, null, shelf), /다음에 살 종목입니다\. .*순서대로 삽니다\./)
+    assert.doesNotMatch(stockCard(waiting.ticker, null, { ...shelf, age: "ended" }), /다음에 살/)
+  }
   assert.match(stockCard(ideas.items[0]!.ticker, 3e7, shelf), /3,000만원이면 [\d,]+주/)
 })

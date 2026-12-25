@@ -1,74 +1,75 @@
-"""The strategy files' judgements and the grown strategy, for the lab page."""
+"""The two factory pages: what choosing by past results has brought (factory_page), and what each combination of conditions did
+(growth_page), both from the sliding windows of verdict/factory/windows.py."""
 from __future__ import annotations
 
-import json
-import re
-import tomllib
-
-from verdict import lake
 from verdict.factory import spec
-from verdict.site.catalog import FACTORY_PARTS, GOALS, SIGNAL_AXES
-from verdict.site.page import num
-
-FACTORY_LISTS = {"combo-reports": "REPORTS", "combo-kospi200": "KOSPI200", "combo-kosdaq150": "KOSDAQ150"}
+from verdict.site.catalog import CONDITIONS, FOLLOWED, MARKET_STATES, POOLS, WAYS
 
 
-def build_factory(found: dict) -> dict:
-    """What each part was worth in the three combination spaces, and every strategy file's verdict."""
-    rows = {r["key"]: r for r in found["strategies"]}
-    effects: dict[tuple[str, str], dict] = {}
-    for key, pool in FACTORY_LISTS.items():
-        for path, (group, names) in FACTORY_PARTS.items():
-            own = [p for p in rows[key]["parts"] if p["part"] == path]
-            if not own:
-                continue
-            # A switch is measured against being off, a choice against the average of its choices.
-            off = next((p for p in own if p["value"] is False), None) if path.startswith("filters.") else None
-            for p in own:
-                name = names.get(str(p["value"]))
-                if name is None or p is off:
-                    continue
-                gap = {w: p[w] - (off[w] if off else sum(q[w] for q in own) / len(own)) for w in ("seen", "later")}
-                effects.setdefault((group, name), {})[pool] = {w: num(v, 1) for w, v in gap.items()}
-    strategies = [{
-        "key": r["key"], "name": spec.load(r["key"]).doc["name"], "source": re.sub(r" ?\([\w/]+\.py\)", "", r["source"]), "idea": r["idea"], "universe": r["universe"], "start": r["start"], "cut": r["cut"], "tried": r["tried"], "made": r["made"],
-        **{f"all_{k}": num(r["choice"]["all"][k], 1) for k in ("cagr", "index_cagr", "mdd", "index_mdd", "error")}, **{f"{w}_{k}": num(r["choice"][w][k], 1) for w in ("all", "later") for k in ("gap", "timing", "list", "pick")},
-        "gates": {k: None if g["value"] is None else g["passed"] for k, g in r["gates"].items()},
-    } for r in found["strategies"] if (spec.FOLDER / f"{r['key']}.toml").exists()]
-    strategies.sort(key=lambda s: (s["made"] is not None, -sum(v is True for v in s["gates"].values()), -s["later_gap"]))
-    return {"as_of": max(r["end"] for r in found["strategies"]), "tried": found["tried"],
-            "effects": [{"group": group, "name": name, "lists": lists} for (group, name), lists in effects.items()], "strategies": strategies}
+def _one(value: float | None) -> float | None:
+    return None if value is None else round(value, 1) + 0.0  # no minus zero
 
 
-def build_growth(graph: dict, growth: dict, signals: dict, patterns: dict, trials: list[dict]) -> dict:
-    """The report strategy: the ways its signals combine, what was tried on it, and how each broad group of shares behaved."""
-    windows = ("seen", "later", "old")
-    ideas = tomllib.loads((lake.ROOT / "strategies" / "growth" / f"{growth['key']}.toml").read_text(encoding="utf-8"))["idea"]
-    names = {(i["path"], json.dumps(i["values"])): i["label"] for i in ideas}
+def _told(own: dict) -> dict:
+    """The difference to what it is compared with, in %p: of the yearly growth, of the return in each year and of the pace in each state of
+    the market."""
+    return {"gap": _one(own["gap"]), "years": [_one(v) for v in own["years"]], "states": [_one(v) for v in own["states"]]}
 
-    def called(t: dict) -> str:
-        axis, words = SIGNAL_AXES.get(t["path"], (t["path"], {}))
-        return names.get((t["path"], json.dumps(t["values"])), f"{axis}: {words.get(str(t['values'][0]), t['values'][0])}")
 
-    def lead(own: dict) -> dict:
-        return {w: num(own[w], 1) for w in windows}
+def _lead(own: dict) -> float:
+    """The difference of two growth rates as they are printed, so that a reader who subtracts them finds the same."""
+    return _one(_one(own["cagr"]) - _one(own["cagr"] - own["gap"]))
 
-    def row(name: str, stand: dict, key: str) -> dict:
-        return {"key": key, "name": name, **{w: {k: num(stand[w][k], 1) for k in ("cagr", "index_cagr", "mdd", "index_mdd", "gap")} for w in windows}}
-    grown = growth["line"][-1]
-    latest = trials[-1].get("engine", 1), trials[-1].get("panel")
-    trials = [t for t in trials if (t.get("engine", 1), t.get("panel")) == latest]  # what older engines or data said stays on record only
-    sure = {called(t): num(t["t"], 1) for t in trials}  # an idea tried again on a later version counts as it did there
+
+def _frame(found: dict, which: str) -> dict:
+    """What both pages begin with: the day, the shares chosen from, the years and the states of the market, with what the KOSPI itself did in them."""
+    own = found["index"][which]
+    return {"as_of": found["as_of"], "pool": POOLS[spec.load(found["sweep"]).doc["universe"]], "years": found[which], "index_years": [_one(v) for v in own["years"]],
+            "states": [{"key": key, "name": MARKET_STATES[key][0], "note": MARKET_STATES[key][1], "months": n, "index": _one(pace)} for (key, n), pace in zip(found["months"][which].items(), own["states"])]}
+
+
+def _called(part: str, value) -> str:
+    return CONDITIONS[part][1][str(value)]
+
+
+def _combination(axes: list[dict], at: list[int]) -> str:
+    """A combination by what it consists of: its signals, how many shares and how often they change; which shares and when, if not all and always."""
+    value = {a["part"]: a["values"][i] for a, i in zip(axes, at)}
+    signals = " + ".join(CONDITIONS[a["part"]][0] for a in axes if a["signal"] and value[a["part"]])
+    limits = [_called(a["part"], a["values"][i]) for a, i in zip(axes, at) if a["part"] in ("filters.pool", "filters.home_up") and i > 0]
+    return ", ".join([signals, _called("portfolio.hold", value["portfolio.hold"]), f"{_called('rebalance', value['rebalance'])} 교체", *limits])
+
+
+def factory_page(found: dict) -> dict:
+    """If one had chosen by past results each year, what would have come of it?"""
+    axes, ways = found["axes"], WAYS | {"rule": (spec.load(found["rule"]).doc["name"], FOLLOWED)}
+    strategies = []
+    for own in found["strategies"]:
+        doc, years = spec.load(own["key"]).doc, {year: gap for year, gap in zip(found["tested"], own["years"]) if gap is not None}
+        worst = min(years, key=years.get)
+        strategies.append({"key": own["key"], "name": doc["name"], "source": doc["source"], "idea": doc["idea"], "pool": POOLS[doc["universe"]], "made": doc.get("made"), "of": len(years),
+                           "worst": {"year": worst, "gap": _one(years[worst])}, "sure": own["sure"], "cagr": _one(own["cagr"]), "ahead": own["ahead"], **_told(own), "gap": _lead(own)})
     return {
-        "as_of": growth["data"], "since": grown["since"], "settings": graph["settings"],
-        "runs": signals["tests"] + sum(t["settings"] for t in trials), "periods": signals["periods"], "average": lead(graph["average"]), "agree": {"later": num(signals["agree"]["later"], 2)},
-        "axes": [{"name": SIGNAL_AXES[a["part"]][0], "values": [SIGNAL_AXES[a["part"]][1][str(v)] for v in a["values"]]} for a in graph["axes"]],
-        "combos": [{"kind": c["mark"] or "setting", "at": c["at"], **lead(c)} for c in graph["combos"]],
-        "deciles": [lead(d) for d in graph["deciles"]],
-        "goals": [{"name": GOALS[g["metric"], g["window"]], "need": g["value"], "now": None if g["now"] is None else num(g["now"], 1), "reached": g["reached"]} for g in growth["goals"]],
-        "tried": len(trials), "kept": len(growth["line"]) - 1, "trials": [{"name": name, "t": t} for name, t in sorted(sure.items(), key=lambda one: -one[1])[:12]],
-        "effects": [{"axis": SIGNAL_AXES[p["part"]][0], "value": SIGNAL_AXES[p["part"]][1][str(p["value"])], "chosen": p["chosen"], **lead(p)} for p in signals["parts"]],
-        "bundle": {"signals": signals["good"][-1]["signals"], **lead(signals["good"][-1])},
-        "strategies": [row("리포트 신호 묶음", grown["standing"], growth["key"]), *(row(spec.load(p["key"]).doc["name"], p["standing"], p["key"]) for p in growth["peers"] if (spec.FOLDER / f"{p['key']}.toml").exists())],
-        "groups": [{"key": g, "name": "전체" if g == "all" else patterns["names"][g], **{era: {k: num(patterns["eras"][era]["groups"][g][k], 0) for k in ("reports", "hit", "hold", "target", "trend")} for era in ("old", "new")}} for g in ("all", *patterns["names"])],
+        **_frame(found, "tested"), "tried": found["tried"], "learn_years": found["learn_years"],
+        "methods": [{"key": m["key"], "name": ways[m["key"]][0], "note": ways[m["key"]][1], "cagr": _one(m["cagr"]), "mdd": _one(m["mdd"]), "ahead": m["ahead"], "sure": m["sure"], **_told(m), "gap": _lead(m)} for m in found["methods"]],
+        "choice": {"gap": _lead(found["choice"])},
+        "until": {"year": found["until"]["year"], "gap": _lead(found["until"]), "files": found["until"]["files"]},
+        "curves": {"dates": found["curves"]["dates"], "lines": [{"key": key, "name": ways[key][0], "values": [_one(v) for v in values]} for key, values in found["curves"]["lines"].items()]},
+        "picks": [{"year": p["year"], "setting": [{"name": CONDITIONS[a["part"]][0], "value": _called(a["part"], a["values"][i]), "signal": a["signal"]} for a, i in zip(axes, p["at"])],
+                   "gap": _one(p["gap"]), "out": {"months": p["out"]["months"], "index": _one(p["out"]["index"])}} for p in found["picks"]],
+        "strategies": sorted(strategies, key=lambda s: (s["made"] is not None, -s["gap"])),
+    }
+
+
+def growth_page(found: dict) -> dict:
+    """Which conditions, mixed how, did what in each year?"""
+    axes = found["axes"]
+    signals = {a["part"] for a in axes if a["signal"]}
+    return {
+        **_frame(found, "years"), "settings": found["settings"], "until": found["until"]["year"],
+        "all": {"beat": round(found["all"]["beat"]), "years": _told(found["all"])["years"]},
+        "axes": [{"name": CONDITIONS[a["part"]][0], "note": CONDITIONS[a["part"]][2], "values": [_called(a["part"], v) for v in a["values"]]} for a in axes],
+        "combos": [{"kind": c["kind"], "picked": c["picked"], "name": _combination(axes, c["at"]), "at": c["at"], **_told(c), "until": [_one(v) for v in c["until"]]} for c in found["combos"]],
+        "effects": [{"axis": CONDITIONS[e["part"]][0], "value": _called(e["part"], e["value"]), "against": "모든 값의 평균" if e["against"] is None else _called(e["part"], e["against"]),
+                     "signal": e["part"] in signals, "helped": e["ahead"], "sure": e["sure"], "most": {"year": e["most"]["year"], "rest": _one(e["most"]["rest"])}, **_told(e)} for e in found["effects"]],
     }

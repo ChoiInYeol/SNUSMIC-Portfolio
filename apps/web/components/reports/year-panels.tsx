@@ -30,12 +30,12 @@ export function YearPanels({ panels, all, caption, name = "학회", table, class
       title={
         <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[0.6875rem] text-muted-foreground" aria-label="범례">
           <li className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-chart-1" />{name}</li>
-          <li className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full border-[1.5px] border-chart-1" />{FEW}건 미만</li>
-          <li className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-3.5 rounded-full bg-chart-muted" />전체 학회</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full border-[1.5px] border-chart-1" />리포트 {FEW}건 미만</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-3.5 rounded-full bg-chart-muted" />전체 학회 평균</li>
         </ul>
       }
       caption={caption} head={table?.head ?? ["학회", ...years.map(String)]}
-      rows={table?.rows ?? [...panels, { key: "all", label: "전체", years: all }].map((p) => [p.label, ...years.map((year) => { const s = p.years.find((s) => s.year === year); return s?.n ? `${pct(rate(s), 0, false)} (${s.n})` : "–" })] satisfies [string, ...string[]])}
+      rows={table?.rows ?? [...panels, { key: "all", label: "전체 학회", years: all }].map((p) => [p.label, ...years.map((year) => { const s = p.years.find((s) => s.year === year); return s?.n ? `${pct(rate(s), 0, false)} (${s.n}건)` : "–" })] satisfies [string, ...string[]])}
     >
       <div className={cn("grid gap-x-6 gap-y-5", className)}>{panels.map((p) => <YearPanel key={p.key} panel={p} all={all} linked={panels.length > 1} />)}</div>
     </ChartTabs>
@@ -52,11 +52,11 @@ function YearPanel({ panel, all, linked }: { panel: Panel; all: YearScore[]; lin
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
         <span className="font-medium">{linked ? <Link href={`/clubs/${panel.key}`} className="tap-area underline-offset-4 hover:underline">{panel.label}</Link> : panel.label}</span>
         <span aria-live={live} className="text-[0.6875rem] text-muted-foreground tabular-nums">
-          {year ? <>{year.year} {own ? <><b className="font-semibold text-foreground">{pct(rate(own), 0, false)}</b> ({num(own.hits)}/{num(own.n)}건)</> : "없음"}, 전체 {pct(rate(year), 0, false)}</> : `${num(n)}건`}
+          {year ? <>{year.year}년 {own ? <><b className="font-semibold text-foreground">{pct(rate(own), 0, false)}</b> ({num(own.n)}건)</> : "리포트 없음"}, 전체 {pct(rate(year), 0, false)}</> : `리포트 ${num(n)}건`}
         </span>
       </figcaption>
       <Plot
-        label={`${panel.label} 연도별 목표가 도달률. ${mine.map((s) => `${s.year}년 ${pct(rate(s), 0, false)}`).join(", ")}. 화살표 키로 연도를 옮깁니다.`}
+        label={`${panel.label}${linked ? " 연도별 목표가 도달률" : ""}. ${mine.map((s) => `${s.year}년 ${pct(rate(s), 0, false)}`).join(", ")}. 화살표 키로 연도를 옮깁니다.`}
         levels={LEVELS} bind={bind} className="h-28" axis="w-8"
         stops={all.map((s, i) => ({ at: x(i), text: `'${String(s.year).slice(2)}`, spare: (last - i) % 2 === 1 }))}
         over={mine.map((s) => <span key={s.year} aria-hidden className={cn("pointer-events-none absolute size-2 -translate-1/2 rounded-full ring-2 ring-background", s.n < FEW ? "border-[1.5px] border-chart-1 bg-background" : "bg-chart-1", year?.year === s.year && "size-2.5")} style={{ left: `${x(at(s.year))}%`, top: `${y(rate(s))}%` }} />)}

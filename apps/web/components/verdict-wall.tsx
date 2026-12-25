@@ -18,7 +18,7 @@ import { industryLookup, type Industries } from "@/lib/report-industries"
 import { loadReports } from "@/lib/report-rows"
 import { captionsOf, groupsOf, resultOf, RESULTS, seedGroups, tally, UNPRICED, wallRows, type Basis, type Grouping, type Seed, type Tally, type WallReport } from "@/lib/wall"
 
-const GROUPINGS: { value: Grouping; label: string }[] = [{ value: "year", label: "연도" }, { value: "industry", label: "업종" }, { value: "club", label: "학회" }]
+const GROUPINGS: { value: Grouping; label: string }[] = [{ value: "year", label: "연도별" }, { value: "industry", label: "업종별" }, { value: "club", label: "학회별" }]
 const WALL_FILTERS = ["period", "club", "industry", "market", "now", "peak", "hit", "q"] as const
 
 /**
@@ -80,6 +80,7 @@ export function VerdictWall({ heading, seed, stories, score, clubs, industries, 
   const listed = useMemo(() => new URLSearchParams(Object.entries(filters).flatMap(([key, value]) => (value ? [[key, value]] : []))).toString(), [filters])
   const numbers = useMemo(() => (kept ? tally(kept, basis) : score[basis]), [kept, basis, score])
   const chosen = !!(filters.now || filters.peak) // a result was picked: count what is lit, not what doubled
+  const counted = chosen ? "고른 리포트" : "2배 이상 오른 리포트"
   const captions = useMemo(() => captionsOf(groups, rows, lit, basis, chosen), [groups, rows, lit, basis, chosen])
   const at = rows && picked ? rows.findIndex((r) => r.id === picked) : -1
   const select = useCallback((square: number | null) => setPicked(square == null || !rows ? null : rows[square]!.id), [rows, setPicked])
@@ -96,13 +97,16 @@ export function VerdictWall({ heading, seed, stories, score, clubs, industries, 
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <Numbers of={numbers} basis={basis} all={score.now.reports} chosen={chosen} />
         <div className="flex flex-wrap gap-x-2 gap-y-2 md:gap-x-4">
-          <Choice label="기준" value={basis} onChange={setBasis} options={[{ value: "now", label: "현재" }, { value: "peak", label: "24개월 최고" }]} />
-          <Choice label="묶음" value={by} onChange={setBy} options={club ? GROUPINGS.slice(0, 2) : GROUPINGS} />
+          <Choice label="색 기준" value={basis} onChange={setBasis} options={[{ value: "now", label: "현재 수익률" }, { value: "peak", label: "최고 수익률" }]} />
+          <Choice label="나눠 보기" value={by} onChange={setBy} options={club ? GROUPINGS.slice(0, 2) : GROUPINGS} />
         </div>
       </div>
 
       <div className="flex flex-col gap-2.5 md:gap-3">
-        <ul className="-mx-1.5 grid grid-cols-7 md:gap-1" aria-label={basis === "peak" ? "24개월 최고 수익률 구간" : "현재 수익률 구간"}>
+        <p className="text-xs text-muted-foreground">
+          {basis === "peak" ? "색은 발간 후 2년 안에 가장 높았던 수익률입니다." : "색은 발간일 종가에 샀을 때의 현재 수익률입니다."} 구간을 누르면 그 리포트만 보입니다.
+        </p>
+        <ul className="-mx-1.5 grid grid-cols-7 md:gap-1" aria-label={basis === "peak" ? "최고 수익률별 리포트 수" : "현재 수익률별 리포트 수"}>
           {RESULTS.slice(0, UNPRICED).map((r, i) => {
             const on = filters[own]?.split(".").includes(r.slug) ?? false
             return (
@@ -144,12 +148,12 @@ export function VerdictWall({ heading, seed, stories, score, clubs, industries, 
       <div className="flex flex-col gap-1.5">
         {/* As tall with chips as without them, so the squares do not jump when a filter is set. */}
         <div className="flex h-8 items-end gap-3 md:h-7 md:gap-4">
-          <p aria-hidden className="shrink-0 text-[0.625rem] text-muted-foreground md:w-42 md:text-end">{chosen ? "고른 리포트" : "2배 이상"} / 전체</p>
+          <p aria-hidden className="shrink-0 text-[0.625rem] text-muted-foreground md:w-42 md:text-end">{counted} / 전체</p>
           <FilterChips filters={filters} only={WALL_FILTERS} clubOf={clubOf} onChange={setFilters} className="min-w-0 flex-nowrap self-start overflow-x-auto [scrollbar-width:none]" />
           {!club && <Link href={listed ? `/reports?${listed}` : "/reports"} className="tap-area ms-auto shrink-0 text-xs underline underline-offset-4">목록으로 보기</Link>}
         </div>
         <WallGrid
-          groups={groups} captions={captions} counted={chosen ? "고른 리포트" : "2배 이상"} looks={seed[basis]} lit={lit} rows={rows} basis={basis}
+          groups={groups} captions={captions} counted={counted} looks={seed[basis]} lit={lit} rows={rows} basis={basis}
           clubOf={clubOf} selected={at < 0 ? null : at} onSelect={select}
         />
       </div>
@@ -175,21 +179,21 @@ function Numbers({ of, basis, all, chosen }: { of: Tally; basis: Basis; all: num
   const share = (n: number, whole: number) => (whole ? pct((n / whole) * 100, 1, false) : "–")
   const [part, whole] = chosen ? [of.reports, all] : [of.doubled, of.reports]
   return (
-    <dl className="flex items-start gap-x-6 sm:gap-x-9">
+    <dl className="flex items-start gap-x-4 sm:gap-x-9">
       <div className="flex flex-col gap-1">
-        <dt className="text-xs text-muted-foreground">{chosen ? "고른 리포트" : basis === "peak" ? "24개월 안에 2배" : "지금 2배 이상"}</dt>
+        <dt className="text-xs text-muted-foreground">{chosen ? "고른 리포트" : basis === "peak" ? "2배 넘은 적 있는 리포트" : "2배 이상 오른 리포트"}</dt>
         <dd className="text-[2.75rem] leading-none font-bold tracking-tight proportional-nums sm:text-5xl"><Count value={part} /><span className="ms-0.5 text-xl font-semibold sm:text-2xl">건</span></dd>
         <dd className="text-xs text-muted-foreground tabular-nums">{num(whole)}건 중 {share(part, whole)}</dd>
       </div>
       <div className="flex flex-col gap-1">
         <dt className="text-xs text-muted-foreground">목표가 도달률</dt>
         <dd className="flex h-11 items-end pb-0.5 text-xl leading-none font-semibold tabular-nums sm:h-12">{share(of.hits, of.targets)}</dd>
-        <dd className="text-xs text-muted-foreground tabular-nums">{num(of.hits)}건 도달</dd>
+        <dd className="text-xs text-muted-foreground tabular-nums">{num(of.targets)}건 중 {num(of.hits)}건</dd>
       </div>
       <div className="flex flex-col gap-1">
-        <dt className="text-xs text-muted-foreground">{basis === "peak" ? "최고 수익률" : "수익률"}</dt>
+        <dt className="text-xs text-muted-foreground">{basis === "peak" ? "최고 수익률" : "현재 수익률"}</dt>
         <dd className="flex h-11 items-end pb-0.5 text-xl leading-none font-semibold sm:h-12"><Signed value={of.median} /></dd>
-        <dd className="text-xs text-muted-foreground">중앙값</dd>
+        <dd className="text-xs text-muted-foreground">절반은 이보다 낮음</dd>
       </div>
     </dl>
   )

@@ -5,6 +5,7 @@ import datetime as dt
 
 import pytest
 
+from verdict import lake
 from verdict.ops import health
 
 
@@ -49,7 +50,7 @@ def evening(**changes) -> dict:
     return {**ideas, **changes}
 
 
-NAV = {"dates": ["2026-12-23", "2026-12-24"], "strategies": {"steady": [100, 101]}, "benchmarks": {"KOSPI": [100, 99]}}
+NAV = {"dates": ["2026-12-23", "2026-12-24"], "strategies": {"dual": [100, 101]}, "benchmarks": {"KOSPI": [100, 99]}}
 
 
 @pytest.mark.parametrize("ideas, nav, said", [
@@ -63,7 +64,7 @@ NAV = {"dates": ["2026-12-23", "2026-12-24"], "strategies": {"steady": [100, 101
     (evening(items=[{"weight_pct": 110.0}, {"weight_pct": -10.0}]), NAV, ["positive"]),
     (evening(), None, ["every line"]),
     (evening(), {**NAV, "benchmarks": {"KOSPI": [100]}}, ["every line"]),
-    (evening(), {"dates": ["2026-12-22", "2026-12-23"], "strategies": {"steady": [100, 101]}}, ["ends on"]),
+    (evening(), {"dates": ["2026-12-22", "2026-12-23"], "strategies": {"dual": [100, 101]}}, ["ends on"]),
 ])
 def test_a_broken_portfolio_is_reported_not_silently_published(ideas, nav, said):
     issues = health._strategy_issues(ideas, nav)
@@ -99,6 +100,16 @@ def test_one_stalled_market_blocks_even_when_the_other_is_current():
     assert health.diagnose(metrics, {"priced_rows": 990}, now=now) == []
     # 12:00 UTC is after Monday's Korean close: one session behind is worth a warning, not a block.
     assert [note[:5] for note in health.warnings_for(metrics, None, now=now)] == ["한국 시세"]
+
+
+def test_a_share_no_longer_asked_for_does_not_hold_its_market_back(tmp_path, monkeypatch):
+    """An index member that is not strong any more is not fetched again, and its file stays on its last day."""
+    monkeypatch.setattr(lake, "SILVER_PRICES", tmp_path)
+    monkeypatch.setattr(lake, "GOLD_REPORT_PERFORMANCE", tmp_path / "reports.csv")
+    lake.GOLD_REPORT_PERFORMANCE.write_text("market,ticker\nUS,A\nKR,000001\n", encoding="utf-8")
+    for name, day in (("US_A", "2026-12-23"), ("US_B", "2026-12-15"), ("US_C", "2026-12-15"), ("KR_000001", "2026-12-24")):
+        (tmp_path / f"{name}.csv").write_text(f"date,close\n{day},1\n", encoding="utf-8")
+    assert health.latest_bars() == {"KR": "2026-12-24", "US": "2026-12-23"}
 
 
 def test_a_holding_with_an_old_price_is_named():

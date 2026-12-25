@@ -33,7 +33,11 @@ other docs only for the area you touch.
    files in git. KRX is never queried: its terms forbid automated collection.
 7. Add a page or a field only for something a reader uses. Delete what nothing reads.
 8. A new trading idea is a file in `strategies/`, not a new engine (`docs/ALPHA-FACTORY.md`). Every setting tried is recorded; a rule
-   thought of after seeing the results carries `made` and is judged only on later days.
+   thought of after seeing the results carries `made` and is judged only on later days. Rules are chosen on the years before each year
+   and looked at year by year and in each state of the market, never by one fixed cut, and no number is taken because it was the best
+   in a table of results.
+   The followed strategy may always buy any member of the S&P 500, Nasdaq 100, KOSPI 200 and KOSDAQ 150, as the lists stood that day;
+   shares with a club report come on top of them. Never narrow that list.
 9. Large tables are column stores (parquet) read lazily with polars, only the columns and rows needed; day-by-day simulations run
    compiled (numba). Load once, then try many settings. A faster path must reproduce the old numbers.
 
@@ -66,9 +70,12 @@ other docs only for the area you touch.
 - **Numbers**: `tabular-nums` (global for `td`, `th`, `data`, `.num`); format through `lib/format.ts` and show the sign with `Signed`.
 - **Patterns** (ui-pattern-atlas): KPIs as a `dl`; tables with `caption`, `th scope` and `aria-sort` sort buttons; a card list instead
   of a table below `md`; segmented control for 2–5 options; an `Empty` state for every filtered list.
-- **Copy**: a section description is one or two plain sentences ("-합니다"), or nothing when the title and table say it. Titles are
-  nouns. Use the words investors use: 보유, 매수 대기, 비중, 매수가, CAGR, MDD, RS, 동일 비중. Method notes go to docs; the page keeps
-  only what changes how a number is read (백테스트, 생존 편향).
+- **Copy**: written for an investor who sees the site for the first time and has read neither code nor docs. Each line, table head and
+  label must make sense alone. Periods are years ("2020~2023년"), never roles ("고른 기간", "그 뒤"). No invented names ("신호 묶음",
+  "그 뒤 108위"); say what a thing is. A number says of what, when and against what. Statistics are put in words ("우연일 수 있습니다"),
+  not as t, correlation or interval. A section description is one or two plain sentences ("-합니다"), or nothing when the title and table
+  say it. Use the words investors use: 보유, 비중, 매수가, 50일선, CAGR, MDD, RS; the last three are spelled out once per page. Method
+  notes go to docs; the page keeps only what changes how a number is read.
 - **Accessibility**: semantic HTML, visible labels, keyboard reachable, `focus-visible` rings, works at 375px. Icons:
   `@tabler/icons-react`, `size-4` / `size-5`.
 

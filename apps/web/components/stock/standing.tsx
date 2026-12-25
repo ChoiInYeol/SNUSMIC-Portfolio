@@ -14,7 +14,7 @@ export function Standing({ stock, smallest }: { stock: Stock; smallest: number }
     ...(stock.size ? [{ key: "size", label: "시가총액", at: 100 * (1 - (stock.size - 1) / smallest), text: <span className="font-semibold">{num(stock.size)}위</span> }] : []),
     ...MEASURES.flatMap(({ key, label, flip }) => {
       const rank = stock[key], at = rank == null ? null : flip ? 100 - rank : rank
-      return at == null ? [] : [{ key, label, at, text: <>{at >= 50 ? "높은 순" : "낮은 순"} <span className="font-semibold">상위 {at >= 50 ? 100 - at : at}%</span></> }]
+      return at == null ? [] : [{ key, label, at, text: <>{at >= 50 ? "상위" : "하위"} <span className="font-semibold">{at >= 50 ? 100 - at : at}%</span></> }]
     }),
   ]
   return (

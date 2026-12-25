@@ -18,7 +18,7 @@ const pretendard = localFont({ src: "../fonts/pretendard.woff2", weight: "400 70
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: "Verdict Archive", template: "%s · Verdict Archive" },
-  description: "대학 투자학회 리포트의 목표가 도달률과 전략 백테스트.",
+  description: "대학 투자학회의 주식 리포트가 실제로 맞았는지 주가로 확인하고, 한 가지 전략이 보유하는 종목을 매일 저녁 공개합니다.",
   // Each page's own title and description fill the link preview.
   openGraph: { type: "website", siteName: "Verdict Archive", locale: "ko_KR" },
 }

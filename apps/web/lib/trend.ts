@@ -2,7 +2,7 @@ import type { TrendIndex } from "@/lib/schemas"
 
 import { localTime } from "./prices/session.ts"
 
-export const stateWord = (up: boolean) => (up ? "추세장" : "하락장")
+export const stateWord = (up: boolean) => (up ? "상승장" : "하락장")
 
 /** 12월 30일 */
 export function monthDay(day: string): string {
@@ -18,9 +18,6 @@ export const FUND_OF = { KOSPI200: "KODEX200", KOSDAQ150: "KODEX150" } as const
 
 const DAY = 86_400_000
 const dayOf = (day: string) => Date.parse(day) / DAY
-
-/** The change, in %, that would bring something `gap` % away from a line onto it. */
-export const toLine = (gap: number) => (1 / (1 + gap / 100) - 1) * 100
 
 /** Whole days from today (in Seoul) to a day. */
 export const daysTo = (day: string, now = new Date()) => dayOf(day) - dayOf(localTime("KR", now).day)

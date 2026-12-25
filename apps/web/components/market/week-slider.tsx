@@ -27,7 +27,7 @@ export function WeekSlider({ dates, index, week, playing, onSeek }: { dates: str
             {part("text-chart-muted")}
             <span className={cn("absolute inset-0 bg-background", playing && "transition-[clip-path] duration-[420ms] ease-linear")} style={{ clipPath: `inset(0 ${100 - x(week)}% 0 0)` }}>{part("text-primary")}</span>
           </span>
-          <SliderThumb aria-label="날짜" className={cn("group/thumb z-10 h-9 w-6 outline-none", playing && "transition-[inset-inline-start,inset-inline-end] duration-[420ms] ease-linear")}>
+          <SliderThumb aria-label="지도에서 볼 날짜" className={cn("group/thumb z-10 h-9 w-6 outline-none", playing && "transition-[inset-inline-start,inset-inline-end] duration-[420ms] ease-linear")}>
             <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-foreground" />
             <span className="absolute bottom-0 left-1/2 size-3.5 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-background bg-foreground group-focus-within/thumb:ring-3 group-focus-within/thumb:ring-ring" />
           </SliderThumb>

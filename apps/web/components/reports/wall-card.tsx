@@ -58,12 +58,12 @@ export function WallCard({ report: r, club, industry, own, onTurn, onClose }: {
           </div>
         </div>
         <dl className="grid grid-cols-3 gap-2" aria-live="polite">
-          <Fact label="현재"><Signed value={r.return_pct} digits={digits(r.return_pct)} /></Fact>
-          <Fact label="24개월 최고"><Signed value={r.peak_pct} digits={digits(r.peak_pct)} /></Fact>
-          <Fact label="목표가">{pct(r.upside_pct, 0)}</Fact>
+          <Fact label="현재 수익률"><Signed value={r.return_pct} digits={digits(r.return_pct)} /></Fact>
+          <Fact label="2년 안 최고"><Signed value={r.peak_pct} digits={digits(r.peak_pct)} /></Fact>
+          <Fact label="목표 수익률">{pct(r.upside_pct, 0)}</Fact>
         </dl>
         <p className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span>{r.target_hit == null ? (r.upside_pct == null ? "목표가 없음" : "시세가 없어 채점하지 않음") : !r.target_hit ? "목표가 미도달" : `발간 ${r.days_to_target}일 만에 목표가 도달`}</span>
+          <span>{r.target_hit == null ? (r.upside_pct == null ? "목표가 없음" : "주가 자료가 없어 계산하지 못함") : !r.target_hit ? "목표가 미도달" : `발간 ${r.days_to_target}일 만에 목표가 도달`}</span>
           <Sources r={r} />
         </p>
       </div>
@@ -73,8 +73,8 @@ export function WallCard({ report: r, club, industry, own, onTurn, onClose }: {
           <div className="flex h-24 flex-col items-center justify-center gap-2 rounded-md border border-dashed text-xs text-muted-foreground md:h-auto">
             {state === "failed"
               ? <>주가를 불러오지 못했습니다.<Button variant="outline" size="sm" onClick={() => retryPastPrices(r.ticker)}>다시 시도</Button></>
-              : state === "none" ? <span className="text-center">지금은 거래되지 않는 종목입니다.<br />수익률은 마지막 시세 기준입니다.</span>
-                : "발간일 시세가 없습니다."}
+              : state === "none" ? <span className="text-center">지금은 거래되지 않는 종목입니다.<br />수익률은 마지막 거래일 종가로 계산했습니다.</span>
+                : "발간일 주가가 없습니다."}
           </div>
         )}
     </section>

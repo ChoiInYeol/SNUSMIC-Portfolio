@@ -45,21 +45,21 @@ export function CallChart({ path, upside, name, className }: { path: CallPath; u
     <figure className={cn("flex min-w-0 flex-col gap-1", className)}>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 text-[0.6875rem] text-muted-foreground tabular-nums">
         <span aria-live={live}>{date(isoOf(day[at]!))} <Signed value={change[at]} className="font-semibold" /></span>
-        <span>발간일 종가 대비, 로그 눈금</span>
+        <span>발간일 종가 대비</span>
       </figcaption>
       <Plot
-        label={`${name} 발간 후 주가. 24개월 최고 ${pct(high)}, ${date(isoOf(day[last]!))} ${pct(change[last])}. 화살표 키로 날짜를 옮깁니다.`}
+        label={`${name} 발간 후 주가. 발간 후 2년 안 최고 ${pct(high)}, ${date(isoOf(day[last]!))} ${pct(change[last])}. 화살표 키로 날짜를 옮깁니다.`}
         levels={levels} bind={bind} className="h-32 sm:h-36"
         stops={[
-          { text: `발간 ${date(isoOf(day[start]!))}`, at: x(start), align: x(start) > 60 ? "end" : "start" },
-          ...years.filter((t) => t.at > x(start) + (years.length > 5 ? 16 : 20) && t.at < 97),
+          { text: "발간", at: x(start), align: x(start) > 60 ? "end" : "start" },
+          ...years.filter((t) => t.at > x(start) + 14 && t.at < 97),
         ]}
         over={
           <>
             {upside != null && hit != null && <Dot x={x(hit)} y={y(upside)} className="bg-stage ring-foreground" />}
             {high > 0 && <Dot x={x(peak)} y={y(high)} className="bg-foreground ring-stage" />}
             <Dot x={x(at)} y={y(change[at]!)} className="size-2.5 bg-foreground ring-stage" />
-            {high >= 10 && read == null && <Note x={x(peak)} y={y(high)}>24개월 최고 {high >= 100 ? times(high) : pct(high, 0)}</Note>}
+            {high >= 10 && read == null && <Note x={x(peak)} y={y(high)}>발간 후 2년 안 최고 {high >= 100 ? times(high) : pct(high, 0)}</Note>}
           </>
         }
       >

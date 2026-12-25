@@ -19,6 +19,7 @@ import { hasStanding, Standing } from "@/components/stock/standing"
 import { Remember } from "@/components/watch/remember"
 import { shareOf } from "@/lib/data"
 import { industryPath, stockPath } from "@/lib/links"
+import { MARKET_NAME, RS_TEXT } from "@/lib/rotation"
 
 const PERIODS = [
   { label: "12개월", rs: "rs_12m", change: "return_12m" },
@@ -73,24 +74,27 @@ async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) 
         <h2 id="chart-title" className="sr-only">주가 차트</h2>
         {share.symbol
           ? <ChartPanel ticker={ticker} name={name} market={market} reports={reports} long={page.long} index={page.index} sector={sector} />
-          : <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-balance text-muted-foreground">상장폐지나 합병으로 거래가 끝나 시세를 제공하지 않습니다.</p>}
-        {share.symbol && !stock && !page.fund && <p className="mt-6 text-sm text-muted-foreground">RS와 순위는 시가총액 상위 종목만 계산합니다.</p>}
+          : <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-balance text-muted-foreground">상장폐지나 합병으로 거래가 끝나 주가가 없습니다.</p>}
+        {share.symbol && !stock && !page.fund && <p className="mt-6 text-sm text-muted-foreground">RS와 순위는 시가총액이 큰 종목만 계산해 이 종목에는 없습니다.</p>}
       </section>
 
       {stock && (
-        <Section id="strength" title="상대강도 (RS)" description="시가총액 상위 종목과 비교한 수익률 순위입니다. 99가 가장 강합니다.">
+        <Section id="strength" title="RS (상대강도)" description={`${RS_TEXT} 최근 3개월 수익률을 더 크게 반영합니다.`}>
           <div className="grid gap-x-12 gap-y-8 md:grid-cols-[3fr_2fr]">
             {rsHistory && <RsHistory name={name} {...rsHistory} />}
-            <dl className="grid grid-cols-[auto_1fr_auto_auto] content-start items-center gap-x-4 gap-y-3 text-sm" aria-label="기간별 RS와 수익률">
-              {PERIODS.map((p) => (
-                <div key={p.label} className="col-span-4 grid grid-cols-subgrid items-center">
-                  <dt className="text-muted-foreground">{p.label}</dt>
-                  <dd><RsTrack now={stock[p.rs]} before={null} className="w-full" /></dd>
-                  <dd className="w-[2ch] text-right font-semibold tabular-nums">{stock[p.rs] ?? "–"}</dd>
-                  <dd className="w-16 text-right text-xs">{p.change && <Signed value={stock[p.change]} />}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className="grid grid-cols-[auto_1fr_auto_auto] content-start items-center gap-x-4 gap-y-3 text-sm">
+              <p aria-hidden className="col-span-4 -mb-1 grid grid-cols-subgrid text-xs text-muted-foreground"><span>기간별</span><span className="col-start-3 text-right">RS</span><span className="text-right">수익률</span></p>
+              <dl className="col-span-4 grid grid-cols-subgrid gap-y-3" aria-label="기간별 RS와 수익률">
+                {PERIODS.map((p) => (
+                  <div key={p.label} className="col-span-4 grid grid-cols-subgrid items-center">
+                    <dt className="text-muted-foreground">{p.label}</dt>
+                    <dd aria-hidden><RsTrack now={stock[p.rs]} before={null} className="w-full" /></dd>
+                    <dd className="w-[2ch] text-right font-semibold tabular-nums"><span className="sr-only">RS </span>{stock[p.rs] ?? "–"}</dd>
+                    <dd className="w-16 text-right text-xs">{p.change && <><span className="sr-only">수익률 </span><Signed value={stock[p.change]} /></>}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </div>
         </Section>
       )}
@@ -98,14 +102,14 @@ async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) 
       {stock && (hasStanding(stock) || industry) && (
         <div className="mt-12 grid items-start gap-x-12 gap-y-12 md:grid-cols-2">
           {hasStanding(stock) && (
-            <Section id="standing" title="시장 내 순위" description={`${market === "US" ? "미국" : "국내"} 시가총액 상위 종목과 비교합니다.`}>
+            <Section id="standing" title="시장에서의 순위" description={`시가총액이 큰 ${MARKET_NAME[market]} 종목들과 비교했습니다.`}>
               <Standing stock={stock} smallest={page.smallest} />
             </Section>
           )}
           {industry && (
             <Section
               id="industry" title={`${industry.name} 업종`} className="mt-0"
-              action={<Link href={industryPath(market, industry.name)} prefetch={false} className="tap-area text-xs underline-offset-4 hover:underline">업종 보기</Link>}
+              action={<Link href={industryPath(market, industry.name)} prefetch={false} className="tap-area text-xs underline-offset-4 hover:underline">업종 자세히 보기</Link>}
             >
               <IndustryCard industry={industry} stock={stock} />
             </Section>
@@ -114,7 +118,7 @@ async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) 
       )}
 
       {reports.length > 0 && (
-        <Section id="reports" title="학회 리포트" description={`발간일 주가 대비 등락률입니다.${targeted.length ? ` 목표가가 있는 ${targeted.length}건 중 ${targeted.filter((r) => r.target_hit).length}건이 도달했습니다.` : ""}`}>
+        <Section id="reports" title="학회 리포트" description={`수익률은 발간일 종가에 샀을 때 기준입니다.${targeted.length ? ` 목표가가 있는 ${targeted.length}건 중 ${targeted.filter((r) => r.target_hit).length}건이 목표가에 닿았습니다.` : ""}`}>
           <ReportList name={name} reports={reports} charted={Boolean(share.symbol)} />
         </Section>
       )}

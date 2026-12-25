@@ -1,6 +1,6 @@
-name = "RS 상위 20"
-source = "이 사이트의 월간 RS 규칙 (verdict/market/rules.py)"
-idea = "최근 1년 상대강도가 높은 종목이 계속 강하다"
+name = "RS 상위 20종목"
+source = "이 사이트의 매매법 비교에 있는 규칙"
+idea = "최근 1년 동안 시장보다 많이 오른 종목이 계속 강하다고 보고, RS가 가장 높은 20종목을 보유합니다."
 universe = "KOSPI200"
 rebalance = "monthly"
 

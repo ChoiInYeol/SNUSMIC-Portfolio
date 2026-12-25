@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 import Link from "next/link"
 
-import { Hit, ISSUE, Sources, STANCE, Target } from "@/components/report-cells"
+import { Detail, Hit, ISSUE, Sources, STANCE, Target } from "@/components/report-cells"
 import { Signed } from "@/components/signed"
 import { CallLegend, callScale, CallTrack } from "@/components/stock/call-track"
 import { clubLabel } from "@/lib/data"
@@ -24,17 +24,17 @@ export function ReportList({ name, reports, charted }: { name: string; reports: 
       <CallLegend />
       <div className="hidden rounded-xl border md:block">
         <Table>
-          <TableCaption className="sr-only">{name} 리포트별 목표가와 이후 주가, 최근 순</TableCaption>
+          <TableCaption className="sr-only">{name} 리포트의 목표가와 발간 후 수익률, 최근 순</TableCaption>
           <TableHeader>
             <TableRow>
               <TableHead scope="col">발간일</TableHead>
               <TableHead scope="col">학회</TableHead>
               <TableHead scope="col">의견</TableHead>
               <TableHead scope="col" className="w-1/3">발간 후 주가</TableHead>
-              <TableHead scope="col" className="text-right">목표가</TableHead>
-              <TableHead scope="col" className="text-right">24개월 최고</TableHead>
+              <TableHead scope="col" className="text-right">목표가<Detail>목표 수익률</Detail></TableHead>
+              <TableHead scope="col" className="text-right">최고 수익률<Detail>발간 후 2년 안</Detail></TableHead>
               <TableHead scope="col" className="text-right">현재 수익률</TableHead>
-              <TableHead scope="col">도달 여부</TableHead>
+              <TableHead scope="col">목표가 도달</TableHead>
               <TableHead scope="col">자료</TableHead>
             </TableRow>
           </TableHeader>
@@ -64,8 +64,8 @@ export function ReportList({ name, reports, charted }: { name: string; reports: 
             </div>
             {!r.issue && <CallTrack call={r} at={at} />}
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              {r.target != null && <span className="tabular-nums">목표 {price(r.target, r.market)} ({pct(r.upside_pct)})</span>}
-              <span>최고 <Signed value={r.peak_pct} /></span>
+              {r.target != null && <span className="tabular-nums">목표가 {price(r.target, r.market)} ({pct(r.upside_pct)})</span>}
+              <span>2년 안 최고 <Signed value={r.peak_pct} /></span>
               <span><Hit r={r} /></span>
               <Sources r={r} />
             </div>

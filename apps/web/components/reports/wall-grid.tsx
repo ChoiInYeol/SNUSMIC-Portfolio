@@ -5,8 +5,8 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "rea
 
 import { createMotion, type Motion, type Scene } from "@/components/reports/wall-motion"
 import { Signed } from "@/components/signed"
-import { date, pct, times } from "@/lib/format"
-import { nearest, placesOf, resultOf, RESULTS, step, valueOf, type Basis, type Caption, type Group, type WallReport } from "@/lib/wall"
+import { date, times } from "@/lib/format"
+import { nearest, placesOf, resultOf, RESULTS, step, UNPRICED, valueOf, type Basis, type Caption, type Group, type WallReport } from "@/lib/wall"
 
 const HOLD = 240 // ms a finger rests before it reads squares instead of scrolling the page
 const MARGIN = 8 // px between a square and its readout
@@ -14,6 +14,10 @@ const HEADER = 56 // px of the site's header that stays on top of the page
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 let swept = false // the light passes once per visit, not every time the page is opened
+const resultName = (r: WallReport, basis: Basis) => {
+  const look = resultOf(r, basis)
+  return `${look === UNPRICED ? "" : basis === "peak" ? "최고 수익률 " : "현재 수익률 "}${RESULTS[look]!.label}`
+}
 
 /**
  * One group's squares as a piece of HTML. As React elements a thousand of them would be walked at every load, filter and
@@ -66,7 +70,7 @@ export function WallGrid({ groups, captions, counted, looks, lit, rows, basis, c
   const scene = useRef<Scene | null>(null), motion = useRef<Motion | null>(null)
   const [at, setAt] = useState<{ square: number; touch: boolean } | null>(null)
 
-  const names = useMemo(() => rows && rows.map((r) => `${r.name}, ${clubOf(r.club)} ${date(r.date)}, ${RESULTS[resultOf(r, basis)]!.label}`), [rows, basis, clubOf])
+  const names = useMemo(() => rows && rows.map((r) => `${r.name}, ${clubOf(r.club)} ${date(r.date)}, ${resultName(r, basis)}`), [rows, basis, clubOf])
   const may = lit ? (square: number) => lit[square] === 1 : undefined
 
   const boxes = () => [...grid.current!.querySelectorAll("[data-squares]")]
@@ -265,7 +269,7 @@ export function WallGrid({ groups, captions, counted, looks, lit, rows, basis, c
   return (
     <div
       ref={grid} role="grid" aria-busy={!rows} data-open={selected == null ? undefined : ""}
-      aria-label={`매수 리포트 ${looks.length.toLocaleString("ko-KR")}건의 결과. 화살표 키로 옮기고 Enter 키로 엽니다.`}
+      aria-label={`매수 리포트 ${looks.length.toLocaleString("ko-KR")}건과 그 수익률. 화살표 키로 옮기고 Enter 키로 엽니다.`}
       className="verdict-grid group/wall relative flex touch-pan-y flex-col gap-3.5 select-none [-webkit-touch-callout:none] md:gap-3"
       onPointerMove={onPointerMove} onPointerLeave={() => { setAt(null); motion.current?.lamp(scene.current!, null) }}
       onPointerEnter={() => { if (!motion.current?.flying()) scene.current = measure() }}
@@ -282,7 +286,7 @@ export function WallGrid({ groups, captions, counted, looks, lit, rows, basis, c
       <canvas ref={canvas} aria-hidden width={0} height={0} className="pointer-events-none absolute top-0 left-0 z-1" />
       <span ref={marker} aria-hidden hidden={selected == null} className="pointer-events-none absolute top-0 left-0 z-2 rounded-[6px] ring-2 ring-foreground group-data-moving/wall:opacity-0" />
       <span ref={lens} aria-hidden hidden={!at} className={cn("pointer-events-none absolute top-0 left-0 z-3 rounded-[6px] ring-2 ring-foreground/90", at && RESULTS[Number(looks[at.square])]!.fill)} />
-      <div ref={readout} aria-hidden hidden={!shown} className="pointer-events-none absolute top-0 left-0 z-4 w-max max-w-64 rounded-lg bg-popover px-3 py-2 text-xs shadow-lg ring-1 ring-foreground/15">
+      <div ref={readout} aria-hidden hidden={!shown} className="pointer-events-none absolute top-0 left-0 z-4 w-max max-w-72 rounded-lg bg-popover px-3 py-2 text-xs shadow-lg ring-1 ring-foreground/15">
         {shown && <Readout report={shown} basis={basis} club={clubOf(shown.club)} />}
       </div>
     </div>
@@ -297,28 +301,31 @@ const Heading = memo(function Heading({ name, at, counted, caption: { part, whol
     <div role="rowheader" data-group={at} className="flex min-w-0 items-baseline gap-x-2 text-xs md:min-h-8 md:flex-wrap md:content-start md:leading-4">
       <span className="min-w-0 truncate font-semibold md:flex-1">{name}</span>
       <span className="shrink-0 text-[0.6875rem] text-muted-foreground tabular-nums">
-        <span className="sr-only">{counted} </span><span className={cn(part > 0 && "font-medium text-foreground")}>{part}</span><span aria-hidden> / </span><span className="sr-only">건, 전체 </span>{whole}
+        <span className="sr-only">{counted} </span><span className={cn(part > 0 && "font-medium text-foreground")}>{part}</span><span aria-hidden> / </span><span className="sr-only">건, 전체 </span>{whole}<span className="sr-only">건</span>
       </span>
       {best && best.value > 0 && (
         <button type="button" tabIndex={-1} onClick={() => onSelect(best.at)} className="tap-area ms-auto min-w-0 truncate rounded-xs text-start text-[0.6875rem] text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:ms-0 md:w-full">
-          {best.name} <span className="tabular-nums">{times(best.value)}</span>
+          최고 {best.name} <span className="tabular-nums">{times(best.value)}</span>
         </button>
       )}
     </div>
   )
 })
 
+/** Twice the price or more is told as a multiple, as the wall counts. */
+const Gain = ({ of, value }: { of: Basis; value: number | null }) => <>{of === "now" ? "현재" : "2년 안 최고"} <b className="font-semibold text-foreground">{value != null && value >= 100 ? times(value) : <Signed value={value} />}</b></>
+
 function Readout({ report, basis, club }: { report: WallReport; basis: Basis; club: string }) {
-  const value = valueOf(report, basis)
+  const value = valueOf(report, basis), other = basis === "now" ? "peak" : "now"
   return (
     <>
       <p className="flex items-baseline justify-between gap-4">
         <span className="truncate font-semibold">{report.name}</span>
-        <span className="text-sm font-semibold tabular-nums">{value == null ? "시세 없음" : value >= 100 ? times(value) : <Signed value={value} />}</span>
+        <span className="shrink-0 text-muted-foreground tabular-nums">{value == null ? "시세 없음" : <Gain of={basis} value={value} />}</span>
       </p>
       <p className="mt-0.5 flex justify-between gap-4 text-[0.6875rem] text-muted-foreground tabular-nums">
         <span>{club} {date(report.date)}</span>
-        {value != null && <span>{basis === "now" ? `최고 ${pct(report.peak_pct, 0)}` : `현재 ${pct(report.return_pct, 0)}`}</span>}
+        {value != null && <span className="shrink-0"><Gain of={other} value={valueOf(report, other)} /></span>}
       </p>
     </>
   )

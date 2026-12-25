@@ -27,7 +27,10 @@ export function Interval({ span, domain, mark, tick, tone = "plain", hollow, cla
 export function Scale({ domain, ticks, format, mark, className }: { domain: Domain; ticks: number[]; format: (value: number) => string; mark?: { value: number; label: string }; className?: string }) {
   return (
     <span aria-hidden className={cn("relative block h-3.5 text-[0.625rem] font-normal text-muted-foreground tabular-nums", className)}>
-      {ticks.map((t, i) => <span key={t} className={cn("absolute", i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2", mark && Math.abs(place(t, domain) - place(mark.value, domain)) < 45 && "max-sm:hidden")} style={{ left: `${place(t, domain)}%` }}>{format(t)}</span>)}
+      {ticks.map((t, i) => {
+        const at = place(t, domain), room = mark ? Math.abs(at - place(mark.value, domain)) : 100 // an end leaves where the column is too narrow for both labels
+        return <span key={t} className={cn("absolute", i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2", room < 45 ? "max-lg:hidden" : room < 65 && "max-md:hidden")} style={{ left: `${at}%` }}>{format(t)}</span>
+      })}
       {mark && <span className="absolute -translate-x-1/2 font-medium whitespace-nowrap text-foreground" style={{ left: `${place(mark.value, domain)}%` }}>{mark.label}</span>}
     </span>
   )

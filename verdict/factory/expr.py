@@ -4,7 +4,7 @@ A formula is Python syntax read as a tree, never executed as code. Every name is
 and every function below looks at the same day or earlier, so a formula cannot see ahead: windows and delays must be
 positive whole numbers. Results are cached by their text, so settings that share a piece compute it once.
 
-    delay(x, n)  change(x, n)            x n sessions ago; x over that, minus 1
+    delay(x, n)  change(x, n)            x n sessions ago; x over that, minus 1; sessions are those of the share's own market
     mean  std  max  min  sum (x, n)      over the last n sessions, this one included
     ema(x, n)  corr(x, y, n)
     rank(x)  zscore(x)  demean(x)        across the shares in the list that day; rank runs 0 to 1, strongest 1
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import ast
 import functools
+from collections.abc import Sequence
 
 import numpy as np
 
@@ -128,7 +129,13 @@ def delay(x, n):
     return out
 
 
+def _change(x, n): return _wide(x) / delay(x, n) - 1
+
+
 def _mean(x, n): return _kernels()["moments"](_wide(x), _window(n), False)
+
+
+def _sum(x, n): return _mean(x, n) * n
 
 
 def _std(x, n):
@@ -154,19 +161,55 @@ def _corr(x, y, n):
     return cover / (_std(x, n) * _std(y, n) * (n - 1) / n)
 
 
+def _rsi(close, n):
+    move = close - delay(close, 1)
+    up = _kernels()["ema"](np.where(np.isfinite(move), np.maximum(move, 0), np.nan), 1 / _window(n), int(n))
+    down = _kernels()["ema"](np.where(np.isfinite(move), np.maximum(-move, 0), np.nan), 1 / int(n), int(n))
+    return 100 - 100 / (1 + up / np.where(down > 0, down, 1e-12))
+
+
+def _atr(high, low, close, n):
+    last = delay(close, 1)
+    return _mean(np.fmax(np.fmax(high - low, np.abs(high - last)), np.abs(low - last)), n)
+
+
+def _macd(close, fast, slow, signal):
+    line = _ema(close, fast) - _ema(close, slow)
+    return (line - _ema(line, signal)) / close
+
+
 # ── Reading a formula ────────────────────────────────────────────────────────
 
 class Formulas:
-    """Evaluates formulas on one panel. `fields` maps names to days-by-shares arrays (or days by 1 for the market)."""
+    """Evaluates formulas on one panel. `fields` maps names to days-by-shares arrays (or days by 1 for the market).
 
-    def __init__(self, fields: dict[str, np.ndarray], inside: np.ndarray, keep: int = 400):
-        self.fields, self.inside, self.keep = fields, inside, keep
+    `sessions`: for a list of two countries, the rows on which each market was open and the columns of its shares."""
+
+    def __init__(self, fields: dict[str, np.ndarray], inside: np.ndarray, keep: int = 400, sessions: Sequence[tuple[np.ndarray, np.ndarray]] = ()):
+        self.fields, self.inside, self.keep, self.sessions = fields, inside, keep, sessions
         self._done: dict[str, np.ndarray] = {}
+        windows = {"delay": delay, "change": _change, "mean": _mean, "std": _std, "max": _max, "min": _min, "sum": _sum, "ema": _ema, "corr": _corr}
+        own = {"rsi": (_rsi, ["close"]), "atr": (_atr, ["high", "low", "close"]), "macd": (_macd, ["close"])}
         self.functions = {
-            "delay": delay, "change": lambda x, n: _wide(x) / delay(x, n) - 1, "mean": _mean, "std": _std, "max": _max, "min": _min,
-            "sum": lambda x, n: _mean(x, n) * n, "ema": _ema, "corr": _corr, "rank": self._rank, "zscore": self._zscore, "demean": self._demean,
-            "rsi": self._rsi, "atr": self._atr, "macd": self._macd, "where": self._where,
+            **{name: functools.partial(self._counted, window) for name, window in windows.items()},
+            **{name: lambda *n, window=window, prices=prices: self._counted(window, *(self.fields[p] for p in prices), *n) for name, (window, prices) in own.items()},
+            "rank": self._rank, "zscore": self._zscore, "demean": self._demean, "where": self._where,
             "log": lambda x: np.log(np.where(x > 0, x, np.nan)), "abs": np.abs, "sign": np.sign}
+
+    def _counted(self, window, *args):
+        """`window` over the sessions of each share's own market, as on any chart: a 50-day average is one of 50 closes, though the
+        list has days on which only the other market traded. Such a day keeps the value before. One column speaks of the whole
+        list, by the index of its first market."""
+        fields = [x for x in args if isinstance(x, np.ndarray)]
+        if not self.sessions or not fields:
+            return window(*args)
+        shape = np.broadcast_shapes(*(x.shape for x in fields))
+        out = np.full(shape, np.nan)
+        for rows, columns in self.sessions if shape[1] > 1 else [(self.sessions[0][0], np.array([0]))]:
+            cut = (x if not isinstance(x, np.ndarray) else x[np.ix_(rows, columns)] if x.shape[1] > 1 else x[rows] for x in args)
+            last = np.searchsorted(rows, np.arange(shape[0]), side="right") - 1
+            out[np.ix_(last >= 0, columns)] = window(*cut)[last[last >= 0]]
+        return out
 
     def __call__(self, text: str) -> np.ndarray:
         try:
@@ -248,22 +291,6 @@ class Formulas:
     def _zscore(self, x):
         x = self._demean(x)
         return x / np.nanstd(x, axis=1, keepdims=True)
-
-    # Indicators of the share's own prices
-    def _rsi(self, n):
-        move = self.fields["close"] - delay(self.fields["close"], 1)
-        up = _kernels()["ema"](np.where(np.isfinite(move), np.maximum(move, 0), np.nan), 1 / _window(n), int(n))
-        down = _kernels()["ema"](np.where(np.isfinite(move), np.maximum(-move, 0), np.nan), 1 / int(n), int(n))
-        return 100 - 100 / (1 + up / np.where(down > 0, down, 1e-12))
-
-    def _atr(self, n):
-        high, low, last = self.fields["high"], self.fields["low"], delay(self.fields["close"], 1)
-        return _mean(np.fmax(np.fmax(high - low, np.abs(high - last)), np.abs(low - last)), n)
-
-    def _macd(self, fast, slow, signal):
-        close = self.fields["close"]
-        line = _ema(close, fast) - _ema(close, slow)
-        return (line - _ema(line, signal)) / close
 
     @staticmethod
     def _where(test, a, b):

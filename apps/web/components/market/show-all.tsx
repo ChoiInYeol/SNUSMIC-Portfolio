@@ -11,5 +11,5 @@ export function ShowAll({ list, first, label, all, onAll }: { list: React.RefObj
     if (all) button.scrollIntoView({ block: "nearest" })
     else [...list.current!.querySelectorAll<HTMLElement>(`:is(tr, li):nth-child(${first + 1}) a`)].find((a) => a.offsetParent)?.focus({ preventScroll: true })
   }
-  return <Button variant="outline" aria-expanded={all} onClick={(e) => toggle(e.currentTarget)} className="mx-auto scroll-m-24">{all ? "줄이기" : label}</Button>
+  return <Button variant="outline" aria-expanded={all} onClick={(e) => toggle(e.currentTarget)} className="mx-auto scroll-m-24">{all ? "접기" : label}</Button>
 }

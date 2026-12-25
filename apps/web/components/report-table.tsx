@@ -66,7 +66,7 @@ export function ReportTable({ initial, total, clubs, industries, caption, onlyCl
   const onSearch = useCallback((text: string) => setFilters({ q: text || null }), [setFilters])
   const turn = (to: number) => setQuery({ page: to > 1 ? String(to) : null })
   const industryChoices = useMemo(() => industryOptions(industries), [industries])
-  const head = (label: string, column: SortKey, className?: string) => <SortHead label={label} desc={sort.key === column ? sort.desc : null} onSort={() => onSort(nextSort(sort, column))} className={className} />
+  const head = (label: string, column: SortKey, className?: string, detail?: string) => <SortHead label={label} detail={detail} desc={sort.key === column ? sort.desc : null} onSort={() => onSort(nextSort(sort, column))} className={className} />
 
   return (
     <div className="flex flex-col gap-3">
@@ -92,9 +92,9 @@ export function ReportTable({ initial, total, clubs, industries, caption, onlyCl
 
       <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1.5">
         <p role="status" className="text-sm tabular-nums">
-          <span className="font-semibold">{num(count)}건</span>
+          {!filters.period && <span className="text-muted-foreground">2019년 7월 이후 </span>}<span className="font-semibold">{num(count)}건</span>
           {count !== whole && <span className="text-muted-foreground"> / 전체 {num(whole)}건</span>}
-          {failed && <span className="text-xs text-muted-foreground"> 최근 리포트만 표시합니다. 새로고침해 주세요.</span>}
+          {failed && <span className="text-xs text-muted-foreground"> 목록을 다 불러오지 못해 최근 리포트만 보입니다. 새로고침해 주세요.</span>}
         </p>
         <FilterChips filters={filters} only={shownFilters} clubOf={clubOf} onChange={setFilters} />
       </div>
@@ -115,11 +115,11 @@ export function ReportTable({ initial, total, clubs, industries, caption, onlyCl
               <TableHeader>
                 <TableRow>
                   {head("발간일", "date", "text-left")}
-                  <TableHead scope="col">종목과 업종</TableHead>
+                  <TableHead scope="col">종목</TableHead>
                   {!onlyClub && <TableHead scope="col">학회</TableHead>}
-                  {head("목표가", "upside_pct")}
-                  {head("현재", "return_pct")}
-                  {head("24개월 최고", "peak_pct")}
+                  {head("목표가", "upside_pct", undefined, "목표 수익률")}
+                  {head("현재 수익률", "return_pct")}
+                  {head("최고 수익률", "peak_pct", undefined, "발간 후 2년 안")}
                   {head("목표가 도달", "days_to_target", "text-left")}
                   <TableHead scope="col">자료</TableHead>
                 </TableRow>
@@ -132,12 +132,12 @@ export function ReportTable({ initial, total, clubs, industries, caption, onlyCl
                       <StockName name={r.name} ticker={r.ticker} /><Stance r={r} />
                       <span className="block text-[0.7rem] font-normal text-muted-foreground"><Industry r={r} name={industryOf(r)} /></span>
                     </th>
-                    {!onlyClub && <TableCell className="whitespace-nowrap">{clubOf(r.club)}</TableCell>}
+                    {!onlyClub && <TableCell>{clubOf(r.club)}</TableCell>}
                     <TableCell className="text-right"><Target r={r} /></TableCell>
                     <TableCell className="text-right"><Now r={r} /></TableCell>
                     <TableCell className="text-right"><Signed value={r.peak_pct} /></TableCell>
                     <TableCell className="whitespace-nowrap"><Hit r={r} /></TableCell>
-                    <TableCell className="whitespace-nowrap"><Sources r={r} /></TableCell>
+                    <TableCell className="whitespace-normal"><Sources r={r} /></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -155,9 +155,8 @@ export function ReportTable({ initial, total, clubs, industries, caption, onlyCl
                   <span>{date(r.date)}</span>{!onlyClub && <span>{clubOf(r.club)}</span>}<Industry r={r} name={industryOf(r)} />
                 </div>
                 <div className="flex flex-wrap items-baseline gap-x-2.5 text-xs text-muted-foreground tabular-nums">
-                  {r.upside_pct != null && <span>목표 {pct(r.upside_pct, 0)}</span>}
-                  <span>최고 {pct(r.peak_pct, 0)}</span>
-                  <span><Hit r={r} /></span>
+                  <span>2년 안 최고 {pct(r.peak_pct, 0)}</span>
+                  {r.upside_pct != null && <span>목표 수익률 {pct(r.upside_pct, 0)} <Hit r={r} /></span>}
                   <span className="ms-auto"><Sources r={r} /></span>
                 </div>
               </li>

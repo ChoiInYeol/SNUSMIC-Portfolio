@@ -144,13 +144,23 @@ def _last_line_date(path: Path) -> str | None:
 
 def latest_bars() -> dict[str, str | None]:
     """The day that half of each market's traded shares have reached (None where the lake is absent, e.g. locally).
-    The newest bar of any one share said all was well while the rest were a day behind."""
+    The newest bar of any one share said all was well while the rest were a day behind. Only shares with a report count:
+    an index member that is not strong any more is no longer asked for, and its file stays behind."""
     out: dict[str, str | None] = {}
-    for market in ("KR", "US"):
-        days = [d for f in lake.SILVER_PRICES.glob(f"{market}_*.csv") if (d := _last_line_date(f))]
+    for market, shares in _reported().items():
+        days = [d for share in shares if (f := lake.SILVER_PRICES / f"{market}_{share}.csv").exists() and (d := _last_line_date(f))]
         traded = sorted(d for d in days if d >= (dt.date.fromisoformat(max(days)) - dt.timedelta(days=14)).isoformat())
         out[market] = traded[len(traded) // 2] if traded else None
     return out
+
+
+def _reported() -> dict[str, set[str]]:
+    try:
+        with lake.GOLD_REPORT_PERFORMANCE.open(encoding="utf-8-sig", newline="") as handle:
+            rows = [(row["market"], row["ticker"]) for row in csv.DictReader(handle)]
+    except (OSError, csv.Error, KeyError):
+        rows = []
+    return {market: {ticker for of, ticker in rows if of == market} for market in ("KR", "US")}
 
 
 def late_prices(newest: dict[str, str | None], ideas: dict) -> list[str]:
@@ -310,7 +320,7 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
         if (behind := missed_sessions(last, (market,), instant)) >= MARKET_LATE:
             notes.append(f"{'한국' if market == 'KR' else '미국'} RS와 업종 자료 {behind}거래일 지연 (마지막 {last}), NAVER_STOCK_TOKEN과 naver-stock 실행 확인")
     if metrics.get("trend_due") and dt.date.fromisoformat(metrics["trend_due"]) <= closed_bar_end("KR", now=instant):
-        notes.append(f"판단일({metrics['trend_due']})의 종가가 판단에 들어가지 않음 (price batch 로그 확인)")
+        notes.append(f"판단일({metrics['trend_due']})의 종가로 아직 판단하지 않음, 저녁 갱신 로그의 'nothing is decided'와 NAVER_STOCK_TOKEN 확인")
     if metrics.get("late_prices"):
         notes.append("전략 종목의 시세 누락, 이전 종가로 수량 계산: " + ", ".join(metrics["late_prices"]))
     if metrics.get("doubtful_reports"):

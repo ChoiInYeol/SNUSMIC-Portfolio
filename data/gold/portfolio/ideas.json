@@ -1,29 +1,45 @@
 {
  "as_of": "2026-12-24",
  "usdkrw": 1336.25,
- "decision": [],
+ "decision": [
+  "전략이 '리포트 듀얼 모멘텀'에서 '듀얼 모멘텀'으로 바뀌었습니다. 이제 학회 리포트 종목뿐 아니라 S&P 500, 나스닥 100, 코스피 200, 코스닥 150 구성 종목도 삽니다. 국내 종목은 코스피가, 미국 종목은 S&P 500이 100일선보다 높을 때만 보유합니다. 자금 전부를 새로 판단했습니다.",
+  "변경 없음. 올웨더를 계속 보유합니다."
+ ],
  "trend": {
-  "up": false,
-  "next": "2026-12-30",
-  "gap": -12.9,
-  "as_of": "2026-12-24",
   "average": 100,
+  "next": "2026-12-30",
   "parts": [
    {
-    "up": false,
-    "next": "2026-12-30"
+    "next": "2026-12-30",
+    "stocks_pct": 0.0
    },
    {
-    "up": false,
-    "next": "2027-01-08"
+    "next": "2027-01-08",
+    "stocks_pct": 0.0
    },
    {
-    "up": false,
-    "next": "2027-01-15"
+    "next": "2027-01-15",
+    "stocks_pct": 0.0
    },
    {
+    "next": "2027-01-22",
+    "stocks_pct": 0.0
+   }
+  ],
+  "markets": [
+   {
+    "market": "KR",
+    "index": "KOSPI",
     "up": false,
-    "next": "2027-01-22"
+    "gap": -12.5,
+    "as_of": "2026-12-24"
+   },
+   {
+    "market": "US",
+    "index": "SP500",
+    "up": false,
+    "gap": -1.7,
+    "as_of": "2026-12-24"
    }
   ]
  },
@@ -87,14 +103,36 @@
  "waiting": [
   {
    "market": "KR",
+   "ticker": "053800",
+   "name": "안랩",
+   "price": 358000.0,
+   "quote_date": "2026-12-24",
+   "reason": "코스닥 150",
+   "weight_pct": 5.0,
+   "rs": 99,
+   "traded_krw": 219453000000.0
+  },
+  {
+   "market": "KR",
    "ticker": "263860",
    "name": "지니언스",
    "price": 75000.0,
    "quote_date": "2026-12-24",
-   "reason": "STAR 매수 리포트 2026.09.08",
+   "reason": "성균관대 STAR 매수 리포트 2026.09.08",
    "weight_pct": 5.0,
    "rs": 99,
    "traded_krw": 156066000000.0
+  },
+  {
+   "market": "US",
+   "ticker": "MRNA",
+   "name": "모더나",
+   "price": 250.86,
+   "quote_date": "2026-12-24",
+   "reason": "S&P 500, 나스닥 100",
+   "weight_pct": 5.0,
+   "rs": 99,
+   "traded_krw": 2286422000000.0
   },
   {
    "market": "KR",
@@ -102,7 +140,7 @@
    "name": "파이오링크",
    "price": 25150.0,
    "quote_date": "2026-12-24",
-   "reason": "STAR 매수 리포트 2026.09.08",
+   "reason": "성균관대 STAR 매수 리포트 2026.09.08",
    "weight_pct": 5.0,
    "rs": 99,
    "traded_krw": 6981000000.0
@@ -113,32 +151,21 @@
    "name": "엑시콘",
    "price": 64800.0,
    "quote_date": "2026-12-24",
-   "reason": "STAR 매수 리포트 2025.12.12",
+   "reason": "성균관대 STAR 매수 리포트 2025.12.12",
    "weight_pct": 5.0,
    "rs": 98,
    "traded_krw": 22537000000.0
   },
   {
    "market": "US",
-   "ticker": "RBRK",
-   "name": "RBRK",
-   "price": 142.82,
+   "ticker": "PANW",
+   "name": "팔로 알토 네트웍스",
+   "price": 500.95,
    "quote_date": "2026-12-24",
-   "reason": "SMIC 매수 리포트 2026.12.02",
+   "reason": "S&P 500, 나스닥 100",
    "weight_pct": 5.0,
    "rs": 98,
-   "traded_krw": 655424000000.0
-  },
-  {
-   "market": "KR",
-   "ticker": "468530",
-   "name": "프로티나",
-   "price": 95400.0,
-   "quote_date": "2026-12-24",
-   "reason": "KUVIC 매수 리포트 2025.11.17",
-   "weight_pct": 5.0,
-   "rs": 97,
-   "traded_krw": 19981000000.0
+   "traded_krw": 4329014000000.0
   },
   {
    "market": "KR",
@@ -146,10 +173,32 @@
    "name": "케이씨텍",
    "price": 115000.0,
    "quote_date": "2026-12-24",
-   "reason": "STAR 매수 리포트 2026.09.08",
+   "reason": "성균관대 STAR 매수 리포트 2026.09.08",
    "weight_pct": 5.0,
    "rs": 97,
    "traded_krw": 20206000000.0
+  },
+  {
+   "market": "US",
+   "ticker": "OKTA",
+   "name": "옥타",
+   "price": 230.47,
+   "quote_date": "2026-12-24",
+   "reason": "S&P 500",
+   "weight_pct": 5.0,
+   "rs": 98,
+   "traded_krw": 953767000000.0
+  },
+  {
+   "market": "US",
+   "ticker": "RBRK",
+   "name": "루브릭",
+   "price": 142.82,
+   "quote_date": "2026-12-24",
+   "reason": "서울대 SMIC 매수 리포트 2026.12.02",
+   "weight_pct": 5.0,
+   "rs": 98,
+   "traded_krw": 655424000000.0
   },
   {
    "market": "KR",
@@ -157,10 +206,76 @@
    "name": "삼성E&A",
    "price": 71100.0,
    "quote_date": "2026-12-24",
-   "reason": "KUVIC 매수 리포트 2026.11.06",
+   "reason": "코스피 200, 고려대 KUVIC 매수 리포트 2026.11.06",
    "weight_pct": 5.0,
    "rs": 96,
    "traded_krw": 99740000000.0
+  },
+  {
+   "market": "US",
+   "ticker": "SN",
+   "name": "샤크닌자",
+   "price": 245.93,
+   "quote_date": "2026-12-24",
+   "reason": "S&P 500",
+   "weight_pct": 5.0,
+   "rs": 98,
+   "traded_krw": 568467000000.0
+  },
+  {
+   "market": "US",
+   "ticker": "FTNT",
+   "name": "포티넷",
+   "price": 202.14,
+   "quote_date": "2026-12-24",
+   "reason": "S&P 500, 나스닥 100",
+   "weight_pct": 5.0,
+   "rs": 97,
+   "traded_krw": 1324788000000.0
+  },
+  {
+   "market": "KR",
+   "ticker": "192820",
+   "name": "코스맥스",
+   "price": 344000.0,
+   "quote_date": "2026-12-24",
+   "reason": "코스피 200",
+   "weight_pct": 5.0,
+   "rs": 95,
+   "traded_krw": 26928000000.0
+  },
+  {
+   "market": "US",
+   "ticker": "P",
+   "name": "에버퓨어",
+   "price": 140.69,
+   "quote_date": "2026-12-24",
+   "reason": "S&P 500",
+   "weight_pct": 5.0,
+   "rs": 97,
+   "traded_krw": 394753000000.0
+  },
+  {
+   "market": "US",
+   "ticker": "CRWD",
+   "name": "크라우드 스트라이크 홀딩스",
+   "price": 259.64,
+   "quote_date": "2026-12-24",
+   "reason": "S&P 500, 나스닥 100",
+   "weight_pct": 5.0,
+   "rs": 97,
+   "traded_krw": 3116794000000.0
+  },
+  {
+   "market": "US",
+   "ticker": "CRL",
+   "name": "찰스 리버 래보라토리스 인터내셔널",
+   "price": 360.28,
+   "quote_date": "2026-12-24",
+   "reason": "S&P 500",
+   "weight_pct": 5.0,
+   "rs": 96,
+   "traded_krw": 358573000000.0
   },
   {
    "market": "US",
@@ -168,21 +283,10 @@
    "name": "PGNY",
    "price": 38.34,
    "quote_date": "2026-12-24",
-   "reason": "SMIC 매수 리포트 2026.12.02",
+   "reason": "서울대 SMIC 매수 리포트 2026.12.02",
    "weight_pct": 5.0,
    "rs": 96,
    "traded_krw": 53925000000.0
-  },
-  {
-   "market": "US",
-   "ticker": "RBLX",
-   "name": "RBLX",
-   "price": 77.61,
-   "quote_date": "2026-12-24",
-   "reason": "SMIC 매수 리포트 2026.12.02",
-   "weight_pct": 5.0,
-   "rs": 95,
-   "traded_krw": 978146000000.0
   },
   {
    "market": "KR",
@@ -190,14 +294,36 @@
    "name": "슈프리마",
    "price": 71400.0,
    "quote_date": "2026-12-24",
-   "reason": "STAR 매수 리포트 2026.03.14",
+   "reason": "성균관대 STAR 매수 리포트 2026.03.14",
    "weight_pct": 5.0,
    "rs": 94,
-   "traded_krw": 3205000000.0
+   "traded_krw": 3216000000.0
+  },
+  {
+   "market": "KR",
+   "ticker": "008930",
+   "name": "한미사이언스",
+   "price": 59900.0,
+   "quote_date": "2026-12-24",
+   "reason": "코스피 200",
+   "weight_pct": 5.0,
+   "rs": 93,
+   "traded_krw": 9816000000.0
+  },
+  {
+   "market": "KR",
+   "ticker": "007700",
+   "name": "F&F홀딩스",
+   "price": 20950.0,
+   "quote_date": "2026-12-24",
+   "reason": "서울대 SMIC 매수 리포트 2026.06.10",
+   "weight_pct": 5.0,
+   "rs": 90,
+   "traded_krw": 969000000.0
   }
  ],
  "record": {
-  "since": "2026-12-23",
+  "since": null,
   "scored": 0,
   "avg_return_pct": null,
   "avg_index_pct": null,
@@ -206,14 +332,8 @@
  },
  "track": null,
  "evidence": {
-  "start": "2020-01-02",
-  "cagr_pct": 22.0,
-  "mdd_pct": -30.7,
-  "index_cagr_pct": 16.0,
-  "index_mdd_pct": -48.0,
-  "low": -11.7,
-  "high": 21.8,
-  "made": "2026-12-23"
+  "made": "2026-12-25",
+  "low": -13.3
  },
  "indices": {
   "KOSPI": [

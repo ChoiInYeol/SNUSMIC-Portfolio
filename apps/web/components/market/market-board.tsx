@@ -10,6 +10,7 @@ import { MarketSwitch } from "@/components/market/market-switch"
 import { RotationMap } from "@/components/market/rotation-map"
 import { StockScreener } from "@/components/market/stock-screener"
 import { Section } from "@/components/section"
+import { num } from "@/lib/format"
 import { setQuery, useQueryState, useQueryText } from "@/lib/query"
 import { changesOf, FEW, type Rotation } from "@/lib/rotation"
 import type { Market, Stock } from "@/lib/schemas"
@@ -39,9 +40,9 @@ export function MarketBoard({ years, heldIndustries, overall, initial, totals, m
     <>
       <MarketSwitch years={years} market={market} onMarket={(next) => setQuery(toMarket(next))} />
       <Section
-        id="industries" title="업종" className="mt-8"
+        id="industries" title="강한 업종과 약한 업종" description="업종의 RS와 수익률은 그 업종 종목들의 가운데 값입니다." className="mt-8"
         action={
-          <SegmentedControl aria-label="보기" value={look} onValueChange={(v) => v && setLook(String(v))}>
+          <SegmentedControl aria-label="업종을 보는 방법" value={look} onValueChange={(v) => v && setLook(String(v))}>
             <SegmentedControlItem value="map">지도</SegmentedControlItem>
             <SegmentedControlItem value="list">목록</SegmentedControlItem>
           </SegmentedControl>
@@ -51,7 +52,7 @@ export function MarketBoard({ years, heldIndustries, overall, initial, totals, m
           <RotationMap key={market} year={year} moves={moves} since={changes.since} held={owned} selected={row?.name ?? null} onSelect={setPicked} />
           {/* Beside the map the card is as tall as what it says, and never taller than the map. */}
           <div className="relative">
-            <aside aria-label={row ? "선택한 업종" : "달라진 업종"} className="rounded-xl border bg-card p-4 lg:absolute lg:inset-x-0 lg:top-0 lg:max-h-full lg:overflow-y-auto">
+            <aside aria-label={row ? "선택한 업종" : "흐름이 바뀐 업종"} className="rounded-xl border bg-card p-4 lg:absolute lg:inset-x-0 lg:top-0 lg:max-h-full lg:overflow-y-auto">
               {row
                 ? <IndustryPanel market={market} row={row} overall={overall} onClose={() => setPicked(null)} />
                 : <IndustryChanges changes={changes} since={year.dates[changes.since]!} weeks={weeks} onWeeks={setSince} onSelect={setPicked} />}
@@ -59,7 +60,12 @@ export function MarketBoard({ years, heldIndustries, overall, initial, totals, m
           </div>
         </div>}
       </Section>
-      <Section id="screener" title="종목 찾기" description={market === "KR" ? "저PER, ROE처럼 상위로 표시한 값은 국내 종목 안의 순위입니다." : "배당수익률은 미국 종목 안의 순위이며, PER와 ROE는 국내 종목만 제공합니다."}>
+      <Section
+        id="screener" title="종목 찾기"
+        description={market === "KR"
+          ? `시가총액이 큰 국내 ${num(totals.KR)}종목에서 찾습니다. PER, ROE, 배당은 값이 아니라 그중 상위 몇 %인지로 보여 줍니다.`
+          : `시가총액이 큰 미국 ${num(totals.US)}종목에서 찾습니다. 배당은 값이 아니라 그중 상위 몇 %인지로 보여 줍니다. PER과 ROE는 국내 종목에만 있습니다.`}
+      >
         <StockScreener screen={screen} industries={names} initial={initial[market]} total={totals[market]} marks={marks} />
       </Section>
     </>

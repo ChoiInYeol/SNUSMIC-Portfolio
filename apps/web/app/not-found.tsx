@@ -9,7 +9,7 @@ export default function NotFound() {
         <EmptyDescription>주소를 확인해 주세요.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Link href="/" className="text-sm underline underline-offset-4">홈으로</Link>
+        <Link href="/" className="text-sm underline underline-offset-4">첫 화면으로</Link>
       </EmptyContent>
     </Empty>
   )

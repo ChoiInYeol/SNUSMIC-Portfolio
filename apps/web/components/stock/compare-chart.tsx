@@ -54,7 +54,7 @@ export function CompareChart({ ticker, name, index, sector }: Comparison & { tic
   return (
     <div className="flex flex-col gap-2">
       <TimeChart label={`${name}, ${index.label}${sector ? `, ${sector.label}` : ""} 수익률 비교`} {...drawn} format="pct" scale="percent" initial={range as RangeKey} className={CHART_HEIGHT} />
-      {sector && <p className="text-xs text-muted-foreground">업종은 지금의 구성 종목을 같은 비중으로 담은 주간 지수입니다.</p>}
+      {sector && <p className="text-xs text-muted-foreground">업종은 지금 그 업종에 있는 종목을 같은 비중으로 담았을 때의 수익률입니다.</p>}
     </div>
   )
 }

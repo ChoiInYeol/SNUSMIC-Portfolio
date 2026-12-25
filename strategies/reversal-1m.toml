@@ -1,6 +1,6 @@
-name = "1개월 되돌림"
+name = "한 달 동안 많이 내린 종목"
 source = "Jegadeesh (1990), Evidence of Predictable Behavior of Security Returns"
-idea = "지난달 많이 내린 종목이 다음 달 되돌린다"
+idea = "지난달 많이 내린 종목이 다음 달에 다시 오른다고 보고, 가장 많이 내린 20종목을 보유합니다."
 universe = "KOSPI200"
 rebalance = "monthly"
 
@@ -12,8 +12,3 @@ score = "-change(close, $past)"
 
 [portfolio]
 hold = 20
-
-[search]
-past = [5, 10, 21]
-"portfolio.hold" = [10, 20, 40]
-rebalance = ["weekly", "monthly"]

@@ -8,7 +8,7 @@ import { clubsData, ideasData, stocksData } from "@/lib/data"
 
 const LARGEST = 30 // of each market: what most people type first, though no club may have written about it
 const SEARCH = {
-  tags: Object.fromEntries([...ideasData.waiting.map((i) => [i.ticker, "매수 대기"]), ...ideasData.items.map((i) => [i.ticker, "보유"])]) as Record<string, string>,
+  tags: Object.fromEntries([...ideasData.waiting.map((i) => [i.ticker, "매수 대기"]), ...ideasData.items.map((i) => [i.ticker, "전략 보유"])]) as Record<string, string>,
   large: stocksData.stocks.filter((s) => s.size != null && s.size <= LARGEST).sort((a, b) => a.size! - b.size!).map((s) => s.ticker),
   clubs: clubsData.clubs.map((club) => ({ href: `/clubs/${club.key}`, name: club.label, note: `리포트 ${club.total_reports}건` })),
 }

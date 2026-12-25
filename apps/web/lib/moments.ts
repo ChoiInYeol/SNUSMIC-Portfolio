@@ -1,10 +1,10 @@
 import type { Market } from "@/lib/schemas"
 
-import { closing, hoursOf, isMoving, isWeekend, localTime } from "./prices/session.ts"
+import { closing, hoursOf, isMoving, isWeekend, localTime, opening, sessionAfter } from "./prices/session.ts"
 
 /** The hours around a decision: made on a close, traded at the next open, read at any time of day. All text is in Korea's clock. */
 const DAY = 86_400_000
-const PLACE = { KR: "국내", US: "미국" } as const
+export const PLACE: Record<Market, string> = { KR: "국내", US: "미국" }
 const FIRST = 20, PATIENT = 45 // minutes after the Korean open: when a first price is due, and when it is no use promising one any longer
 
 const clock = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`
@@ -23,11 +23,23 @@ export function dayWord(day: string, now: Date | null): string {
   return away === -1 ? "어제" : away === 0 ? "오늘" : away === 1 ? "내일" : monthDay(day)
 }
 
+/** When the markets open on a decision made from these closes, the first one first: "미국 오늘 23:30, 국내 내일 09:00". Without one that has opened. */
+export function opensText(closes: { market: Market; as_of: string }[], now: Date | null): string {
+  return closes.map(({ market, as_of }) => ({ market, at: opening(market, sessionAfter(market, as_of)) }))
+    .filter(({ at }) => !now || at > now.getTime()).sort((a, b) => a.at - b.at)
+    .map(({ market, at }) => {
+      const { day, minute } = localTime("KR", new Date(at)), word = dayWord(day, now)
+      return `${PLACE[market]} ${word === monthDay(day) ? `${word}(${weekday(day)})` : word} ${clock(minute)}`
+    }).join(", ")
+}
+
 /** `next` is the first Korean session after the data on the page. At this moment (ms) its evening's update has long been out. */
 export const lateAt = (next: string) => Date.parse(`${next}T21:30:00+09:00`)
 /** A week later nothing is late any more: the updates have ended, and what the page holds is a record, not advice. */
 export const endedAt = (next: string) => lateAt(next) + 7 * DAY
 export type Age = "fresh" | "late" | "ended"
+/** For a page that waits for the evening of `next` and still shows the one of `asOf`. */
+export const lateText = (next: string, asOf: string) => `${monthDay(next)} 종가로 한 판단이 아직 올라오지 않았습니다. 지금 보이는 것은 ${monthDay(asOf)} 종가까지의 내용입니다.`
 export const ageOf = (next: string, now: Date): Age => (now.getTime() >= endedAt(next) ? "ended" : now.getTime() >= lateAt(next) ? "late" : "fresh")
 
 /**

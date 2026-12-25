@@ -18,10 +18,10 @@ export function ChartPanel({ index, sector, ...price }: Comparison & React.Compo
   return (
     <div className="flex flex-col gap-3">
       <SegmentedControl value={compared ? "index" : "price"} onValueChange={(value) => setView(value)} aria-label="차트 종류">
-        <SegmentedControlItem value="price">가격</SegmentedControlItem>
-        <SegmentedControlItem value="index">지수 대비</SegmentedControlItem>
+        <SegmentedControlItem value="price">주가</SegmentedControlItem>
+        <SegmentedControlItem value="index">지수와 비교</SegmentedControlItem>
       </SegmentedControl>
-      <noscript><p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">시세와 차트는 자바스크립트를 켜면 보입니다.</p></noscript>
+      <noscript><p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">주가와 차트는 자바스크립트를 켜면 보입니다.</p></noscript>
       {compared ? <CompareChart ticker={price.ticker} name={price.name} index={index} sector={sector} /> : <PriceChart {...price} />}
     </div>
   )

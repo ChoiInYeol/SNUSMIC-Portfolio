@@ -4,7 +4,7 @@ import Link from "next/link"
 import { IndustryLink } from "@/components/market/industry-link"
 import { Signed } from "@/components/signed"
 import { WatchButton } from "@/components/watch/watch-button"
-import { date, pct } from "@/lib/format"
+import { date } from "@/lib/format"
 import { STRATEGY } from "@/lib/sizing"
 
 import { PriceNow } from "./price-now"
@@ -18,9 +18,9 @@ export function ShareHead({ page }: { page: SharePage }) {
   const venue = share.market === "US" ? "미국" : VENUE[share.symbol?.split(".").at(-1) ?? ""] ?? "국내"
   const targeted = reports.filter((r) => r.target_hit != null)
   const facts = [
-    stock && { label: "RS", value: stock.rs, detail: `한 달 전 ${stock.rs_month_ago ?? "–"}` },
-    stock?.from_high != null && { label: "52주 고점 대비", value: <Signed value={stock.from_high} />, detail: stock.return_12m != null && <>1년 <Signed value={stock.return_12m} /></> },
-    reports.length > 0 && { label: "학회 리포트", value: `${reports.length}건`, detail: targeted.length > 0 && `도달 ${targeted.filter((r) => r.target_hit).length}/${targeted.length}` },
+    stock && { label: "RS (99가 가장 강함)", value: stock.rs, detail: `한 달 전 ${stock.rs_month_ago ?? "–"}` },
+    stock?.from_high != null && { label: "52주 최고가 대비", value: <Signed value={stock.from_high} />, detail: stock.return_12m != null && <>1년 수익률 <Signed value={stock.return_12m} /></> },
+    reports.length > 0 && { label: "학회 리포트", value: `${reports.length}건`, detail: targeted.length > 0 && `목표가 도달 ${targeted.filter((r) => r.target_hit).length}건` },
   ].filter((f) => !!f)
 
   return (
@@ -53,7 +53,7 @@ export function ShareHead({ page }: { page: SharePage }) {
       {strategy && (
         <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs tabular-nums ended:hidden">
           <Link href="/strategy" className="tap-area shrink-0 rounded-md bg-accent px-2 py-1 font-semibold text-accent-foreground underline-offset-4 hover:underline">{strategy.state}</Link>
-          <span>{STRATEGY.name}, 비중 {pct(strategy.weight_pct, strategy.weight_pct % 1 ? 1 : 0, false)}, {date(strategy.as_of)} 기준</span>
+          <span>{STRATEGY.name} 전략이 {strategy.text} {date(strategy.as_of)} 기준</span>
         </p>
       )}
     </header>

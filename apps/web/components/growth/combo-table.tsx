@@ -1,50 +1,50 @@
 "use client"
 
-import { IconArrowDown } from "@tabler/icons-react"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 
 import { Signed } from "@/components/signed"
+import { SortHead } from "@/components/sort-head"
+import { apart } from "@/lib/factory"
 
-import { meanOf, nameOf, type Combo, type Period } from "./combos"
+import { gapOf, meanOf, partsOf, type Axes, type Combo, type When } from "./combos"
 
-/** The map in rows: every combination with its three periods, and how the ones a single condition away did. Best first, by its own result or by theirs. */
-export function ComboTable({ combos, periods, period, near, lit, picked, onPeriod, onPick }: {
+/** The map in rows: every combination, how it did over the time chosen, and how those did that differ in one condition only. */
+export function ComboTable({ combos, axes, when, name, near, lit, picked, onPick }: {
   combos: Combo[]
-  periods: Period[]
-  period: Period
+  axes: Axes
+  when: When
+  /** The time the numbers are about. */
+  name: string
   near: number[][]
   lit: boolean[]
-  picked: number | null
-  onPeriod: (key: string) => void
+  picked: number
   onPick: (combo: number) => void
 }) {
-  const [byNear, setByNear] = useState(false)
-  const rows = combos.map((c, i) => ({ i, own: c[period.key], near: meanOf(near[i]!.map((to) => combos[to]![period.key])) })).filter((r) => lit[r.i]).sort((a, b) => (byNear ? (b.near ?? -Infinity) - (a.near ?? -Infinity) : b.own - a.own))
-  const head = (key: string, name: string, on: boolean, act: () => void) => (
-    <TableHead key={key} scope="col" aria-sort={on ? "descending" : undefined} className="text-right">
-      <button type="button" onClick={act} className="tap-area inline-flex items-center gap-0.5 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">{on && <IconArrowDown aria-hidden className="size-3" />}{name}</button>
-    </TableHead>
-  )
+  const [by, setBy] = useState<"own" | "near">("own"), more = useMemo(() => apart(combos, axes), [combos, axes])
+  const rows = combos.map((c, i) => ({ i, own: gapOf(c, when), near: near[i]!.length ? meanOf(near[i]!.map((to) => gapOf(combos[to]!, when))) : null })).filter((r) => lit[r.i]).sort((a, b) => (b[by] ?? -Infinity) - (a[by] ?? -Infinity))
   return (
     <div tabIndex={0} role="region" aria-label="조합 표" className="absolute inset-0 overflow-y-auto rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
       <Table>
-        <TableCaption className="sr-only">조합 {rows.length}개의 기간별 연 초과수익과, 조건 하나만 다른 이웃의 {period.role} 평균</TableCaption>
-        <TableHeader>
+        <TableCaption className="sr-only">{name} 조합 {rows.length}개의 수익률이 코스피보다 얼마나 높거나 낮았는지</TableCaption>
+        <TableHeader className="sticky top-0 bg-card">
           <TableRow>
-            <TableHead scope="col">연 초과수익</TableHead>
-            {periods.map((p) => head(p.key, p.role, !byNear && p === period, () => { setByNear(false); onPeriod(p.key) }))}
-            {head("near", "이웃 평균", byNear, () => setByNear(true))}
+            <TableHead scope="col">조합</TableHead>
+            <SortHead label="코스피와의 차이" detail={name} desc={by === "own" ? true : null} onSort={() => setBy("own")} />
+            <SortHead label="조건 하나만 다른" detail="조합의 평균" desc={by === "near" ? true : null} onSort={() => setBy("near")} className="max-sm:hidden" />
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map(({ i, near: mean }) => (
-            <TableRow key={i} data-state={i === picked ? "selected" : undefined}>
-              <th scope="row" className="p-2 text-left font-medium whitespace-nowrap"><button type="button" onClick={() => onPick(i)} aria-pressed={i === picked} className="tap-area rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{nameOf(combos, i)}</button></th>
-              {periods.map((p) => <TableCell key={p.key} className="text-right"><Signed value={combos[i]![p.key]} /></TableCell>)}
-              <TableCell className="text-right">{mean == null ? <span className="text-muted-foreground">없음</span> : <><Signed value={mean} /> <span className="text-muted-foreground">({near[i]!.length})</span></>}</TableCell>
-            </TableRow>
-          ))}
+          {rows.map(({ i, own, near: mean }) => {
+            const [signals, rest] = partsOf(combos[i]!)
+            return (
+              <TableRow key={i} data-state={i === picked ? "selected" : undefined}>
+                <th scope="row" className="p-2 text-left whitespace-normal"><button type="button" onClick={() => onPick(i)} aria-pressed={i === picked} className="rounded-sm text-left font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{signals}<span className="block font-normal text-muted-foreground">{rest}</span>{more[i] && <span className="mt-0.5 block text-[0.6875rem]/snug font-normal text-pretty text-muted-foreground">{more[i]}</span>}</button></th>
+                <TableCell className="text-right font-medium"><Signed value={own} points /></TableCell>
+                <TableCell className="text-right max-sm:hidden">{mean === null ? <span className="text-muted-foreground">없음</span> : <Signed value={mean} points />}</TableCell>
+              </TableRow>
+            )
+          })}
         </TableBody>
       </Table>
     </div>

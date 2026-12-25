@@ -1,24 +1,37 @@
-"""Who was in the KOSPI 200 and the KOSDAQ 150 on each day, the index levels, and prices for all who ever were.
+"""Who was in the KOSPI 200, the KOSDAQ 150, the S&P 500 and the Nasdaq 100 on each day, the Korean indexes' levels, and prices
+for all who ever were.
 
-Lists are KRX's quarter ends (naver-stock's release `index`, 2007 and from 2015), then the holdings of the fund that copies
-the index, stored every evening. Shares since delisted come from the marcap archive and are sold at their last close.
+Korean lists are KRX's quarter ends (naver-stock's release `index`, 2007 and from 2015), then the holdings of the fund that
+copies the index, stored every evening. Shares since delisted come from the marcap archive and are sold at their last close.
+The American past is in us_members.py.
+
+    on(day), inside(days, shares), prices(...)    all four indexes, shares as KR_005930 and US_NVDA
+    members(index), load(index), total(index)     one Korean index, shares as 005930
 """
 from __future__ import annotations
 
+import datetime as dt
 import functools
 
 import numpy as np
 import pandas as pd
 
 from verdict import lake
-from verdict.market import naver
+from verdict.market import naver, us_members
 from verdict.market.shares import STALE, Market, joined
 from verdict.prices import marcap
 from verdict.prices.indices import with_dividends
+from verdict.prices.store import PRICE_COLUMNS
 
+INDEXES = {"SP500": "US", "NASDAQ100": "US", "KOSPI200": "KR", "KOSDAQ150": "KR"}
 FUNDS = {"KOSPI200": "069500", "KOSDAQ150": "229200"}  # hold every share of the index
 STORED = {"KOSPI200": "IDX_KODEX200", "KOSDAQ150": "IDX_KODEX150"}  # the same funds as the evening's price batch keeps them
 WHOLE = 0.95  # a day counts once this part of the members has a bar
+
+
+def known() -> bool:
+    """Whether the private database that has tonight's lists is there. It is not on every computer, and on none once its token has expired."""
+    return naver.DB.exists() and naver.INDEX.exists()
 
 
 def members(index: str) -> dict[pd.Timestamp, set[str]]:
@@ -26,6 +39,54 @@ def members(index: str) -> dict[pd.Timestamp, set[str]]:
     old = naver.read("SELECT date, code FROM index_members WHERE index_name = ?", index, path=naver.INDEX)
     new = naver.read("SELECT date, code FROM index_members WHERE index_name = ? AND date > ?", index, old["date"].max())
     return {pd.Timestamp(day): set(codes) for day, codes in pd.concat([old, new]).groupby("date")["code"]}
+
+
+def lists(index: str) -> dict[pd.Timestamp, set[str]]:
+    """Every list of one of INDEXES by its day, written as US_BRK-B and KR_005930; the American ones begin in 2017 (us_members.py).
+    Unlike `members`, the nightly ones count from the first, 2026-12-16: the Korean archive has quarter ends only, and the
+    indexes had just changed in the middle of one."""
+    found = {}
+    for path in (naver.DB, naver.INDEX):  # KRX's own list where both have the day
+        rows = naver.read("SELECT date, code FROM index_members WHERE index_name = ?", index, path=path)
+        found |= {pd.Timestamp(day): {f"{INDEXES[index]}_{naver.ticker(code)}" for code in codes} for day, codes in rows.groupby("date")["code"]}
+    if INDEXES[index] == "US":
+        found = us_members.lists(index) | {day: shares for day, shares in found.items() if day > us_members.until()}
+    return dict(sorted(found.items()))
+
+
+def on(day: dt.date | str) -> dict[str, set[str]]:
+    """Who is in each index: the newest list up to `day`, else the oldest there is."""
+    every = {index: lists(index) for index in INDEXES}
+    return {index: found[max((start for start in found if start <= pd.Timestamp(day)), default=min(found))] for index, found in every.items()}
+
+
+def inside(days: pd.DatetimeIndex, shares: list[str]) -> np.ndarray:
+    """Which of `shares` was in any of INDEXES on each of `days`; a list holds until the next one."""
+    at, out = {share: j for j, share in enumerate(shares)}, np.zeros((len(days), len(shares)), bool)
+    for found in map(lists, INDEXES):
+        starts = [*days.searchsorted(list(found)), len(days)]
+        for listed_then, start, end in zip(found.values(), starts, starts[1:]):
+            out[start:end, [at[share] for share in listed_then if share in at]] = True
+    return out
+
+
+def prices(shares: list[str], days: pd.DatetimeIndex, files: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+    """Bars of shares of both countries, day by share, adjusted for splits and not for dividends: a share must not look stronger
+    for the kind of its prices. `files` are the evening's.
+
+    Korea: the archive to its last session, then the file, or Naver's bars for a share without one. America: us_members.bars(); the
+    20 or so with a report that are not in it come from their files, dividends and all."""
+    nightly, american, out = naver.recent_daily("KR"), us_members.bars(), {}
+    recent = {f: pd.concat([pd.DataFrame({share[3:]: own[f] for share, own in files.items() if share.startswith("KR_")}),
+                            nightly[f].unstack("ticker").drop(columns=[share[3:] for share in files], errors="ignore")], axis=1) for f in PRICE_COLUMNS}
+    korean = joined([share[3:] for share in shares if share.startswith("KR_")], days, recent)
+    for f in PRICE_COLUMNS:
+        wide = american[f].unstack("ticker").add_prefix("US_")
+        other = {share: wide[share] if share in wide else files[share][f] for share in shares if share in wide or share.startswith("US_") and share in files}
+        out[f] = pd.concat([korean[f].add_prefix("KR_"), pd.DataFrame(other)], axis=1)
+        if f != "volume":
+            out[f] = out[f].where(out[f] > 0)  # the archive writes a day without trading as zeros
+    return out
 
 
 def level(index: str) -> pd.Series:

@@ -1,13 +1,16 @@
 """The data every formula reads: one set of days-by-shares arrays per list of shares, built once and kept on disk.
 
-Lists: `REPORTS` (shares a club has written about, Korea and the US, in won, from 2020), `REPORTS_OLD` (the same for
-2008-2019, Korea only: no search looks at it, so it can check one), `KOSPI200` and `KOSDAQ150` (members of the time,
-delisted ones included). The arrays are private prices and stay in cache/factory.
+Lists: `POOL` (who was in the S&P 500, the Nasdaq 100, the KOSPI 200 or the KOSDAQ 150 that day, and the shares a club has
+written about, in won, from 2008; American ones from 2017), `REPORTS` (the latter alone, Korea and the US, in won, from
+2020), `REPORTS_OLD` (the same for 2008-2019, Korea only: no search looks at it, so it can check one), `KOSPI200` and
+`KOSDAQ150` (members of the time, delisted ones included). The arrays are private prices and stay in cache/factory.
 
-Fields a formula may use (docs/ALPHA-FACTORY.md lists them for a reader):
+Fields a formula may use:
     open high low close volume value   the share's own prices in its own currency, adjusted for splits; value traded
     cap                                market value (Korean lists only)
     index                              the list's index, one column
+    home                               the index of the share's own country, the KOSPI or the S&P 500; POOL only
+    in_index                           a test: the share is in one of the four indexes that day; POOL only
     rs                                 0-99 against the 1,000 largest shares of its market, not only the list
     report_age                         sessions since the newest club buy report known at that close; none before the first
     report_count                       buy reports in the last 252 sessions
@@ -21,6 +24,9 @@ Fields a formula may use (docs/ALPHA-FACTORY.md lists them for a reader):
     group_index list_index             level of the share's broad group, and of the whole list, in equal weights; report lists only
     club_record club_average           mean % over the index in the half year after a report, over the 40 newest such reports of
                                        the club behind the share's newest one, and of all clubs, known that day; report lists only
+
+POOL has the report fields and leaves out what is not known for all its shares and years: cap (Korean shares only), rs (its
+ranks begin in 2017) and the broad groups (placed for the shares with a report), with them group_index and list_index.
 """
 from __future__ import annotations
 
@@ -37,11 +43,12 @@ from verdict import lake
 from verdict.backtest import costs
 from verdict.backtest.config import CASH_YIELD_DAILY, SIM_START
 from verdict.backtest.trend import YEAR, strength
+from verdict.prices.store import PRICE_COLUMNS, read_price_csv
 from verdict.reports import sectors
 
 FOLDER = lake.ROOT / "cache" / "factory"
-UNIVERSES = ("REPORTS", "REPORTS_OLD", "KOSPI200", "KOSDAQ150")
-VERSION = 1  # raised when the same prices would give other arrays, so that arrays built before are not taken as current
+UNIVERSES = ("POOL", "REPORTS", "REPORTS_OLD", "KOSPI200", "KOSDAQ150")
+VERSION = 2  # raised when the same prices would give other arrays, so that arrays built before are not taken as current
 STALE = 5
 COMPLETE = 0.8  # of the shares traded lately must have traded on the last day
 OLD = pd.Timestamp("2008-01-02"), pd.Timestamp("2020-01-01")
@@ -107,7 +114,8 @@ def _index_list(name: str) -> Panel:
     days, codes = m.close.index, list(m.close.columns)
     shares = [f"KR_{c}" for c in codes]
     close = m.close.ffill(limit=STALE)
-    fields = {"open": m.open, "high": m.high, "low": m.low, "close": close, "volume": m.volume, "value": m.close * m.volume, "cap": _caps(days, codes),
+    # A halted day has no high of its own; left empty, it would keep the share from any 252-day high for a year.
+    fields = {"open": m.open, "high": m.high.fillna(close), "low": m.low.fillna(close), "close": close, "volume": m.volume, "value": m.close * m.volume, "cap": _caps(days, codes),
               "rs": _market_rs(close, "KR")}
     fields = {k: v.reindex(index=days, columns=codes).to_numpy(np.float64) for k, v in fields.items()}
     fields |= _report_fields(days, shares, fields["close"])
@@ -123,19 +131,25 @@ def quoted(names: list[str], days: pd.DatetimeIndex) -> tuple:
 
     fields, member, and the pieces `fills` and _report_list go on with: bars, close, rate, since (sessions without a bar), shares.
     """
+    bars = {share: own for share, own in _stored(names).items() if len(own) > YEAR // 2}
+    fields, close, rate, since = _on({f: pd.DataFrame({s: b[f] if f in b else np.nan for s, b in bars.items()}, dtype=float) for f in PRICE_COLUMNS}, days)
+    fields |= _report_fields(days, list(bars), fields["close"])
+    member = (fields["report_age"] <= REPORT_YEARS * YEAR) & np.isfinite(fields["close"])
+    return fields, member, bars, close, rate, since, list(bars)
+
+
+def _stored(names: list[str]) -> dict[str, pd.DataFrame]:
+    """The evening's price files of those that have one."""
+    files = {share: read_price_csv(path).sort_index() for share in names if (path := lake.SILVER_PRICES / f"{share}.csv").exists()}
+    return {share: own[~own.index.duplicated(keep="last") & (own["close"] > 0)] for share, own in files.items()}
+
+
+def _on(raw: dict[str, pd.DataFrame], days: pd.DatetimeIndex) -> tuple:
+    """Bars of shares of both countries, day by share, on the sessions of both: the price fields, then close, rate and since."""
     from verdict.prices.indices import load_usdkrw
-    bars = {}
-    for share in names:
-        path = lake.SILVER_PRICES / f"{share}.csv"
-        if path.exists():
-            own = pd.read_csv(path, index_col=0, parse_dates=True).sort_index()
-            own = own[~own.index.duplicated(keep="last") & (own["close"] > 0)]
-            if len(own) > YEAR // 2:
-                bars[share] = own
-    shares = list(bars)
+    shares = list(raw["close"].columns)
     dollar = load_usdkrw().dropna()
     dollar = dollar.reindex(dollar.index.union(days)).ffill().reindex(days)
-    raw = {f: pd.DataFrame({s: b[f] if f in b else np.nan for s, b in bars.items()}, dtype=float) for f in ("open", "high", "low", "close", "volume")}
     known = raw["close"].index.union(days)
     last_seen = raw["close"].reindex(known).notna().mul(np.arange(len(known)), axis=0).where(raw["close"].reindex(known).notna()).ffill()
     since = pd.DataFrame(np.arange(len(known))[:, None] - last_seen.to_numpy(), index=known, columns=shares).reindex(days)
@@ -143,13 +157,20 @@ def quoted(names: list[str], days: pd.DatetimeIndex) -> tuple:
     fresh = since <= STALE
     rate = pd.DataFrame({s: dollar if s.startswith("US") else 1.0 for s in shares}, index=days)
     frames = {f: raw[f].reindex(days) for f in ("open", "high", "low", "volume")}
-    # A day only the other market traded repeats the last close, so that windows have no holes.
-    frames |= {f: frames[f].fillna(close).where(fresh) for f in ("high", "low")} | {"close": close.where(fresh), "value": (close * frames["volume"].fillna(0.0) * rate).where(fresh)}
+    # A day only the other market traded repeats the last close, so that windows have no holes; so does a halted day, stored with zeros.
+    frames |= {f: frames[f].where(frames[f] > 0).fillna(close).where(fresh) for f in ("high", "low")} | {"close": close.where(fresh), "value": (close * frames["volume"].fillna(0.0) * rate).where(fresh)}
     frames["volume"] = frames["volume"].fillna(0.0)
-    fields = {k: v.reindex(index=days, columns=shares).to_numpy(np.float64) for k, v in frames.items()}
-    fields |= _report_fields(days, shares, fields["close"])
-    member = (fields["report_age"] <= REPORT_YEARS * YEAR) & fresh.to_numpy() & np.isfinite(fields["close"])
-    return fields, member, bars, close, rate, since, shares
+    return {k: v.reindex(index=days, columns=shares).to_numpy(np.float64) for k, v in frames.items()}, close, rate, since
+
+
+def sessions(days: pd.DatetimeIndex, shares: list[str]) -> list[tuple[np.ndarray, np.ndarray]]:
+    """In a list of two countries, for each the rows on which its market was open and the columns of its shares, Korea first.
+    Empty for a list of one country, whose days are its sessions. Before the indexes begin, in March 2007, every day counts."""
+    from verdict.prices.indices import load_kospi, load_sp500
+    american = np.array([share.startswith("US_") for share in shares], bool)
+    if not american.any():
+        return []
+    return [(np.flatnonzero(days.isin(level.index) | (days < level.index[0])), np.flatnonzero(own)) for level, own in ((load_kospi(), ~american), (load_sp500(), american))]
 
 
 def fills(fields: dict[str, np.ndarray], close: pd.DataFrame, rate: pd.DataFrame, since: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -179,6 +200,27 @@ def _report_list(old: bool = False) -> Panel:
     arrays |= _levels(member, won, {g: arrays[g] for g in sectors.GROUPS}) | _club_records(days, shares, opened, won, bench)
     return Panel("REPORTS_OLD" if old else "REPORTS", days, shares, {**arrays, "index": level[:, None]}, member, opened, won, dead, bench,
                  _parked(days, members.total("KOSPI200")), int(days.searchsorted(OLD[0] if old else pd.Timestamp(SIM_START))))
+
+
+def _pool() -> Panel:
+    """American shares count from 2017: their bars begin in 2016, and a score looks a year back."""
+    from verdict.market import members, us_members
+    from verdict.prices.indices import load_kospi, load_kospi_total_return, load_sp500
+    kospi, sp500 = load_kospi(), load_sp500()
+    days = members.level("KOSPI200").index.union(kospi.index).union(sp500.index)
+    names = sorted(set(buy_reports()["share"]).union(*(shares for index in members.INDEXES for shares in members.lists(index).values())))
+    fields, close, rate, since = _on(members.prices(names, days, _stored(names)), days)
+    shares = list(close.columns)
+    if absent := sorted(set().union(*members.on(days[-1]).values()) - set(shares)):
+        print(f"::warning::{len(absent)} index members have no prices and are left out: {', '.join(absent)}")
+    american = np.array([s.startswith("US_") for s in shares])
+    level, theirs, bench = (s.reindex(s.index.union(days)).ffill().reindex(days).to_numpy(np.float64)[:, None] for s in (kospi, sp500, load_kospi_total_return()))
+    fields |= {"index": level, "home": np.where(american, theirs, level), "in_index": members.inside(days, shares)} | _report_fields(days, shares, fields["close"])
+    member = (fields["in_index"] | (fields["report_age"] <= REPORT_YEARS * YEAR)) & np.isfinite(fields["close"])
+    member[:days.searchsorted(us_members.FIRST), american] = False
+    opened, won, dead = fills(fields, close, rate, since)
+    return Panel("POOL", days, shares, fields | _club_records(days, shares, opened, won, bench[:, 0]), member, opened, won, dead, bench[:, 0],
+                 _parked(days, members.total("KOSPI200")), int(days.searchsorted(OLD[0])))
 
 
 def _groups(shares: list[str], days: int) -> dict[str, np.ndarray]:
@@ -304,7 +346,7 @@ def _identity(about: dict, arrays: dict[str, np.ndarray]) -> str:
 
 
 def build(name: str) -> Path:
-    p = _complete(_report_list(name == "REPORTS_OLD") if name.startswith("REPORTS") else _index_list(name))
+    p = _complete(_pool() if name == "POOL" else _report_list(name == "REPORTS_OLD") if name.startswith("REPORTS") else _index_list(name))
     folder = FOLDER / name
     folder.mkdir(parents=True, exist_ok=True)
     arrays = {**{f"field.{k}": v for k, v in p.fields.items()}, "member": p.member, "trade_open": p.trade_open, "trade_close": p.trade_close,

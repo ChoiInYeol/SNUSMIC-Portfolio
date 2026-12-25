@@ -1,6 +1,6 @@
-name = "52주 신고가 근접"
+name = "52주 신고가에 가까운 종목"
 source = "George & Hwang (2004), The 52-Week High and Momentum Investing"
-idea = "52주 최고가에 가까운 종목이 멀리 떨어진 종목보다 많이 오른다"
+idea = "52주 최고가에 가까운 종목이 더 많이 오른다고 보고, 가장 가까운 20종목을 보유합니다."
 note = "원문은 6개월 보유, 상·하위 30%. 여기서는 사는 쪽만 한다"
 universe = "KOSPI200"
 rebalance = "monthly"
@@ -14,9 +14,3 @@ score = "close / max(high, $window)"
 [portfolio]
 hold = 20
 keep = 1.0
-
-[search]
-window = [126, 189, 252]
-"portfolio.hold" = [10, 20, 40, 60]
-"portfolio.keep" = [1.0, 1.5, 2.0]
-rebalance = ["monthly", "quarterly"]

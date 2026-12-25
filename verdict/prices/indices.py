@@ -121,5 +121,10 @@ def load_kosdaq150_fund() -> pd.Series:
 
 
 def load_usdkrw() -> pd.Series:
-    """USDKRW 일별 환율 로드. KRW=X yfinance 심볼, silver IDX_USDKRW.csv 캐시."""
-    return fetch_yahoo_index("KRW=X", "USDKRW")
+    """Won for a dollar. Until 2014 some forty of Yahoo's days, most of them Mondays, are 2 to 4% off and back the next day:
+    1,038 on 2012-12-31, between 1,072 and 1,063. Such a day takes the rate of the day before."""
+    rate = fetch_yahoo_index("KRW=X", "USDKRW")
+    around = pd.concat([rate.shift(days) for days in (2, 1, -1, -2)], axis=1)
+    apart = around.max(axis=1) / around.min(axis=1) - 1
+    wrong = (rate / around.median(axis=1) - 1).abs() > (2.5 * apart).clip(lower=0.015)
+    return rate.mask(wrong & (rate.index < pd.Timestamp("2015-01-01")), rate.shift())

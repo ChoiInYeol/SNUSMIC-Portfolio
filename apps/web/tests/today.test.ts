@@ -3,9 +3,10 @@ import { test } from "node:test"
 
 import { bookNow, crowded, moveOf, type Holding, type Placed } from "../lib/book.ts"
 import { gapNow, leaning } from "../lib/gap.ts"
-import { ageOf, dayWord, isOver, stampOf } from "../lib/moments.ts"
+import { josa } from "../lib/josa.ts"
+import { ageOf, dayWord, isOver, opensText, stampOf } from "../lib/moments.ts"
 import { closeBefore, closing, isMoving, movesAt, opening, sessionAfter, shelfLife } from "../lib/prices/session.ts"
-import { holdsText, isQuiet, sized } from "../lib/sizing.ts"
+import { groupsOf, holdsText, isNews, isQuiet, marketText, missingText, sized, waitingText } from "../lib/sizing.ts"
 
 const seoul = (text: string) => new Date(`${text}:00+09:00`)
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16)
@@ -135,8 +136,46 @@ test("an order is counted at the price now or at the close, and says how the sha
   assert.deepEqual([without!.price, without!.moved], [40, null])
 })
 
-test("what the four parts hold is said in a few words, and an evening without a trade says so", () => {
-  const parts = (...up: boolean[]) => up.map((u) => ({ up: u }))
-  assert.deepEqual([parts(false, false), parts(true, true), parts(true, false, false, false)].map(holdsText), ["올웨더", "RS 상위 종목", "주식 4분의 1, 올웨더 4분의 3"])
-  assert.ok(!isQuiet("삼성전자 매도, SK하이닉스 매수"))
+const item = (market: "KR" | "US", rs: number | null, weight_pct: number) => ({ market, rs, weight_pct })
+test("what the money is in is said by country, with the funds last", () => {
+  assert.equal(holdsText([item("US", null, 30), item("US", null, 70)]), "올웨더 100%")
+  const mixed = [item("US", 99, 5), item("KR", 97, 2.5), item("US", 95, 3.75), item("US", null, 88.75)]
+  assert.equal(holdsText(mixed), "국내 종목 2.5%, 미국 종목 8.75%, 올웨더 88.75%")
+  assert.deepEqual(groupsOf(mixed).map((g) => [g.key, g.weight, g.items.length]), [["KR", 2.5, 1], ["US", 8.75, 2], ["FUNDS", 88.75, 1]])
+})
+
+test("an index's place is told with what it means for the shares of its country", () => {
+  const kospi = { market: "KR", index: "KOSPI" } as const, sp500 = { market: "US", index: "SP500" } as const
+  const say = (...of: Parameters<typeof marketText>) => marketText(...of).join("")
+  assert.equal(say(kospi, -12.5, 100, false), "코스피가 100일선보다 12.5% 낮아 국내 종목은 사지 않습니다.")
+  assert.equal(say(sp500, 3.21, 100, true), "S&P 500이 100일선보다 3.2% 높아 미국 종목을 보유합니다.")
+  assert.equal(say(sp500, 3.21, 100, false), "S&P 500이 100일선보다 3.2% 높아 미국 종목을 살 수 있습니다.")
+  assert.equal(say(kospi, -1.2, 100, true), "코스피가 100일선보다 1.2% 낮습니다. 판단일 종가에도 낮으면 국내 종목을 팝니다.")
+  assert.equal(say(sp500, -0.1, 100, false), "S&P 500이 100일선과 거의 같습니다. 판단일 종가가 100일선보다 높아야 미국 종목을 보유합니다.")
+  assert.equal(waitingText({ ...kospi, up: false }, 100), "판단일 종가에 코스피가 100일선보다 높으면 순서대로 삽니다.")
+  assert.equal(waitingText({ ...sp500, up: true }, 100), "판단일에 새로 살 종목이 필요하면 순서대로 삽니다.")
+})
+
+test("a particle fits the last sound of the name before it", () => {
+  assert.deepEqual(["코스피", "S&P 500", "나스닥 100", "코스닥"].map((name) => josa(name, "이/가")), ["코스피가", "S&P 500이", "나스닥 100이", "코스닥이"])
+  assert.deepEqual(["코스피", "미국 시총 상위 10", "5", "KODEX 코스닥150"].map((name) => josa(name, "과/와")), ["코스피와", "미국 시총 상위 10과", "5와", "KODEX 코스닥150과"])
+})
+
+test("an evening's trades are due at the next opens, the first one first, without one that has been", () => {
+  const closes = [{ market: "KR", as_of: "2026-12-28" }, { market: "US", as_of: "2026-12-24" }] as const
+  assert.equal(opensText([...closes], seoul("2026-12-28T19:10")), "미국 오늘 23:30, 국내 내일 09:00")
+  assert.equal(opensText([...closes], seoul("2026-12-29T08:00")), "국내 오늘 09:00")
+  assert.equal(opensText([...closes], seoul("2026-12-29T10:00")), "")
+  assert.equal(opensText([...closes], null), "미국 12.28(월) 23:30, 국내 12.29(화) 09:00")
+})
+
+test("a change of the strategy is news and no trade, and a deciding day without its data is told", () => {
+  const change = "전략이 '리포트 듀얼 모멘텀'에서 '듀얼 모멘텀'으로 바뀌었습니다. 자금 전부를 새로 판단했습니다."
+  assert.deepEqual([change, "변경 없음. 올웨더를 계속 보유합니다.", "팔 종목: 삼성전자"].map((line) => [isQuiet(line), isNews(line)]), [[true, true], [true, false], [false, false]])
+  assert.equal(missingText("2026-12-30", "2026-12-29"), null)
+  assert.match(missingText("2026-12-30", "2026-12-30")!, /^12\.30 종가로 판단할 자료가 아직/)
+})
+
+test("only what has to be bought or sold counts as something to do", () => {
+  assert.deepEqual(["변경 없음. 올웨더를 계속 보유합니다.", "자금의 4분의 1을 새로 판단했습니다.", "팔 종목: 삼성전자", "계속 보유하는 11종목은 5%로 다시 맞춥니다."].map(isQuiet), [true, true, false, false])
 })

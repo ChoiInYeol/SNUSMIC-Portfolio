@@ -1,22 +1,25 @@
 import type { Ideas, Report, Stock } from "@/lib/schemas"
 
 import { date, num, pct, price } from "../format.ts"
+import { josa } from "../josa.ts"
 import { SITE } from "../links.ts"
-import { monthDay, weekday, type Age } from "../moments.ts"
-import { amountText, DEFAULT_CAPITAL, holdsText, isQuiet, noteOf, order, parseAmount, STRATEGY, thin, waitingText } from "../sizing.ts"
+import { monthDay, PLACE, weekday, type Age } from "../moments.ts"
+import { INSTRUMENTS } from "../prices/instruments.ts"
+import { RS_TEXT } from "../rotation.ts"
+import { amountText, DEFAULT_CAPITAL, holdsShares, holdsText, isNews, isQuiet, marketText, missingText, noteOf, order, parseAmount, reasonOf, STRATEGY, thin, waitingText, weightText } from "../sizing.ts"
 
 export type Intent = { command: string; capital: number | null; query: string; textOnly: boolean }
 
 // The words on the button. Telegram sends a pressed button back as plain text, and phones may still show the older ones.
-const BUTTON = "보유와 수량"
+const BUTTON = "보유 종목과 수량"
 const BUTTONS: Record<string, string> = {
-  [BUTTON]: "/buy", "매수 후보": "/buy", "모델 비중": "/buy", "모델 보유": "/buy", "살 종목": "/buy", "추천 종목": "/buy", "따라 사기": "/buy", "내 보유": "/buy", "매매 대기": "/buy", "현황": "/buy", "도움말": "/help",
+  [BUTTON]: "/buy", "보유와 수량": "/buy", "매수 후보": "/buy", "모델 비중": "/buy", "모델 보유": "/buy", "살 종목": "/buy", "추천 종목": "/buy", "따라 사기": "/buy", "내 보유": "/buy", "매매 대기": "/buy", "현황": "/buy", "도움말": "/help",
 }
 // Commands of earlier versions, which had several lists and a ledger.
 const MERGED = new Set(["/follow", "/holdings", "/trades", "/picks", "/signals", "/status"])
 
 /**
- * What a message asks for. "/buy 3000만" and "보유와 수량 3,000만원" are the same; an amount alone means /buy, and any
+ * What a message asks for. "/buy 3000만" and "보유 종목과 수량 3,000만원" are the same; an amount alone means /buy, and any
  * other words are a share to look up. Plain words are read only in a private chat: a group has other conversations.
  */
 export function readMessage(text: string, plain: boolean): Intent | null {
@@ -56,37 +59,46 @@ export const keyboard = (capital: number | null) => ({
 })
 
 export type SheetRow = { id: string; name: string; note: string; shares: number; cost_krw: number; price: string }
-export type Sheet = { title: string; heading: string; how: string; rows: SheetRow[]; total: string; notes: string[]; waiting: string | null }
+export type Sheet = { title: string; heading: string; how: string[]; rows: SheetRow[]; total: string; notes: string[] }
 
 const FEWEST = 5 // an average of fewer picks says nothing
 const WAITING = 5
 
-/** What the strategy holds, as whole shares for this much money. */
-export function orderSheet(capital: number, { items, waiting, trend, decision, evidence: e, record: r, usdkrw, as_of }: Ideas): Sheet {
+/** What the strategy holds, as whole shares for this much money, with why and what comes next. */
+export function orderSheet(capital: number, { items, waiting, trend, decision, record: r, usdkrw, as_of }: Ideas): Sheet {
   const rows = items.map((i) => order(i, i.weight_pct, capital, usdkrw))
   const spent = rows.reduce((sum, o) => sum + o.cost_krw, 0)
+  const next = trend.markets.flatMap(({ market, index, up }) => {
+    const names = waiting.filter((i) => i.market === market).slice(0, WAITING).map((i) => i.name).join(", ")
+    return names ? [`${up ? "다음에" : `${josa(INSTRUMENTS[index].name, "이/가")} ${trend.average}일선보다 높아지면`} 살 ${PLACE[market]} 종목: ${names}`] : []
+  })
   return {
-    title: STRATEGY.name, heading: `${date(as_of)} 종가`,
-    how: [`${holdsText(trend.parts)} 보유. 코스피는 ${trend.average}일선보다 ${num(Math.abs(trend.gap), 1)}% ${trend.gap > 0 ? "높음" : "낮음"}. 다음 판단 ${monthDay(trend.next)}(${weekday(trend.next)})`, ...decision.filter((line) => !isQuiet(line))].join(". "),
-    rows: rows.map((o) => ({ id: `${o.market}-${o.ticker}`, name: o.name, note: `${pct(o.weight_pct, o.weight_pct % 1 ? 1 : 0, false)}, ${noteOf(o)}${thin(o) ? ", 나눠 매수" : ""}`, shares: o.shares, cost_krw: o.cost_krw, price: price(o.price, o.market) })),
-    total: `매수 ${num(spent)}원, 잔액 ${num(capital - spent)}원`,
-    notes: [
-      "손절가 없음. 수량은 전체 목표이니 보유 수량과 다른 만큼만 주문하세요.",
-      `백테스트 ${e.start.slice(0, 4)}~: CAGR ${pct(e.cagr_pct)} (코스피 ${pct(e.index_cagr_pct)}), MDD ${pct(e.mdd_pct)} (코스피 ${pct(e.index_mdd_pct)})${e.low > 0 ? "" : ", 입증 전"}`,
-      ...(r.scored < FEWEST ? [] : [`공개 후 ${date(r.since)}~: ${r.scored}종목 평균 ${pct(r.avg_return_pct)} (코스피 ${pct(r.avg_index_pct)})`]),
+    title: STRATEGY.name, heading: `투자금 ${amountText(capital)}, ${date(as_of)} 종가`,
+    how: [
+      `보유: ${holdsText(items)}`,
+      ...decision.filter((line) => !isQuiet(line) || isNews(line)),
+      ...trend.markets.map((m) => marketText(m, m.gap, trend.average, holdsShares(items, m.market)).join("")),
+      missingText(trend.next, as_of) ?? `다음 판단일: ${monthDay(trend.next)}(${weekday(trend.next)})`,
     ],
-    waiting: waiting.length ? `상승장이 되면 살 종목: ${waiting.slice(0, WAITING).map((i) => i.name).join(", ")}` : null,
+    rows: rows.map((o) => ({ id: `${o.market}-${o.ticker}`, name: o.name, note: `비중 ${weightText(o.weight_pct)}, ${noteOf(o)}${thin(o) ? ", 거래가 적어 나눠 매수" : ""}`, shares: o.shares, cost_krw: o.cost_krw, price: price(o.price, o.market) })),
+    total: `매수 금액 ${num(spent)}원, 남는 금액 ${num(capital - spent)}원`,
+    notes: [
+      "수량은 보유할 전체 수량입니다. 이미 가진 수량과 다른 만큼만 사고파세요. 손절가는 없습니다.",
+      ...(r.scored < FEWEST ? [] : [`${date(r.since)}부터 산 ${r.scored}종목의 평균 수익률 ${pct(r.avg_return_pct)}, 같은 기간 지수 ${pct(r.avg_index_pct)}`]),
+      ...next,
+      ...(items.some((i) => i.rs !== null) ? [RS_TEXT] : []),
+    ],
   }
 }
 
-export const sheetText = (s: Sheet) => [s.title, s.heading, s.how, "", ...s.rows.map((r) => `${r.name}: ${r.shares ? `${num(r.shares)}주, ${num(r.cost_krw)}원` : "1주 미만"}\n  ${r.note}, 현재가 ${r.price}`), "", s.total, ...s.notes, ...(s.waiting ? [s.waiting] : [])].join("\n")
+export const sheetText = (s: Sheet) => [s.title, s.heading, "", ...s.how, "", ...s.rows.map((r) => `${r.name}: ${r.shares ? `${num(r.shares)}주, ${num(r.cost_krw)}원` : "1주 미만"}\n  ${r.note}, 종가 ${r.price}`), "", s.total, ...s.notes].join("\n")
 
 export const orderCaption = (capital: number, given: boolean, age: Age, as_of: string) =>
-  [`${amountText(capital)} 기준`, ...(age === "late" ? [`⚠️ ${date(as_of)} 자료, 갱신 지연`] : []), ...(given ? [] : ["금액 변경: 3000만"]), `${SITE}/strategy`].join("\n")
+  [`투자금 ${amountText(capital)} 기준입니다.`, ...(age === "late" ? [`${date(as_of)} 종가까지의 내용입니다. 새 판단이 아직 올라오지 않았습니다.`] : []), ...(given ? [] : ["다른 금액은 3000만처럼 보내 주세요."]), `${SITE}/strategy`].join("\n")
 
 /** Once the updates have ended, what was held last, without share counts: nobody should trade on it. */
 export const endedText = ({ items, as_of }: Ideas) =>
-  [`${date(as_of)} 종가를 끝으로 갱신이 끝났습니다. 매매 안내로 쓰지 마세요.`, "", `마지막 보유: ${items.map((i) => `${i.name} ${pct(i.weight_pct, i.weight_pct % 1 ? 1 : 0, false)}`).join(", ")}`, "", `${SITE}/strategy`].join("\n")
+  [`${date(as_of)} 종가를 끝으로 갱신이 끝났습니다. 매매에 쓰지 마세요.`, "", `마지막 보유: ${items.map((i) => `${i.name} ${weightText(i.weight_pct)}`).join(", ")}`, "", `${SITE}/strategy`].join("\n")
 
 export type Shelf = { reports: Report[]; stocks: Stock[]; ideas: Ideas; age: Age; clubLabel: (key: string) => string }
 
@@ -110,19 +122,24 @@ export function stockCard(query: string, capital: number | null, { reports: ever
   const reports = every.filter((r) => r.ticker === ticker).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
   const scored = reports.filter((r) => r.target_hit != null)
   const lines = [name === ticker ? name : `${name} ${ticker}`, ""]
-  lines.push(stock ? `RS ${stock.rs} (한 달 전 ${stock.rs_month_ago ?? "없음"})${stock.industry ? `, ${stock.industry}` : ""}` : "RS 없음")
-  if (stock) lines.push(`1개월 ${pct(stock.return_1m)}, 3개월 ${pct(stock.return_3m)}, 12개월 ${pct(stock.return_12m)}`)
+  if (stock) {
+    if (stock.industry) lines.push(`업종 ${stock.industry}`)
+    lines.push(`수익률 1개월 ${pct(stock.return_1m)}, 3개월 ${pct(stock.return_3m)}, 12개월 ${pct(stock.return_12m)}`)
+    lines.push(`RS ${stock.rs}${stock.rs_month_ago == null ? "" : `, 한 달 전 ${stock.rs_month_ago}`} (시장에서 몇 번째로 강한지, 99가 가장 강함)`)
+  }
+  const waiting = age !== "ended" && ideas.waiting.find((i) => i.ticker === ticker)
   if (item) {
-    const o = order(item, item.weight_pct, capital ?? DEFAULT_CAPITAL, ideas.usdkrw)
-    lines.push(`${STRATEGY.name} 보유, 비중 ${pct(item.weight_pct, item.weight_pct % 1 ? 1 : 0, false)}${age === "ended" ? ` (${date(ideas.as_of)})` : `. ${amountText(capital ?? DEFAULT_CAPITAL)}이면 ${num(o.shares)}주${thin(o) ? ", 거래가 적어 나눠 매수" : ""}`}`)
-  } else if (age !== "ended" && ideas.waiting.some((i) => i.ticker === ticker)) lines.push(`${STRATEGY.name} 매수 대기. ${waitingText(ideas.trend)}`)
+    const o = order(item, item.weight_pct, capital ?? DEFAULT_CAPITAL, ideas.usdkrw), held = `${STRATEGY.name} 전략이 보유한 종목입니다. 비중`, weight = weightText(item.weight_pct)
+    if (item.rs === null) lines.push(reasonOf(item))
+    lines.push(age === "ended" ? `${date(ideas.as_of)}까지 ${held}은 ${weight}였습니다.` : `${held} ${weight}, ${amountText(capital ?? DEFAULT_CAPITAL)}이면 ${num(o.shares)}주${thin(o) ? "(거래가 적어 나눠 매수)" : ""}입니다.`)
+  } else if (waiting) lines.push(`${STRATEGY.name} 전략이 다음에 살 종목입니다. ${waitingText(ideas.trend.markets.find((m) => m.market === waiting.market)!, ideas.trend.average)}`)
   if (reports.length) {
-    lines.push("", `학회 리포트 ${reports.length}건${scored.length ? `, 목표가 도달 ${scored.filter((r) => r.target_hit).length}/${scored.length}` : ""}`)
+    lines.push("", `학회 리포트 ${reports.length}건${scored.length ? `, 목표가가 있는 ${scored.length}건 중 ${scored.filter((r) => r.target_hit).length}건 도달` : ""}`)
     for (const r of reports.slice(0, 3)) {
-      const call = r.target == null ? "목표가 없음" : `목표 ${price(r.target, r.market)}${r.target_hit == null ? "" : r.target_hit ? " 도달" : " 미도달"}`
-      lines.push(`${date(r.date)} ${clubLabel(r.club)}: ${call}, 현재 수익률 ${pct(r.return_pct)}`)
+      const call = r.target == null ? "목표가 없음" : `목표가 ${price(r.target, r.market)}${r.target_hit == null ? "" : r.target_hit ? " 도달" : " 미도달"}`
+      lines.push(`${date(r.date)} ${clubLabel(r.club)}: ${call}, 발간 후 수익률 ${pct(r.return_pct)}`)
     }
     lines.push("", `${SITE}/stocks/${ticker}`)
-  } else lines.push("", "학회 리포트 없음")
+  } else lines.push("", "학회 리포트가 없습니다.")
   return lines.join("\n")
 }

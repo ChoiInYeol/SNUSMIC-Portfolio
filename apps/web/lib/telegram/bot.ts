@@ -30,7 +30,8 @@ export function roleFor(update: TelegramUpdate, config: BotConfig): "admin" | "m
 }
 
 export function help(role: "admin" | "member"): string {
-  return ["3000만: 보유 종목과 수량", "삼성전자: 종목 조회", ...(role === "admin" ? ["/refresh: 데이터 갱신"] : []), "", `${SITE}/strategy`].join("\n");
+  return ["금액을 보내면 듀얼 모멘텀 전략의 보유 종목을 몇 주씩 살지 알려 드립니다. 예: 3000만", "종목명을 보내면 수익률과 학회 리포트를 알려 드립니다. 예: 삼성전자",
+    ...(role === "admin" ? ["/refresh를 보내면 시세와 리포트를 새로 받습니다."] : []), "", `${SITE}/strategy`].join("\n");
 }
 
 export function splitTelegram(text: string): string[] {
@@ -73,7 +74,7 @@ export async function dispatchScheduled(workflow: string, config: Pick<BotConfig
 }
 
 export async function requestRefresh(update: TelegramUpdate, config: BotConfig, request: GithubFetch = fetch): Promise<string> {
-  if (!config.githubToken) return "⚠️ 갱신 실행 토큰이 없습니다.";
+  if (!config.githubToken) return "갱신을 실행할 GitHub 토큰이 설정되어 있지 않습니다.";
   if (!/^[\w.-]+\/[\w.-]+$/.test(config.repository)) throw new Error("Invalid repository");
   const base = `https://api.github.com/repos/${config.repository}/actions/workflows/refresh-daily.yml`;
   const headers = { Authorization: `Bearer ${config.githubToken}`, Accept: "application/vnd.github+json",
@@ -82,11 +83,11 @@ export async function requestRefresh(update: TelegramUpdate, config: BotConfig, 
   if (!existing.ok) throw new Error("GitHub workflow lookup failed");
   const runs = RunsSchema.parse(await existing.json()).workflow_runs;
   const prior = runs.find((r) => r.display_title === `refresh-daily · Telegram ${update.update_id}`);
-  if (prior) return `이미 접수됨\n${prior.html_url}`;
+  if (prior) return `이미 받은 요청입니다.\n${prior.html_url}`;
   const active = runs.find((r) => r.status !== "completed");
-  if (active) return `이미 갱신 중\n${active.html_url}`;
+  if (active) return `이미 갱신하고 있습니다.\n${active.html_url}`;
   const response = await request(`${base}/dispatches`, { method: "POST", headers,
     body: JSON.stringify({ ref: "main", inputs: { telegram_request_id: String(update.update_id) } }), signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error("GitHub workflow dispatch failed");
-  return `갱신 접수. 끝나면 알려 드립니다.\nhttps://github.com/${config.repository}/actions/workflows/refresh-daily.yml`;
+  return `갱신을 시작했습니다. 끝나면 알려 드립니다.\nhttps://github.com/${config.repository}/actions/workflows/refresh-daily.yml`;
 }

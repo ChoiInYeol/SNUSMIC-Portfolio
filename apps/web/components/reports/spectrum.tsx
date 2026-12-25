@@ -27,10 +27,11 @@ export function Spectrum({ results, className }: { results: number[]; className?
   )
 }
 
-/** The names of the colours, with the counts of `results` if given. */
+/** The names of the colours, with the counts of `results` if given. `label` says what they stand for; with counts the figure's own title does. */
 export function SpectrumLegend({ label, results, className }: { label: string; results?: number[]; className?: string }) {
   return (
     <ul aria-label={label} className={cn("flex flex-wrap gap-x-4 gap-y-1 text-[0.6875rem] text-muted-foreground tabular-nums", className)}>
+      {!results && <li aria-hidden className="font-medium text-foreground">{label}</li>}
       {RESULTS.map((r, look) => ({ ...r, look, n: results?.[look] })).slice(0, UNPRICED).reverse().filter((r) => r.n !== 0).map((r) => (
         <li key={r.key} className="flex items-center gap-1.5"><Swatch look={r.look} />{r.label}{r.n !== undefined && <b className="font-medium text-foreground">{num(r.n)}건</b>}</li>
       ))}

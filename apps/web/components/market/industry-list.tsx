@@ -17,9 +17,12 @@ import { decode, type Rotation, type RotationRow } from "@/lib/rotation"
 const FIRST = 15
 const hitRate = ({ calls }: RotationRow) => (calls.targets ? (calls.hits / calls.targets) * 100 : null)
 const COLUMNS = [
-  { key: "rs", label: "RS", of: (r: RotationRow) => r.rs }, { key: "change", label: "한 달 변화", of: (r: RotationRow) => r.rs - r.before },
-  { key: "return_1m", label: "1개월", of: (r: RotationRow) => r.return_1m }, { key: "return_3m", label: "3개월", of: (r: RotationRow) => r.return_3m },
-  { key: "breadth", label: "50일선 위", of: (r: RotationRow) => r.breadth }, { key: "calls", label: "리포트 도달률", of: hitRate },
+  { key: "rs", label: "RS", head: ["RS"], order: "RS 높은 순", of: (r: RotationRow) => r.rs },
+  { key: "change", label: "RS 한 달 변화", head: ["RS 변화", "한 달"], order: "RS 많이 오른 순", of: (r: RotationRow) => r.rs - r.before },
+  { key: "return_1m", label: "1개월 수익률", head: ["1개월", "수익률"], order: "1개월 수익률 높은 순", of: (r: RotationRow) => r.return_1m },
+  { key: "return_3m", label: "3개월 수익률", head: ["3개월", "수익률"], order: "3개월 수익률 높은 순", of: (r: RotationRow) => r.return_3m },
+  { key: "breadth", label: "50일선 위 종목", head: ["50일선 위", "종목 비율"], order: "50일선 위 종목 많은 순", of: (r: RotationRow) => r.breadth },
+  { key: "calls", label: "목표가 도달률", head: ["목표가 도달률", "학회 리포트"], order: "목표가 도달률 높은 순", of: hitRate },
 ] as const
 type Key = (typeof COLUMNS)[number]["key"]
 
@@ -29,7 +32,7 @@ function Value({ row, of }: { row: RotationRow; of: Key }) {
   if (of === "rs") return <span className="font-semibold">{num(value)}</span>
   if (of === "change") return <span className={value > 0 ? "text-up" : value < 0 ? "text-down" : "text-muted-foreground"}>{value > 0 ? "+" : value < 0 ? "-" : ""}{num(Math.abs(value))}</span>
   if (of === "breadth") return <>{pct(value, 0, false)}</>
-  return of === "calls" ? <>{pct(value, 0, false)} <span className="text-muted-foreground">{row.calls.hits}/{row.calls.targets}</span></> : <Signed value={value} />
+  return of === "calls" ? <>{pct(value, 0, false)} <span className="text-muted-foreground max-md:text-[0.65rem]">{row.calls.hits}/{row.calls.targets}건</span></> : <Signed value={value} />
 }
 
 /** The map as a table: the same industries with everything the dots cannot say. */
@@ -41,17 +44,17 @@ export function IndustryList({ year }: { year: Rotation }) {
     const x = of(a), y = of(b)
     return x == null ? (y == null ? 0 : 1) : y == null ? -1 : (turned ? x - y : y - x) || b.rs - a.rs
   }).slice(0, all ? undefined : FIRST)
-  const line = (r: RotationRow) => <span className="text-primary"><Sparkline values={[...decode(r.path).slice(-52).flatMap((v) => v ?? []), r.rs]} base={50} className="w-24" /></span>
+  const line = (r: RotationRow) => <span className="text-primary"><Sparkline values={[...decode(r.path).slice(-52).flatMap((v) => v ?? []), r.rs]} base={50} className="w-20 md:w-24" /></span>
   return (
     <div ref={list} className="flex flex-col items-start gap-3">
-      <SortPick value={sort} items={COLUMNS.map((c) => ({ value: c.key, label: c.label }))} onSort={pick} />
+      <SortPick value={sort} items={COLUMNS.map((c) => ({ value: c.key, label: c.order }))} onSort={pick} />
       <div className="hidden w-full rounded-xl border bg-card md:block">
         <Table>
           <TableCaption className="sr-only">업종별 RS와 수익률</TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead scope="col">업종</TableHead><TableHead scope="col">상태</TableHead><TableHead scope="col">1년 RS</TableHead>
-              {COLUMNS.map((c) => <SortHead key={c.key} label={c.label} desc={sort === c.key ? !turned : null} onSort={() => press(c.key)} />)}
+              <TableHead scope="col">업종</TableHead><TableHead scope="col">흐름</TableHead><TableHead scope="col">최근 1년 RS</TableHead>
+              {COLUMNS.map((c) => <SortHead key={c.key} label={c.head[0]} detail={c.head[1]} desc={sort === c.key ? !turned : null} onSort={() => press(c.key)} />)}
             </TableRow>
           </TableHeader>
           <TableBody>

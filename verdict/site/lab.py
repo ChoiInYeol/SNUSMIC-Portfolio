@@ -15,13 +15,11 @@ def build_lab(tests: dict) -> dict:
             for r in t["rows"]]}
     slots = {}
     for pool, t in tests["slots"].items():
-        index = t["index"]["cagr"]
         slots[pool] = {
             "start": t["start"],
             "rows": [{"pile": r["pile"], "margin": r["margin"], "cagr_pct": num(r["cagr"]), "mdd_pct": num(r["mdd"])} for r in t["rows"]],
-            "index": {"cagr_pct": num(index), "mdd_pct": num(t["index"]["mdd"])},
+            "index": {"cagr_pct": num(t["index"]["cagr"]), "mdd_pct": num(t["index"]["mdd"])},
             "breakout": {"cagr_pct": num(t["breakout"]["cagr"]), "mdd_pct": num(t["breakout"]["mdd"])},
-            "tried": len(t["grid"]), "beat_index": sum(g["cagr"] > index for g in t["grid"]),
         }
     rep = tests["reports"]
     return {
@@ -31,9 +29,10 @@ def build_lab(tests: dict) -> dict:
     }
 
 
-POOL_NAMES = {"REPORTS": "종목 교체, 학회 리포트", **{key: f"종목 교체, {name}" for key, name in INDEXES.items()}, "US": "종목 교체, 미국 대형주"}
-TREND_ROWS = {"rule": "추세장엔 RS 상위, 하락장엔 올웨더", "cash": "추세장엔 RS 상위, 하락장엔 현금", "fund": "추세장엔 지수 ETF, 하락장엔 올웨더",
-              "always": "항상 RS 상위", "parked": "항상 올웨더", "index": "지수 (분배금 재투자)"}
+# The lists the swap rule chose from, and the index beside each.
+POOLS = {"REPORTS": ("학회 리포트", "코스피"), **{key: (name, name) for key, name in INDEXES.items()}, "US": ("미국 대형주", "S&P 500")}
+TREND_ROWS = {"rule": "상승장에 강한 종목, 하락장에 올웨더", "cash": "상승장에 강한 종목, 하락장에 현금", "fund": "상승장에 지수 ETF, 하락장에 올웨더",
+              "always": "항상 강한 종목", "parked": "항상 올웨더", "index": "지수를 계속 보유"}
 
 
 def build_trend(now: dict, tests: dict) -> dict:
@@ -47,9 +46,9 @@ def build_trend(now: dict, tests: dict) -> dict:
             **{k: state[k] for k in ("as_of", "up", "decided", "next", "gap", "chart", "shares")},
             "test": {
                 "start": t["start"], "end": t["end"], "invested_pct": num(t["invested"], 0), "switches": t["switches"],
-                "rows": [{"key": k, "name": name, "cagr_pct": num(rows[k]["cagr"]), "mdd_pct": num(rows[k]["mdd"]), "gap": num(rows[k]["gap"]),
-                          "low": num(rows[k]["low"]), "high": num(rows[k]["high"])} for k, name in TREND_ROWS.items()],
-                "late_gap": num(rows["rule"]["late_gap"]), "sweep": {"tried": t["sweep"]["tried"], "beat": t["sweep"]["beat"]},
+                "rows": [{"key": k, "name": name, "cagr_pct": num(rows[k]["cagr"]), "mdd_pct": num(rows[k]["mdd"])} for k, name in TREND_ROWS.items()],
+                "lucky": rows["rule"]["low"] <= 0,  # its lead over the index may be chance
+                "sweep": {"tried": t["sweep"]["tried"], "beat": t["sweep"]["beat"]},
                 "years": [{k: v if k == "year" else num(v) for k, v in y.items()} for y in t["years"]],
                 "dates": t["dates"], "on": t["on"], "curves": {k: [num(v, 3) for v in values] for k, values in t["curves"].items()},
             },
@@ -61,9 +60,9 @@ def build_trend(now: dict, tests: dict) -> dict:
 def build_overfit(tests: dict) -> dict:
     """One entry per rule: how many settings were run, the ones in use against the index, and the four checks. The runs of
     2026-12-23 are kept as they are: the strategies they retired are gone."""
-    named = [(key, RETIRED[key], t) for key, t in tests["strategies"].items()]
-    named += [(key, POOL_NAMES[key], t) for key, t in tests["slots"].items()]
-    rules = [{"key": key, "name": name, "index": BENCHMARKS.get(t["index"], t["index"]), **{k: t[k] for k in ("settings", "cagr", "index_cagr", "bootstrap", "passed")},
+    named = [(key, f"더 강한 종목으로 교체 ({POOLS[key][0]})", POOLS[key][1], t) for key, t in tests["slots"].items()]
+    named += [(key, RETIRED[key], BENCHMARKS[t["index"]], t) for key, t in tests["strategies"].items()]
+    rules = [{"key": key, "name": name, "index": index, **{k: t[k] for k in ("settings", "cagr", "index_cagr", "passed")},
               "neighbours": {"beat": t["neighbours"]["beat"]}, "pbo": {"below_median": t["pbo"]["below_median"]},
-              "walk_forward": {k: t["walk_forward"][k] for k in ("plateau", "index")}} for key, name, t in named]
-    return {"as_of": max(t["end"] for _, _, t in named), "pass": tests["pass"], "rules": rules}
+              "walk_forward": {k: t["walk_forward"][k] for k in ("plateau", "index")}} for key, name, index, t in named]
+    return {"as_of": max(t["end"] for *_, t in named), "pass": {k: tests["pass"][k] for k in ("neighbours", "pbo")}, "rules": rules}

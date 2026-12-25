@@ -25,10 +25,10 @@ export function RsHistory({ name, weeks, values }: { name: string; weeks: string
     <figure className="flex flex-col gap-2">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span className="tabular-nums" aria-live="polite">{date(weeks[at])} <span className="ms-1 text-sm font-semibold text-foreground">RS {values[at] || "–"}</span></span>
-        <span>{ranked.length}주 중 {strong}주 RS 70 이상</span>
+        <span>최근 {ranked.length}주 중 {strong}주가 RS 70 이상</span>
       </figcaption>
       <div
-        role="img" tabIndex={0} aria-label={`${name} 주간 RS. ${ranked.length}주 중 ${strong}주가 70 이상, 최고 ${Math.max(...ranked)}, 최저 ${Math.min(...ranked)}, 현재 ${values[last] || "없음"}. 화살표 키로 주를 옮깁니다.`}
+        role="img" tabIndex={0} aria-label={`${name}의 지난 1년 RS. 최근 ${ranked.length}주 중 ${strong}주가 70 이상, 최고 ${Math.max(...ranked)}, 최저 ${Math.min(...ranked)}, ${date(weeks[last])} ${values[last] || "없음"}. 화살표 키로 날짜를 옮깁니다.`}
         onPointerMove={(e) => { const box = e.currentTarget.getBoundingClientRect(); move(Math.round(((e.clientX - box.left) / box.width) * last)) }}
         onPointerLeave={() => setPoint(null)} onBlur={() => setPoint(null)}
         onKeyDown={(e) => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (step) { e.preventDefault(); move(at + step) } }}

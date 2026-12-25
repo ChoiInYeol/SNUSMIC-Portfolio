@@ -55,7 +55,7 @@ export default function ComboMap({ data, look, words, said, onOver, onPick, onSi
   return (
     <>
       <canvas
-        ref={canvas} tabIndex={0} role="application" aria-label="조합 지도. 화살표 키로 이웃 조합으로 옮기고 더하기와 빼기로 확대합니다." onKeyDown={onKey}
+        ref={canvas} tabIndex={0} role="application" aria-label="조합 지도. 화살표 키로 조건이 하나만 다른 조합으로 옮겨 가고, 더하기와 빼기 키로 확대하거나 축소합니다." onKeyDown={onKey}
         className="absolute inset-0 size-full cursor-grab touch-pan-y rounded-[inherit] outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       />
       <p role="status" className="sr-only">{said}</p>

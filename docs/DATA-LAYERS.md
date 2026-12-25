@@ -32,17 +32,20 @@ data/silver/
   reference/kr_boards.json             코스피인지 코스닥인지. 시세 배치가 쓰고 export가 읽는다
   reference/kr_name_ticker.json        종목명으로 찾은 코드
   reference/report_sectors.json        신호 연구에 쓰는 리포트 종목의 업종
+  reference/us_index_members.json      S&P 500과 나스닥 100에 언제 들어오고 나갔는지. 남이 만든 목록이라 라이선스를 함께 적었다
   _rejects/{코드}.jsonl *              검사에 걸린 시세 행과 이유
 data/gold/
   reports/performance.csv, .json       리포트마다 한 행의 성적. stats.json은 발간 시점의 특징과 1년 뒤 성과
   strategy/nav.json, benchmarks.csv    전략과 지수의 일별 값
+  strategy/backtest.json               지금 전략의 2020년부터의 백테스트. 전략을 바꿀 때 한 번만 만든다 (STRATEGY.md)
   signals/{날짜}.json                  2026-12-24까지 공개한 예전 전략의 신호. 다시 쓰지 않는다
   portfolio/ideas.json, ideas/{날짜}   전략이 지금 보유할 것과 그날의 판단. 날짜 파일은 다시 쓰지 않는다
   market/rs.json, history.json         종목과 업종의 RS와 순위, 3년의 주별 이력
   market/strengths.json                다른 종목의 RS를 매길 때 견주는 값
   market/index_trend.json              코스피 200과 코스닥 150의 추세와 종목
   market/tests.json, parameters.json   규칙 실험과 설정 격자
-  market/factory.json, report_*.json   전략 파일의 판정, 리포트 신호 연구 (ALPHA-FACTORY.md)
+  market/factory_years.json            해마다 다시 고른 조건의 성적, 전략 파일마다의 성적 (ALPHA-FACTORY.md)
+  market/report_trials.jsonl           2026-12-23까지 시험한 가설의 기록. 닫혔고 지우지 않는다
   ops/health.json                      상태 검사의 기준값
   _cache/ *                            시세 프레임의 사본
 apps/web/data/
@@ -56,6 +59,7 @@ apps/web/data/
 apps/web/public/data/ *                브라우저가 한 번에 받는 목록. 빌드 직전에 scripts/publish-data.ts가 만든다
 cache/marcap/ *                        2026-12-11까지의 국내 시세. 다시 받을 수 없다 (OPS.md)
 cache/naver/ *                         비공개 naver-stock 자료 (아래)
+cache/us-members/ *                    naver-stock에 없는 미국 구성 종목의 일봉 (아래)
 ```
 
 ## 리포트
@@ -98,9 +102,30 @@ uv run python -m verdict.prices.rebuild --out-dir cache/check # 다른 곳에 �
   저녁 갱신에서 원자료를 읽는 것은 `market` 단계와, 구성종목의 이름을 묻는 시세 배치뿐이다(테스트가 확인한다).
 - **언제**: naver-stock은 그날 자료를 20:49~01:50에 싣고 `refresh-market`이 밤에 확인한다. 받지 못한 날은 마지막 값이 남고, 2거래일 이상 밀리면 텔레그램으로 알린다.
 - **지수 목록은 저녁에 판단한다**: 코스피 200과 코스닥 150 구성종목의 그날 종가는 저녁 시세 배치가 Yahoo에서 받아 전날까지의 일봉에 잇는다.
-- **지수 구성종목**: 분기 말 목록(코스피 200은 2007년, 코스닥 150은 2015년부터)과 2026-12-16부터의 일별 ETF 구성종목이다. 지수 값에는 ETF의 분배금을 재투자한다.
+- **지수 구성 종목**: 국내는 분기 말 목록(코스피 200은 2007년, 코스닥 150은 2015년부터)과 2026-12-16부터의 일별 ETF 구성 종목이다. 그 전에는 6월 중순에 빠진 종목도 6월 말까지 구성 종목으로 친다.
+  미국은 아래에 따로 적었다. 지수 값에는 ETF의 분배금을 재투자한다.
 - **생존 편향**: 국내는 상장폐지 종목까지 있고, 폐지되면 마지막 종가에 판 것으로 본다. 미국은 과거 주식 수가 없어 지금 큰 회사만으로 계산하므로 실제보다 높다. 국내에서 같은 지름길을 쓰면
   RS 상위의 연 -23%가 +14%로 바뀐다. 업종은 지금의 분류뿐이다.
 - **틀린 날**: 분할이 빠졌거나 다른 회사의 값이 섞인 날은 `verdict/market/breaks.json`에 적고 읽을 때 바로잡는다. 미국 전 종목은 Yahoo와, 국내 481종목은 silver와 대조했다.
 - **5분봉**: 국내 2026-12-09, 미국 2026-11-16부터 있다. 그 전은 구할 수 없다.
 - 백테스트는 긴 일봉이 새로 온 밤에 다시 돈다. 직접 돌리려면 `uv run va market --backtest`. 큰 표는 parquet로 두고 필요한 열만 읽는다.
+
+## 매수 후보의 과거 (비공개)
+
+듀얼 모멘텀이 살 수 있는 종목은 그날의 S&P 500, 나스닥 100, 코스피 200, 코스닥 150 구성 종목과 학회 리포트 종목이다. 백테스트는 이 목록을 2008년부터 날짜별로 되살린 `POOL`을 읽는다.
+`uv run va factory build POOL`이 20초쯤 걸려 `cache/factory/`에 만든다(`verdict/factory/panel.py`).
+
+- **미국 종목은 2017년부터**: 시세가 2016년에 시작하고 점수를 내려면 1년 치가 필요하다. 그 전의 후보는 국내 종목뿐이다.
+- **미국 구성 종목**: 공개된 목록 두 개를 2026-12-24까지 `us_index_members.json`에 옮겨 적었다. 그 뒤는 naver-stock이 저녁마다 싣는 목록이다.
+  회사마다 지금의 종목 코드로 적고, 코드를 다른 회사가 이어받은 날에는 끊었다(FOX는 2019-03-19, IR은 2020-03-03). 구성 종목이 코드를 바꾸면 이 파일에 새 코드를 적는다.
+  시세가 없는 구성 종목이 있으면 `POOL`을 만들 때 경고가 나온다.
+- **시세의 기준은 하나다**: 분할만 반영하고 배당은 반영하지 않는다. 종목끼리 견주는 전략이라 기준이 섞이면 순위가 틀어진다. 국내는 보관 파일과 저녁 시세, 미국은 naver-stock의 일봉이다.
+  naver-stock에 없거나 중간부터 있는 108종목은 Yahoo에 한 번 물어 `cache/us-members/`에 두었다. 지워지면 `uv run python -m verdict.market.us_members`로 다시 받는다.
+  주가의 10%가 넘는 배당은 합병 대가로 보고 반영한다. 지수에 없는 미국 리포트 종목 21개만 배당까지 반영된 저녁 시세를 쓴다.
+- **시세가 없는 회사**: 인수되거나 파산한 회사와 종목 코드를 다른 회사가 쓰는 회사는 시세를 구할 수 없어 후보에서 빠진다. 2017년부터 구성 종목이었던 745개 종목 중 109개다.
+  MKTX와 OGN은 지금도 거래되지만 Yahoo가 시세를 주지 않아 함께 빠졌다.
+  대부분 인수된 회사라서 성과가 실제보다 좋게 나왔는지 나쁘게 나왔는지는 알 수 없다. 파산한 회사가 빠진 만큼은 좋게 나온다.
+
+| 연도 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 시세가 없는 미국 구성 종목 | 16% | 13% | 11% | 9% | 8% | 7% | 5% | 4% | 3% | 1% |

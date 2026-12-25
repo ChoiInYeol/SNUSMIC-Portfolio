@@ -76,7 +76,7 @@ function TabsContent({
 }: React.ComponentProps<typeof TabsPrimitive.TabsPanel>) {
   return (
     <TabsPrimitive.TabsPanel
-      className={cn("flex-1 text-xs/relaxed outline-none", className)}
+      className={cn("flex-1 rounded-xl text-xs/relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       {...props}
     />
   )

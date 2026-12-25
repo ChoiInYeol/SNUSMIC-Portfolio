@@ -79,25 +79,6 @@ export function turned(places: Place[], right: number[], down: number[]): Place[
   return spun.map(([x, y]) => [x - mx, way * (y - my)])
 }
 
-function ranks(values: number[]): number[] {
-  const order = values.map((v, i) => [v, i] as const).sort((a, b) => a[0] - b[0]), out = new Array<number>(values.length)
-  for (let i = 0; i < order.length;) {
-    let end = i
-    while (end < order.length && order[end]![0] === order[i]![0]) end++
-    for (let k = i; k < end; k++) out[order[k]![1]] = (i + end - 1) / 2
-    i = end
-  }
-  return out
-}
-
-/** How well the distances on the map keep the order of the real ones, over all pairs: 1 would be perfectly (Spearman's rank correlation). */
-export function agreement(far: number[][], places: Place[]): number {
-  const real: number[] = [], drawn: number[] = []
-  for (let i = 0; i < far.length; i++) for (let j = 0; j < i; j++) { real.push(far[i]![j]!); drawn.push(Math.hypot(places[i]![0] - places[j]![0], places[i]![1] - places[j]![1])) }
-  const a = ranks(real), b = ranks(drawn), mean = (real.length - 1) / 2, da = a.map((v) => v - mean), db = b.map((v) => v - mean)
-  return dot(da, db) / Math.sqrt(dot(da, da) * dot(db, db))
-}
-
 /**
  * A family tree from `root`: each joins through the nearest one that is already in it, of several the nearest on the map.
  * Says for each whom it came from, and in how many steps from the root.
@@ -126,10 +107,10 @@ export function regions(things: number[][], places: Place[], most = 6): Region[]
   const near = places.map(([x, y], i) => places.map(([ox, oy], j) => [i === j ? Infinity : Math.hypot(x - ox, y - oy), j] as const).sort((a, b) => a[0] - b[0]).slice(0, 6).map((p) => p[1]))
   const found = (things[0] ?? []).flatMap((_, axis) => [...new Set(things.map((t) => t[axis]!))].flatMap((value) => {
     const members = things.flatMap((t, i) => (t[axis] === value ? [i] : [])), chance = (members.length - 1) / (n - 1)
-    if (members.length < n * 0.1 || members.length > n * 0.5) return []
+    if (members.length < n * 0.1 || members.length > n * 0.75) return []
     const own = sum(members.map((i) => near[i]!.filter((j) => things[j]![axis] === value).length / near[i]!.length)) / members.length
     return [{ axis, value, members, lift: (own - chance) / (1 - chance) }]
-  })).filter((r) => r.lift >= 0.6).sort((a, b) => b.lift - a.lift)
+  })).filter((r) => r.lift >= 0.45).sort((a, b) => b.lift - a.lift)
   const kept: Region[] = []
   for (const { axis, value, members } of found) {
     const own = new Set(members)

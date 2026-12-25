@@ -63,11 +63,11 @@ export function wallFilters(f: Filters): Filters {
   return isYear(period) ? { ...rest, period } : rest
 }
 
-/** Filters that find something worth telling, for the current return. */
+/** Filters that find something worth telling, for the current return. The label says what the reports have in common. */
 export type Story = { label: string; filters: Filters; count: number }
 const STORIES: Omit<Story, "count">[] = [
-  { label: "텐배거", filters: { now: "ten" } },
-  { label: "2배 뒤 손실", filters: { now: "wrecked.loss", peak: "double.multi.ten" } },
-  { label: "목표가 도달 뒤 손실", filters: { now: "wrecked.loss", hit: "yes" } },
+  { label: "10배 이상 오름", filters: { now: "ten" } },
+  { label: "2배 올랐다가 지금은 손실", filters: { now: "wrecked.loss", peak: "double.multi.ten" } },
+  { label: "목표가에 닿았다가 지금은 손실", filters: { now: "wrecked.loss", hit: "yes" } },
 ]
 export const storiesOf = (rows: Report[]): Story[] => STORIES.map((s) => ({ ...s, count: rows.filter(matcher(s.filters, () => null)).length })).filter((s) => s.count > 0)

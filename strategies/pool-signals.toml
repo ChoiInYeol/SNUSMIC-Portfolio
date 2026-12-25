@@ -1,0 +1,57 @@
+name = "신호와 매매 방법의 조합"
+source = "조건마다 넣은 까닭은 docs/ALPHA-FACTORY.md에 있습니다"
+idea = "해마다 다시 고르는 조건의 목록입니다. 여기 적힌 값은 듀얼 모멘텀을 월말에만 판단하는 것과 같습니다."
+universe = "POOL"
+rebalance = "monthly"
+
+# A signal counts 0 or 1 times. 0 x nothing is nothing: a share without a year of prices has no score in any setting.
+[params]
+strength = 1
+high = 0
+volume = 0
+calm = 0
+dip = 0
+report = 0
+leave = "never"
+
+[words]
+never = "close < 0"
+trend = "close < mean(close, 200)"
+
+[signal]
+score = "$strength * rank(0.4 * change(close, 63) + 0.2 * change(close, 126) + 0.2 * change(close, 189) + 0.2 * change(close, 252)) + $high * rank(close / max(high, 252)) + $volume * rank(mean(value, 21) / mean(value, 252)) + $calm * rank(-std(change(close, 1), 63)) + $dip * rank(-change(close, 21)) + $report * where(report_age >= 0, rank(-report_age), 0)"
+
+[filters]
+pool = "in_index | (report_age <= 378)"
+home_up = "home > mean(home, 100)"
+above_50 = "close > mean(close, 50)"
+near_high = "close >= 0.85 * max(high, 252)"
+stay = "~($leave)"  # nothing is bought that would be sold the next day
+
+[portfolio]
+hold = 20
+keep = 1.5
+parked = "allweather"
+
+[exit]
+when = "$leave"
+
+[search]
+strength = [0, 1]
+high = [0, 1]
+volume = [0, 1]
+calm = [0, 1]
+dip = [0, 1]
+report = [0, 1]
+"filters.pool" = ["in_index | (report_age <= 378)", "in_index", "report_age <= 378"]
+"filters.home_up" = [false, "home > mean(home, 100)", "home > mean(home, 200)"]
+"filters.above_50" = [false, true]
+"filters.near_high" = [false, true]
+"portfolio.hold" = [10, 20, 30, 40]
+rebalance = ["monthly", "quarterly"]
+"portfolio.keep" = [1.0, 1.5, 2.0]
+"portfolio.parked" = ["cash", "allweather"]
+leave = ["never", "trend"]
+
+[limits]
+some = ["strength", "high", "volume", "calm", "dip"]  # shares without a report cannot be told apart by the report alone

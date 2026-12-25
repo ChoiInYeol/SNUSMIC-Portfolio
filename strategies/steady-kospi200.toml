@@ -1,6 +1,6 @@
-name = "느린 RS, 코스피 200"
-source = "알파 팩토리의 조건별 효과에서 어디서나 도움이 된 조건만 모음 (2026-12-23)"
-idea = "강한 종목을 고르되 자주 바꾸지 않고, 짧은 추세 이탈에 팔지 않는다"
+name = "코스피 200 듀얼 모멘텀, 월말에만 교체"
+source = "알파 팩토리에서 종목과 기간이 달라도 도움이 된 조건만 모았습니다"
+idea = "코스피 200이 100일선 위일 때만 많이 오른 20종목을 보유하고, 아래면 올웨더로 옮깁니다. 보유 종목은 순위가 30위 밖으로 밀려야 바꿉니다."
 note = "결과를 본 뒤에 만든 규칙이다. 여기 적힌 과거 성과는 증거가 아니고 2026-12-23 이후의 기록만 증거다"
 made = "2026-12-23"
 universe = "KOSPI200"
@@ -20,13 +20,3 @@ on = "index > mean(index, 100)"
 hold = 20
 keep = 1.5
 parked = "allweather"
-
-[search]
-rebalance = ["monthly", "quarterly"]
-"portfolio.hold" = [10, 20, 30]
-"portfolio.keep" = [1.0, 1.5, 2.0, 3.0]
-"filters.near_high" = [true, false]
-"market.on" = ["index > mean(index, 100)", "index > mean(index, 200)"]
-
-[limits]
-names = 3

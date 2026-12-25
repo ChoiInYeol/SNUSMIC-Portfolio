@@ -11,7 +11,8 @@ export type Listed = Omit<Stock, "rs"> & { rs: number | null }
 
 type Measure = {
   label: string
-  short: string // over a column
+  head: readonly [string, string?] // over a column, the second line small
+  order: string // as an order to choose, best first
   unit: "" | "%" | "위" | "상위"
   of: (s: Listed) => number | null
   steps: string[] // the ranges offered, spelled as in the address
@@ -20,23 +21,23 @@ type Measure = {
 }
 
 const top = (percentile: number | null) => (percentile == null ? null : 100 - percentile)
-const share = (label: string, short: string, key: "earnings" | "book" | "roe" | "growth" | "foreign" | "dividend", more?: { korea: true }): Measure =>
-  ({ label, short, unit: "상위", of: (s) => top(s[key]), steps: ["..10", "..20", "..30", "..50"], low: true, ...more })
+const share = (label: string, order: string, key: "earnings" | "book" | "roe" | "growth" | "foreign" | "dividend", more?: { korea: true }): Measure =>
+  ({ label, head: [label, "상위"], order, unit: "상위", of: (s) => top(s[key]), steps: ["..10", "..20", "..30", "..50"], low: true, ...more })
 
 const MEASURES = {
-  rs: { label: "RS", short: "RS", unit: "", of: (s) => s.rs, steps: ["90..", "80..", "70..", "50..", "..50", "..20"] },
-  rise: { label: "RS 한 달 변화", short: "한 달 변화", unit: "", of: (s) => (s.rs == null || s.rs_month_ago == null ? null : s.rs - s.rs_month_ago), steps: ["30..", "20..", "10..", "..-10", "..-20"] },
-  high: { label: "52주 고점 대비", short: "고점 대비", unit: "%", of: (s) => s.from_high, steps: ["-5..", "-10..", "-25..", "..-30", "..-50"] },
-  r1: { label: "1개월 수익률", short: "1개월", unit: "%", of: (s) => s.return_1m, steps: ["20..", "10..", "0..", "..0", "..-10"] },
-  r3: { label: "3개월 수익률", short: "3개월", unit: "%", of: (s) => s.return_3m, steps: ["50..", "20..", "0..", "..0", "..-20"] },
-  r12: { label: "1년 수익률", short: "1년", unit: "%", of: (s) => s.return_12m, steps: ["100..", "50..", "0..", "..0", "..-30"] },
-  per: share("저PER", "저PER", "earnings", { korea: true }),
-  pbr: share("저PBR", "저PBR", "book", { korea: true }),
-  roe: share("ROE", "ROE", "roe", { korea: true }),
-  growth: share("영업이익 증가율", "이익 증가", "growth", { korea: true }),
-  foreign: share("외국인 지분율", "외국인", "foreign", { korea: true }),
-  dividend: share("배당수익률", "배당", "dividend"),
-  size: { label: "시가총액 순위", short: "시총 순위", unit: "위", of: (s) => s.size, steps: ["..50", "..100", "..200", "..500", "501.."], low: true },
+  rs: { label: "RS", head: ["RS"], order: "RS 높은 순", unit: "", of: (s) => s.rs, steps: ["90..", "80..", "70..", "50..", "..50", "..20"] },
+  rise: { label: "RS 한 달 변화", head: ["RS 변화", "한 달"], order: "RS 많이 오른 순", unit: "", of: (s) => (s.rs == null || s.rs_month_ago == null ? null : s.rs - s.rs_month_ago), steps: ["30..", "20..", "10..", "..-10", "..-20"] },
+  high: { label: "52주 최고가 대비", head: ["최고가 대비", "52주"], order: "52주 최고가에 가까운 순", unit: "%", of: (s) => s.from_high, steps: ["-5..", "-10..", "-25..", "..-30", "..-50"] },
+  r1: { label: "1개월 수익률", head: ["1개월", "수익률"], order: "1개월 수익률 높은 순", unit: "%", of: (s) => s.return_1m, steps: ["20..", "10..", "0..", "..0", "..-10"] },
+  r3: { label: "3개월 수익률", head: ["3개월", "수익률"], order: "3개월 수익률 높은 순", unit: "%", of: (s) => s.return_3m, steps: ["50..", "20..", "0..", "..0", "..-20"] },
+  r12: { label: "1년 수익률", head: ["1년", "수익률"], order: "1년 수익률 높은 순", unit: "%", of: (s) => s.return_12m, steps: ["100..", "50..", "0..", "..0", "..-30"] },
+  per: share("저PER", "PER 낮은 순", "earnings", { korea: true }),
+  pbr: share("저PBR", "PBR 낮은 순", "book", { korea: true }),
+  roe: share("ROE", "ROE 높은 순", "roe", { korea: true }),
+  growth: share("영업이익 증가율", "영업이익 증가율 높은 순", "growth", { korea: true }),
+  foreign: share("외국인 지분율", "외국인 지분율 높은 순", "foreign", { korea: true }),
+  dividend: share("배당수익률", "배당수익률 높은 순", "dividend"),
+  size: { label: "시가총액 순위", head: ["시가총액", "순위"], order: "시가총액 큰 순", unit: "위", of: (s) => s.size, steps: ["..50", "..100", "..200", "..500", "501.."], low: true },
 } satisfies Record<string, Measure>
 export type MeasureKey = keyof typeof MEASURES
 export const MEASURE_KEYS = Object.keys(MEASURES) as MeasureKey[]
@@ -44,15 +45,16 @@ export const measure = (key: MeasureKey): Measure => MEASURES[key]
 export const known = (key: MeasureKey, market: Market) => market === "KR" || !measure(key).korea
 
 /** Yes-or-no conditions about this site's own records, not the share's price. */
-export const FLAGS = { reports: "학회 리포트 있음", idea: "전략 보유·매수 대기" } as const
+export const FLAGS = { reports: "학회 리포트가 있는 종목", idea: "전략이 보유하거나 살 종목" } as const
 type Flag = keyof typeof FLAGS
 export const FLAG_KEYS = Object.keys(FLAGS) as Flag[]
 
 export const GROUPS: { label: string; keys: MeasureKey[] }[] = [
-  { label: "추세", keys: ["rs", "rise", "high", "r1", "r3", "r12"] },
-  { label: "가치와 성장", keys: ["per", "pbr", "roe", "growth", "foreign", "dividend", "size"] },
+  { label: "주가", keys: ["rs", "rise", "high", "r1", "r3", "r12"] },
+  { label: "기업", keys: ["per", "pbr", "roe", "growth", "foreign", "dividend", "size"] },
 ]
 export type View = "trend" | "value"
+export const VIEW_NAME = { trend: "수익률", value: { KR: "PER·배당", US: "배당·시가총액" } } as const
 const COLUMNS: Record<View, MeasureKey[]> = {
   trend: ["rs", "rise", "r1", "r3", "r12", "high"],
   value: ["rs", "per", "pbr", "roe", "growth", "foreign", "dividend", "size"],
@@ -120,12 +122,12 @@ export const CLEAR: Patch = { ...NO_CONDITIONS, industry: null, q: null, sort: n
 
 type Preset = { key: string; label: string; set: Partial<Record<MeasureKey, string>> & Partial<Record<Flag, "1">>; sort?: string; view?: View; korea?: true }
 export const PRESETS: Preset[] = [
-  { key: "high", label: "RS 80 이상 신고가 근접", set: { rs: "80..", high: "-10.." } },
-  { key: "surge", label: "RS 급등", set: { rise: "20.." }, sort: "rise" },
-  { key: "value", label: "저PER 고ROE", set: { per: "..30", roe: "..30" }, sort: "per", view: "value", korea: true },
-  { key: "report", label: "리포트 강세주", set: { rs: "80..", reports: "1" } },
-  { key: "large", label: "대형 강세주", set: { rs: "80..", size: "..200" } },
-  { key: "dividend", label: "고배당", set: { dividend: "..10" }, sort: "dividend", view: "value" },
+  { key: "high", label: "신고가에 가까운 강한 종목", set: { rs: "80..", high: "-10.." } },
+  { key: "surge", label: "한 달 새 강해진 종목", set: { rise: "20.." }, sort: "rise" },
+  { key: "value", label: "저PER·고ROE", set: { per: "..30", roe: "..30" }, sort: "per", view: "value", korea: true },
+  { key: "report", label: "학회 리포트가 나온 강한 종목", set: { rs: "80..", reports: "1" } },
+  { key: "large", label: "강한 대형주", set: { rs: "80..", size: "..200" } },
+  { key: "dividend", label: "고배당주", set: { dividend: "..10" }, sort: "dividend", view: "value" },
 ]
 export const presetPatch = (p: Preset): Patch => ({ ...NO_CONDITIONS, ...p.set, sort: p.sort ?? null, cols: p.view === "value" ? "value" : null })
 

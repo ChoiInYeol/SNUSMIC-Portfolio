@@ -3,15 +3,18 @@ import type { Place } from "@/lib/closeness"
 import { createSprings } from "@/lib/springs"
 
 import { createField } from "./map-field"
-import { FULL, PLAIN, strength } from "./shades"
+import { PLAIN, strength } from "./shades"
 
 /** Everything about the map that stays: one unit is one condition, the middle is 0, 0. */
 export type MapData = { places: Place[]; far: number[][]; radius: number[]; tree: { parent: number | null; depth: number }[] }
 /** The name of a part of the map: the condition its nodes share, and how they did. */
 export type Sign = { key: string; over: string; title: string; value: number; members: number[] }
+/** A node with a ring of its own colour and a name that stays beside it. A quiet one gives way where there is no room, and says no number. */
+export type Mark = { node: number; name: string; color: string; quiet: boolean }
 export type MapLook = {
-  /** Lead over the index in the period chosen, in %p. */
+  /** Difference to the KOSPI over the time chosen, in %p, and how large one has the full colour. */
   values: number[]
+  full: number
   /** Which nodes have the condition chosen. */
   lit: boolean[]
   /** Tapped, walked to or under the pointer elsewhere: it and its relatives stand out from the rest. */
@@ -20,11 +23,11 @@ export type MapLook = {
   /** What the one that stands out is compared with. */
   base: number
   signs: Sign[]
+  marks: Mark[]
+  /** Nodes one after the other, joined by a line in the colour of the last one's mark. */
+  trail: number[]
 }
 export type MapWords = {
-  /** Nodes that always carry their name. */
-  marks: number[]
-  name: (node: number) => string
   value: (value: number) => string
   /** What a step along a link changes, and the condition a link stands for. */
   change: (from: number, to: number) => string
@@ -36,7 +39,10 @@ export type MapEvents = { over: (node: number | null) => void; pick: (node: numb
 const STEPS = 40 // shades from the index to the full colour
 export const CLOSEST = 6
 const GENERATION = 36, SPROUT = 720 // ms from one generation to the next, and for one to find its place
-const SIDES = [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]] as const // where a name begins (1), ends (-1) or has its middle (0), and whether it is above or below
+/** Where a name begins (1), ends (-1) or has its middle (0), whether it is above or below its node, and how many px further out than right beside it. */
+const SIDES = [0, 16, 32, 48].flatMap((out) => [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]].map(([align, level]) => ({ align: align!, level: level!, out })))
+const RIM = 3 // px, from a node to its ring
+const LEAST = 3 // px, the radius of the smallest node
 const HOLD = 220 // ms a finger rests on a node to pick it up; sooner, a movement up or down scrolls the page
 
 type Rgb = [number, number, number]
@@ -50,14 +56,22 @@ const smooth = (v: number, low: number, high: number) => { const t = clamp((v - 
 const rgbOf = (token: string) => ink(token).match(/[\d.]+/g)!.slice(0, 3).map(Number) as Rgb
 const blend = (a: Rgb, b: Rgb, t: number) => a.map((v, i) => Math.round(v + (b[i]! - v) * t)) as Rgb
 const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+/** From the rim of a node to a box. */
+const away = ({ x, y, r }: Spot, box: Box) => Math.hypot(clamp(x, box.left, box.right) - x, clamp(y, box.top, box.bottom) - y) - r
+/** Whether the straight line from one node to a box runs over another. */
+const crosses = (from: Spot, box: Box, { x, y, r }: Spot) => {
+  const dx = clamp(from.x, box.left, box.right) - from.x, dy = clamp(from.y, box.top, box.bottom) - from.y, t = ((x - from.x) * dx + (y - from.y) * dy) / (dx * dx + dy * dy || 1)
+  return t > 0 && t < 1 && Math.hypot(from.x + t * dx - x, from.y + t * dy - y) < r
+}
 const covers = (box: Box, { x, y, r }: Spot) => x + r + 2 > box.left && x - r - 2 < box.right && y + r + 2 > box.top && y - r - 2 < box.bottom
 
 function readInks() {
   const card = rgbOf("--card"), plain = blend(card, rgbOf("--muted-foreground"), PLAIN), up = rgbOf("--up"), down = rgbOf("--down")
-  const shades = Array.from({ length: 2 * STEPS + 1 }, (_, i) => { const v = ((i - STEPS) / STEPS) * FULL; return blend(plain, v > 0 ? up : down, strength(v)) })
-  return { shades, fills: shades.map((c) => `rgb(${c.join()})`), card: ink("--card"), text: ink("--foreground"), muted: ink("--muted-foreground"), up: ink("--up"), down: ink("--down"), dark: card[0] + card[1] + card[2] < 380 }
+  const fills = Array.from({ length: 2 * STEPS + 1 }, (_, i) => { const v = (i - STEPS) / STEPS; return `rgb(${blend(plain, v > 0 ? up : down, strength(v, 1)).join()})` })
+  return { fills, ways: { up, down }, card: ink("--card"), text: ink("--foreground"), muted: ink("--muted-foreground"), up: ink("--up"), down: ink("--down"), dark: card[0] + card[1] + card[2] < 380 }
 }
-const shadeOf = (v: number) => Math.round(clamp(v / FULL, -1, 1) * STEPS) + STEPS
+/** The place of a value among the shades; `v` is its share of the full colour, below 0 for behind. */
+const shadeOf = (v: number) => Math.round(clamp(v, -1, 1) * STEPS) + STEPS
 
 /**
  * The map on its canvas: a field of colour for how a neighbourhood did, links where one condition differs, and nodes that
@@ -76,16 +90,16 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
   let zoom = 1, shift: Point = { x: 0, y: 0 }, named = 1
   let spots: (Point & { sign: Sign })[] = [], signBoxes: (Box & { key: string })[] = []
 
-  const shown = new Float64Array(n), light = new Float64Array(n).fill(1), soil = new Float64Array(n).fill(1), size = new Float64Array(n).fill(1)
+  const shown = new Float64Array(n), share = new Float64Array(n), light = new Float64Array(n).fill(1), soil = new Float64Array(n).fill(1), size = new Float64Array(n).fill(1)
   const sides = new Map<number, number>(), waiting = new Set<number>() // where each name stands beside its node, and the landmarks whose name has no room yet
   let frame = 0, before = 0, opening: number | null = null, pulling = false, stale = true, calm = 1 // 0 while one stands out from the rest
-  let turning: { from: Float64Array; start: number } | null = null
+  let turning: { from: Float64Array; share: Float64Array; start: number } | null = null
   let gliding: { zoom: number; shift: Point; toZoom: number; to: Point; start: number } | null = null
 
   // ---- where things are
   const px = (i: number) => width / 2 + shift.x + springs.x[i]! * unit * zoom
   const py = (i: number) => height / 2 + shift.y + springs.y[i]! * unit * zoom
-  const dot = (i: number) => radius[i]! * unit * zoom ** 0.5 * size[i]!
+  const dot = (i: number) => Math.max(LEAST, radius[i]! * unit) * zoom ** 0.5 * size[i]!
 
   function measure() {
     const box = canvas.getBoundingClientRect()
@@ -138,35 +152,48 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
 
   const spotOf = (i: number): Spot => ({ x: px(i), y: py(i), r: dot(i) })
   /** Every node in its own place on the whole map. */
-  const atRest = () => home.map(([x, y], i): Spot => ({ x: width / 2 + x * unit, y: height / 2 + y * unit, r: radius[i]! * unit }))
-  /** Above a node, below it, right or left of it; then above and below again, towards one side. */
+  const atRest = () => home.map(([x, y], i): Spot => ({ x: width / 2 + x * unit, y: height / 2 + y * unit, r: Math.max(LEAST, radius[i]! * unit) }))
+  /** Above a node, below it, right or left of it, then above and below again towards one side; and the same again further out. */
   function beside({ x, y, r }: Spot, wide: number, side: number): { x: number; y: number; align: number; box: Box } {
-    const p = points(), gap = r + 8, [align, level] = SIDES[side]!, tx = level ? x : x + align * gap, ty = level < 0 ? y - gap : level > 0 ? y + gap + 0.75 * p : y + 0.35 * p
+    const p = points(), { align, level, out } = SIDES[side]!, gap = r + 8 + out, tx = x + align * (level ? out : gap), ty = level < 0 ? y - gap : level > 0 ? y + gap + 0.75 * p : y + 0.35 * p
     return { x: tx, y: ty, align, box: boxOf(wide, tx, ty, align, p) }
   }
-  /** The side where a name covers the fewest others, and how many; the one it has unless another is better. */
-  function sideOf(own: Spot, wide: number, others: Spot[], taken: Box[], at = 0) {
-    const cost = (side: number) => { const { y, box } = beside(own, wide, side); return others.filter((o) => o !== own && covers(box, o)).length + taken.filter((t) => overlap(t, box)).length + (y < 14 || y > height - 4 ? 9 : 0) }
-    const side = SIDES.map((_, i) => i).reduce((best, side) => (cost(side) < cost(best) ? side : best), at)
-    return { side, covered: cost(side) }
+  /**
+   * The side where a name covers the fewest nodes, its own among them once it is pushed back from the edge, and is not taken
+   * for the name of one of its `rivals`; and how often it does. Further out only if `loose`, and rather not across a node.
+   */
+  function sideOf(own: Spot, wide: number, others: Spot[], taken: Box[], { at = 0, rivals = [], loose = false }: { at?: number; rivals?: Spot[]; loose?: boolean } = {}) {
+    const wrong = (side: number) => {
+      const { y, box } = beside(own, wide, side), mine = away(own, box)
+      return others.filter((o) => covers(box, o)).length + taken.filter((t) => overlap(t, box)).length + rivals.filter((o) => away(o, box) < mine + 5).length + (y < 14 || y > height - 4 ? 9 : 0)
+    }
+    const cost = (side: number) => { const { out } = SIDES[side]!; return wrong(side) + (out ? out / 100 + 0.3 * others.filter((o) => crosses(own, beside(own, wide, side).box, o)).length : 0) }
+    const side = SIDES.flatMap((s, i) => (loose || !s.out ? [i] : [])).reduce((best, side) => (cost(side) < cost(best) ? side : best), at)
+    return { side, covered: wrong(side) }
   }
   /** The corners belong to the two scales and the buttons. */
   const corners = (): Box[] => [{ left: 0, right: 220, top: 0, bottom: 34 }, { left: 0, right: 140, top: height - 36, bottom: height }, { left: width - 106, right: width, top: height - 46, bottom: height }]
-  /** Puts the landmarks' names where they cover the least, and says where that is. All but the root's wait until they cover none. `anew`: on the whole map, where a name stands must not depend on where it stood before. */
+  const wordsOf = (mark: Mark): Piece[] => (mark.quiet ? [{ text: mark.name, color: ink(mark.color), bold: true }] : [{ text: `${mark.name} `, bold: true }, result(shown[mark.node]!)])
+  /** A ring takes room too. */
+  const ringed = (spots: Spot[]) => spots.map((spot, i) => (look!.marks.some((m) => m.node === i) ? { ...spot, r: spot.r + RIM } : spot))
+  /** Puts the marked nodes' names where they cover the least, and says where that is. A quiet one waits until it covers none. `anew`: on the whole map, where a name stands must not depend on where it stood before. */
   function nameMarks(at: Spot[], anew: boolean) {
     waiting.clear()
-    return words.marks.flatMap((i) => {
-      const wide = widthOf([{ text: `${words.name(i)} ${SAMPLE}`, bold: true }], points()), { side, covered } = sideOf(at[i]!, wide, at, corners(), anew ? 0 : sides.get(i))
+    const taken = corners(), others = ringed(at)
+    for (const mark of [...look!.marks].sort((a, b) => Number(a.quiet) - Number(b.quiet))) {
+      const i = mark.node, wide = widthOf([{ text: mark.quiet ? mark.name : `${mark.name} ${SAMPLE}`, bold: true }], points()), rivals = look!.marks.flatMap((m) => (m.node === i ? [] : [at[m.node]!]))
+      const { side, covered } = sideOf(at[i]!, wide, others, taken, { at: anew ? 0 : sides.get(i), rivals, loose: mark.quiet })
       sides.set(i, side)
-      if (covered && tree[i]!.parent !== null) { waiting.add(i); return [] }
-      return [beside(at[i]!, wide, side).box]
-    })
+      if (covered && mark.quiet) waiting.add(i)
+      else taken.push(beside(at[i]!, wide, side).box)
+    }
+    return taken
   }
   /** The names that stay: beside the landmarks, and for each part among its own nodes and not far from its middle, where it covers none. A part without such a place goes unnamed. */
   function nameParts() {
     spots = []
     if (!look || !unit) return
-    const rest = atRest(), taken = [...corners(), ...nameMarks(rest, true)]
+    const rest = ringed(atRest()), taken = nameMarks(atRest(), true)
     for (const sign of look.signs) {
       if (spots.length === (width < 480 ? 3 : 6)) break
       const over = widthOf([{ text: sign.over }], points() - 1), title = widthOf([{ text: `${sign.title} ${SAMPLE}`, bold: true }], points() + 1), wide = Math.max(over, title), high = 2.7 * points()
@@ -191,12 +218,12 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
   // ---- the picture
   function draw() {
     if (!look || !field) return
-    if (stale) { field.paint(springs.x, springs.y, shown, (i) => soil[i]! * size[i]!, (mean) => inks.shades[shadeOf(mean)]!, inks.dark ? 92 : 74); stale = false }
+    if (stale) { field.paint(springs.x, springs.y, share, (i) => soil[i]! * size[i]!, inks.ways); stale = false }
     const c = context, scale = unit * zoom, active = focus ?? look.picked, close = focus === null ? [] : near[focus]!
     c.setTransform(ratio, 0, 0, ratio, 0, 0)
     c.clearRect(0, 0, width, height)
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"
-    c.globalAlpha = 0.45 + 0.55 * calm
+    c.globalAlpha = (inks.dark ? 0.42 : 0.3) * (0.45 + 0.55 * calm)
     c.drawImage(field.canvas, width / 2 + shift.x + field.left * scale, height / 2 + shift.y + field.top * scale, field.width * scale, field.height * scale)
 
     for (const { a, b, main } of links) {
@@ -204,24 +231,40 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
       c.globalAlpha = alpha; c.strokeStyle = own ? inks.text : inks.muted; c.lineWidth = own ? 1.5 : main ? 1.2 : 1
       c.beginPath(); c.moveTo(px(a), py(a)); c.lineTo(px(b), py(b)); c.stroke()
     }
+    follow()
     const apart = focus === null ? 0 : far[focus]![look.base]!
     if (apart > 1) {
       c.globalAlpha = 0.6; c.strokeStyle = inks.text; c.lineWidth = 1.25; c.setLineDash([3, 4])
       c.beginPath(); c.moveTo(px(active), py(active)); c.lineTo(px(look.base), py(look.base)); c.stroke(); c.setLineDash([])
     }
 
+    const rings = new Map(look.marks.map((m) => [m.node, ink(m.color)]))
     for (let i = 0; i < n; i++) {
-      const x = px(i), y = py(i), r = dot(i)
+      const x = px(i), y = py(i), r = dot(i), ring = rings.get(i), own = i === look.picked || i === focus || (i === look.base && focus !== null)
       if (r < 0.2 || x < -20 || y < -20 || x > width + 20 || y > height + 20) continue
-      c.globalAlpha = light[i]!; c.fillStyle = inks.card; c.beginPath(); c.arc(x, y, r + 1.25, 0, 7); c.fill()
-      c.fillStyle = inks.fills[shadeOf(shown[i]!)]!; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill()
-      if (i !== look.picked && i !== focus && (i !== look.base || focus === null)) continue
-      c.globalAlpha = 1; c.strokeStyle = inks.text; c.lineWidth = i === active ? 2 : 1.5
-      c.beginPath(); c.arc(x, y, r + (grip?.kind === "node" && grip.ready && i === focus ? 5 : 3), 0, 7); c.stroke()
+      c.globalAlpha = ring || own ? 1 : light[i]!; c.fillStyle = inks.card; c.beginPath(); c.arc(x, y, r + (ring || own ? 2.5 : 1.25), 0, 7); c.fill()
+      c.globalAlpha = Math.max(light[i]!, ring || own ? 0.35 : 0); c.fillStyle = inks.fills[shadeOf(share[i]!)]!; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill()
+      if (!ring && !own) continue
+      c.globalAlpha = own ? 1 : Math.max(0.45, light[i]!); c.strokeStyle = own ? inks.text : ring!; c.lineWidth = i === active ? 2.25 : 1.75
+      c.beginPath(); c.arc(x, y, r + (grip?.kind === "node" && grip.ready && i === focus ? 5 : RIM), 0, 7); c.stroke()
     }
     if (named !== zoom && !pulling && opening === null) { named = zoom; nameMarks(places.map((_, i) => spotOf(i)), zoom === 1) }
     label(close, active, apart)
     c.globalAlpha = 1
+  }
+
+  /** The way from one node of the trail to the next, the older the fainter, each step bent a little so that two along the same way can be told apart. */
+  function follow() {
+    const way = look!.trail, last = way.length - 1, mark = look!.marks.find((m) => m.node === way[last])
+    if (last < 1 || !mark || opening !== null) return
+    context.strokeStyle = ink(mark.color); context.lineWidth = 1.75; context.lineCap = "round"
+    for (let k = 1; k <= last; k++) {
+      const a = way[k - 1]!, b = way[k]!
+      if (a === b) continue
+      const x = px(b) - px(a), y = py(b) - py(a)
+      context.globalAlpha = (0.12 + 0.73 * (k / last) ** 2) * (0.3 + 0.7 * calm)
+      context.beginPath(); context.moveTo(px(a), py(a)); context.quadraticCurveTo(px(a) + x / 2 - 0.12 * y, py(a) + y / 2 + 0.12 * x, px(b), py(b)); context.stroke()
+    }
   }
 
   function label(close: number[], active: number, apart: number) {
@@ -230,22 +273,30 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
     const nodes = focus !== null ? [active, look!.base, ...close] : numbers > 0.02 ? places.map((_, i) => i) : []
     const taken: Box[] = [...corners(), ...nodes.map((i) => ({ left: px(i) - dot(i), right: px(i) + dot(i), top: py(i) - dot(i), bottom: py(i) + dot(i) }))]
     const put = (pieces: Piece[], x: number, y: number, side: number, size: number, alpha: number) => taken.push(write(pieces, x, y, side, size, alpha * grown))
-    const name = (i: number, pieces: Piece[], side: number, alpha = 1) => { const at = beside(spotOf(i), widthOf(pieces, p), side); put(pieces, at.x, at.y, at.align, p, alpha) }
+    /** A thin line from a node to its name, where that stands further off. */
+    const lead = (i: number, x: number, y: number, rim: number, color: string, alpha: number) => {
+      const dx = x - px(i), dy = y - py(i), edge = (dot(i) + rim) / (Math.hypot(dx, dy) || 1)
+      context.globalAlpha = 0.6 * alpha * grown; context.strokeStyle = color; context.lineWidth = 1
+      context.beginPath(); context.moveTo(px(i) + dx * edge, py(i) + dy * edge); context.lineTo(x, y); context.stroke()
+    }
+    const name = (i: number, pieces: Piece[], side: number, alpha = 1) => {
+      const { x, y, align, box } = beside(spotOf(i), widthOf(pieces, p), side)
+      if (SIDES[side]!.out) lead(i, clamp(px(i), box.left, box.right), clamp(py(i), box.top, box.bottom), RIM + 1, pieces[0]!.color ?? inks.muted, alpha)
+      put(pieces, x, y, align, p, alpha)
+    }
 
-    if (focus !== null) name(active, [{ text: `${words.name(active)} `, bold: true }, result(shown[active]!)], sides.get(-1) ?? 0)
-    for (const i of words.marks) if (i !== focus && !close.includes(i) && (!waiting.has(i) || i === look!.base)) name(i, [{ text: `${words.name(i)} `, bold: true }, result(shown[i]!)], sides.get(i) ?? 0, focus === null ? Math.max(0.3, light[i]!) : light[i]!)
+    const marked = new Map(look!.marks.map((m) => [m.node, m]))
+    const titled = (i: number): Piece[] => { const mark = marked.get(i); return mark && !mark.quiet ? wordsOf(mark) : [result(shown[i]!)] }
+    if (focus !== null) name(active, titled(active), sides.get(-1) ?? 0)
+    for (const mark of look!.marks) if (calm > 0.05 && mark.node !== focus && !close.includes(mark.node) && !waiting.has(mark.node)) name(mark.node, wordsOf(mark), sides.get(mark.node) ?? 0, calm * Math.max(0.3, light[mark.node]!))
     // What each relative changes stands beside it, on the outer side if there is room; the panel lists them all.
     for (const i of [...close].sort((a, b) => py(a) - py(b))) {
-      const said = words.marks.includes(i) ? words.name(i) : width < 480 ? words.link(active, i) : words.change(active, i), pieces = [{ text: `${said} ` }, result(shown[i]!)], wide = widthOf(pieces, p)
+      const said = width < 480 ? words.link(active, i) : words.change(active, i), pieces = [{ text: `${said} ` }, result(shown[i]!)], wide = widthOf(pieces, p)
       const out = px(i) >= px(active) ? 1 : -1, gap = dot(i) + 7
       const place = [out, -out].flatMap((side) => [0.35, 1.5, -0.8, 2.6, -1.9].map((down) => ({ side, moved: Math.abs(down) > 1.5, x: px(i) + side * gap, y: py(i) + down * p })))
         .find(({ side, x, y }) => (side > 0 ? x + wide < width - 4 : x - wide > 4) && free(boxOf(wide, x, y, side, p)))
       if (!place) continue
-      if (place.moved) { // a line back to its node
-        const x = place.x - px(i), y = place.y - 0.35 * p - py(i), edge = (dot(i) + 2) / Math.hypot(x, y)
-        context.globalAlpha = 0.6; context.strokeStyle = inks.muted; context.lineWidth = 1
-        context.beginPath(); context.moveTo(px(i) + x * edge, py(i) + y * edge); context.lineTo(px(i) + x, py(i) + y); context.stroke()
-      }
+      if (place.moved) lead(i, place.x, place.y - 0.35 * p, 2, inks.muted, 1)
       put(pieces, place.x, place.y, place.side, p, 1)
     }
     if (apart > 1) {
@@ -255,7 +306,7 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
     }
 
     signBoxes = []
-    const parts = (1 - smooth(zoom, 1.9, 2.9)) * (0.12 + 0.88 * calm) * grown
+    const parts = (1 - smooth(zoom, 1.9, 2.9)) * calm * grown
     if (parts > 0.02) for (const { x, y, sign } of spots) {
       const cx = width / 2 + shift.x + x * unit * zoom, cy = height / 2 + shift.y + y * unit * zoom, own = !hint || sign.members.every((i) => hint!.has(i)), alpha = parts * (own ? 1 : 0.2)
       const over: Piece[] = [{ text: sign.over, color: inks.muted }], title = [{ text: `${sign.title} `, bold: true }, result(sign.value)]
@@ -267,7 +318,7 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
     }
     // Closer in, every node says how it did, and every link what it stands for.
     if (numbers > 0.02) for (let i = 0; i < n; i++) {
-      if (words.marks.includes(i)) continue
+      if (marked.has(i)) continue
       const pieces = [result(shown[i]!, false)], y = py(i) + dot(i) + p + 3, box = boxOf(widthOf(pieces, p - 1), px(i), y, 0, p - 1)
       if (light[i]! > 0.5 && px(i) > 0 && px(i) < width && y > 0 && y < height && free(box)) put(pieces, px(i), y, 0, p - 1, numbers * light[i]!)
     }
@@ -330,7 +381,7 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
     }
     if (turning) {
       const t = still.matches ? 1 : clamp((now - turning.start) / 520, 0, 1), eased = t * t * (3 - 2 * t)
-      for (let i = 0; i < n; i++) shown[i] = turning.from[i]! + (look.values[i]! - turning.from[i]!) * eased
+      for (let i = 0; i < n; i++) { shown[i] = turning.from[i]! + (look.values[i]! - turning.from[i]!) * eased; share[i] = turning.share[i]! + (look.values[i]! / look.full - turning.share[i]!) * eased }
       stale = true
       if (t < 1) busy = true
       else turning = null
@@ -374,10 +425,11 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
   }
   const signAt = (at: Point) => (focus === null && signBoxes.find((b) => at.x > b.left && at.x < b.right && at.y > b.top && at.y < b.bottom)?.key) || null
   function setHover(node: number | null) { if (node !== hover) { hover = node; refocus(); on.over(node); wake() } }
+  const focusWords = (node: number): Piece[] => { const mark = look!.marks.find((m) => m.node === node); return [{ text: mark && !mark.quiet ? `${mark.name} ${SAMPLE}` : SAMPLE, bold: true }] }
   /** The one under the pointer, or else the one picked, stands out; its name goes where fewer of its relatives are. */
   function refocus() {
     focus = hover ?? look?.focus ?? null
-    if (focus !== null && unit) sides.set(-1, sideOf(spotOf(focus), widthOf([{ text: `${words.name(focus)} ${SAMPLE}`, bold: true }], points()), near[focus]!.map(spotOf), []).side)
+    if (focus !== null && unit) sides.set(-1, sideOf(spotOf(focus), widthOf(focusWords(focus), points()), [focus, ...near[focus]!].map(spotOf), []).side)
   }
   function setHint(key: string | null) {
     const members = look?.signs.find((s) => s.key === key)?.members
@@ -478,9 +530,9 @@ export function createMap(canvas: HTMLCanvasElement, { places, far, radius, tree
 
   return {
     show(next: MapLook) {
-      const first = !look, renamed = !look || look.signs !== next.signs
-      if (first) { shown.set(next.values); next.lit.forEach((own, i) => { soil[i] = own ? 1 : 0; light[i] = own ? 1 : 0.13 }) }
-      else if (look!.values !== next.values) turning = { from: shown.slice(), start: performance.now() }
+      const first = !look, renamed = !look || look.signs !== next.signs || look.marks !== next.marks
+      if (first) { shown.set(next.values); share.set(next.values.map((v) => v / next.full)); next.lit.forEach((own, i) => { soil[i] = own ? 1 : 0; light[i] = own ? 1 : 0.13 }) }
+      else if (look!.values !== next.values) turning = { from: shown.slice(), share: share.slice(), start: performance.now() }
       const elsewhere = !!look && look.picked !== next.picked
       look = next
       refocus()

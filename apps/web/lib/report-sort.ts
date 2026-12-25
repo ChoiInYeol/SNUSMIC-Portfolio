@@ -9,9 +9,9 @@ export const DEFAULT_SORT: Sort = { key: "date", desc: true }
 export const SORTS: { slug: string; key: SortKey; first: "down" | "up"; down: string; up: string }[] = [
   { slug: "date", key: "date", first: "down", down: "최신순", up: "오래된순" },
   { slug: "now", key: "return_pct", first: "down", down: "현재 수익률 높은 순", up: "현재 수익률 낮은 순" },
-  { slug: "peak", key: "peak_pct", first: "down", down: "24개월 최고 높은 순", up: "24개월 최고 낮은 순" },
-  { slug: "target", key: "upside_pct", first: "down", down: "상승여력 높은 순", up: "상승여력 낮은 순" },
-  { slug: "days", key: "days_to_target", first: "up", down: "목표가 늦게 도달한 순", up: "목표가 빨리 도달한 순" },
+  { slug: "peak", key: "peak_pct", first: "down", down: "최고 수익률 높은 순", up: "최고 수익률 낮은 순" },
+  { slug: "target", key: "upside_pct", first: "down", down: "목표 수익률 높은 순", up: "목표 수익률 낮은 순" },
+  { slug: "days", key: "days_to_target", first: "up", down: "목표가에 늦게 도달한 순", up: "목표가에 빨리 도달한 순" },
 ]
 
 /** Anything unknown is the newest first. */

@@ -64,7 +64,7 @@ def test_a_failed_refresh_is_not_answered_as_done(env, monkeypatch):
     calls = []
     monkeypatch.setattr(refreshed, "deliver", lambda chunks, **kw: calls.append(chunks) or 0)
     assert refreshed.main() == 0
-    assert len(calls[0]) == 1 and "실패" in calls[0][0] and "갱신 완료" not in calls[0][0]
+    assert len(calls[0]) == 1 and "실패했습니다" in calls[0][0] and "마쳤습니다" not in calls[0][0]
 
 
 @pytest.mark.parametrize("result", ["failure", "cancelled"])
@@ -90,7 +90,7 @@ def test_failure_alert_names_the_failed_step_and_a_skipped_fallback_is_silent(en
     monkeypatch.setenv("REFRESH_RESULT", "failure")
     monkeypatch.setenv("FAILED_STEP", "Rebuild strategy research and accounts")
     assert refreshed.main() == 0
-    assert "실패 단계: Rebuild strategy research and accounts" in calls[0][0]
+    assert "멈춘 단계: Rebuild strategy research and accounts" in calls[0][0]
 
 
 def test_unconfigured_scheduled_failure_warns_without_attempting_delivery(env, monkeypatch, capsys):

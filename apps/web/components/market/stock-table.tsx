@@ -28,7 +28,7 @@ function StockMarks({ ticker, marks }: { ticker: string; marks: Marks }) {
     <span className="inline-flex items-center gap-1 align-middle font-normal">
       {marks.held.has(ticker) && <Held />}
       {marks.waiting.has(ticker) && <span className="shrink-0 rounded-sm bg-secondary px-1 py-0.5 text-[0.65rem] leading-none font-medium ended:hidden">매수 대기</span>}
-      {marks.reports.has(ticker) && <span className="text-[0.65rem] text-muted-foreground">리포트</span>}
+      {marks.reports.has(ticker) && <span className="text-[0.65rem] text-muted-foreground">학회 리포트</span>}
     </span>
   )
 }
@@ -48,7 +48,6 @@ type Props = {
 
 /** Shares with live prices: a table from md up, cards below it. */
 export function StockTable({ stocks, columns, marks, sort, onSort, label, industry = true, shape }: Props) {
-  const place = (key: MeasureKey) => (measure(key).unit === "상위" ? "상위" : undefined)
   return (
     <>
       <div className="hidden rounded-xl border md:block">
@@ -62,7 +61,7 @@ export function StockTable({ stocks, columns, marks, sort, onSort, label, indust
               <TableHead scope="col" className="text-end">등락률</TableHead>
               {shape && <TableHead scope="col" className="ps-6">{shape.title}</TableHead>}
               {columns.map((key) => (
-                <SortHead key={key} label={measure(key).short} detail={place(key)} desc={sort.key === key ? sort.desc : null} onSort={() => onSort(key)} />
+                <SortHead key={key} label={measure(key).head[0]} detail={measure(key).head[1]} desc={sort.key === key ? sort.desc : null} onSort={() => onSort(key)} />
               ))}
             </TableRow>
           </TableHeader>
@@ -90,7 +89,7 @@ export function StockTable({ stocks, columns, marks, sort, onSort, label, indust
             {s.rs != null && (
               <dl className={cn("grid gap-x-2 gap-y-1.5 text-xs", shape ? "grid-cols-4" : "grid-cols-3")}>
                 {columns.map((key) => (
-                  <div key={key} className="flex flex-col gap-0.5"><dt className={cn("truncate text-[0.65rem] text-muted-foreground", key === sort.key && "font-semibold text-foreground")}>{measure(key).short}{place(key) && ` ${place(key)}`}</dt><dd className="tabular-nums"><Figure s={s} of={key} /></dd></div>
+                  <div key={key} className="flex flex-col gap-0.5"><dt className={cn("truncate text-[0.65rem] text-muted-foreground", key === sort.key && "font-semibold text-foreground")}>{measure(key).label}{measure(key).unit === "상위" && " 상위"}</dt><dd className="tabular-nums"><Figure s={s} of={key} /></dd></div>
                 ))}
                 {shape && <div className="flex flex-col gap-0.5"><dt className="truncate text-[0.65rem] text-muted-foreground">{shape.title}</dt><dd>{shape.draw(s)}</dd></div>}
               </dl>

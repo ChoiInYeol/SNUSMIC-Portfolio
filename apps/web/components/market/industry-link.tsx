@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { cn } from "@workspace/ui/lib/utils"
 
-import { StageDot, STAGE_TEXT } from "@/components/market/stage"
+import { StageDot, STAGE_NAME, STAGE_TEXT } from "@/components/market/stage"
 import { industryPath } from "@/lib/links"
 import type { Market, Stage } from "@/lib/schemas"
 
@@ -9,9 +9,9 @@ import type { Market, Stage } from "@/lib/schemas"
 export function IndustryLink({ market, name, stage, className }: { market: Market; name: string | null; stage?: Stage | null; className?: string }) {
   if (!name) return <span className={cn("text-muted-foreground", className)}>업종 미분류</span>
   return (
-    <Link href={industryPath(market, name)} prefetch={false} title={stage ? `${stage}: ${STAGE_TEXT[stage]}` : undefined} className={cn("tap-area inline-flex items-center gap-1.5 underline-offset-4 hover:underline", className)}>
+    <Link href={industryPath(market, name)} prefetch={false} title={stage ? `${STAGE_NAME[stage]}: ${STAGE_TEXT[stage]}` : undefined} className={cn("tap-area inline-flex items-center gap-1.5 underline-offset-4 hover:underline", className)}>
       {stage && <StageDot stage={stage} />}
-      {name}{stage && <span className="sr-only"> ({stage})</span>}
+      {name}{stage && <span className="sr-only"> ({STAGE_NAME[stage]})</span>}
     </Link>
   )
 }

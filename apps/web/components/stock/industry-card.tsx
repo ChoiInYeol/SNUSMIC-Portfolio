@@ -13,12 +13,12 @@ export function IndustryCard({ industry, stock }: { industry: Industry; stock: S
     <div className="flex flex-col gap-5">
       <dl className="grid grid-cols-3 gap-4 text-sm">
         <div className="flex flex-col gap-0.5">
-          <dt className="text-xs text-muted-foreground">국면</dt>
+          <dt className="text-xs text-muted-foreground">흐름</dt>
           <dd className="font-semibold"><StageMark stage={industry.stage} /></dd>
           <dd className="text-xs text-muted-foreground">{STAGE_TEXT[industry.stage]}</dd>
         </div>
         <div className="flex flex-col gap-0.5">
-          <dt className="text-xs text-muted-foreground">RS 중앙값</dt>
+          <dt className="text-xs text-muted-foreground">업종 RS</dt>
           <dd className="font-semibold tabular-nums">{num(industry.rs)}</dd>
           <dd className="text-xs text-muted-foreground tabular-nums">한 달 전 {num(industry.rs_month_ago)}</dd>
         </div>
@@ -29,20 +29,20 @@ export function IndustryCard({ industry, stock }: { industry: Industry; stock: S
         </div>
       </dl>
       <div className="flex flex-col gap-1.5">
-        <p className="flex justify-between text-xs text-muted-foreground tabular-nums"><span>업종 내 RS <span className="font-semibold text-foreground">{place}위</span> / {num(industry.stocks)}종목</span></p>
+        <p className="flex justify-between text-xs text-muted-foreground tabular-nums"><span>이 업종 {num(industry.stocks)}종목 중 RS <span className="font-semibold text-foreground">{place}위</span></span></p>
         <div className="relative">
           <RsSpread values={industry.spread} median={industry.rs} />
           <span aria-hidden className="absolute -top-1 size-2.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-foreground ring-2 ring-background" style={{ left: `${stock.rs}%` }} />
         </div>
         <p aria-hidden className="flex flex-wrap gap-x-3 text-[0.65rem] text-muted-foreground">
           <span className="inline-flex items-center gap-1"><span className="size-1.5 rotate-45 rounded-[1px] bg-foreground" />이 종목</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-0.5 rounded-full bg-primary" />중앙값</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-px bg-foreground/40" />업종 종목</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-0.5 rounded-full bg-primary" />업종 가운데 값</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-px bg-foreground/40" />같은 업종 종목</span>
         </p>
       </div>
       {peers.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <h3 className="text-xs text-muted-foreground">업종 내 RS 상위</h3>
+          <h3 className="text-xs text-muted-foreground">이 업종에서 RS가 높은 종목</h3>
           <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
             {peers.map((p) => (
               <li key={p.ticker} className="flex items-baseline justify-between gap-2">

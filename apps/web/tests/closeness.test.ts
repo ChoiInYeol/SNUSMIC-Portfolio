@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { agreement, differ, distances, lineage, place, radii, regions, turned, type Place } from "../lib/closeness.ts"
+import { differ, distances, lineage, place, radii, regions, turned, type Place } from "../lib/closeness.ts"
 import { createSprings } from "../lib/springs.ts"
 
 const away = (places: Place[], i: number, j: number) => Math.hypot(places[i]![0] - places[j]![0], places[i]![1] - places[j]![1])
@@ -9,6 +9,26 @@ const away = (places: Place[], i: number, j: number) => Math.hypot(places[i]![0]
 const chain = Array.from({ length: 13 }, (_, i) => Array.from({ length: 12 }, (_, axis) => (axis < i ? 1 : 0)))
 /** Two camps that differ in four choices and are equally mixed in three others. */
 const camps = [0, 1].flatMap((camp) => Array.from({ length: 8 }, (_, i) => [camp, camp, camp, camp, i & 1, (i >> 1) & 1, (i >> 2) & 1]))
+
+function ranks(values: number[]): number[] {
+  const order = values.map((v, i) => [v, i] as const).sort((a, b) => a[0] - b[0]), out = new Array<number>(values.length)
+  for (let i = 0; i < order.length;) {
+    let end = i
+    while (end < order.length && order[end]![0] === order[i]![0]) end++
+    for (let k = i; k < end; k++) out[order[k]![1]] = (i + end - 1) / 2
+    i = end
+  }
+  return out
+}
+
+/** How well the distances on the map keep the order of the real ones, over all pairs: 1 would be perfectly (Spearman's rank correlation). */
+function agreement(far: number[][], places: Place[]): number {
+  const real: number[] = [], drawn: number[] = []
+  for (let i = 0; i < far.length; i++) for (let j = 0; j < i; j++) { real.push(far[i]![j]!); drawn.push(Math.hypot(places[i]![0] - places[j]![0], places[i]![1] - places[j]![1])) }
+  const a = ranks(real), b = ranks(drawn), mean = (real.length - 1) / 2, da = a.map((v) => v - mean), db = b.map((v) => v - mean)
+  const dot = (x: number[], y: number[]) => x.reduce((total, v, i) => total + v * y[i]!, 0)
+  return dot(da, db) / Math.sqrt(dot(da, da) * dot(db, db))
+}
 
 test("the distance of two things is the number of choices they differ in", () => {
   assert.deepEqual(differ([0, 1, 2], [0, 2, 1]), [1, 2])

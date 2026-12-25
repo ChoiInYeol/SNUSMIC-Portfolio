@@ -9,8 +9,13 @@ export const YEAR = 52 // weeks the map goes back
 const MONTH = 4 // weeks a change is measured over
 const NONE = "00" // a week without a rank; RS itself starts at 1
 export const MARKET_NAME: Record<Market, string> = { KR: "국내", US: "미국" }
+/** Said once on every page that shows an RS. */
+export const RS_TEXT = "RS는 최근 1년 주가가 같은 시장의 다른 종목보다 얼마나 강했는지를 1~99로 나타내며, 99가 가장 강합니다."
+/** 12월 18일 */
+export const dayText = (day: string) => `${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일`
 
-export const stageOf = (rs: number, change: number): Stage => (rs >= 50 ? (change > 0 ? "주도" : "둔화") : change > 0 ? "개선" : "부진")
+/** naver-stock names a stage the same way: where nothing moved, a strong industry still leads and a weak one still trails. */
+export const stageOf = (rs: number, change: number): Stage => (rs >= 50 ? (change >= 0 ? "주도" : "둔화") : change > 0 ? "개선" : "부진")
 
 export type RotationRow = {
   name: string

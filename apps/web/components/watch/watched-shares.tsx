@@ -29,7 +29,7 @@ export function WatchedShares({ stages, className }: { stages: Record<string, St
   const name = ({ ticker, share }: (typeof rows)[number]) => share ? <StockName name={share.name} ticker={ticker} />
     : known === null ? <Skeleton className="h-4 w-28" />
     // A share can leave the list after it was starred. Without the list its code still opens the page.
-    : known === "failed" ? <StockName name={ticker} ticker={ticker} /> : <span className="text-muted-foreground">{ticker} 종목이 목록에서 빠졌습니다</span>
+    : known === "failed" ? <StockName name={ticker} ticker={ticker} /> : <span className="text-muted-foreground">{ticker} (지금은 이 사이트에 없는 종목)</span>
   const price = ({ ticker, share }: (typeof rows)[number]) => share?.symbol ? <LivePrice ticker={ticker} market={share.market} close={null} /> : share ? <span className="text-muted-foreground">거래 종료</span> : "–"
   const change = ({ ticker, share }: (typeof rows)[number]) => share?.symbol ? <LiveDayChange ticker={ticker} /> : "–"
   const industry = ({ share }: (typeof rows)[number]) => share?.industry ? <IndustryLink market={share.market} name={share.industry} stage={stages[`${share.market} ${share.industry}`]} /> : "–"
@@ -44,15 +44,15 @@ export function WatchedShares({ stages, className }: { stages: Record<string, St
     ) : <span className="flex flex-wrap gap-x-4 gap-y-1">{traded.map((s) => <LiveStamp key={s.market} of={s.ticker} market={s.market} />)}</span>}>
       <div className="hidden rounded-xl border md:block">
         <Table>
-          <TableCaption className="sr-only">관심 종목의 현재가, 당일 등락률, RS, 업종</TableCaption>
+          <TableCaption className="sr-only">관심 종목의 현재가, 등락률, RS, 업종</TableCaption>
           <TableHeader>
             <TableRow>
               <TableHead scope="col">종목</TableHead>
               <TableHead scope="col" className="text-right">현재가</TableHead>
-              <TableHead scope="col" className="text-right">당일</TableHead>
+              <TableHead scope="col" className="text-right">등락률</TableHead>
               <TableHead scope="col" className="text-right">RS</TableHead>
               <TableHead scope="col" className="ps-8">업종</TableHead>
-              <TableHead scope="col"><span className="sr-only">관심 해제</span></TableHead>
+              <TableHead scope="col"><span className="sr-only">관심 종목에서 빼기</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

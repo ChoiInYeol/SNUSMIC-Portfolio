@@ -96,13 +96,11 @@ def summarize(paths: np.ndarray, tickers: list[str], upside: list[float | None])
     up = np.array([np.nan if u is None else float(u) for u in upside])
     has_up = ~np.isnan(up)
     cuts = np.nanquantile(up, [1 / 3, 2 / 3])
-    groups = [{"key": "all", "label": "전체", **path_stats(paths, clusters, days)}]
-    thirds = [("low", "상승여력 하위 ⅓", up <= cuts[0]), ("mid", "중위 ⅓", (up > cuts[0]) & (up <= cuts[1])),
-              ("high", "상위 ⅓", up > cuts[1])]
-    for key, label, mask in thirds:
+    groups = [{"key": "all", **path_stats(paths, clusters, days)}]
+    for key, mask in (("low", up <= cuts[0]), ("mid", (up > cuts[0]) & (up <= cuts[1])), ("high", up > cuts[1])):
         mask = mask & has_up
-        groups.append({"key": key, "label": label, "range": [round(float(np.nanmin(up[mask])), 1),
-                       round(float(np.nanmax(up[mask])), 1)], **path_stats(paths[mask], clusters[mask], days)})
+        groups.append({"key": key, "range": [round(float(np.nanmin(up[mask])), 1), round(float(np.nanmax(up[mask])), 1)],
+                       **path_stats(paths[mask], clusters[mask], days)})
 
     year = paths[:, HORIZON]
     done = ~np.isnan(year)

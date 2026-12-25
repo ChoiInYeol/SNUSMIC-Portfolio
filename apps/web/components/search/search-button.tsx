@@ -55,7 +55,7 @@ export function SearchButton(context: SearchContext) {
         <span className="hidden md:inline">종목 검색</span>
         <kbd aria-hidden className="ms-auto hidden rounded-sm border px-1.5 font-sans text-[0.65rem] leading-4 md:inline">/</kbd>
       </Button>
-      {failed && <p role="alert" className="absolute inset-x-0 top-full border-b bg-background px-4 py-2 text-center text-xs">검색을 불러오지 못했습니다. 연결을 확인하고 다시 눌러 주세요.</p>}
+      {failed && <p role="alert" className="absolute inset-x-0 top-full border-b bg-background px-4 py-2 text-center text-xs">검색 창을 열지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>}
       {search && <search.Palette {...context} open={open} onOpenChange={setOpen} back={button} />}
     </>
   )

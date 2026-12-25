@@ -1,0 +1,22 @@
+name = "듀얼 모멘텀"
+source = "리포트 듀얼 모멘텀과 같은 규칙을 네 지수의 구성 종목까지 넓혀 적용했습니다"
+idea = "S&P 500, 나스닥 100, 코스피 200, 코스닥 150 구성 종목과 학회 리포트 종목 중 많이 오른 20종목을 보유합니다. 국내 종목은 코스피가, 미국 종목은 S&P 500이 100일선 위일 때만 보유하고, 남는 돈은 올웨더에 둡니다. 보유 종목은 순위가 30위 밖으로 밀려야 바꿉니다."
+note = "결과를 본 뒤에 만든 규칙이다. 여기 적힌 과거 성과는 증거가 아니고 2026-12-25 이후의 기록만 증거다"
+made = "2026-12-25"
+universe = "POOL"
+rebalance = "monthly"
+after = [0, 5, 10, 15]
+
+[signal]
+score = "0.4 * change(close, 63) + 0.2 * change(close, 126) + 0.2 * change(close, 189) + 0.2 * change(close, 252)"
+
+[filters]
+pool = "in_index | (report_age <= 378)"
+home_up = "home > mean(home, 100)"
+above_50 = "close > mean(close, 50)"
+near_high = "close >= 0.85 * max(high, 252)"
+
+[portfolio]
+hold = 20
+keep = 1.5
+parked = "allweather"

@@ -5,11 +5,11 @@ import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { memo, useEffect, useMemo, useRef, useState } from "react"
 
-import { STAGE_COLOR, STAGE_TEXT } from "@/components/market/stage"
+import { STAGE_COLOR, STAGE_NAME, STAGE_TEXT } from "@/components/market/stage"
 import { WeekSlider } from "@/components/market/week-slider"
 import { date, num } from "@/lib/format"
 import { between, pathOf, placeLabels, shortName, sizeOf, trail, xOf, yOf, type Point, type Side } from "@/lib/industry-map"
-import { framesOf, type Frame, type Move, type Rotation, type RotationRow } from "@/lib/rotation"
+import { dayText, framesOf, MARKET_NAME, type Frame, type Move, type Rotation, type RotationRow } from "@/lib/rotation"
 import type { Stage } from "@/lib/schemas"
 
 const TRAIL = 8 // weeks behind the chosen industry
@@ -17,7 +17,7 @@ const PACE = 420 // ms a week while playing
 const EASE = 90 // ms: how fast the dots close in on where they should be
 const WIDE = { width: 556, height: 420, most: 18 }, NARROW = { width: 300, height: 340, most: 9 } // px of the plot at 640 and at 360, and names at most
 
-const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${num(Math.abs(v))}`
+const rsText = (f: NonNullable<Frame>) => `RS ${num(f.rs)}, 한 달 전 ${num(f.rs - f.change)}`
 const place = ({ x, y }: Point) => `translate(${x.toFixed(2)}cqw, ${y.toFixed(2)}cqh)`
 const stageAt = ({ x, y }: Point): Stage => (x >= xOf(50) ? (y < yOf(0) ? "주도" : "둔화") : y < yOf(0) ? "개선" : "부진")
 const SIDE: Record<Side, string> = {
@@ -72,7 +72,7 @@ const Dots = memo(function Dots({ tracks, week, last, moving, fade, labels, own,
         <button
           type="button" data-dot style={{ "--d": `${d}px`, "--small": `${small}px` } as React.CSSProperties}
           tabIndex={name === tab ? 0 : -1} aria-pressed={on}
-          aria-label={f ? `${name}, ${f.stage}, RS ${num(f.rs)}, 한 달 변화 ${signed(f.change)}, ${row.stocks}종목${held.has(name) ? ", 보유 종목 있음" : ""}` : name}
+          aria-label={f ? `${name}, ${STAGE_NAME[f.stage]}, ${rsText(f)}, ${row.stocks}종목${held.has(name) ? ", 전략이 보유한 종목 있음" : ""}` : name}
           onClick={() => onSelect(on ? null : name)}
           onPointerEnter={(e) => { if (e.pointerType === "mouse") onHover(name) }}
           onPointerLeave={() => onHover(null)}
@@ -86,7 +86,7 @@ const Dots = memo(function Dots({ tracks, week, last, moving, fade, labels, own,
             {held.has(name) && <span className="size-1.5 rounded-full bg-card ended:hidden" />}
             {hover === name ? (
               <span className={cn("pointer-events-none absolute flex items-center gap-1.5 rounded-md border bg-popover px-2 py-1.5 text-xs leading-none whitespace-nowrap text-popover-foreground shadow-md", SIDE[side])}>
-                <span className="font-semibold">{name}</span>{f && !moving && <span className="text-muted-foreground tabular-nums">RS {num(f.rs)} ({signed(f.change)})</span>}
+                <span className="font-semibold">{name}</span>{f && !moving && <span className="text-muted-foreground tabular-nums">{rsText(f)}</span>}
               </span>
             ) : labels ? (
               <>{wide && label(wide, "hidden sm:block")}{narrow && label(narrow, "sm:hidden")}{on && !wide && label(side, "hidden sm:block")}{on && !narrow && label(side, "sm:hidden")}</>
@@ -208,7 +208,7 @@ export function RotationMap({ year, moves, since, held, selected, onSelect }: {
   }
   const corner = (stage: Stage, end: boolean) => (
     <p className={cn("flex items-baseline gap-1.5 text-xs text-muted-foreground", end && "flex-row-reverse text-end")}>
-      <span className="text-sm font-semibold text-foreground">{stage}</span><span className="tabular-nums">{now.filter((f) => f.stage === stage).length}</span><span className="max-sm:sr-only">{STAGE_TEXT[stage]}</span>
+      <span className="text-sm font-semibold text-foreground">{STAGE_NAME[stage]}</span><span className="tabular-nums">{now.filter((f) => f.stage === stage).length}개</span><span className="max-sm:sr-only">{STAGE_TEXT[stage]}</span>
     </p>
   )
 
@@ -217,7 +217,7 @@ export function RotationMap({ year, moves, since, held, selected, onSelect }: {
       <div className="flex flex-col gap-2 rounded-xl border bg-card p-3 sm:p-4">
         <div className="flex justify-between gap-2">{corner("개선", false)}{corner("주도", true)}</div>
         <div ref={plot} role="group" onKeyDown={walk}
-          aria-label={`${date(year.dates[week])} 업종 ${now.length}개의 지도. 오른쪽일수록 RS가 높고 위쪽일수록 한 달 전보다 올랐습니다. 화살표 키로 이동합니다`}
+          aria-label={`${date(year.dates[week])} 업종 ${now.length}개의 지도. 오른쪽일수록 강한 업종, 위쪽일수록 한 달 사이 강해진 업종입니다. 화살표 키로 업종을 옮겨 다닙니다.`}
           className="relative h-[340px] [container-type:size] sm:h-[420px]">
           <div aria-hidden className="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden rounded-lg">
             <span className="bg-muted/50" /><span className="bg-accent/70" /><span className="bg-muted/50" /><span className="bg-muted/50" />
@@ -231,8 +231,8 @@ export function RotationMap({ year, moves, since, held, selected, onSelect }: {
         <div className="flex justify-between gap-2">{corner("부진", false)}{corner("둔화", true)}</div>
       </div>
 
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:grid-cols-[auto_11rem_minmax(0,1fr)]">
-        <Button variant="outline" size="icon-lg" onClick={play} aria-label={playing ? "멈춤" : past ? "이어서 재생" : "지난 1년 재생"}>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:grid-cols-[auto_13rem_minmax(0,1fr)]">
+        <Button variant="outline" size="icon-lg" onClick={play} aria-label={playing ? "멈추기" : past ? "이어서 움직이기" : "지난 1년의 움직임 보기"}>
           {playing ? <IconPlayerPauseFilled /> : <IconPlayerPlayFilled />}
         </Button>
         <div aria-live={playing ? "off" : "polite"} className="flex min-w-0 flex-col gap-0.5">
@@ -240,13 +240,15 @@ export function RotationMap({ year, moves, since, held, selected, onSelect }: {
             {date(year.dates[week])}
             {past ? <button type="button" onClick={() => seek(last)} className="tap-area text-xs font-medium text-primary underline-offset-4 hover:underline">현재로</button> : <span className="text-xs font-normal text-muted-foreground">현재</span>}
           </p>
-          {first && <p className="truncate text-xs text-muted-foreground">RS 1위 {first.name} <span className="tabular-nums">{num(first.rs)}</span></p>}
+          {first && <p className="truncate text-xs text-muted-foreground">가장 강한 업종 {first.name}</p>}
         </div>
         <div className="col-span-2 sm:col-span-1"><WeekSlider dates={year.dates} index={year.index} week={week} playing={playing} onSeek={seek} /></div>
       </div>
-      <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span>가로 RS, 세로 RS의 한 달 변화, 크기 종목 수{own ? `, 꼬리 최근 ${TRAIL}주` : trails.length > 0 && `, 꼬리 ${date(year.dates[since])}부터 이동`}</span>
-        {held.size > 0 && <span className="inline-flex items-center gap-1.5 ended:hidden"><span aria-hidden className="grid size-3 place-items-center rounded-full bg-primary"><span className="size-1 rounded-full bg-card" /></span>보유 종목이 있는 업종</span>}
+      <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-xs/relaxed text-pretty text-muted-foreground">
+        <span>
+          오른쪽일수록 강한 업종, 위쪽일수록 한 달 사이 강해진 업종입니다. 원이 클수록 종목이 많{own ? `고, 꼬리는 ${TRAIL}주 동안 움직인 길입니다` : trails.length > 0 ? `고, 꼬리는 ${dayText(year.dates[since]!)}부터 움직인 길입니다` : "습니다"}. 날짜를 고르는 그래프는 {MARKET_NAME[year.market]} 종목의 평균 주가입니다.
+        </span>
+        {held.size > 0 && <span className="inline-flex items-center gap-1.5 ended:hidden"><span aria-hidden className="grid size-3 place-items-center rounded-full bg-primary"><span className="size-1 rounded-full bg-card" /></span>전략이 보유한 종목이 있는 업종</span>}
       </figcaption>
     </figure>
   )

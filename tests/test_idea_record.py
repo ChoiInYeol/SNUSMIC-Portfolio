@@ -29,7 +29,7 @@ def prices(tmp_path, monkeypatch):
 
 
 def listed(day, at, *tickers):
-    return {"as_of": day, "recorded_at": at, "lists": {"steady": [{"market": "KR", "ticker": t, "name": t, "price": 1} for t in tickers]}}
+    return {"as_of": day, "recorded_at": at, "lists": {"dual": [{"market": "KR", "ticker": t, "name": t, "price": 1} for t in tickers]}}
 
 
 def test_an_open_that_had_passed_is_never_used(prices):
@@ -55,12 +55,20 @@ def test_a_share_is_sold_when_a_list_goes_without_it_and_may_return(prices):
 
 
 def test_a_days_decisions_are_written_once(prices):
-    parts = [{"after": 0, "day": "2026-11-30", "up": True, "shares": ["US_A"]}, {"after": 5, "day": "2026-12-07", "up": False, "shares": []}]
-    share = {"market": "US", "ticker": "A", "name": "A", "price": 1, "weight_pct": 5}
-    day = {"as_of": "2026-12-21", "items": [share, {**share, "ticker": "SPYM"}]}  # a fund is no choice of the rule's
+    parts = [{"after": 0, "day": "2026-11-30", "shares": ["US_A"]}, {"after": 5, "day": "2026-12-07", "shares": []}]
+    share = {"market": "US", "ticker": "A", "name": "A", "price": 1, "reason": "S&P 500", "weight_pct": 5}
+    day = {"as_of": "2026-12-21", "trend": {"next": "2026-12-30"}, "items": [share, {**share, "ticker": "SPYM"}]}  # a fund is no choice of the rule's
+    idea_record.keep({**day, "trend": {"next": "2026-12-21"}}, parts, dt.datetime(2026, 12, 21, tzinfo=UTC))
+    assert idea_record.logs() == []  # a decision of this close is still to come, and a record is never added to
     idea_record.keep(day, parts, dt.datetime(2026, 12, 22, tzinfo=UTC))
     idea_record.keep({**day, "items": []}, [], dt.datetime(2026, 12, 23, tzinfo=UTC))
     (kept,) = idea_record.logs()
-    assert kept["recorded_at"].startswith("2026-12-22") and kept["decided"] == {"steady": parts}
-    assert kept["lists"] == {"steady": [{"market": "US", "ticker": "A", "name": "A", "price": 1}]}
+    assert kept["recorded_at"].startswith("2026-12-22") and kept["decided"] == {"dual": parts}
+    assert kept["lists"] == {"dual": [{"market": "US", "ticker": "A", "name": "A", "price": 1, "reason": "S&P 500"}]}
     assert idea_record.score([kept]) == {"since": "2026-12-21", "scored": 0, "avg_return_pct": None, "avg_index_pct": None, "beat": 0, "picks": []}
+
+
+def test_the_rule_before_this_one_hands_over_what_it_held():
+    old = [{"as_of": day, "decided": {"steady": [{"after": 0, "day": "2026-11-30", "shares": shares}]}} for day, shares in (("2026-12-23", ["KR_1"]), ("2026-12-24", ["KR_2"]))]
+    assert idea_record.taken_over(old) == {0: {"after": 0, "day": "", "shares": ["KR_2"]}} and idea_record.decided(old, "2026-12-24") == {}
+    assert idea_record.taken_over([{"as_of": "2026-12-22", "lists": {}}]) == {}

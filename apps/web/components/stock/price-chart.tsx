@@ -157,7 +157,7 @@ export function PriceChart({ ticker, name, market, reports, long }: Props) {
       <Empty className={cn("flex-none border", CHART_HEIGHT)}>
         <EmptyHeader>
           <EmptyTitle>{past.state === "none" ? "시세가 없는 종목입니다" : "시세를 불러오지 못했습니다"}</EmptyTitle>
-          <EmptyDescription>{past.state === "none" ? "상장폐지되었거나 시세가 제공되지 않습니다." : "나머지 정보는 아래에서 그대로 볼 수 있습니다."}</EmptyDescription>
+          <EmptyDescription>{past.state === "none" ? "상장폐지되었거나 시세를 받을 수 없는 종목입니다." : "나머지 정보는 아래에서 그대로 볼 수 있습니다."}</EmptyDescription>
         </EmptyHeader>
         {past.state === "failed" && <EmptyContent><Button variant="outline" onClick={() => retryPastPrices(ticker)}><IconRefresh data-icon="inline-start" />다시 시도</Button></EmptyContent>}
       </Empty>
@@ -202,7 +202,7 @@ export function PriceChart({ ticker, name, market, reports, long }: Props) {
         {reports.length > 0 && (
           <li>
             <Toggle size="sm" pressed={shown} onPressedChange={setShown} variant="outline" className="text-xs aria-pressed:bg-transparent not-aria-pressed:text-muted-foreground not-aria-pressed:line-through">
-              <CallSwatch />리포트 {events.length || reports.length}건
+              <CallSwatch />학회 리포트 {events.length || reports.length}건
             </Toggle>
           </li>
         )}
@@ -235,7 +235,7 @@ function marksOf(bars: Bars, events: ShareEvent[], selected: string, market: Mar
   return {
     selected,
     reports: events.map((e) => ({ id: e.id, at: at(e.from), below: e.report.stance !== "sell", label: e.report.club_label })),
-    targets: events.flatMap((e) => (e.target ? [{ ...e.target, id: e.id, from: at(e.target.from), to: at(e.target.to), label: `목표 ${priceText(e.target.price, market)}` }] : [])),
+    targets: events.flatMap((e) => (e.target ? [{ ...e.target, id: e.id, from: at(e.target.from), to: at(e.target.to), label: `목표가 ${priceText(e.target.price, market)}` }] : [])),
   }
 }
 
@@ -259,12 +259,12 @@ function Readout({ daily, bars, at, market, live }: { daily: Daily | null; bars:
       <div aria-hidden className="flex min-h-10 flex-wrap content-center items-baseline gap-x-3 gap-y-0.5 text-xs tabular-nums sm:min-h-6">
         <span className="text-muted-foreground">{when}</span>
         <span className="max-sm:order-last max-sm:w-full">
-          {([["시", bars?.open], ["고", bars?.high], ["저", bars?.low]] as const).map(([label, column]) => (
+          {([["시가", bars?.open], ["고가", bars?.high], ["저가", bars?.low]] as const).map(([label, column]) => (
             <span key={label} className="me-2"><span className="text-muted-foreground">{label} </span>{cell(column)}</span>
           ))}
           <span className="sm:hidden"><span className="text-muted-foreground">거래량 </span>{traded}</span>
         </span>
-        <span><span className="text-muted-foreground">종 </span><span className="font-semibold">{cell(bars?.close)}</span> <Signed value={change} digits={2} /></span>
+        <span><span className="text-muted-foreground">종가 </span><span className="font-semibold">{cell(bars?.close)}</span> <Signed value={change} digits={2} /></span>
         <span className="hidden sm:inline"><span className="text-muted-foreground">거래량 </span>{traded}</span>
       </div>
     </div>

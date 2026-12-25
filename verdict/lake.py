@@ -38,6 +38,7 @@ SILVER_REFERENCE = SILVER / "reference"
 SILVER_NAME_TICKER = SILVER_REFERENCE / "kr_name_ticker.json"
 SILVER_CORRECTIONS = SILVER_REFERENCE / "corrections.json"  # curated manual corrections
 SILVER_BOARDS = SILVER_REFERENCE / "kr_boards.json"         # KOSPI or KOSDAQ per code (prices/warm.py), for Yahoo's symbols
+SILVER_US_MEMBERS = SILVER_REFERENCE / "us_index_members.json"  # S&P 500 and Nasdaq 100 by day (market/us_members.py); others' work, licence inside
 SILVER_PRICES = SILVER / "prices"                        # {MARKET}_{ticker}.csv, IDX_{name}.csv (git-ignored)
 
 # ── Gold: purpose-built outputs of the pipeline (everything the web and Telegram read) ──
@@ -48,6 +49,7 @@ GOLD_REPORT_DATASET = GOLD_REPORTS / "performance.json"        # same rows plus 
 GOLD_REPORT_STATS = GOLD_REPORTS / "stats.json"                # reports/stats.py
 GOLD_STRATEGY = GOLD / "strategy"
 GOLD_NAV = GOLD_STRATEGY / "nav.json"                          # portfolio/ideas.py: daily value of the strategy and each index
+GOLD_BACKTEST = GOLD_STRATEGY / "backtest.json"                # factory/history.py, once per rule: its daily value until it was published
 GOLD_BENCHMARKS = GOLD_STRATEGY / "benchmarks.csv"             # prices/benchmarks.py: indices and top-10 baskets to compare with
 GOLD_IDEAS = GOLD / "portfolio" / "ideas.json"                 # what the strategy holds and decided (portfolio/ideas.py)
 GOLD_IDEAS_LOG = GOLD / "portfolio" / "ideas"                  # {as_of}.json append-only: each day's decisions and shares
@@ -57,16 +59,12 @@ GOLD_MARKET_HISTORY = GOLD_MARKET / "history.json"             # market/history.
 GOLD_MARKET_TESTS = GOLD_MARKET / "tests.json"
 GOLD_MARKET_STRENGTHS = GOLD_MARKET / "strengths.json"         # every share's strength per market, to rank others by
 GOLD_INDEX_TREND = GOLD_MARKET / "index_trend.json"           # KOSPI 200 / KOSDAQ 150: up or not, and the shares
-GOLD_FACTORY = GOLD_MARKET / "factory.json"                   # factory/command.py: every strategy file's verdict
-GOLD_REPORT_PATTERNS = GOLD_MARKET / "report_patterns.json"  # reports/patterns.py: the year after each report, by broad group
-GOLD_REPORT_SIGNALS = GOLD_MARKET / "report_signals.json"    # factory/command.py sweep: every way to combine report signals
-GOLD_REPORT_GROWTH = GOLD_MARKET / "report_growth.json"      # factory/command.py grow: each version of the grown strategy
-GOLD_REPORT_TRIALS = GOLD_MARKET / "report_trials.jsonl"     # append-only: every idea ever tried on it, passed or not
-GOLD_REPORT_GRAPH = GOLD_MARKET / "report_graph.json"        # factory/command.py graph: the settings most others climb through
+GOLD_FACTORY = GOLD_MARKET / "factory_years.json"             # factory/command.py windows: choosing anew each year, and every strategy file by year
 GOLD_PARAMETERS = GOLD_MARKET / "parameters.json"            # every setting of the retired strategies, run 2026-12-23 (kept)
 GOLD_HEALTH = GOLD / "ops" / "health.json"
 MARCAP_CACHE = ROOT / "cache" / "marcap"  # marcap-{year}.parquet through 2026-12-11, not downloadable again; listing/{date}.csv (git-ignored)
 NAVER_CACHE = ROOT / "cache" / "naver"    # naver-stock's database, private (git-ignored); verdict/market/naver.py
+US_MEMBER_BARS = ROOT / "cache" / "us-members" / "bars.parquet"  # bars of American index members naver-stock lacks (git-ignored); market/us_members.py
 GOLD_CACHE = GOLD / "_cache"                                   # parsed files, kept between runs (git-ignored)
 
 # ── Serving: page models for the website, written only by verdict/site/export.py ──

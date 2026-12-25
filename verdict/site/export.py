@@ -20,12 +20,11 @@ Run after the pipeline: uv run python -m verdict.site.export
 """
 from __future__ import annotations
 
-import json
 import sys
 
 from verdict import lake
 from verdict.prices.calendars import unusual_days
-from verdict.site.factory import build_factory, build_growth
+from verdict.site.factory import factory_page, growth_page
 from verdict.site.lab import build_lab, build_overfit, build_trend
 from verdict.site.market import build_market, build_rs_history, build_sectors, build_universe
 from verdict.site.page import load, write
@@ -45,14 +44,12 @@ def main() -> int:
     lab = build_lab(load(lake.GOLD_MARKET_TESTS))
     overfit = build_overfit(load(lake.GOLD_PARAMETERS))
     trend = build_trend(load(lake.GOLD_INDEX_TREND), load(lake.GOLD_MARKET_TESTS))
-    factory = build_factory(load(lake.GOLD_FACTORY))
-    growth = build_growth(load(lake.GOLD_REPORT_GRAPH), load(lake.GOLD_REPORT_GROWTH), load(lake.GOLD_REPORT_SIGNALS), load(lake.GOLD_REPORT_PATTERNS),
-                          [json.loads(line) for line in lake.GOLD_REPORT_TRIALS.read_text(encoding="utf-8").splitlines()])
+    factory = load(lake.GOLD_FACTORY)
     universe = build_universe(rs, stocks["stocks"], rows, names, load(lake.SILVER_BOARDS))
     sectors = build_sectors(history, market["industries"], universe["shares"], rows)
     for name, payload in (("reports.json", reports), ("clubs.json", clubs), ("stats.json", stats), ("nav.json", build_nav(load(lake.GOLD_NAV))),
                           ("market.json", market), ("stocks.json", stocks), ("universe.json", universe), ("sectors.json", sectors), ("rs-history.json", build_rs_history(history)),
-                          ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", load(lake.GOLD_IDEAS)), ("trend.json", trend), ("factory.json", factory), ("growth.json", growth),
+                          ("lab.json", lab), ("overfit.json", overfit), ("ideas.json", load(lake.GOLD_IDEAS)), ("trend.json", trend), ("factory.json", factory_page(factory)), ("growth.json", growth_page(factory)),
                           ("calendar.json", {market: unusual_days(market, SINCE) for market in ("KR", "US")})):
         write(name, payload)
     return 0

@@ -7,7 +7,7 @@
     uv run va transcribe             # new PDFs → markdown (needs tools/kordoc)
     uv run va web                    # export, then the local dev server
     uv run va market                 # newest ranks and industries from the private naver-stock → pages (needs gh login)
-    uv run va factory study [KEY]    # strategy files in strategies/: search and judge
+    uv run va factory check KEY      # a strategy file in strategies/: what it did, year by year
     uv run va check                  # everything CI checks
 
 `refresh` runs the steps one after another in this process (each module's main() with its own argv), so pandas and the
@@ -74,7 +74,7 @@ COLLECT_LANES = (
 # Commands with options of their own: name -> (module, help).
 JOBS = {
     "transcribe": ("verdict.collect.transcribe", "Transcribe PDFs that have no current markdown (needs tools/kordoc)."),
-    "factory": ("verdict.factory.command", "Strategies as files: read one, search its settings, judge it (docs/ALPHA-FACTORY.md)."),
+    "factory": ("verdict.factory.command", "Strategies as files: see how one did, choose anew for each year (docs/ALPHA-FACTORY.md)."),
     "orders": ("verdict.telegram.orders", "Send the evening's picture to Telegram; --dry-run draws it only."),
     "refreshed": ("verdict.telegram.refreshed", "Answer the Telegram command that started a refresh."),
     "webhook": ("verdict.telegram.webhook", "Set up the Telegram bot's webhook on Vercel."),

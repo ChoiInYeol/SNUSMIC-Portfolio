@@ -12,6 +12,7 @@ const row = (name: string, path: string, rs: number, before: number): RotationRo
 
 test("the stage counted here is the one Python published", () => {
   for (const i of market.industries) assert.equal(stageOf(i.rs, i.rs - i.rs_month_ago), i.stage, i.name)
+  assert.deepEqual([stageOf(50, 0), stageOf(49, 0)], ["주도", "부진"]) // on most days no industry stands still
 })
 
 for (const key of ["KR", "US"] as const) {

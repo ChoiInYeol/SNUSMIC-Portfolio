@@ -12,7 +12,7 @@ import functools
 import numpy as np
 
 WAIT = 5
-VERSION = 3  # raised when the same setting would give another result, so that older trials are not taken as known
+VERSION = 4  # raised when the same setting would give another result, so that older trials are not taken as known
 
 
 @functools.cache
@@ -68,7 +68,7 @@ def _simulate(opened, close, score, leave, dead, atr, raw, rebalance, on, parked
                         need += change * (1 + buy_cost + park_cost)
                     else:
                         goal[i] = np.nan
-            part = min(1.0, idle / need) if need > 0 else 0.0
+            part = min(1.0, max(idle, 0.0) / need) if need > 0 else 0.0  # a remainder below zero would leave holdings below zero
             for i in range(shares):
                 if goal[i] == goal[i] and opened[t, i] > 0:
                     price = opened[t, i]

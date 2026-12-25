@@ -22,7 +22,7 @@ import { setQuery } from "@/lib/query"
 import { MARKET_NAME } from "@/lib/rotation"
 import type { Stock } from "@/lib/schemas"
 import {
-  CLEAR, columnsOf, conditionCount, FLAG_KEYS, FLAGS, GROUPS, known, measure, MEASURE_KEYS, parseRange, presetOf, presetPatch, PRESETS, rangeKey, rangeText, screened, sortText,
+  CLEAR, columnsOf, conditionCount, FLAG_KEYS, FLAGS, GROUPS, known, measure, MEASURE_KEYS, parseRange, presetOf, presetPatch, PRESETS, rangeKey, rangeText, screened, sortText, VIEW_NAME,
   type Marks, type Patch, type Range, type Screen, type Sort,
 } from "@/lib/screen"
 import { loadStocks, STOCK_PAGE as PAGE } from "@/lib/stock-rows"
@@ -78,7 +78,7 @@ export function StockScreener({ screen: asked, industries, initial, total, marks
       <div className="flex flex-wrap items-end gap-2">
         <Words key={asked.words} words={asked.words} />
         <Pick label="업종" value={screen.industry ?? ANY} onChange={(v) => change({ industry: v })} options={names.map((name) => ({ value: name, label: name }))} any="모든 업종" className="flex-1 sm:w-52 sm:flex-none" />
-        <Button variant="outline" aria-expanded={open} aria-controls="conditions" onClick={() => setOpen(!open)}><IconAdjustmentsHorizontal data-icon="inline-start" />조건{conditionCount(screen) > 0 && ` ${conditionCount(screen)}`}</Button>
+        <Button variant="outline" aria-expanded={open} aria-controls="conditions" onClick={() => setOpen(!open)}><IconAdjustmentsHorizontal data-icon="inline-start" />조건 고르기{conditionCount(screen) > 0 && ` (${conditionCount(screen)})`}</Button>
       </div>
 
       {open && (
@@ -98,7 +98,7 @@ export function StockScreener({ screen: asked, industries, initial, total, marks
             )
           })}
           <fieldset className="flex flex-wrap gap-2">
-            <legend className="mb-2.5 text-xs font-semibold">기록</legend>
+            <legend className="mb-2.5 text-xs font-semibold">리포트와 전략</legend>
             {FLAG_KEYS.map((flag) => <Toggle key={flag} variant="outline" className={flag === "idea" ? "ended:hidden" : undefined} pressed={screen.flags.includes(flag)} onPressedChange={(on) => change({ [flag]: on ? "1" : null })}>{FLAGS[flag]}</Toggle>)}
           </fieldset>
         </div>
@@ -106,7 +106,7 @@ export function StockScreener({ screen: asked, industries, initial, total, marks
 
       {chips.length > 0 && (
         <ul aria-label="적용한 조건" className="flex flex-wrap items-center gap-1.5">
-          {chips.map(({ key, text }) => <li key={key}><Button variant="secondary" size="sm" onClick={() => change({ [key]: null })} aria-label={`${text} 조건 해제`}>{text}<IconX data-icon="inline-end" /></Button></li>)}
+          {chips.map(({ key, text }) => <li key={key}><Button variant="secondary" size="sm" onClick={() => change({ [key]: null })} aria-label={`${text} 조건 지우기`}>{text}<IconX data-icon="inline-end" /></Button></li>)}
           <li><Button variant="ghost" size="sm" onClick={() => change(CLEAR)}>모두 지우기</Button></li>
         </ul>
       )}
@@ -114,10 +114,10 @@ export function StockScreener({ screen: asked, industries, initial, total, marks
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="flex items-baseline gap-3 text-sm"><span aria-live="polite" className="font-semibold tabular-nums">{ready ? `${num(count)}종목` : failed ? "목록을 불러오지 못했습니다" : "불러오는 중"}</span>{visible[0] && ready && <LiveStamp of={visible[0].ticker} market={market} />}</p>
         <div className="flex items-end gap-2">
-          <SortPick value={screen.sort.key} items={MEASURE_KEYS.filter((key) => known(key, market)).map((key) => ({ value: key, label: measure(key).label }))} onSort={(key) => sortBy({ key, desc: !measure(key).low })} />
-          <SegmentedControl aria-label="표시 항목" value={screen.view} onValueChange={(v) => v && setQuery({ cols: v === "value" ? "value" : null })}>
-            <SegmentedControlItem value="trend">추세</SegmentedControlItem>
-            <SegmentedControlItem value="value">가치</SegmentedControlItem>
+          <SortPick value={screen.sort.key} items={MEASURE_KEYS.filter((key) => known(key, market)).map((key) => ({ value: key, label: measure(key).order }))} onSort={(key) => sortBy({ key, desc: !measure(key).low })} />
+          <SegmentedControl aria-label="표에서 볼 항목" value={screen.view} onValueChange={(v) => v && setQuery({ cols: v === "value" ? "value" : null })}>
+            <SegmentedControlItem value="trend">{VIEW_NAME.trend}</SegmentedControlItem>
+            <SegmentedControlItem value="value">{VIEW_NAME.value[market]}</SegmentedControlItem>
           </SegmentedControl>
         </div>
       </div>
@@ -155,7 +155,7 @@ function Words({ words }: { words: string }) {
       <Label htmlFor="stock-search" className="text-xs text-muted-foreground">종목 검색</Label>
       <div className="relative">
         <IconSearch aria-hidden className="pointer-events-none absolute top-1/2 start-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input id="stock-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="종목명 또는 코드" className="ps-7" />
+        <Input id="stock-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="종목명 또는 종목코드" className="ps-7" />
       </div>
     </div>
   )
@@ -181,7 +181,7 @@ function RsRange({ range, onDrag, onDone }: { range: Range | null; onDrag: (rang
     <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
       <span className="flex justify-between text-xs text-muted-foreground">RS<span className="font-semibold text-foreground tabular-nums">{value[0]}~{value[1]}</span></span>
       <div className="flex h-7 items-center">
-        <Slider min={1} max={99} value={value} labels={["RS 최소", "RS 최대"]} onValueChange={(v) => onDrag(read(v as number[]))}
+        <Slider min={1} max={99} value={value} labels={["RS 최솟값", "RS 최댓값"]} onValueChange={(v) => onDrag(read(v as number[]))}
           onValueCommit={(v) => { const next = read(v as number[]); onDone(next.min == null && next.max == null ? null : next) }} />
       </div>
     </div>

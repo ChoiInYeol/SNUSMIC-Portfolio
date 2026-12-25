@@ -20,7 +20,7 @@ const LEADERS = 5
 
 /** The industry chosen on the map: its state today, the shares that carry it, and the way to its page. */
 export function IndustryPanel({ market, row, overall, onClose }: { market: Market; row: RotationRow; overall: number | null; onClose: () => void }) {
-  const weekly = decode(row.path), weeks = weeksOnSide(weekly, row.rs), change = row.rs - row.before
+  const weekly = decode(row.path), weeks = weeksOnSide(weekly, row.rs)
   const rs = [...weekly.slice(-52).flatMap((v) => v ?? []), row.rs]
   return (
     <div className="flex h-full flex-col gap-4">
@@ -29,12 +29,12 @@ export function IndustryPanel({ market, row, overall, onClose }: { market: Marke
           <h3 className="text-base font-semibold tracking-tight text-balance">{row.name}</h3>
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"><StageMark stage={row.stage} className="font-medium text-foreground" />{STAGE_TEXT[row.stage]}</p>
         </div>
-        <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="업종 선택 해제"><IconX /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="업종 선택 취소"><IconX /></Button>
       </div>
       <div className="flex items-end justify-between gap-4">
         <p className="flex flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground">현재 RS</span>
-          <span className="flex items-baseline gap-1.5"><span className="text-3xl font-bold tracking-tight tabular-nums">{num(row.rs)}</span><span className="text-xs text-muted-foreground tabular-nums">한 달 {change > 0 ? "+" : change < 0 ? "-" : ""}{num(Math.abs(change))}</span></span>
+          <span className="text-xs text-muted-foreground">업종 RS</span>
+          <span className="flex items-baseline gap-1.5"><span className="text-3xl font-bold tracking-tight tabular-nums">{num(row.rs)}</span><span className="text-xs text-muted-foreground tabular-nums">한 달 전 {num(row.before)}</span></span>
         </p>
         <span className="flex min-w-0 flex-1 flex-col items-end gap-1 text-primary">
           <Sparkline values={rs} base={50} className="h-9 w-full max-w-32" />
@@ -42,15 +42,15 @@ export function IndustryPanel({ market, row, overall, onClose }: { market: Marke
       </div>
       <p className="-mt-2 flex justify-between gap-2 text-xs text-muted-foreground"><span>{weeks == null ? "1년 넘게" : weeks ? `${weeks}주째` : "이번 주부터"} RS 50 {row.rs >= 50 ? "이상" : "미만"}</span><span>최근 1년</span></p>
       <dl className="grid grid-cols-3 gap-2 border-y py-3 text-xs">
-        {[["1개월", <Signed key="1" value={row.return_1m} />], ["3개월", <Signed key="3" value={row.return_3m} />], ["50일선 위", pct(row.breadth, 0, false)]].map(([label, value]) => (
+        {[["1개월 수익률", <Signed key="1" value={row.return_1m} />], ["3개월 수익률", <Signed key="3" value={row.return_3m} />], ["50일선 위 종목", pct(row.breadth, 0, false)]].map(([label, value]) => (
           <div key={String(label)} className="flex flex-col gap-0.5"><dt className="text-muted-foreground">{label}</dt><dd className="text-sm font-semibold tabular-nums">{value}</dd></div>
         ))}
       </dl>
       <Leaders key={`${market}:${row.name}`} market={market} industry={row.name} />
       {row.calls.targets > 0 && (
-        <p className="text-xs text-muted-foreground tabular-nums">학회 리포트 목표가 도달 <span className="font-semibold text-foreground">{row.calls.hits}/{row.calls.targets}</span> ({pct((row.calls.hits / row.calls.targets) * 100, 0, false)}, 전체 {pct(overall, 0, false)})</p>
+        <p className="text-xs/relaxed text-muted-foreground tabular-nums">학회 리포트 목표가 도달률 <span className="font-semibold text-foreground">{pct((row.calls.hits / row.calls.targets) * 100, 0, false)}</span> ({row.calls.targets}건 중 {row.calls.hits}건), 전체 업종 {pct(overall, 0, false)}</p>
       )}
-      <Button variant="outline" size="lg" className="mt-auto" render={<Link href={industryPath(market, row.name)} prefetch={false} />}>업종 상세<IconArrowRight data-icon="inline-end" /></Button>
+      <Button variant="outline" size="lg" className="mt-auto" render={<Link href={industryPath(market, row.name)} prefetch={false} />}>종목과 3년 추이 보기<IconArrowRight data-icon="inline-end" /></Button>
     </div>
   )
 }
@@ -67,7 +67,7 @@ function Leaders({ market, industry }: { market: Market; industry: string }) {
   if (failed) return null
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="text-xs text-muted-foreground">RS 상위 종목</h4>
+      <h4 className="text-xs text-muted-foreground">RS가 높은 종목</h4>
       <ol className="flex flex-col gap-1.5 text-sm">
         {found ? found.map((s) => (
           <li key={s.ticker} className="flex items-baseline justify-between gap-2"><span className="min-w-0 truncate"><StockName name={s.name} ticker={s.ticker} /></span><span className="font-semibold tabular-nums">{s.rs}</span></li>

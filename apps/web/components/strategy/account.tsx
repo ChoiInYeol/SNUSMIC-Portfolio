@@ -21,21 +21,21 @@ export function Account() {
   return (
     <Section
       id="account" title="모의 계좌"
-      description={`${date(dates[0])}에 ${amountText(ACCOUNT.first)}으로 시작해 매월 첫 거래일에 ${amountText(ACCOUNT.monthly)}(지금은 ${amountText(last.amount)})을 넣었다고 가정한 계산입니다. ${date(ideasData.evidence.made)}까지는 백테스트입니다.`}
+      description={`${date(dates[0])}에 ${amountText(ACCOUNT.first)}으로 시작해 매월 첫 거래일에 ${amountText(ACCOUNT.monthly)}(지금은 ${amountText(last.amount)})을 이 전략에 넣었다고 보고 계산한 평가액입니다.`}
     >
       <div className="flex flex-col gap-4">
         <KpiList items={[
-          { label: "평가액", value: krw(value), detail: <>원금 대비 {gain(value)}</> },
-          { label: "납입 원금", value: krw(principal) },
+          { label: "평가액", value: krw(value), detail: <>넣은 돈 대비 {gain(value)}</> },
+          { label: "넣은 돈", value: krw(principal) },
           { label: "손익", value: <span className={value >= principal ? "text-up" : "text-down"}>{value > principal && "+"}{krw(value - principal)}</span> },
-          { label: "코스피에 넣었다면", value: krw(index), detail: <>원금 대비 {gain(index)}</> },
+          { label: "코스피에 넣었다면", value: krw(index), detail: <>넣은 돈 대비 {gain(index)}</> },
         ]} />
         <TimeChart
-          label="모의 계좌 평가액과 납입 원금" dates={dates} format="krw" mark={{ day: ideasData.evidence.made, label: "규칙 공개" }}
+          label="모의 계좌의 평가액과 넣은 돈" dates={dates} format="krw" mark={{ day: ideasData.evidence.made, label: "규칙을 정한 날" }}
           series={[
             { key: "value", label: "평가액", color: "--chart-1", values: round(own), area: true },
             { key: "kospi", label: "코스피에 넣었다면", color: "--foreground", values: round(kospi) },
-            { key: "principal", label: "납입 원금", color: "--chart-muted", values: round(paid), dash: "dotted" },
+            { key: "principal", label: "넣은 돈", color: "--chart-muted", values: round(paid), dash: "dotted" },
           ]}
         />
       </div>
