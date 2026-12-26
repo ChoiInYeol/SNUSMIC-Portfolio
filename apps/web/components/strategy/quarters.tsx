@@ -10,10 +10,10 @@ export function Quarters({ parts, asOf, now }: { parts: Trend["parts"]; asOf: st
   const rows = [...parts].sort((a, b) => a.next.localeCompare(b.next))
   return (
     <Table>
-      <TableCaption className="sr-only">자금 4분의 1씩의 다음 판단일과 그때까지의 구성</TableCaption>
+      <TableCaption className="sr-only">자금 4분의 1씩의 다음 리밸런싱일과 그때까지의 구성</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead scope="col" className="h-8 w-32 ps-0">다음 판단일</TableHead>
+          <TableHead scope="col" className="h-8 w-32 ps-0">다음 리밸런싱일</TableHead>
           <TableHead scope="col" className="h-8 pe-0">그때까지의 구성</TableHead>
         </TableRow>
       </TableHeader>

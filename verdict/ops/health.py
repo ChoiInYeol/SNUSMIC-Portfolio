@@ -10,7 +10,7 @@ Telegram으로 운영 알림을 보낸다. "조용한 데이터 부패" 방지�
     데이터 손실 (append-only 파이프라인에서 감소는 버그).
   * 파싱 이슈 급증 (경고, 비차단) — data/silver/reports/parse_issues.csv +15행 이상이면 소스 포맷 변경 의심.
   * 전략 신선도 — 보유 종목과 일별 평가액이 완료 거래일 기준으로 2세션 넘게 밀리면 갱신 실패.
-  * 전략별 판단 (경고, 비차단) — 판단일의 종가가 나왔는데 판단하지 못했거나, 보유 종목의 시세가 없거나 늦음.
+  * 전략별 리밸런싱 (경고, 비차단) — 리밸런싱일의 종가가 나왔는데 판단하지 못했거나, 보유 종목의 시세가 없거나 늦음.
   * 시장 자료 (경고, 비차단) — RS와 업종 자료가 2세션 이상 밀리면 토큰 만료나 적재 실패, 업종 ETF 순위가 밀리면 Yahoo 시세 실패.
   * 수집기 실패 (경고, 비차단) — 워크플로가 FAILED_COLLECTORS 로 넘긴 학회 이름.
 
@@ -344,7 +344,7 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
                 notes.append(f"{'한국' if market == 'KR' else '미국'} {name} {behind}거래일 지연 (마지막 {last}), {look}")
     waits = [*(metrics.get("undecided") or []), *([f"지수 추세 {due}"] if (due := metrics.get("trend_due")) and dt.date.fromisoformat(due) <= closed_bar_end("KR", now=instant) else [])]
     if waits:
-        notes.append(f"판단일이 지났는데 아직 판단하지 않음: {', '.join(waits)}. 저녁 갱신 로그의 'nothing is decided'와 NAVER_STOCK_TOKEN 확인")
+        notes.append(f"리밸런싱일이 지났는데 아직 리밸런싱하지 않음: {', '.join(waits)}. 저녁 갱신 로그의 'nothing is decided'와 NAVER_STOCK_TOKEN 확인")
     if metrics.get("without_price"):
         notes.append("보유 종목 일부의 시세가 없어 목록에서 빠짐, 남은 비중: " + ", ".join(metrics["without_price"]))
     if metrics.get("late_prices"):

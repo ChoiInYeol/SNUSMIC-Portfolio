@@ -45,7 +45,7 @@ export function StrategyPage({ of }: { of: StrategyKey }) {
         ]} />
       </Section>
 
-      <Section id="record" title="공개 후 수익률" description={`${record.since ? `${date(record.since)} 종가부터 ` : ""}판단할 때마다 다음 거래일 시가에 사고팔았다고 보고, 비용을 빼고 원화로 계산합니다.`}>
+      <Section id="record" title="공개 후 수익률" description={`${record.since ? `${date(record.since)} 종가부터 ` : ""}리밸런싱할 때마다 다음 거래일 시가에 사고팔았다고 보고, 비용을 빼고 원화로 계산합니다.`}>
         <LiveRecord strategy={strategy} />
       </Section>
 

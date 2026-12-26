@@ -93,13 +93,13 @@ def _news(plan: dict) -> list[str]:
 def _next(followed: Followed, plan: dict) -> str:
     """When it decides next, and the evening that tells it: a close of New York is known here on a later weekday."""
     if plan["next"] <= plan["as_of"]:
-        return "판단에 필요한 자료를 기다립니다. 그때까지 보유 종목을 그대로 둡니다."
+        return "리밸런싱에 필요한 자료를 기다립니다. 그때까지 보유 종목을 그대로 둡니다."
     day = evening = dt.date.fromisoformat(plan["next"])
     if followed.markets[0] == "US":
         evening += dt.timedelta(days=1)
     while evening.weekday() > 4:
         evening += dt.timedelta(days=1)
-    return f"다음 판단일 {day_text(day)}, 결과는 {'그날' if evening == day else day_text(evening)} 저녁"
+    return f"다음 리밸런싱일 {day_text(day)}, 결과는 {'그날' if evening == day else day_text(evening)} 저녁"
 
 
 def _parts(plan: dict) -> list[tuple[str, list[dict]]]:
@@ -118,13 +118,13 @@ def _state(followed: Followed, plan: dict) -> list[str]:
     if not plan["trend"]:
         stays = followed.plan.stays
         out = [f"{i['name']}({f'{i["rank"]}위' if i['rank'] else '순위 없음'})" for i in plan["items"] if not i["rank"] or i["rank"] > stays] if plan["waiting"] else []
-        return [f"지금 {stays}위 밖에 있는 종목: {', '.join(out)}. 판단일에도 그러면 팝니다."] if out else []
+        return [f"지금 {stays}위 밖에 있는 종목: {', '.join(out)}. 리밸런싱일에도 그러면 팝니다."] if out else []
     lines, average = [], plan["trend"]["average"]
     for m in plan["trend"]["markets"]:
         own, by = f"{PLACE[m['market']]} 종목", f"{INDEX[m['index']]} {average}일선보다 {abs(m['gap']):.1f}%"
         held = any(i["market"] == m["market"] and i["rs"] is not None for i in plan["items"])
         lines.append(f"{by} 높아 {own}을 {'보유합니다' if held else '살 수 있습니다'}." if m["up"] else
-                     f"{by} 낮습니다. 판단일 종가에도 낮으면 {own}을 팝니다." if held else f"{by} 낮아 {own}은 사지 않습니다.")
+                     f"{by} 낮습니다. 리밸런싱일 종가에도 낮으면 {own}을 팝니다." if held else f"{by} 낮아 {own}은 사지 않습니다.")
     return lines
 
 
@@ -157,7 +157,7 @@ def _waiting(plan: dict) -> list[str]:
         return [f"다음 순위: {', '.join(f'{i["rank"]}위 {i["name"]}' for i in plan['waiting'][:WAITING])}"]
     names = {m["market"]: ", ".join([i["name"] for i in plan["waiting"] if i["market"] == m["market"]][:WAITING]) for m in plan["trend"]["markets"]}
     return [f"{PLACE[m['market']]} 매수 대기 종목: {names[m['market']]}. "
-            + ("판단일에 새로 살 종목이 필요하면" if m["up"] else f"판단일 종가에 {INDEX[m['index']]} {plan['trend']['average']}일선보다 높으면") + " 순서대로 삽니다."
+            + ("리밸런싱일에 새로 살 종목이 필요하면" if m["up"] else f"리밸런싱일 종가에 {INDEX[m['index']]} {plan['trend']['average']}일선보다 높으면") + " 순서대로 삽니다."
             for m in plan["trend"]["markets"] if names[m["market"]]]
 
 

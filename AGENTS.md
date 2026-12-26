@@ -80,9 +80,9 @@ other docs only for the area you touch.
   label must make sense alone. Periods are years ("2020~2023년"), never roles ("고른 기간", "그 뒤"). No invented names ("신호 묶음",
   "그 뒤 108위"); say what a thing is. A number says of what, when and against what. Statistics are put in words ("우연일 수 있습니다"),
   not as t, correlation or interval. A section description is one or two plain sentences ("-합니다"), or nothing when the title and table
-  say it. Use the words investors use: 보유, 비중, 매수가, 50일선, CAGR, MDD, RS; the last three are spelled out once per page. What a strategy
-  bought and what came of it is told as Korean brokers print a model portfolio: 편입일, 편입가, 현재 수익률, 편출일, 실현 수익률, 누적 수익률,
-  벤치마크, 기회비용; a label is a noun, never half a sentence ("첫 신호 때 샀다면"). Method notes go to docs; the page
+  say it. Use the words investors use: 보유, 비중, 매수가, 리밸런싱일, 50일선, CAGR, MDD, RS; the last three are spelled out once per page.
+  What a strategy bought and what came of it is told as Korean brokers print a model portfolio: 편입일, 편입가, 현재 수익률, 편출일, 실현 수익률,
+  누적 수익률, 벤치마크, 기회비용; a label is a noun, never half a sentence ("첫 신호 때 샀다면"). Method notes go to docs; the page
   keeps only what changes how a number is read.
 - **Accessibility**: semantic HTML, visible labels, keyboard reachable, `focus-visible` rings, works at 375px. Icons:
   `@tabler/icons-react`, `size-4` / `size-5`.

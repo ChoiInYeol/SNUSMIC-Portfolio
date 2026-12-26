@@ -98,7 +98,7 @@ export default function TrendPage() {
       />
       <Section id="now" className="mt-0" title="지금 시장 상태">
         {indexes.some((i) => overdue(i, as_of)) && (
-          <Alert className="mb-4"><IconAlertTriangle aria-hidden /><AlertTitle>판단할 날이 지났지만 새 시세가 들어오지 않아 아직 판단하지 못했습니다.</AlertTitle></Alert>
+          <Alert className="mb-4"><IconAlertTriangle aria-hidden /><AlertTitle>리밸런싱일이 지났지만 새 시세가 들어오지 않아 아직 리밸런싱하지 못했습니다.</AlertTitle></Alert>
         )}
         <div className="grid gap-4 md:grid-cols-2">{indexes.map((i) => <TrendState key={i.key} index={i} />)}</div>
         <h3 className="mt-6 mb-2 text-sm font-semibold">하락장에 보유하는 올웨더의 구성</h3>

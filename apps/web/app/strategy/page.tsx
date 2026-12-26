@@ -82,7 +82,7 @@ function Summary({ strategy: { key, name, what, rhythm, index, items } }: { stra
         <p className="text-sm/relaxed text-pretty text-muted-foreground">{what}</p>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-muted-foreground">판단</dt><dd>{rhythm}</dd>
+        <dt className="text-muted-foreground">리밸런싱</dt><dd>{rhythm}</dd>
         <dt className="text-muted-foreground">현재 구성</dt><dd>{items.length <= 3 ? items.map((i) => i.name).join(", ") : holdsText(items)}</dd>
       </dl>
       <table className="mt-auto w-full text-sm tabular-nums">

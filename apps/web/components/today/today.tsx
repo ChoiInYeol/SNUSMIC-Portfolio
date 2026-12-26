@@ -58,7 +58,7 @@ function Card({ strategy, usdkrw }: { strategy: Evening; usdkrw: number }) {
           <>
             <Head href={strategyPath(key)} name={name} state="갱신 끝남" />
             <p className="text-sm font-medium">마지막 보유: {holdsText(holdings)}</p>
-            <p className="text-sm/relaxed text-muted-foreground">{date(as_of)} 종가까지의 기록입니다. 그 뒤로는 새 판단이 없으니 매매에 쓰지 마세요.</p>
+            <p className="text-sm/relaxed text-muted-foreground">{date(as_of)} 종가까지의 기록입니다. 그 뒤로는 갱신하지 않으니 매매에 쓰지 마세요.</p>
           </>
         )
       }
@@ -80,7 +80,7 @@ function Card({ strategy, usdkrw }: { strategy: Evening; usdkrw: number }) {
           ) : <p className="text-lg/7 font-semibold tabular-nums">{holdsText(holdings)}{holdings.some((h) => h.rs === null) && <span className="block text-xs/relaxed font-normal text-muted-foreground">올웨더는 미국 주식, 채권, 금, 원자재 ETF에 나눠 담는 방법입니다.</span>}</p>}
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
             <Fact label="하루 수익률" hint={due ? "매매 후 보유할 종목 전체, 원화 기준" : "보유 종목 전체, 원화 기준"}><Tick value={moved ?? null}><Signed value={moved} digits={2} /></Tick></Fact>
-            <Fact label="다음 판단일" hint={coming ? `${dayWord(evening, now)} 저녁에 결과가 나옵니다` : null}>{coming ? dayText(next) : phase === "lacking" ? "자료 대기 중" : "결과 지연"}</Fact>
+            <Fact label="다음 리밸런싱일" hint={coming ? `${dayWord(evening, now)} 저녁에 결과가 나옵니다` : null}>{coming ? dayText(next) : phase === "lacking" ? "자료 대기 중" : "결과 지연"}</Fact>
             {signal && <Returned signal={signal} since={sinceText(signal, as_of, published)} />}
           </dl>
           {trend && (
@@ -95,11 +95,11 @@ function Card({ strategy, usdkrw }: { strategy: Evening; usdkrw: number }) {
           {slipped && <Notice icon={<IconAlertTriangle aria-hidden />}>{slipped}</Notice>}
           {news && <Notice icon={<IconInfoCircle aria-hidden />}>{news}</Notice>}
           {deciding > 0 && coming && (
-            <Notice icon={<IconCalendarEvent aria-hidden />}>{dayWord(evening, now)} 저녁에 {trend ? `자금의 ${trend.parts.length}분의 ${deciding}을` : "이번 주 순위로"} 다시 판단한 결과가 나옵니다.</Notice>
+            <Notice icon={<IconCalendarEvent aria-hidden />}>{dayWord(evening, now)} 저녁에 {trend ? `자금의 ${trend.parts.length}분의 ${deciding}을` : "이번 주 순위로"} 리밸런싱한 결과가 나옵니다.</Notice>
           )}
           <footer className="mt-auto flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5 pt-1">
             <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">
-              <span>판단: {monthDay(as_of)} 종가</span>
+              <span>전략 기준: {monthDay(as_of)} 종가</span>
               <span className="flex gap-x-1">시세: <LiveStamps shares={trend ? trend.markets.map((m) => ({ market: m.market, ticker: m.index })) : holdings} asOf={monthDay(as_of)} /></span>
             </span>
             <span className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">

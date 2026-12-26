@@ -26,14 +26,14 @@ export function Ranking({ strategy, at }: { strategy: NowProps; at: Date }) {
   return (
     <Section
       id="ranking" title="지금 순위" className="mt-7" action={<LiveStamps shares={shown} asOf={monthDay(as_of)} />}
-      description={`S&P 500과 나스닥 100 종목을 3개월, 6개월, 9개월, 12개월 수익률의 평균이 큰 순서로 늘어놓았습니다. 순위는 매일 바뀌지만 사고파는 것은 판단일${phase === "lacking" || phase === "overdue" ? "" : `(다음은 ${dayText(next)})`}뿐입니다.`}
+      description={`S&P 500과 나스닥 100 종목을 3개월, 6개월, 9개월, 12개월 수익률의 평균이 큰 순서로 늘어놓았습니다. 순위는 매일 바뀌지만 사고파는 것은 리밸런싱일${phase === "lacking" || phase === "overdue" ? "" : `(다음은 ${dayText(next)})`}뿐입니다.`}
     >
       <div className="overflow-hidden rounded-xl border bg-card">
       <div aria-hidden className={cn(ROW, "border-b py-2 text-xs text-muted-foreground")}><span className="text-right">순위</span><span>종목</span><span className="text-right">평균 수익률</span><span className="text-right">현재가</span></div>
       <ol>
         {shown.map((s, n) => (
           <li key={s.ticker} className={cn("border-b last:border-b-0", s.rank! > TOP3.stays && "bg-muted/40")}>
-            {s.rank! > TOP3.stays && (shown[n - 1]?.rank ?? 0) <= TOP3.stays && <p className="border-b bg-secondary px-4 py-1.5 text-xs text-secondary-foreground">판단일에 {TOP3.stays}위 안에 들지 못한 보유 종목은 팝니다.</p>}
+            {s.rank! > TOP3.stays && (shown[n - 1]?.rank ?? 0) <= TOP3.stays && <p className="border-b bg-secondary px-4 py-1.5 text-xs text-secondary-foreground">리밸런싱일에 {TOP3.stays}위 안에 들지 못한 보유 종목은 팝니다.</p>}
             <div className={cn(ROW, "py-2.5 text-sm")}>
               <span className="text-right text-base font-semibold tabular-nums">{s.rank}<span className="sr-only">위</span></span>
               <span className="flex min-w-0 flex-col gap-0.5">
@@ -53,7 +53,7 @@ export function Ranking({ strategy, at }: { strategy: NowProps; at: Date }) {
         ))}
       </ol>
       </div>
-      {gone.length > 0 && <p className="mt-2 text-xs/relaxed text-muted-foreground">{gone.map((i) => i.name).join(", ")}: 지수에서 빠졌거나 시세가 없어 순위를 매기지 못했습니다. 판단일에도 그러면 팝니다.</p>}
+      {gone.length > 0 && <p className="mt-2 text-xs/relaxed text-muted-foreground">{gone.map((i) => i.name).join(", ")}: 지수에서 빠졌거나 시세가 없어 순위를 매기지 못했습니다. 리밸런싱일에도 그러면 팝니다.</p>}
     </Section>
   )
 }

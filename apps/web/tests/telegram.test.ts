@@ -135,27 +135,27 @@ const evening = new Date("2026-12-28T19:10:00+09:00")
 test("the sheet of dual momentum tells what to trade, what each index means and which shares come next in each country", () => {
   const [kr, us] = dual.trend!.markets
   const text = wordsOf(sheetCard(3e7, true, {
-    ...dual, as_of: "2026-12-28", next: "2026-12-30", items: [share], waiting: [named("모더나"), named("삼성전자", { market: "KR" })], news: "자금의 4분의 1을 새로 판단했습니다.",
+    ...dual, as_of: "2026-12-28", next: "2026-12-30", items: [share], waiting: [named("모더나"), named("삼성전자", { market: "KR" })], news: "자금의 4분의 1을 리밸런싱했습니다.",
     trades: [{ market: "US", day: "2026-12-28", lines: ["새로 살 종목: 엔비디아"], sell: [], buy: ["NVDA"] }, { market: "KR", day: "2026-12-29", lines: ["팔 종목: 한화"], sell: ["000880"], buy: [] }],
     trend: { ...dual.trend!, markets: [{ ...kr!, up: false, gap: -12.9, as_of: "2026-12-28" }, { ...us!, up: true, gap: 2.4, as_of: "2026-12-24" }] },
   }, 1400, evening))
   assert.ok(text.includes([
     "미국 오늘 23:30에 시가로 사고팝니다.", "새로 살 종목: 엔비디아", "국내 내일 09:00에 시가로 사고팝니다.", "팔 종목: 한화",
-    "매매 후 보유: 미국 종목 25%", "코스피가 100일선보다 12.9% 낮아 국내 종목은 사지 않습니다.", "S&P 500이 100일선보다 2.4% 높아 미국 종목을 보유합니다.", "자금의 4분의 1을 새로 판단했습니다.", "다음 판단일: 12.30(수), 결과는 그날 저녁",
+    "매매 후 보유: 미국 종목 25%", "코스피가 100일선보다 12.9% 낮아 국내 종목은 사지 않습니다.", "S&P 500이 100일선보다 2.4% 높아 미국 종목을 보유합니다.", "자금의 4분의 1을 리밸런싱했습니다.", "다음 리밸런싱일: 12.30(수), 결과는 그날 저녁",
   ].join("\n")), text)
   assert.ok(text.includes("코스피가 100일선보다 높아지면 살 국내 종목: 삼성전자\n다음에 살 미국 종목: 모더나") && text.includes("\n  RS 99, S&P 500, 나스닥 100"), text)
 })
 
 test("the sheet of the three strongest goes by rank and names what has slipped", () => {
   const quiet = { ...top3, as_of: "2026-12-24", next: "2026-12-31", trades: [], news: null, items: [share, named("옥타", { rank: 8 })], waiting: [named("모더나", { rank: 2 })] }, text = wordsOf(sheetCard(3e7, true, quiet, 1400, evening))
-  assert.ok(text.includes("지금은 사고팔 것이 없습니다.\n지금 6위 밖에 있는 종목: 옥타(8위). 판단일에도 그러면 팝니다.\n다음 판단일: 12.31(목), 결과는 01.01(금) 저녁"), text)
+  assert.ok(text.includes("지금은 사고팔 것이 없습니다.\n지금 6위 밖에 있는 종목: 옥타(8위). 리밸런싱일에도 그러면 팝니다.\n다음 리밸런싱일: 12.31(목), 결과는 01.01(금) 저녁"), text)
   assert.ok(text.includes("\n  지금 8위, S&P 500, 나스닥 100") && text.includes("수량은 지금 시작할 때 살 수량입니다.") && text.includes("다음 순위: 2위 모더나") && !text.includes("RS"), text)
   // The evening the ranks could not be counted, and the one on which the next decision should have come.
   const blind = wordsOf(sheetCard(3e7, true, { ...quiet, items: [named("옥타", { rank: null })], waiting: [] }, 1400, evening))
   assert.ok(blind.includes(UNRANKED) && !blind.includes("팝니다"), blind)
   const overdue = sheetCard(3e7, true, quiet, 1400, new Date("2027-01-01T22:00:00+09:00"))
-  assert.match(overdue.caption[1]!, /^12\.31\(목\) 종가로 한 판단이 아직 올라오지 않았습니다\. 사고팔 종목이 있을 수 있습니다\./)
-  assert.doesNotMatch(wordsOf(overdue), /사고팔 것이 없습니다|다음 판단일/)
+  assert.match(overdue.caption[1]!, /^12\.31\(목\) 리밸런싱 결과가 아직 올라오지 않았습니다\. 사고팔 종목이 있을 수 있습니다\./)
+  assert.doesNotMatch(wordsOf(overdue), /사고팔 것이 없습니다|다음 리밸런싱일/)
 })
 
 test("a sheet sets the money in the strategy beside the same money kept as cash or in the index's ETFs", () => {

@@ -82,7 +82,7 @@ function NextByCountry({ trend: { average, markets }, items, waiting, asOf }: { 
 
 function LastHeld({ items, asOf }: { items: Candidate[]; asOf: string }) {
   return (
-    <Section id="now" className="mt-0" title="마지막 보유 종목" description={`${date(asOf)} 종가까지의 기록입니다. 그 뒤로는 새 판단이 없으니 매매에 쓰지 마세요.`}>
+    <Section id="now" className="mt-0" title="마지막 보유 종목" description={`${date(asOf)} 종가까지의 기록입니다. 그 뒤로는 갱신하지 않으니 매매에 쓰지 마세요.`}>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {groupsOf(items).map((group) => (
           <section key={group.key} aria-label={group.name} className="rounded-xl border bg-card">

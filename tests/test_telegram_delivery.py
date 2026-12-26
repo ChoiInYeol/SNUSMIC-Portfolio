@@ -127,13 +127,13 @@ def test_the_picture_tells_both_strategies_what_to_trade_and_when(monkeypatch):
     first = first[:first.index("듀얼 모멘텀")]
     assert caption.startswith("미국 상승률 상위 3종목: 매매 없음\n듀얼 모멘텀: 매매 없음\n") and "/buy 3000만" in caption  # in a group the bot reads commands alone
     # Three shares are always named with their counts. One that has slipped is told before the day that sells it.
-    assert "<b>237주</b>" in first and "지금 1위, S&P 500" in first and "지금 6위 밖에 있는 종목: 사(8위). 판단일에도 그러면 팝니다." in first and "다음 순위: 3위 아" in first
-    assert "다음 판단일 12월 24일(목), 결과는 12월 25일(금) 저녁" in first
+    assert "<b>237주</b>" in first and "지금 1위, S&P 500" in first and "지금 6위 밖에 있는 종목: 사(8위). 리밸런싱일에도 그러면 팝니다." in first and "다음 순위: 3위 아" in first
+    assert "다음 리밸런싱일 12월 24일(목), 결과는 12월 25일(금) 저녁" in first
     assert orders.KEPT in first and orders.TRADED not in first and orders.KEPT not in second  # nobody makes three shares equal again on an evening without a trade
     # Funds alone are named in a word until there is something to trade.
-    assert "<b>보유: 올웨더 100%" in second and "SPYM" not in second and "다음 판단일 12월 30일(수), 결과는 그날 저녁" in second
+    assert "<b>보유: 올웨더 100%" in second and "SPYM" not in second and "다음 리밸런싱일 12월 30일(수), 결과는 그날 저녁" in second
     assert "코스피가 100일선보다 12.9% 낮아 국내 종목은 사지 않습니다." in second and "S&P 500이 100일선보다 1.2% 높아 미국 종목을 살 수 있습니다." in second
-    assert "국내 매수 대기 종목: 가나. 판단일 종가에 코스피가 100일선보다 높으면 순서대로 삽니다." in second and "미국 매수 대기 종목: 라. 판단일에 새로 살 종목이 필요하면 순서대로 삽니다." in second
+    assert "국내 매수 대기 종목: 가나. 리밸런싱일 종가에 코스피가 100일선보다 높으면 순서대로 삽니다." in second and "미국 매수 대기 종목: 라. 리밸런싱일에 새로 살 종목이 필요하면 순서대로 삽니다." in second
     assert "국내 12월 24일(목), 미국 12월 23일(수) 종가" in drawn[-1] and orders.RS not in second
 
     new, news = "새로 살 종목: 마, 바, 사", "새로 알리기 시작한 전략입니다."
@@ -146,7 +146,7 @@ def test_the_picture_tells_both_strategies_what_to_trade_and_when(monkeypatch):
     # Each market with its own hour, and what is sold and bought there.
     assert "<p>미국 12월 24일(목) 23:30에 시가로 사고팝니다.</p><p>올웨더를 100%에서 90%로 줄입니다.</p><p>새로 살 종목: 라</p><p>국내 12월 28일(월) 09:00에 시가로 사고팝니다.</p><p>새로 살 종목: 가나</p>" in second
     assert "매매 후 보유: 국내 종목 5%, 미국 종목 5%, 올웨더 90%" in second and "RS 91, 코스피 200" in second and orders.RS in second and orders.TRADED in second and orders.KEPT not in second
-    assert "코스피가 100일선보다 12.9% 낮습니다. 판단일 종가에도 낮으면 국내 종목을 팝니다." in second and "높아 미국 종목을 보유합니다." in second
+    assert "코스피가 100일선보다 12.9% 낮습니다. 리밸런싱일 종가에도 낮으면 국내 종목을 팝니다." in second and "높아 미국 종목을 보유합니다." in second
     assert "1주 미만" in second and "미국 주식 ETF" in second  # a share at $4,000 costs more than 5% of 1억원
 
     # Sent late, it says so; once the session is over there is nothing left to trade in that market.
@@ -156,7 +156,7 @@ def test_the_picture_tells_both_strategies_what_to_trade_and_when(monkeypatch):
     unknown = {"items": [{**i, "rank": None} for i in three["items"]], "waiting": []}
     _, first, second = picture(unknown, calm | {"next": "2026-12-24", "waiting": []})
     assert orders.UNRANKED in first and "밖에 있는 종목" not in first and "다음 순위" not in first and "<small>S&P 500</small>" in first
-    assert orders.UNRANKED in second and "판단에 필요한 자료를 기다립니다." in second
+    assert orders.UNRANKED in second and "리밸런싱에 필요한 자료를 기다립니다." in second
     words = "\n".join(orders.text(evening(top3=three, dual=calm), seoul("2026-12-24T19:00")))
     assert "[듀얼 모멘텀] 매매 없음" in words and "마 237주 (33.33%, 지금 1위, S&P 500)" in words
 

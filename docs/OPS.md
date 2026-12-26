@@ -45,7 +45,7 @@ gh run list --limit 10
 3. 화면 자료의 형식(zod). export 직후와 빌드에서 본다. 따로 확인하려면 `npm run check:data`.
 
 텔레그램으로 알리기만 하는 것: 시세가 하루라도 늦음, 시장 자료나 업종 ETF 순위가 2거래일 이상 늦음(naver-stock은 이 검사 뒤에 적재하므로 하루는 늘 늦다), 수집 실패,
-파싱 이슈 15행 이상 증가, 전략 종목의 시세 누락, 판단일이 지났는데 판단하지 못함.
+파싱 이슈 15행 이상 증가, 전략 종목의 시세 누락, 리밸런싱일이 지났는데 리밸런싱하지 못함.
 
 ```bash
 uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 진단
@@ -77,7 +77,7 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
 | 텔레그램 "갱신 실패" | 알림의 `실패 단계` | 위와 같다 |
 | "한국(미국) 시세 N거래일 지연" | 시세 배치 로그의 `KR prices:`, `US prices:`, `Yahoo left …`와 `::warning::` | Yahoo 제한이면 나중에 다시. `KRX listing … unavailable`이 이어지면 `fdr_krx_data_cache` 저장소가 살아 있는지 확인 |
 | "전략 종목의 시세 누락" | 시세 배치 로그의 `Yahoo refused …` | `refresh-daily`를 다시 실행하면 빠진 종목만 채운다. 며칠 이어지면 그 종목이 거래정지인지 확인 |
-| "판단일이 지났는데 아직 판단하지 않음" | 알림이 전략의 이름과 판단일을 적는다. 갱신 로그의 `nothing is decided …`에 무엇이 모자란지 있다 | 토큰이 만료됐으면 새로 등록. naver-stock이 늦었거나 Yahoo가 막았으면 나중에 `refresh-daily`를 다시 실행. 두어도 다음 저녁에 다시 판단하고, 그때도 원래 판단일의 종가를 쓴다([STRATEGY.md](STRATEGY.md#자료가-모자란-날)) |
+| "리밸런싱일이 지났는데 아직 리밸런싱하지 않음" | 알림이 전략의 이름과 리밸런싱일을 적는다. 갱신 로그의 `nothing is decided …`에 무엇이 모자란지 있다 | 토큰이 만료됐으면 새로 등록. naver-stock이 늦었거나 Yahoo가 막았으면 나중에 `refresh-daily`를 다시 실행. 두어도 다음 저녁에 다시 판단하고, 그때도 원래 리밸런싱일의 종가를 쓴다([STRATEGY.md](STRATEGY.md#자료가-모자란-날)) |
 | "RS와 업종 자료 N거래일 지연" | 갱신 로그의 `[market]` 줄, naver-stock의 `daily` 실행 | 토큰이 만료됐으면 새로 등록. 적재가 실패했으면 naver-stock에서 다시 실행 |
 | "업종 ETF 순위 N거래일 지연" | 시세 배치 로그의 `sector fund` 줄 | Yahoo 제한이면 다음 저녁에 풀린다. 이름이 바뀌거나 상장폐지된 ETF가 여럿이면 `catalog.py`의 `SECTOR_FUNDS`를 고친다 |
 | `marcap-…parquet is missing` | Actions 캐시가 지워짐 | 개발 PC에 백업을 복원하고 캐시를 다시 채운다 |
