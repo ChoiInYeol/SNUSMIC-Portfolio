@@ -44,6 +44,9 @@ export const clubLabel = (key: string) => labels.get(key) ?? key
 const ranked = new Map(stocksData.stocks.map((s) => [s.ticker, s]))
 /** A share's ranks and returns; undefined for one too small to be ranked. Every share has a `shareOf`. */
 export const stockOf = (ticker: string) => ranked.get(ticker)
+const LARGEST = 30 // of each market
+/** What most people type first in a search, though no club may have written about it. */
+export const largest = stocksData.stocks.filter((s) => s.size != null && s.size <= LARGEST).sort((a, b) => a.size! - b.size!).map((s) => s.ticker)
 
 const industries = new Map(marketData.industries.map((i) => [`${i.market}:${i.name}`, i]))
 const sectors = new Map(sectorsData.industries.map((i) => [`${i.market}:${i.name}`, i]))

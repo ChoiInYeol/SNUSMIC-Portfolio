@@ -1,15 +1,8 @@
 import { cn } from "@workspace/ui/lib/utils"
 
+import { STAGE_NAME, STAGE_TEXT } from "@/lib/rotation"
 import type { Stage } from "@/lib/schemas"
 
-// An industry is strong or weak (median RS against 50) and rising or falling (against a month ago). The data's own names are its keys; a reader sees these.
-export const STAGE_NAME: Record<Stage, string> = { 주도: "강세 지속", 둔화: "강세 둔화", 개선: "회복 중", 부진: "약세 지속" }
-export const STAGE_TEXT: Record<Stage, string> = {
-  주도: "강하고 더 강해지는 업종",
-  둔화: "강하지만 약해지는 업종",
-  개선: "약하지만 강해지는 업종",
-  부진: "약하고 더 약해지는 업종",
-}
 export const STAGE_FILL: Record<Stage, string> = {
   주도: "bg-primary",
   둔화: "bg-[color-mix(in_oklch,var(--primary)_45%,var(--card))]",

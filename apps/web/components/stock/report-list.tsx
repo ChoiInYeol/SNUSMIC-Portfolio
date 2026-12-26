@@ -6,9 +6,9 @@ import { Signed } from "@/components/signed"
 import { CallLegend, callScale, CallTrack } from "@/components/stock/call-track"
 import { clubLabel } from "@/lib/data"
 import { date, pct, price } from "@/lib/format"
+import type { SharePage } from "@/lib/share-page"
 
 import { ReportCard, ReportRow, ShowOnChart } from "./report-mark"
-import type { SharePage } from "./share-page"
 
 type Row = SharePage["reports"][number]
 

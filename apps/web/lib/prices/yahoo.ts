@@ -13,7 +13,7 @@ const DAY = 86_400
 
 const maybe = z.number().nullable()
 const Meta = z.object({
-  symbol: z.string(), currency: z.string().nullish(), gmtoffset: z.number(),
+  symbol: z.string(), longName: z.string().nullish(), currency: z.string().nullish(), gmtoffset: z.number(),
   regularMarketPrice: z.number().optional(), regularMarketTime: z.number().optional(),
   chartPreviousClose: z.number().nullish(), previousClose: z.number().nullish(),
 })
@@ -107,7 +107,7 @@ export async function history(ticker: string, symbol: string, since: Date): Prom
   if (!last) throw new UnknownSymbol(symbol)
   const column = (key: keyof Bar) => all.map((bar) => clean(bar[key]))
   return {
-    ticker, currency: short.meta.currency ?? long.meta.currency ?? "", price: clean(last.close),
+    ticker, name: long.meta.longName ?? null, currency: short.meta.currency ?? long.meta.currency ?? "", price: clean(last.close),
     previous: all.length > 1 ? clean(short.meta.previousClose ?? all.at(-2)!.close) : null,
     at: short.meta.regularMarketTime ?? last.day * DAY,
     day: all.map((bar) => bar.day), open: column("open"), high: column("high"), low: column("low"), close: column("close"), volume: all.map((bar) => Math.round(bar.volume)),

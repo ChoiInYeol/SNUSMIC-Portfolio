@@ -5,16 +5,13 @@ import { IndustryLink } from "@/components/market/industry-link"
 import { Signed } from "@/components/signed"
 import { WatchButton } from "@/components/watch/watch-button"
 import { date } from "@/lib/format"
+import type { SharePage } from "@/lib/share-page"
 
 import { PriceNow } from "./price-now"
-import type { SharePage } from "./share-page"
-
-const VENUE: Record<string, string> = { KS: "코스피", KQ: "코스닥" }
 
 /** What the share is, what it costs now, and whether a strategy holds it. */
 export function ShareHead({ page }: { page: SharePage }) {
-  const { share, stock, industry, strategies, reports, fund } = page, ranked = fund?.ranked
-  const venue = share.market === "US" ? "미국" : VENUE[share.symbol?.split(".").at(-1) ?? ""] ?? "국내"
+  const { share, stock, industry, strategies, reports, fund, venue } = page, ranked = fund?.ranked
   const targeted = reports.filter((r) => r.target_hit != null)
   const facts = [
     stock && { label: "RS (99가 가장 강함)", value: stock.rs, detail: `한 달 전 ${stock.rs_month_ago ?? "–"}` },

@@ -1,8 +1,9 @@
 import { RsSpread } from "@/components/market/rs-track"
-import { StageMark, STAGE_TEXT } from "@/components/market/stage"
+import { StageMark } from "@/components/market/stage"
 import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
 import { num } from "@/lib/format"
+import { STAGE_TEXT } from "@/lib/rotation"
 import type { Industry, Stock } from "@/lib/schemas"
 
 /** How the share's industry does, where the share stands in it, and its strongest others. */

@@ -5,11 +5,11 @@ import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { memo, useEffect, useMemo, useRef, useState } from "react"
 
-import { STAGE_COLOR, STAGE_NAME, STAGE_TEXT } from "@/components/market/stage"
+import { STAGE_COLOR } from "@/components/market/stage"
 import { WeekSlider } from "@/components/market/week-slider"
 import { date, num } from "@/lib/format"
 import { between, pathOf, placeLabels, shortName, sizeOf, trail, xOf, yOf, type Point, type Side } from "@/lib/industry-map"
-import { dayText, framesOf, MARKET_NAME, type Frame, type Move, type Rotation, type RotationRow } from "@/lib/rotation"
+import { dayText, framesOf, MARKET_NAME, STAGE_NAME, STAGE_TEXT, type Frame, type Move, type Rotation, type RotationRow } from "@/lib/rotation"
 import type { Stage } from "@/lib/schemas"
 
 const TRAIL = 8 // weeks behind the chosen industry

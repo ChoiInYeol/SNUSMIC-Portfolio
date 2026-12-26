@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { cn } from "@workspace/ui/lib/utils"
 
-import { StageDot, STAGE_NAME, STAGE_TEXT } from "@/components/market/stage"
+import { StageDot } from "@/components/market/stage"
 import { industryPath } from "@/lib/links"
+import { STAGE_NAME, STAGE_TEXT } from "@/lib/rotation"
 import type { Market, Stage } from "@/lib/schemas"
 
 /** An industry's name with a dot for its stage, opening the industry's page. */

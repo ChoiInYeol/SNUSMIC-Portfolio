@@ -13,14 +13,13 @@ export function rangesFor(dates: string[]): RangeKey[] {
   return RANGES.filter((r) => r.key === "ALL" || (r.days < span * 0.95 && dates.length - startOf(dates, r.key) >= 8)).map((r) => r.key)
 }
 
-/** Index of the first date inside the range that ends with the last date. */
-export function startOf(dates: string[], key: RangeKey): number {
-  const { days } = RANGES.find((r) => r.key === key)!
-  if (days === Infinity) return 0
+/** Index of the first date of the last so many days. */
+export function startIn(dates: string[], days: number): number {
   const from = Date.parse(dates.at(-1)!) - days * DAY
-  const at = dates.findIndex((d) => Date.parse(d) >= from)
-  return at < 0 ? 0 : at
+  return Math.max(0, dates.findIndex((d) => Date.parse(d) >= from))
 }
+/** Index of the first date inside the range that ends with the last date. */
+export const startOf = (dates: string[], key: RangeKey) => startIn(dates, RANGES.find((r) => r.key === key)!.days)
 
 /** From how many years on a change is given as a yearly rate. */
 export const A_YEAR = 0.95

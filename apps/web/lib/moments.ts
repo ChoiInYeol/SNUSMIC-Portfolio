@@ -13,7 +13,12 @@ export const monthDay = (day: string) => day.slice(5).replace("-", ".")
 const weekday = (day: string) => "일월화수목금토"[new Date(day).getUTCDay()]!
 /** 12.30(수) */
 export const dayText = (day: string) => `${monthDay(day)}(${weekday(day)})`
-/** The market's own calendar day at a moment, given in seconds as quotes have it. */
+/** A moment on Korea's clock, given in seconds as quotes have it: "12.26 13:31". */
+export function momentText(seconds: number): string {
+  const { day, minute } = localTime("KR", new Date(seconds * 1000))
+  return `${monthDay(day)} ${clock(minute)}`
+}
+/** The market's own calendar day at such a moment. */
 export const dayOf = (market: Market, seconds: number) => localTime(market, new Date(seconds * 1000)).day
 
 /** Whether the session of `day` is behind us, and with it a trade meant for its open. */
@@ -59,7 +64,7 @@ export function stampOf(market: Market, seconds: number, now: Date): { live: boo
     const at = `${place} ${clock(korea.minute)}`
     return market === "KR" ? { live: true, text: `${at}, 20분 지연`, short: `${place} 20분 지연` } : { live: true, text: at, short: `${place} 실시간` }
   }
-  const last = seconds * 1000 >= closing(market, day) ? `${place} ${monthDay(day)} 종가` : `${place} ${monthDay(korea.day)} ${clock(korea.minute)}`
+  const last = seconds * 1000 >= closing(market, day) ? `${place} ${monthDay(day)} 종가` : `${place} ${momentText(seconds)}`
   const today = hoursOf(market, here.day)
   if (!today && !isWeekend(here.day)) return { live: false, text: `${last}, 휴장`, short: `${place} 휴장` }
   if (market === "KR" && today && day !== here.day && here.minute >= today.open && here.minute < today.open + PATIENT) {

@@ -16,6 +16,14 @@ export const dayText = (day: string) => `${Number(day.slice(5, 7))}월 ${Number(
 
 /** naver-stock names a stage the same way: where nothing moved, a strong industry still leads and a weak one still trails. */
 export const stageOf = (rs: number, change: number): Stage => (rs >= 50 ? (change >= 0 ? "주도" : "둔화") : change > 0 ? "개선" : "부진")
+/** What a reader sees for the data's own names. */
+export const STAGE_NAME: Record<Stage, string> = { 주도: "강세 지속", 둔화: "강세 둔화", 개선: "회복 중", 부진: "약세 지속" }
+export const STAGE_TEXT: Record<Stage, string> = {
+  주도: "강하고 더 강해지는 업종",
+  둔화: "강하지만 약해지는 업종",
+  개선: "약하지만 강해지는 업종",
+  부진: "약하고 더 약해지는 업종",
+}
 
 export type RotationRow = {
   name: string

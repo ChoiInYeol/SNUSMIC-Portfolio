@@ -14,12 +14,12 @@ import { CHART_HEIGHT } from "@/components/stock/price-chart"
 import { ReportList } from "@/components/stock/report-list"
 import { RsHistory } from "@/components/stock/rs-history"
 import { ShareHead } from "@/components/stock/share-head"
-import { sharePage } from "@/components/stock/share-page"
-import { hasStanding, Standing } from "@/components/stock/standing"
+import { Standing } from "@/components/stock/standing"
 import { Remember } from "@/components/watch/remember"
 import { shareOf } from "@/lib/data"
 import { industryPath, stockPath } from "@/lib/links"
 import { MARKET_NAME, RS_TEXT } from "@/lib/rotation"
+import { sharePage } from "@/lib/share-page"
 
 const PERIODS = [
   { label: "12개월", rs: "rs_12m", change: "return_12m" },
@@ -59,7 +59,7 @@ async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) 
     if (code !== asked && shareOf(code)) permanentRedirect(stockPath(code))
     notFound()
   }
-  const { share, stock, industry, reports, rsHistory, sector } = page
+  const { share, stock, places, industry, reports, rsHistory, sector } = page
   const { market, ticker, name } = share
   // The browser asks for the bars while the page's code still loads.
   if (share.symbol) preload(`/api/prices/${encodeURIComponent(ticker)}`, { as: "fetch", crossOrigin: "anonymous" })
@@ -99,11 +99,11 @@ async function Stock({ params }: Pick<PageProps<"/stocks/[ticker]">, "params">) 
         </Section>
       )}
 
-      {stock && (hasStanding(stock) || industry) && (
+      {stock && (places.length > 0 || industry) && (
         <div className="mt-12 grid items-start gap-x-12 gap-y-12 md:grid-cols-2">
-          {hasStanding(stock) && (
+          {places.length > 0 && (
             <Section id="standing" title="시장에서의 순위" description={`시가총액이 큰 ${MARKET_NAME[market]} 종목들과 비교했습니다.`}>
-              <Standing stock={stock} smallest={page.smallest} />
+              <Standing places={places} />
             </Section>
           )}
           {industry && (

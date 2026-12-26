@@ -1,7 +1,9 @@
+import { lookOf } from "../../components/strategy/lines.ts"
 import { krw } from "../format.ts"
-import { SITE } from "../links.ts"
 import { chanceText, LONGEST, oddsOf, USUAL, type MonthLine, type Plan } from "../odds.ts"
 import { amountText, parseAmount } from "../sizing.ts"
+import { STRATEGIES, type StrategyKey } from "../strategies.ts"
+import type { Bar, Card } from "./card.ts"
 
 const ASKED = "예: /odds 3000만 월 200만 10억 10년\n순서대로 지금 가진 돈, 매월 넣을 돈, 목표 금액, 기간입니다."
 const UNREAD = `금액이나 기간을 읽지 못했습니다. 금액은 1,000억원까지, 기간은 1년에서 ${LONGEST}년까지 계산합니다.`
@@ -53,19 +55,26 @@ export function readPlan(text: string): Plan | null {
   return plan.goal >= LEAST_GOAL ? plan : null
 }
 
-/** The chance to reach a sum with each strategy and each index, in words. */
-export function oddsText(query: string, lines: MonthLine[]): string {
+/** The chance to reach a sum with each strategy and each index; words alone when it cannot be counted. */
+export function oddsAnswer(query: string, lines: MonthLine[]): { card: Card } | { text: string } {
   const plan = readPlan(query)
-  if (!plan) return `${UNREAD}\n\n${ASKED}`
-  const { start, monthly, goal, years } = plan, asked = `처음 ${amountText(start)}, 매월 ${amountText(monthly)}, 목표 ${amountText(goal)}, ${years}년`
-  if (start >= goal) return `${asked}\n처음에 넣는 돈이 이미 목표 금액만큼 됩니다. 목표를 더 크게 적어 주세요.\n\n${ASKED}`
-  const odds = oddsOf(lines, plan)
-  return [
-    `${years}년 안에 ${amountText(goal)}에 닿을 확률`, `처음 ${amountText(start)}, 매월 ${amountText(monthly)}. 넣는 돈은 모두 ${amountText(start + 12 * years * monthly)}`, "",
-    ...lines.flatMap(({ key, name }) => {
-      const [same, half, none] = odds[key]!, usual = half ?? same!
-      return [`${name}: ${chanceText(usual.reached)}`, ...(none ? [`  지수보다 더 번 폭이 그대로면 ${chanceText(same!.reached)}, 없으면 ${chanceText(none.reached)}`] : []), `  ${years}년 뒤 보통 ${krw(usual.mid)}, 운이 나쁘면 ${krw(usual.low)}`]
-    }), "",
-    "두 전략의 첫 숫자는 지수보다 더 번 폭이 앞으로 절반으로 줄 때입니다. 2020년부터의 월별 수익률을 무작위로 이어 붙이고 세금을 뺀 계산입니다.", ...(query ? [] : ["", ASKED]), `${SITE}/strategy/goal`,
-  ].join("\n")
+  if (!plan) return { text: `${UNREAD}\n\n${ASKED}` }
+  const { start, monthly, goal, years } = plan, given = `처음 ${amountText(start)}, 매월 ${amountText(monthly)}`
+  if (start >= goal) return { text: `${given}, 목표 ${amountText(goal)}, ${years}년\n처음에 넣는 돈이 이미 목표 금액만큼 됩니다. 목표를 더 크게 적어 주세요.\n\n${ASKED}` }
+  const odds = oddsOf(lines, plan), title = `${years}년 안에 ${amountText(goal)}에 닿을 확률`
+  const bars = lines.map(({ key, name: short }): Bar => {
+    const [same, half, none] = odds[key]!, usual = half ?? same!
+    return {
+      name: key in STRATEGIES ? STRATEGIES[key as StrategyKey].name : short, color: lookOf({ key }).color, value: chanceText(usual.reached), at: usual.reached, ...(half ? { most: same!.reached } : {}),
+      note: `${none ? `지수보다 더 번 폭이 그대로면 ${chanceText(same!.reached)}, 없으면 ${chanceText(none.reached)}. ` : ""}${years}년 뒤 보통 ${krw(usual.mid)}, 운이 나쁘면 ${krw(usual.low)}`,
+    }
+  })
+  return { card: {
+    title, sub: `${given}. 넣는 돈은 모두 ${amountText(start + 12 * years * monthly)}`,
+    blocks: [{ kind: "bars", bars }, { kind: "text", tone: "quiet", lines: [
+      "두 전략의 큰 숫자는 지수보다 더 번 폭이 앞으로 절반으로 줄 때입니다. 2020년부터의 월별 수익률을 무작위로 이어 붙이고 세금을 뺀 계산입니다.",
+      ...(query ? [] : ["다른 금액은 /odds 3000만 월 200만 10억 10년처럼 지금 가진 돈, 매월 넣을 돈, 목표 금액, 기간을 적어 주세요."]),
+    ] }],
+    caption: [title, given, ...bars.map((b) => `${b.name} ${b.value}`)],
+  } }
 }

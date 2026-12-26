@@ -9,8 +9,7 @@ import { localTime } from "@/lib/prices/session"
 import { usePastPrices } from "@/lib/prices/use-history"
 import { useQuote } from "@/lib/prices/use-quote"
 import type { Market } from "@/lib/schemas"
-
-import type { SharePage } from "./share-page"
+import type { SharePage } from "@/lib/share-page"
 
 const isOld = (at: number) => Date.now() / 1000 - at > 5 * 86_400 // halted, or no longer traded
 

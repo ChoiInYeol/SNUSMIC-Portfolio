@@ -15,6 +15,7 @@ export const QuotesSchema = z.object({ quotes: z.record(z.string(), QuoteSchema)
 /** What /api/prices/[ticker] answers: daily bars adjusted for splits, oldest first, as columns. The last bar may be a session in progress. */
 export const HistorySchema = z.object({
   ticker: z.string(),
+  name: z.string().nullable(), // as the source calls it: the bot shows it for a code the site does not know
   currency: z.string(),
   price: num,
   previous: num.nullable(),

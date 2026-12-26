@@ -49,6 +49,7 @@ def test_setup_uses_production_only_secrets_and_registers_after_a_verified_deplo
     register = next(i for i, (url, _) in enumerate(calls) if url.endswith("setWebhook"))
     assert probe < register
     assert calls[register][1]["json"]["max_connections"] == 1
+    assert calls[register][1]["json"]["allowed_updates"] == ["message", "callback_query"], "without the second no button under a picture works"
     menus = [kw["json"] for url, kw in calls if url.endswith("setMyCommands")]
     assert not any(c["command"] == "refresh" for c in menus[0]["commands"])
     assert menus[1]["scope"] == {"type": "chat", "chat_id": "123"}

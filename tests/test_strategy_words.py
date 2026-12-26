@@ -1,5 +1,4 @@
 """What the site and the bot say about the followed strategies is what their files do."""
-import re
 
 from verdict import lake
 from verdict.backtest import allweather
@@ -7,7 +6,7 @@ from verdict.factory import live
 from verdict.factory.followed import DUAL, FOLLOWED, TOP3
 from verdict.factory.spec import REWEIGHT
 from verdict.site.catalog import STRATEGIES
-from verdict.telegram import orders, webhook
+from verdict.telegram import orders
 
 WEB = lake.ROOT / "apps" / "web" / "lib"
 TEXT = (WEB / "strategies.ts").read_text(encoding="utf-8")
@@ -45,9 +44,3 @@ def test_the_rule_of_dual_momentum():
 def test_the_evening_message_and_the_bot_share_their_sentences():
     said = (WEB / "todo.ts").read_text(encoding="utf-8")
     assert all(text in said for text in (orders.TRADED, orders.KEPT, orders.UNRANKED))
-
-
-def test_every_command_of_the_menu_is_one_the_bot_knows():
-    helped = (WEB / "telegram" / "bot.ts").read_text(encoding="utf-8")
-    named = set(re.findall(r'"/([a-z0-9]+) ', helped)) | {f.key for f in FOLLOWED}
-    assert {c["command"] for c in webhook.ADMIN_COMMANDS} - {"help"} == named and "/${key} " in helped

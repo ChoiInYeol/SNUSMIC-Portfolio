@@ -4,13 +4,12 @@ import { Suspense } from "react"
 import { SearchButton } from "@/components/search/search-button"
 import { CurrentMenu, Menu } from "@/components/site-menu"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { clubsData, stocksData } from "@/lib/data"
+import { clubsData, largest } from "@/lib/data"
 import { marks } from "@/lib/marks"
 
-const LARGEST = 30 // of each market: what most people type first, though no club may have written about it
 const SEARCH = {
   tags: Object.fromEntries([...[...marks.waiting].map((ticker) => [ticker, "매수 대기"]), ...[...marks.held].map((ticker) => [ticker, "전략 보유"])]) as Record<string, string>,
-  large: stocksData.stocks.filter((s) => s.size != null && s.size <= LARGEST).sort((a, b) => a.size! - b.size!).map((s) => s.ticker),
+  large: largest,
   clubs: clubsData.clubs.map((club) => ({ href: `/clubs/${club.key}`, name: club.label, note: `리포트 ${club.total_reports}건` })),
 }
 

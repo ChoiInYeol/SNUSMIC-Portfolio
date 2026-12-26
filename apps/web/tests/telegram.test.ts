@@ -2,13 +2,20 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 
-import { help, dispatchScheduled, requestRefresh, roleFor, secretMatches, splitTelegram, type TelegramUpdate } from "../lib/telegram/bot.ts"
-import { oddsText, readPlan } from "../lib/telegram/odds.ts"
-import { endedText, keyboard, orderCaption, orderSheet, readMessage, sheetText, stockCard, todayText } from "../lib/telegram/orders.ts"
+import type { History } from "../lib/prices/contract.ts"
 import { monthsOf, USUAL } from "../lib/odds.ts"
-import { IdeasSchema, ReportsSchema, StocksSchema } from "../lib/schemas.ts"
+import { IdeasSchema, NavSchema, UniverseSchema } from "../lib/schemas.ts"
+import { indexOf } from "../lib/search.ts"
+import type { SharePage } from "../lib/share-page.ts"
 import { amountText, order, parseAmount } from "../lib/sizing.ts"
 import { KEYS, STRATEGIES } from "../lib/strategies.ts"
+import { bookCards } from "../lib/telegram/book.ts"
+import { help, dispatchScheduled, messageOf, requestRefresh, roleFor, secretMatches, splitTelegram, type TelegramUpdate } from "../lib/telegram/bot.ts"
+import { LONG, wordsOf } from "../lib/telegram/card.ts"
+import { oddsAnswer, readPlan } from "../lib/telegram/odds.ts"
+import { endedText, keyboard, readMessage, sheetCard, todayCard } from "../lib/telegram/orders.ts"
+import { roundSteps, timeSteps } from "../lib/telegram/scale.ts"
+import { rangeOf, seek, shareCard, trendText } from "../lib/telegram/share.ts"
 import { UNRANKED } from "../lib/todo.ts"
 
 const config = { secret: "s", chatId: "123", userId: "123", allowedChatIds: ["-1001"], githubToken: "t", repository: "owner/repo" }
@@ -16,20 +23,28 @@ const update = (text = "/status", user = 123, chat = 123, type = "private"): Tel
   update_id: 456,
   message: { message_id: 7, date: Math.floor(Date.now() / 1000), text, from: { id: user, is_bot: false }, chat: { id: chat, type } },
 })
+const role = (asked: TelegramUpdate) => { const message = messageOf(asked); return message ? roleFor(message, config) : null }
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status })
 
 test("only the owner administers; allowed groups read; strangers and forwards are ignored", () => {
   assert.ok(secretMatches("secret", "secret"))
   assert.ok(!secretMatches("secret", null) && !secretMatches("secret", "wrong"))
-  assert.equal(roleFor(update(), config), "admin")
-  assert.equal(roleFor(update("/status", 999, -1001, "supergroup"), config), "member")
-  assert.equal(roleFor(update("/status", 999, 999), config), null)
+  assert.equal(role(update()), "admin")
+  assert.equal(role(update("/status", 999, -1001, "supergroup")), "member")
+  assert.equal(role(update("/status", 999, 999)), null)
   const forwarded = update()
   forwarded.message!.forward_origin = { type: "user" }
-  assert.equal(roleFor(forwarded, config), null)
+  assert.equal(role(forwarded), null)
   assert.ok(!help("member", true).includes("/refresh") && help("admin", true).includes("/refresh"))
-  assert.ok(["/today", "/buy", "/top3", "/dual", "/odds", "/stock"].every((command) => help("member", false).includes(command)))
+  assert.ok(["/today", "/portfolio", "/stock", "/buy", "/top3", "/dual", "/odds"].every((command) => help("member", false).includes(command)))
   assert.ok(help("member", true).includes("명령 없이") && !help("member", false).includes("명령 없이"), "in a room only commands are read")
+})
+
+test("a pressed button asks for the one who pressed it, and only for a share", () => {
+  const press = (data: string, user = 123, chat = 123, type = "private"): TelegramUpdate => ({ update_id: 457, callback_query: { id: "9", from: { id: user, is_bot: false }, data, message: { message_id: 8, date: 1, chat: { id: chat, type }, from: { id: 5, is_bot: true } } } })
+  assert.equal(messageOf(press("/stock NVDA 5년"))?.text, "/stock NVDA 5년")
+  assert.deepEqual([role(press("/stock NVDA")), role(press("/stock NVDA", 999, -1001, "supergroup")), role(press("/stock NVDA", 999, 999))], ["admin", "member", null])
+  assert.deepEqual([messageOf(press("/refresh")), messageOf(press("/chatid")), messageOf(press("3000만"))], [undefined, undefined, undefined])
 })
 
 test("a long reply is cut into messages Telegram takes, and none is lost", () => {
@@ -65,10 +80,9 @@ test("each scheduled job starts its own workflow", async () => {
 
 const ideas = IdeasSchema.parse(JSON.parse(readFileSync(new URL("../data/ideas.json", import.meta.url), "utf8")))
 const strategies = KEYS.map((key) => ({ key, ...STRATEGIES[key], ...ideas.strategies[key] })), [top3, dual] = [strategies[0]!, strategies[1]!]
-const reports = ReportsSchema.parse(JSON.parse(readFileSync(new URL("../data/reports.json", import.meta.url), "utf8"))).reports
-const stocks = StocksSchema.parse(JSON.parse(readFileSync(new URL("../data/stocks.json", import.meta.url), "utf8"))).stocks
+const nav = NavSchema.parse(JSON.parse(readFileSync(new URL("../data/nav.json", import.meta.url), "utf8")))
 const now = new Date(Date.parse(`${ideas.as_of}T10:00:00Z`)), long = new Date(now.getTime() + 60 * 86_400_000) // the evening of the data, and long after the updates have ended
-const shelf = { reports, stocks, strategies, usdkrw: ideas.usdkrw, now, clubLabel: (key: string) => key }
+const FLAWS = /[—·]|NaN|undefined|null|false|Infinity/
 
 test("amounts are read the way people write them, and read back", () => {
   const cases: [string, number | null][] = [["3000만", 3e7], ["3천만원", 3e7], ["1억 5천", 1.5e8], ["1.5억", 1.5e8], ["30,000,000원", 3e7], ["3000", 3e7],
@@ -85,15 +99,18 @@ test("a message is a command, a button, an amount or a share", () => {
   assert.deepEqual(read("듀얼 모멘텀 3,000만원"), ["/dual", 3e7, "", false])
   assert.deepEqual(read("3000만"), ["/buy", 3e7, "", false]) // every strategy
   // Buttons and commands of earlier versions still answer.
-  for (const old of ["보유 종목과 수량 3,000만원", "보유와 수량 3,000만원", "매수 후보 3,000만원", "모델 비중 3,000만원", "모델 보유", "살 종목 3,000만원", "/follow 3000만", "/holdings", "/picks", "/buy"]) assert.equal(read(old)?.[0], "/buy", old)
-  for (const old of ["매매 대기", "현황", "/trades", "/signals", "/status"]) assert.equal(read(old)?.[0], "/today", old)
+  for (const old of ["보유 종목과 수량 3,000만원", "보유와 수량 3,000만원", "매수 후보 3,000만원", "살 종목 3,000만원", "/follow 3000만", "/picks", "/buy"]) assert.equal(read(old)?.[0], "/buy", old)
+  for (const old of ["포폴", "포트폴리오", "내 보유", "모델 비중 3,000만원", "모델 보유", "현황", "/holdings", "/status", "/trades"]) assert.equal(read(old)?.[0], "/portfolio", old)
+  for (const old of ["매매 대기", "/signals"]) assert.equal(read(old)?.[0], "/today", old)
   assert.deepEqual(read("/dual text"), ["/dual", null, "", true])
   assert.deepEqual(read("/odds 3000만 월 200만 10억 6년"), ["/odds", null, "3000만 월 200만 10억 6년", false])
   assert.deepEqual(read("SK 하이닉스 1억 5천"), ["/stock", 1.5e8, "SK 하이닉스", false])
   assert.deepEqual([read("/stock 005930"), read("005930"), read("삼성전자 텍스트")], [["/stock", null, "005930", false], ["/stock", null, "005930", false], ["/stock", null, "삼성전자", true]])
   assert.deepEqual(read("/top3 많이"), ["/top3", null, "많이", false]) // no amount: the words are left, and the bot says so
   assert.equal(read("점심 뭐 먹지", false), null)
-  assert.deepEqual(keyboard(3e7).keyboard.flat().map((button) => read(button.text)), [["/today", null, "", false], ["/top3", 3e7, "", false], ["/dual", 3e7, "", false]])
+  assert.deepEqual([read("S&P 500"), read("/stock KODEX 200 3000만"), read("/stock 나스닥 100 5년")], [["/stock", null, "S&P 500", false], ["/stock", 3e7, "KODEX 200", false], ["/stock", null, "나스닥 100 5년", false]])
+  assert.deepEqual([read("/stock 005930 5년 3,000만원"), read("종목 분석"), read("종목 분석 삼성전자")], [["/stock", 3e7, "005930 5년", false], ["/stock", null, "", false], ["/stock", null, "삼성전자", false]])
+  assert.deepEqual(keyboard(3e7).keyboard.flat().map((button) => read(button.text)), [["/today", null, "", false], ["/portfolio", null, "", false], ["/top3", 3e7, "", false], ["/dual", 3e7, "", false], ["/stock", null, "", false], ["/odds", null, "", false]])
 })
 
 test("share counts fit the money, and every line of a sheet can be read", () => {
@@ -101,10 +118,10 @@ test("share counts fit the money, and every line of a sheet can be read", () => 
   assert.deepEqual([kr.shares, kr.cost_krw], [99, 992_970])
   assert.equal(order({ market: "US", price: 5000 }, 5, 10_000_000, 1400).shares, 0)
   for (const s of strategies) for (const capital of [1e6, 3e7, 1e9]) {
-    const sheet = orderSheet(capital, s, ideas.usdkrw, now)
-    assert.equal(sheet.rows.length, s.items.length)
-    assert.ok(sheet.rows.reduce((sum, r) => sum + r.cost_krw, 0) <= capital)
-    assert.doesNotMatch(sheetText(sheet), /[—·]|NaN|undefined|null|false/)
+    const card = sheetCard(capital, true, s, ideas.usdkrw, now), text = wordsOf(card)
+    assert.equal(card.blocks.reduce((sum, block) => sum + (block.kind === "table" ? block.rows.length : 0), 0), s.items.length)
+    assert.ok(Number(/매수 금액 ([\d,]+)원/.exec(text)![1]!.replaceAll(",", "")) <= capital)
+    assert.doesNotMatch(`${card.caption} ${text}`, FLAWS)
   }
 })
 
@@ -114,64 +131,110 @@ const evening = new Date("2026-12-28T19:10:00+09:00")
 
 test("the sheet of dual momentum tells what to trade, what each index means and which shares come next in each country", () => {
   const [kr, us] = dual.trend!.markets
-  const sheet = orderSheet(3e7, {
+  const text = wordsOf(sheetCard(3e7, true, {
     ...dual, as_of: "2026-12-28", next: "2026-12-30", items: [share], waiting: [named("모더나"), named("삼성전자", { market: "KR" })], news: "자금의 4분의 1을 새로 판단했습니다.",
     trades: [{ market: "US", day: "2026-12-28", lines: ["새로 살 종목: 엔비디아"], sell: [], buy: ["NVDA"] }, { market: "KR", day: "2026-12-29", lines: ["팔 종목: 한화"], sell: ["000880"], buy: [] }],
     trend: { ...dual.trend!, markets: [{ ...kr!, up: false, gap: -12.9, as_of: "2026-12-28" }, { ...us!, up: true, gap: 2.4, as_of: "2026-12-24" }] },
-  }, 1400, evening)
-  assert.deepEqual(sheet.todo, ["미국 오늘 23:30에 시가로 사고팝니다.", "새로 살 종목: 엔비디아", "국내 내일 09:00에 시가로 사고팝니다.", "팔 종목: 한화"])
-  assert.deepEqual(sheet.how, [
+  }, 1400, evening))
+  assert.ok(text.includes([
+    "미국 오늘 23:30에 시가로 사고팝니다.", "새로 살 종목: 엔비디아", "국내 내일 09:00에 시가로 사고팝니다.", "팔 종목: 한화",
     "매매 뒤 보유: 미국 종목 25%", "코스피가 100일선보다 12.9% 낮아 국내 종목은 사지 않습니다.", "S&P 500이 100일선보다 2.4% 높아 미국 종목을 보유합니다.", "자금의 4분의 1을 새로 판단했습니다.", "다음 판단일: 12.30(수), 결과는 그날 저녁",
-  ])
-  assert.deepEqual(sheet.notes.slice(1, 3), ["코스피가 100일선보다 높아지면 살 국내 종목: 삼성전자", "다음에 살 미국 종목: 모더나"])
-  assert.equal(sheet.rows[0]!.note, "비중 25%, RS 99, S&P 500, 나스닥 100")
+  ].join("\n")), text)
+  assert.ok(text.includes("코스피가 100일선보다 높아지면 살 국내 종목: 삼성전자\n다음에 살 미국 종목: 모더나") && text.includes("\n  RS 99, S&P 500, 나스닥 100"), text)
 })
 
 test("the sheet of the three strongest goes by rank and names what has slipped", () => {
-  const quiet = { ...top3, as_of: "2026-12-24", next: "2026-12-31", trades: [], news: null, items: [share, named("옥타", { rank: 8 })], waiting: [named("모더나", { rank: 2 })] }, sheet = orderSheet(3e7, quiet, 1400, evening)
-  assert.deepEqual(sheet.todo, ["지금은 사고팔 것이 없습니다."])
-  assert.deepEqual(sheet.how, ["지금 6위 밖에 있는 종목: 옥타(8위). 판단일에도 그러면 팝니다.", "다음 판단일: 12.31(목), 결과는 01.01(금) 저녁"])
-  assert.equal(sheet.rows[1]!.note, "비중 25%, 지금 8위, S&P 500, 나스닥 100")
-  assert.ok(sheet.notes[0]!.startsWith("수량은 지금 시작할 때 살 수량입니다.") && sheet.notes.includes("다음 순위: 2위 모더나") && !sheet.notes.some((note) => note.startsWith("RS")))
+  const quiet = { ...top3, as_of: "2026-12-24", next: "2026-12-31", trades: [], news: null, items: [share, named("옥타", { rank: 8 })], waiting: [named("모더나", { rank: 2 })] }, text = wordsOf(sheetCard(3e7, true, quiet, 1400, evening))
+  assert.ok(text.includes("지금은 사고팔 것이 없습니다.\n지금 6위 밖에 있는 종목: 옥타(8위). 판단일에도 그러면 팝니다.\n다음 판단일: 12.31(목), 결과는 01.01(금) 저녁"), text)
+  assert.ok(text.includes("\n  지금 8위, S&P 500, 나스닥 100") && text.includes("수량은 지금 시작할 때 살 수량입니다.") && text.includes("다음 순위: 2위 모더나") && !text.includes("RS"), text)
   // The evening the ranks could not be counted, and the one on which the next decision should have come.
-  const blind = orderSheet(3e7, { ...quiet, items: [named("옥타", { rank: undefined })], waiting: [] }, 1400, evening)
-  assert.ok(blind.notes.includes(UNRANKED) && !sheetText(blind).includes("팝니다"), sheetText(blind))
-  const overdue = orderSheet(3e7, quiet, 1400, new Date("2027-01-01T22:00:00+09:00"))
-  assert.match(overdue.todo.join(), /^12\.31\(목\) 종가로 한 판단이 아직 올라오지 않았습니다\. 사고팔 종목이 있을 수 있습니다\./)
-  assert.doesNotMatch(sheetText(overdue), /사고팔 것이 없습니다|다음 판단일/)
+  const blind = wordsOf(sheetCard(3e7, true, { ...quiet, items: [named("옥타", { rank: undefined })], waiting: [] }, 1400, evening))
+  assert.ok(blind.includes(UNRANKED) && !blind.includes("팝니다"), blind)
+  const overdue = sheetCard(3e7, true, quiet, 1400, new Date("2027-01-01T22:00:00+09:00"))
+  assert.match(overdue.caption[1]!, /^12\.31\(목\) 종가로 한 판단이 아직 올라오지 않았습니다\. 사고팔 종목이 있을 수 있습니다\./)
+  assert.doesNotMatch(wordsOf(overdue), /사고팔 것이 없습니다|다음 판단일/)
 })
 
-test("today's answer names both strategies and what each asks for", () => {
+test("today's card names both strategies and what each asks for", () => {
   const buys = { market: "US" as const, day: "2026-12-28", lines: ["새로 살 종목: 모더나"], sell: [], buy: ["MRNA"] }
-  const text = todayText([{ ...top3, as_of: "2026-12-24", next: "2026-12-31", trades: [buys] }, { ...dual, as_of: "2026-12-28", next: "2026-12-30", trades: [] }], evening)
-  assert.ok(text.includes(`[${STRATEGIES.top3.name}]\n미국 오늘 23:30에 시가로 사고팝니다.\n새로 살 종목: 모더나\n매매 뒤 보유: `) && text.includes(`[${STRATEGIES.dual.name}]\n지금은 사고팔 것이 없습니다.\n보유: `), text)
-  assert.doesNotMatch(text, /[—·]|NaN|undefined|null|false/)
-  assert.match(todayText(strategies, long), /갱신이 끝났습니다[^]*갱신이 끝났습니다/)
+  const card = todayCard([{ ...top3, as_of: "2026-12-24", next: "2026-12-31", trades: [buys] }, { ...dual, as_of: "2026-12-28", next: "2026-12-30", trades: [] }], evening), text = wordsOf(card)
+  assert.deepEqual(card.caption, ["오늘 할 일", `${STRATEGIES.top3.name}: 매매 있음`, "미국 오늘 23:30에 시가로 사고팝니다.", "새로 살 종목: 모더나", `${STRATEGIES.dual.name}: 매매 없음`])
+  assert.ok(text.includes(`[${STRATEGIES.top3.name}] 매매 있음\n미국 오늘 23:30에 시가로 사고팝니다.\n새로 살 종목: 모더나\n`) && text.includes(`[${STRATEGIES.dual.name}] 매매 없음\n보유: `), text)
+  assert.doesNotMatch(text, FLAWS)
+  assert.match(wordsOf(todayCard(strategies, long)), /갱신 끝남[^]*갱신이 끝났습니다[^]*갱신이 끝났습니다/)
 })
 
 test("a list that is late says so, and one whose updates have ended gives no share counts", () => {
-  const s = { ...dual, as_of: "2026-12-24", next: "2026-12-30", trades: [] }, on = (text: string) => orderCaption(3e7, true, s, new Date(`${text}:00+09:00`))
+  const s = { ...dual, as_of: "2026-12-24", next: "2026-12-30", trades: [] }, on = (text: string, given = true) => sheetCard(3e7, given, s, 1400, new Date(`${text}:00+09:00`)).caption.join("\n")
   assert.ok(on("2026-12-28T22:00").includes("갱신이 늦어지고 있습니다.") && on("2026-12-30T22:00").includes("사고팔 종목이 있을 수 있습니다."))
   assert.ok(!on("2026-12-28T19:00").includes("종가까지"))
-  assert.ok(orderCaption(1e8, false, s, now).includes("/dual 3000만처럼") && !on("2026-12-28T19:00").includes("/dual 3000만"), "another amount is offered when none was named")
+  assert.ok(on("2026-12-28T19:00", false).includes("/dual 3000만처럼") && !on("2026-12-28T19:00").includes("/dual 3000만"), "another amount is offered when none was named")
   for (const s of strategies) {
     assert.match(endedText(s), /갱신이 끝났습니다/)
     assert.doesNotMatch(endedText(s), /\d주/)
-    assert.doesNotMatch(stockCard(s.items[0]!.ticker, 3e7, { ...shelf, now: long }), /이면 [\d,]+주/)
   }
 })
 
-test("a share is found by code or name, says what either strategy does with it, and an unclear name asks back", () => {
-  const first = reports[0]!
-  assert.ok(stockCard(first.ticker, null, shelf).includes(`/stocks/${first.ticker}`))
-  assert.match(stockCard("삼성", null, shelf), /^종목을 골라[^]*삼성전자 005930/)
-  assert.ok(stockCard("없는회사", null, shelf).includes("없습니다"))
-  const both = { ...shelf, strategies: [{ ...top3, items: [share], trades: [] }, { ...dual, waiting: [share], trades: [] }] }
-  assert.match(stockCard("NVDA", 3e7, both), /상위 3종목 전략이 보유한 종목입니다\. 지금 1위입니다\. 비중 25%, 3,000만원이면 [\d,]+주[^]*듀얼 모멘텀 전략의 매수 대기 종목입니다\. .*순서대로 삽니다\./)
-  assert.doesNotMatch(stockCard("NVDA", 3e7, { ...both, now: long }), /매수 대기/)
+const quote = (price: number, previous: number) => ({ price, previous, at: Date.parse("2026-12-28T21:00:00Z") / 1000, day: [] })
+
+test("the portfolio carries each share's return on to the price now, and says so when there is none", () => {
+  const held = { market: "US" as const, ticker: "NVDA", name: "엔비디아", listed: "2026-12-19", status: "held" as const, entry_date: "2026-12-21", exit_date: null, return_pct: 10, index_pct: 1 }
+  const sold = { ...held, ticker: "INTC", name: "인텔", status: "sold" as const, entry_date: "2026-12-07", exit_date: "2026-12-21", return_pct: -4.2 }
+  const s = { ...top3, as_of: "2026-12-24", next: "2026-12-31", trades: [], items: [{ ...share, weight_pct: 100 }], record: { ...top3.record, picks: [held, sold] } }, at = new Date("2026-12-29T08:00:00+09:00")
+  const [card] = bookCards(s, nav, { NVDA: quote(110, 100), USDKRW: quote(1400, 1400) }, 1400, at), text = wordsOf(card!)
+  assert.deepEqual([card!.aside!.figure.text, card!.caption[1]], ["+10.00%", "하루 수익률 +10.00%"])
+  assert.ok(text.includes("엔비디아: 비중 100%, 현재가 $110.00, 하루 +10.0%, 산 뒤 +21.0%\n  지금 1위, 12.21 매수") && text.includes("인텔: 수익률 -4.2%, 같은 기간 지수 +1.0%"), text)
+  const [silent] = bookCards(s, nav, {}, 1400, at)
+  assert.ok(!silent!.aside && wordsOf(silent!).includes("지금 시세를 받지 못해 2026.12.24 종가로 적었습니다.") && wordsOf(silent!).includes("현재가 $100.00, 하루 –, 산 뒤 +10.0%"), wordsOf(silent!))
+  // Many holdings have a picture of their own: one with everything would be too high to read.
+  const many = bookCards({ ...s, items: Array.from({ length: LONG + 1 }, (_, i) => named(`종목${i}`)) }, nav, {}, 1400, at)
+  assert.deepEqual(many.map((c) => c.blocks.filter((b) => b.kind === "chart" || (b.kind === "table" && b.dense)).map((b) => b.kind)), [["table"], ["chart"]])
+  for (const s of strategies) {
+    for (const card of bookCards(s, nav, {}, ideas.usdkrw, now)) assert.doesNotMatch(`${card.caption} ${wordsOf(card)}`, FLAWS)
+    assert.match(wordsOf(bookCards(s, nav, {}, ideas.usdkrw, long)[0]!), /\n마지막 포트폴리오\n[^]*갱신이 끝났습니다/)
+  }
+})
+
+test("a share is found by name, code or index, and an unclear name offers those it may be", () => {
+  const { shares } = UniverseSchema.parse(JSON.parse(readFileSync(new URL("../data/universe.json", import.meta.url), "utf8"))), index = indexOf(shares, { model: [], large: ["005930"] }), find = (text: string) => seek(index, text)
+  for (const text of ["삼성전자", "005930"]) assert.deepEqual(find(text), { kind: "share", ticker: "005930" })
+  assert.deepEqual([find("nvda"), find("엔비디아")], [{ kind: "share", ticker: "NVDA" }, { kind: "share", ticker: "NVDA" }])
+  assert.deepEqual(["코스피", "나스닥 100", "나스닥", "s&p500", "환율", "코스피200"].map(find), ["KOSPI", "NASDAQ100", "NASDAQ100", "SP500", "USDKRW", "KODEX200"].map((key) => ({ kind: "index", key })))
+  const several = find("삼성")!
+  assert.ok(several.kind === "choices" && several.shares[0]!.ticker === "005930" && several.shares.length === 8 && several.more > 0)
+  assert.deepEqual([find("ZZZZ"), find("999999"), find("없는회사이름")], [{ kind: "code", code: "ZZZZ" }, { kind: "code", code: "999999" }, null])
+  assert.deepEqual([rangeOf("삼성전자 5년"), rangeOf("삼성전자"), rangeOf("NVDA 6개월")], [{ words: "삼성전자", range: "5Y" }, { words: "삼성전자", range: "1Y" }, { words: "NVDA", range: "6M" }])
+  assert.deepEqual([rangeOf("삼성전자 5년 차트 보여줘"), rangeOf("현대 로템 어때?"), rangeOf("차트")], [{ words: "삼성전자", range: "5Y" }, { words: "현대 로템", range: "1Y" }, { words: "차트", range: "1Y" }])
+})
+
+// 300 sessions up to 2026-12-24 that rise by one a day, or fall.
+const days = Array.from({ length: 300 }, (_, i) => Date.parse("2026-12-24") / 86_400_000 - 299 + i)
+const past = (price: (i: number) => number): History => { const close = days.map((_, i) => price(i)); return { ticker: "NVDA", name: null, currency: "USD", price: close.at(-1)!, previous: close.at(-2)!, at: Date.parse("2026-12-24T18:00:00Z") / 1000, day: days, open: close, high: close, low: close, close, volume: close } }
+
+test("the analysis of a share says how its price runs and what either strategy does with it", () => {
+  const page = { share: { market: "US", ticker: "NVDA", name: "엔비디아", symbol: "NVDA", industry: "반도체", reports: 0, rs: 99 }, title: "엔비디아", venue: "미국", reports: [], places: [], fund: null, close: null } as unknown as SharePage
+  const ask = (strategies: Parameters<typeof shareCard>[2]["strategies"], over = {}) => { const card = shareCard(page, past((i) => 100 + i), { range: "1Y", capital: 3e7, strategies, usdkrw: 1400, now: evening, ...over }); return { card, text: wordsOf(card) } }
+  const none = ask([]), both = ask([{ ...top3, items: [share], trades: [] }, { ...dual, waiting: [share], trades: [] }])
+  assert.deepEqual([none.card.aside!.figure.text, none.card.aside!.lines[0]!.text, none.card.caption[1]], ["$399.00", "+1.00 (+0.25%)", "주가가 50일선과 200일선보다 높아 오르는 흐름입니다."])
+  assert.ok(none.text.includes("두 전략이 보유하거나 사려는 종목이 아닙니다.") && none.text.includes("가격 조건(50일선보다 높고 52주 최고가의 85% 이상)에는 맞습니다."), none.text)
+  assert.match(both.text, /상위 3종목 전략이 보유한 종목입니다\. 지금 1위입니다\. 비중 25%, 3,000만원이면 [\d,]+주입니다\.\n듀얼 모멘텀 전략의 매수 대기 종목입니다\. .*순서대로 삽니다\./)
+  assert.doesNotMatch(`${both.card.caption} ${both.text}`, FLAWS)
+  assert.doesNotMatch(ask([{ ...top3, items: [share], trades: [] }, { ...dual, waiting: [share], trades: [] }], { now: long }).text, /매수 대기|이면 [\d,]+주/)
   // A share that is sold tonight stays on the list of the strongest: it is no share to buy.
-  const sells = { ...both, now: evening, strategies: [{ ...top3, items: [named("모더나")], waiting: [{ ...share, rank: 7 }], trades: [{ market: "US" as const, day: "2026-12-28", lines: ["팔 종목: 엔비디아"], sell: ["NVDA"], buy: ["모더나"] }] }] }
-  assert.match(stockCard("NVDA", 3e7, sells), /상위 3종목 전략이 미국 오늘 23:30 시가에 팔기로 한 종목입니다\. 지금 7위입니다\.\n/)
+  const sells = ask([{ ...top3, items: [named("모더나")], waiting: [{ ...share, rank: 7 }], trades: [{ market: "US" as const, day: "2026-12-28", lines: ["팔 종목: 엔비디아"], sell: ["NVDA"], buy: ["모더나"] }] }])
+  assert.match(sells.text, /상위 3종목 전략이 미국 오늘 23:30 시가에 팔기로 한 종목입니다\. 지금 7위입니다\.$/)
+  const [chart] = none.card.blocks.flatMap((block) => (block.kind === "chart" ? [block.chart] : [])), points = chart!.dates.length
+  assert.ok(points > 200 && [...chart!.lines.map((line) => line.values), ...Object.values(chart!.candles!).filter(Array.isArray)].every((column) => column.length === points), "one of each a day")
+  const trends = [[5, 5, "주가가 50일선과 200일선보다 높아"], [-5, -5, "주가가 50일선과 200일선보다 낮아"], [5, -5, "내리던 주가가 최근 반등해"], [-5, 5, "오르던 주가가 최근 쉬어"], [5, null, "주가가 50일선보다 높습니다"], [null, null, "상장한 지 얼마 되지 않아"]] as const
+  for (const [fifty, twoHundred, start] of trends) assert.ok(trendText({ fifty, twoHundred }).startsWith(start), trendText({ fifty, twoHundred }))
+})
+
+test("a chart's axis has a few round values and dates that do not crowd", () => {
+  assert.deepEqual([roundSteps(0, 95, 5), roundSteps(-12, 31, 5), roundSteps(165_000, 365_000, 5)], [[0, 20, 40, 60, 80], [-10, 0, 10, 20, 30], [200_000, 250_000, 300_000, 350_000]])
+  for (const count of [120, 366, 1100, 1827]) {
+    const dates = Array.from({ length: count }, (_, i) => new Date(Date.parse("2026-12-24") - (count - 1 - i) * 86_400_000).toISOString().slice(0, 10)), marks = timeSteps(dates)
+    assert.ok(marks.length > 2 && marks.length <= 8 && marks.every(({ at, text }) => (dates[at]!.slice(5, 7) === "01" ? text === dates[at]!.slice(0, 4) : text === `${Number(dates[at]!.slice(5, 7))}월`)), JSON.stringify(marks))
+  }
 })
 
 test("a plan is read in the order people say it, and what is left out is as usual", () => {
@@ -185,11 +248,10 @@ test("a plan is read in the order people say it, and what is left out is as usua
     ["5000만 10억", [5e7, undefined, 1e9]], ["1억 200만", [1.02e8]], ["1억 100만 10억", [1e8, 1e6, 1e9]], ["1억 5천 300만 20억", [1.5e8, 3e6, 2e9]], ["3000만 월 0 10억", [3e7, 0, 1e9]], ["0원 월 200만 5억 안에 8년", [0, 2e6, 5e8, 8]]]
   const usual = Object.values(USUAL)
   for (const [text, of] of cases) assert.deepEqual(read(text), usual.map((v, i) => of[i] ?? v), text)
-  const nav = JSON.parse(readFileSync(new URL("../data/nav.json", import.meta.url), "utf8")) as { dates: string[]; lines: { key: string; name: string; values: number[] }[] }
   const lines = nav.lines.slice(0, 4).map(({ key, name, values }) => ({ key, name, index: { top3: "NASDAQ100", dual: "KOSPI" }[key] ?? key, months: monthsOf(nav.dates, values) }))
-  const text = oddsText("3000만 월 200만 10억 6년", lines)
-  assert.match(text, /^6년 안에 10억원에 닿을 확률\n처음 3,000만원, 매월 200만원\. 넣는 돈은 모두 1억 7,400만원/)
-  assert.match(oddsText("20억 월 200만 목표 10억", lines), /처음에 넣는 돈이 이미 목표 금액만큼 됩니다/)
-  assert.doesNotMatch(text, /[—·]|NaN|undefined|null|false/)
-  assert.match(oddsText("부자", lines), /읽지 못했습니다/)
+  const words = (query: string) => { const a = oddsAnswer(query, lines); return "card" in a ? wordsOf(a.card) : a.text }, text = words("3000만 월 200만 10억 6년")
+  assert.match(text, /^6년 안에 10억원에 닿을 확률\n처음 3,000만원, 매월 200만원\. 넣는 돈은 모두 1억 7,400만원\n\n미국 상승률 상위 3종목: \d/)
+  assert.match(words("20억 월 200만 목표 10억"), /처음에 넣는 돈이 이미 목표 금액만큼 됩니다/)
+  assert.doesNotMatch(text, FLAWS)
+  assert.match(words("부자"), /읽지 못했습니다/)
 })
