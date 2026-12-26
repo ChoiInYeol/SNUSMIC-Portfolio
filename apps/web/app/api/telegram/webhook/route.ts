@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { clubLabel, ideasData, NEXT_SESSION, reportsData, stocksData } from "@/lib/data";
-import { ageOf } from "@/lib/moments";
+import { clubLabel, ideasData, oddsLines, reportsData, stocksData, strategiesData } from "@/lib/data";
 import { REPOSITORY, workflowUrl } from "@/lib/repository";
 import { DEFAULT_CAPITAL } from "@/lib/sizing";
-import { endedText, keyboard, orderCaption, orderSheet, readMessage, sheetText, stockCard } from "@/lib/telegram/orders";
 import { help, roleFor, requestRefresh, secretMatches, splitTelegram, TelegramUpdateSchema } from "@/lib/telegram/bot";
+import { oddsText } from "@/lib/telegram/odds";
+import { endedText, keyboard, orderCaption, orderSheet, readMessage, sheetText, stockCard, todayText, unreadText } from "@/lib/telegram/orders";
+import { phaseOf } from "@/lib/todo";
 
 export const maxDuration = 60;
 const headers = { "Cache-Control": "no-store" };
@@ -29,16 +30,18 @@ export async function POST(request: Request) {
   const personal = update.message.chat.type === "private";
   const intent = readMessage(update.message.text, personal);
   if (!intent) return NextResponse.json({ ok: true }, { headers });
-  const { command, textOnly } = intent, age = ageOf(NEXT_SESSION, new Date());
-  // The button remembers the last amount, so a reply that names none leaves it as it is.
-  const buttons = personal && (intent.capital != null || command === "/buy") ? keyboard(intent.capital) : null;
+  const { command, textOnly } = intent, now = new Date();
+  // Shares are counted for the strategy that is named, or for every one.
+  const counted = strategiesData.filter((s) => command === "/buy" || command === `/${s.key}`);
+  // The buttons remember the last amount: only an answer with an amount changes them, and the first one of a chat, /start, brings them.
+  const buttons = personal && (intent.capital != null || ["/start", "/help"].includes(command)) ? keyboard(intent.capital) : null;
   const role = roleFor(update, config);
   // An administrator can discover a new group's id before explicitly adding it to the allowlist.
   const discoveringRoom = command === "/chatid" && config.userId !== "" &&
     String(update.message.from?.id) === config.userId && !update.message.from?.is_bot && !update.message.forward_origin;
   if (!role && !discoveringRoom) return NextResponse.json({ ok: true }, { headers });
-  let text: string;
-  let picture: { caption: string; png: Uint8Array } | undefined;
+  let text = "";
+  let sheets: { text: string; caption: string; png?: Uint8Array }[] = []; // one message for each strategy, a picture if it can be drawn
   try {
     if (discoveringRoom) {
       text = `🔐 공유 방 연결 정보\n\n현재 방 ID\n${update.message.chat.id}\n\n관리자 사용자 ID\n${update.message.from?.id}\n\n이 방 ID를 TELEGRAM_ALLOWED_CHAT_IDS에 등록한 뒤 webhook setup을 다시 실행하세요.\n참여자는 조회만 할 수 있습니다.`;
@@ -47,20 +50,26 @@ export async function POST(request: Request) {
     } else if (command === "/refresh") {
       const age = Date.now() / 1000 - update.message.date;
       text = age > 600 || age < -60 ? "오래된 갱신 요청입니다. /refresh를 다시 보내 주세요." : await requestRefresh(update, config);
-    } else if (command === "/buy" && age === "ended") {
-      text = endedText(ideasData);
-    } else if (command === "/buy") {
-      const capital = intent.capital ?? DEFAULT_CAPITAL, sheet = orderSheet(capital, ideasData), caption = orderCaption(capital, intent.capital != null, age, ideasData.as_of);
-      text = `${caption}\n\n${sheetText(sheet)}`;
-      if (!textOnly) {
+    } else if (command === "/today") {
+      text = todayText(strategiesData, now);
+    } else if (counted.length && intent.query) {
+      text = unreadText(command);
+    } else if (counted.length) {
+      const capital = intent.capital ?? DEFAULT_CAPITAL;
+      sheets = await Promise.all(counted.map(async (s) => {
+        if (phaseOf(s, now) === "ended") return { text: endedText(s), caption: "" };
+        const sheet = orderSheet(capital, s, ideasData.usdkrw, now), caption = orderCaption(capital, intent.capital != null, s, now), told = { text: `${caption}\n\n${sheetText(sheet)}`, caption };
+        if (textOnly) return told;
         try {
           const { renderSheet } = await import("@/lib/telegram/image");
-          picture = { caption, png: await renderSheet(sheet) };
-        } catch { /* the text above says the same */ }
-      }
+          return { ...told, png: await renderSheet(sheet) };
+        } catch { return told; }
+      }));
+    } else if (command === "/odds") {
+      text = oddsText(intent.query, oddsLines.lines);
     } else if (command === "/stock") {
-      text = stockCard(intent.query, intent.capital, { reports: reportsData.reports, stocks: stocksData.stocks, ideas: ideasData, age, clubLabel });
-    } else text = help(role ?? "admin");
+      text = stockCard(intent.query, intent.capital, { reports: reportsData.reports, stocks: stocksData.stocks, strategies: strategiesData, usdkrw: ideasData.usdkrw, now, clubLabel });
+    } else text = help(role ?? "admin", personal);
   } catch {
     // A dispatch timeout is ambiguous: it may have reached GitHub. Do not automatically dispatch again.
     text = `⚠️ 처리 여부를 확인하지 못했습니다. 실행 목록을 확인해 주세요.\n${workflowUrl("refresh-daily.yml")}`;
@@ -75,22 +84,23 @@ export async function POST(request: Request) {
       const result: unknown = await response.json();
       if (typeof result !== "object" || result === null || !("ok" in result) || result.ok !== true) throw new Error("Telegram delivery failed");
     };
-    if (picture) {
-      // The bytes go up directly: no public image endpoint, secret-bearing URL, or permanent image file.
-      const form = new FormData();
-      form.set("chat_id", String(update.message.chat.id));
-      form.set("photo", new Blob([new Uint8Array(picture.png)], { type: "image/png" }), "strategy.png");
-      form.set("caption", picture.caption);
-      if (buttons) form.set("reply_markup", JSON.stringify(buttons));
-      await send("sendPhoto", form);
-      return NextResponse.json({ ok: true }, { headers });
-    }
-    const parts = splitTelegram(text.replace(/[—·]/g, " "));
-    for (const [index, part] of parts.entries()) {
-      await send("sendMessage", JSON.stringify({ chat_id: String(update.message.chat.id),
-          text: parts.length > 1 ? `📄 ${index + 1}/${parts.length}\n\n${part.trim()}` : part,
-          ...(buttons && index === parts.length - 1 ? { reply_markup: buttons } : {}),
-          disable_web_page_preview: true }));
+    const chat = String(update.message.chat.id), messages = sheets.length ? sheets : [{ text, caption: "" }];
+    for (const [index, { text, caption, png }] of messages.entries()) {
+      const markup = index === messages.length - 1 ? buttons : null;
+      if (png) {
+        // The bytes go up directly: no public image endpoint, secret-bearing URL, or permanent image file.
+        const form = new FormData();
+        form.set("chat_id", chat);
+        form.set("photo", new Blob([new Uint8Array(png)], { type: "image/png" }), "strategy.png");
+        form.set("caption", caption);
+        if (markup) form.set("reply_markup", JSON.stringify(markup));
+        try { await send("sendPhoto", form); continue; } catch { /* the text says the same */ }
+      }
+      const parts = splitTelegram(text.replace(/[—·]/g, " "));
+      for (const [i, part] of parts.entries()) {
+        await send("sendMessage", JSON.stringify({ chat_id: chat, text: parts.length > 1 ? `📄 ${i + 1}/${parts.length}\n\n${part.trim()}` : part,
+          ...(markup && i === parts.length - 1 ? { reply_markup: markup } : {}), disable_web_page_preview: true }));
+      }
     }
     return NextResponse.json({ ok: true }, { headers });
   } catch {

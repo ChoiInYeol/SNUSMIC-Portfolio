@@ -7,7 +7,7 @@ other docs only for the area you touch.
 ## Shape
 
 - **Pipeline (Python 3.12, `uv`)**: the package `verdict/`, one folder per domain, one command `uv run va`. It collects reports,
-  transcribes, scores, runs the strategy and writes files. There is no database server.
+  transcribes, scores, runs the two followed strategies and writes files. There is no database server.
 - **Data lake (`data/`)**: `bronze/` raw and append-only, `silver/` validated, `gold/` aggregates. Every path comes from
   `verdict/lake.py`; never spell `data/...` literals in code.
 - **Serving**: `verdict/site/` is the only writer of `apps/web/data/*.json`, one page-shaped model per file, built from gold.
@@ -25,8 +25,8 @@ other docs only for the area you touch.
 2. The web reads data only through `apps/web/lib/data.ts` (server-only), which zod-parses every file. Invalid data must fail the
    build; never `as`-cast JSON. One exception: the browser's clock (`lib/prices/session.ts`) imports `calendar.json` itself.
 3. Never hand-edit generated files (`data/gold/**`, `apps/web/data/**`). Rerun the writer.
-4. `data/gold/signals/{date}.json`, `data/gold/portfolio/ideas/{date}.json`, `data/gold/market/report_trials.jsonl` and
-   `data/bronze/**` are append-only records; never rewrite or delete them.
+4. `data/gold/signals/{date}.json`, `data/gold/portfolio/ideas/{date}.json`, `data/gold/portfolio/ideas/top3/{date}.json`,
+   `data/gold/market/report_trials.jsonl` and `data/bronze/**` are append-only records; never rewrite or delete them.
 5. No look-ahead: a signal or score uses only data available at its `as_of` date.
 6. **What may be public**: values computed from Naver's data (ranks, percentiles, medians, means of five or more shares). Its prices,
    volumes and accounts, and anything a reader could rebuild them from, stay out of `data/` and `apps/web/data`. No per-share price
@@ -36,9 +36,13 @@ other docs only for the area you touch.
    thought of after seeing the results carries `made` and is judged only on later days. Rules are chosen on the years before each year
    and looked at year by year and in each state of the market, never by one fixed cut, and no number is taken because it was the best
    in a table of results.
-   The followed strategy may always buy any member of the S&P 500, Nasdaq 100, KOSPI 200 and KOSDAQ 150, as the lists stood that day;
-   shares with a club report come on top of them. Never narrow that list.
-9. Large tables are column stores (parquet) read lazily with polars, only the columns and rows needed; day-by-day simulations run
+9. Two strategies are followed side by side (`verdict/factory/followed.py`, `docs/STRATEGY.md`): the three strongest American shares
+   (`us-top3`) and dual momentum (`dual-momentum`). Pages, evening message and bot show both, and what one of them has to trade is
+   never left out: the owner chooses, and would rather know and not buy than miss it. A bold rule that made much in 2020–2023 and
+   again since 2024 is offered with its odds and the number of settings tried, not held back for a deep fall. Dual momentum may always
+   buy any member of the S&P 500, Nasdaq 100, KOSPI 200 and KOSDAQ 150, as the lists stood that day; shares with a club report come on
+   top of them. Never narrow that list.
+10. Large tables are column stores (parquet) read lazily with polars, only the columns and rows needed; day-by-day simulations run
    compiled (numba). Load once, then try many settings. A faster path must reproduce the old numbers.
 
 ## Judgement
@@ -55,6 +59,8 @@ other docs only for the area you touch.
   params, `usePathname`) sits inside `<Suspense>`, or the build fails; `new Date()` and `Math.random()` belong to client code. The
   segment options `dynamic`, `revalidate`, `runtime` and `dynamicParams` are errors.
 - **Filters, tabs and sorts** worth sharing live in the address through `useQueryState` (`lib/query.ts`), which keeps the page static.
+- **What there is to trade, and how old it is**: pages and bot say it with the same code, `lib/todo.ts`. Text that changes with the
+  clock sits in `components/live/stages.tsx`. An evening whose decision did not come is never shown as "nothing to trade".
 - **Live prices**: `useQuote` and the parts in `components/live/`. They show the published close first and stay readable when the source
   fails. Yahoo is unofficial, and Korean prices are about 20 minutes late: say so where a price is shown.
 - **Long lists** load once from `public/data` through `lib/download.ts`; do not pass them as props.

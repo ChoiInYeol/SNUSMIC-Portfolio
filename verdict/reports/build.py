@@ -78,7 +78,7 @@ def first_day(reports: list[ParsedReport], as_of: dt.date) -> dt.date:
 
 def share_prices(wanted: dict[Share, list[ParsedReport]], as_of: dt.date, *, cached_only: bool, sleep: float) -> dict[Share, pd.DataFrame]:
     """Prices of every share from before its first report, topped up unless `cached_only`; empty where the source fails."""
-    # The strategy's daily line keeps money in the funds from its first day on.
+    # Dual momentum's daily line keeps money in the funds from its first day on.
     starts = {share: (SIM_START if share in FUNDS else first_day(reports, as_of)) - dt.timedelta(days=WARMUP_DAYS) for share, reports in wanted.items()}
     if not cached_only:
         prefetch_us_prices({ticker: start for (market, ticker), start in starts.items() if market == "US"}, as_of)

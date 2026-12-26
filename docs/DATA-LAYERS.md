@@ -36,10 +36,11 @@ data/silver/
   _rejects/{코드}.jsonl *              검사에 걸린 시세 행과 이유
 data/gold/
   reports/performance.csv, .json       리포트마다 한 행의 성적. stats.json은 발간 시점의 특징과 1년 뒤 성과
-  strategy/nav.json, benchmarks.csv    전략과 지수의 일별 값
-  strategy/backtest.json               지금 전략의 2020년부터의 백테스트. 전략을 바꿀 때 한 번만 만든다 (STRATEGY.md)
+  strategy/nav.json, benchmarks.csv    두 전략과 지수의 일별 값
+  strategy/backtest.json, backtest-top3.json  2020년부터의 백테스트. 전략을 더할 때 한 번만 만든다 (STRATEGY.md)
   signals/{날짜}.json                  2026-12-24까지 공개한 예전 전략의 신호. 다시 쓰지 않는다
-  portfolio/ideas.json, ideas/{날짜}   전략이 지금 보유할 것과 그날의 판단. 날짜 파일은 다시 쓰지 않는다
+  portfolio/ideas.json                 두 전략이 지금 보유할 것과 사고팔 것
+  portfolio/ideas/{날짜}, ideas/top3/{날짜}  그날의 판단(듀얼 모멘텀, 상위 3종목). 다시 쓰지 않고, 같은 종가로 다시 판단하면 {날짜}_2에 쓴다
   market/rs.json, history.json         종목과 업종의 RS와 순위, 3년의 주별 이력
   market/strengths.json                다른 종목의 RS를 매길 때 견주는 값
   market/index_trend.json              코스피 200과 코스닥 150의 추세와 종목
@@ -54,14 +55,14 @@ apps/web/data/
   market, sectors                      RS와 단계가 있는 업종 116개와 업종 ETF 순위, 업종의 3년 이력
   calendar                             두 거래소의 휴장일과 특별 거래 시간. 브라우저의 시계가 읽는다
   reports, clubs, stats                리포트, 학회, 특징
-  ideas, nav                           전략의 보유와 판단, 일별 값
+  ideas, nav                           두 전략의 보유와 판단, 일별 값
   trend                                지수 추세
   lab, overfit, factory, growth        실험 화면
 apps/web/public/data/ *                브라우저가 한 번에 받는 목록. 빌드 직전에 scripts/publish-data.ts가 만든다
 cache/marcap/ *                        2026-12-11까지의 국내 시세. 다시 받을 수 없다 (OPS.md)
 cache/naver/ *                         비공개 naver-stock 자료 (아래)
 cache/us-members/ *                    naver-stock에 없는 미국 구성 종목의 일봉 (아래)
-cache/research/ *                      실험이 받은 공시와 금리, 표, 실행 기록 (RESEARCH.md)
+cache/research/ *                      연구가 만든 표와 목록 (va research)
 ```
 
 ## 리포트
@@ -97,7 +98,7 @@ uv run python -m verdict.prices.rebuild --out-dir cache/check # 다른 곳에 �
 
 ## 시장 자료 (비공개)
 
-`cache/naver/`는 비공개 저장소 `naver-stock`의 릴리스를 받은 것이다. 국내와 미국 약 2,000종목의 5분봉, 2016년부터의 일봉, 업종, 재무, 지수 구성종목이 있다.
+`cache/naver/`는 비공개 저장소 `naver-stock`의 릴리스를 받은 것이다. 국내와 미국 약 2,000종목의 2016년부터의 일봉, 업종, 재무, 지수 구성종목을 읽는다.
 `uv run va market`이 새 자료를 받아 계산하고 페이지 자료를 다시 쓴다.
 
 - **싣는 것**: 계산한 순위와 백분위, 5종목 이상의 평균과 중앙값만 `data/gold/market`에 쓴다. 가격, 거래량, 재무 수치는 `data/`와 `apps/web/data`에 쓰지 않는다.
@@ -109,7 +110,6 @@ uv run python -m verdict.prices.rebuild --out-dir cache/check # 다른 곳에 �
 - **생존 편향**: 국내는 상장폐지 종목까지 있고, 폐지되면 마지막 종가에 판 것으로 본다. 미국은 과거 주식 수가 없어 지금 큰 회사만으로 계산하므로 실제보다 높다. 국내에서 같은 지름길을 쓰면
   RS 상위의 연 -23%가 +14%로 바뀐다. 업종은 지금의 분류뿐이다.
 - **틀린 날**: 분할이 빠졌거나 다른 회사의 값이 섞인 날은 `verdict/market/breaks.json`에 적고 읽을 때 바로잡는다. 미국 전 종목은 Yahoo와, 국내 481종목은 silver와 대조했다.
-- **5분봉**: 국내 2026-12-09, 미국 2026-11-16부터 있다. 그 전은 구할 수 없다.
 - 백테스트는 긴 일봉이 새로 온 밤에 다시 돈다. 직접 돌리려면 `uv run va market --backtest`. 큰 표는 parquet로 두고 필요한 열만 읽는다.
 
 ## 업종 ETF
@@ -124,7 +124,8 @@ uv run python -m verdict.prices.rebuild --out-dir cache/check # 다른 곳에 �
 
 ## 매수 후보의 과거 (비공개)
 
-듀얼 모멘텀이 살 수 있는 종목은 그날의 S&P 500, 나스닥 100, 코스피 200, 코스닥 150 구성 종목과 학회 리포트 종목이다. 백테스트는 이 목록을 2008년부터 날짜별로 되살린 `POOL`을 읽는다.
+듀얼 모멘텀이 살 수 있는 종목은 그날의 S&P 500, 나스닥 100, 코스피 200, 코스닥 150 구성 종목과 학회 리포트 종목이고, 상위 3종목은 그중 미국 두 지수의 구성 종목만 산다.
+백테스트는 이 목록을 2008년부터 날짜별로 되살린 `POOL`을 읽는다. 상위 3종목은 그 가운데 미국 종목만 뉴욕의 거래일로 읽는다.
 `uv run va factory build POOL`이 20초쯤 걸려 `cache/factory/`에 만든다(`verdict/factory/panel.py`).
 
 - **미국 종목은 2017년부터**: 시세가 2016년에 시작하고 점수를 내려면 1년 치가 필요하다. 그 전의 후보는 국내 종목뿐이다.

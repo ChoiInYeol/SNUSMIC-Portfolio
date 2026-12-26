@@ -39,8 +39,7 @@ function tall(text: string, size: number): number {
 
 /** The share counts as one picture, narrow enough to read on a phone without zooming. */
 export async function renderSheet(sheet: Sheet): Promise<Uint8Array> {
-  const [first = "", ...rest] = sheet.how
-  const texts = [{ text: first, size: 24 }, ...rest.map((text) => ({ text, size: 21 })), { text: sheet.total, size: 22 }, ...sheet.notes.map((text) => ({ text, size: 19 }))]
+  const texts = [...sheet.todo.map((text) => ({ text, size: 24 })), ...sheet.how.map((text) => ({ text, size: 21 })), { text: sheet.total, size: 22 }, ...sheet.notes.map((text) => ({ text, size: 19 }))]
   const height = 2 * PAD + 50 + 8 + 16 + 2 + sheet.rows.length * ROW + 16 + texts.reduce((sum, { text, size }) => sum + tall(text, size), 0)
   const line = (text: string, size: number, style: CSSProperties = {}) => (
     <div key={text} style={flex({ flexWrap: "wrap", columnGap: size * SPACE, fontSize: size, lineHeight: LEAD, ...style })}>{wordsOf(text).map((word, i) => <span key={i} style={{ whiteSpace: "nowrap" }}>{word}</span>)}</div>
@@ -48,8 +47,8 @@ export async function renderSheet(sheet: Sheet): Promise<Uint8Array> {
   const cell = (style: CSSProperties) => flex({ flexDirection: "column", alignItems: "flex-end", flexShrink: 0, ...style })
   const image = new ImageResponse(<div style={flex({ width: WIDTH, height, padding: PAD, flexDirection: "column", background: c.background, color: c.foreground, fontFamily: "Pretendard", fontSize: 26 })}>
     <div style={flex({ height: 50, marginBottom: 8, justifyContent: "space-between", alignItems: "baseline" })}><div style={flex({ fontSize: 34, fontWeight: 700 })}>{sheet.title}</div><div style={flex({ fontSize: 22, color: c.muted })}>{sheet.heading}</div></div>
-    {line(first, 24, { fontWeight: 700 })}
-    {rest.map((text) => line(text, 21))}
+    {sheet.todo.map((text) => line(text, 24, { fontWeight: 700 }))}
+    {sheet.how.map((text) => line(text, 21))}
     <div style={flex({ marginTop: 16, flexDirection: "column", borderTop: `2px solid ${c.foreground}` })}>
       {sheet.rows.map((r) => <div key={r.id} style={flex({ height: ROW, alignItems: "center", borderBottom: `1px solid ${c.border}` })}>
         <div style={flex({ flexDirection: "column", width: 480, flexShrink: 0, overflow: "hidden" })}>

@@ -78,6 +78,18 @@ def test_a_purchase_waits_for_the_next_open_and_gives_up_after_a_while():
     assert count.sum() == 0  # the market turned before it could be bought
 
 
+def test_equal_parts_again_only_when_a_share_is_changed():
+    """Two shares of three, half of the money each. The first triples while nothing changes, and doubles at the end."""
+    close = [[10, 10, 10], [10, 10, 10], [30, 10, 10], [30, 10, 10], [30, 10, 10], [30, 10, 10], [60, 10, 10]]
+
+    def ends(score):
+        return [trade(score, close, hold=2, size=0.5, keep=2, reweight=again)[0][-1] for again in (0, 1, 2)]
+    never, always, changes = ends([[3, 2, 1]] * 7)
+    assert changes == never == pytest.approx(0.5 * 6 + 0.5, rel=2e-3) and always == pytest.approx(2 * (0.5 * 2 + 0.5), rel=3e-3)
+    never, always, changes = ends([[3, 2, 1]] * 4 + [[3, 1, 2]] * 3)  # on day 4 the third takes the place of the second
+    assert never == pytest.approx(3.5, rel=5e-3) and changes == pytest.approx(3.0, rel=5e-3) and always == pytest.approx(3.0, rel=5e-3)
+
+
 def test_the_trailing_stop_only_rises():
     """Wider swings later must not lower it."""
     days = 6
@@ -137,6 +149,14 @@ some = ["past", "skip"]
 def test_a_slip_in_the_file_is_an_error(tmp_path, text):
     with pytest.raises(spec.SpecError):
         spec.load(write(tmp_path, text)).grid()
+
+
+def test_the_ways_to_make_parts_equal_again(tmp_path):
+    def way(text):
+        return spec.load(write(tmp_path, f'rebalance = "weekly"\n[signal]\nscore = "close"\n[portfolio]\n{text}')).plan().reweight
+    assert [way(""), way("reweight = true"), way("reweight = false"), way('reweight = "changes"')] == [1, 1, 0, 2]
+    with pytest.raises(spec.SpecError):
+        way('reweight = "sometimes"')
 
 
 def test_every_strategy_file_can_be_read():
@@ -216,8 +236,9 @@ some = ["fast", "slow"]
 def test_a_sweep_knows_every_choice_but_one_and_refuses_that(tmp_path):
     known = {"universe", "score", "filters", "rebalance", "market", "check", "hold", "size", "keep", "weight", "parked", "reweight", "stop", "trail", "atr", "when", "longest", "refill", "cooldown"}
     assert {f.name for f in fields(spec.Plan)} - known == {"after"}  # a new choice is written into verdict/factory/sweep.py, or refused there
-    with pytest.raises(spec.SpecError):
-        sweep.run(spec.load(write(tmp_path, 'after = [0, 5]\n[signal]\nscore = "close"\n[search]\n"portfolio.hold" = [20, 30]')))
+    for text in ('after = [0, 5]\n[signal]\nscore = "close"', '[signal]\nscore = "close"\n[portfolio]\nreweight = "changes"'):
+        with pytest.raises(spec.SpecError):
+            sweep.run(spec.load(write(tmp_path, text + '\n[search]\n"portfolio.hold" = [20, 30]')))
 
 
 def test_a_month_counts_once_it_is_over():

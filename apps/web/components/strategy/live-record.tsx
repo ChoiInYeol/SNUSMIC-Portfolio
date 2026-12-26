@@ -4,30 +4,25 @@ import { TimeChart } from "@/components/charts/time-chart"
 import { KpiList } from "@/components/kpi"
 import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
-import { placeOf } from "@/lib/data"
+import { placeOf, type FollowedStrategy } from "@/lib/data"
 import { date, num } from "@/lib/format"
-import type { Ideas } from "@/lib/schemas"
-import { STRATEGY } from "@/lib/sizing"
+import { INSTRUMENTS, type InstrumentKey } from "@/lib/prices/instruments"
+
+import { lookOf } from "./lines"
 
 const SHOWN = 20
-const LINES = [
-  { key: "rule", name: STRATEGY.name, color: "--chart-1", width: 3 },
-  { key: "kospi", name: "코스피", color: "--foreground", width: 2 },
-  { key: "sp500", name: "S&P 500", color: "--muted-foreground", width: 2 },
-] as const
 const ENOUGH = 5 // sessions: fewer make a stroke, not a line
 
-/** The strategy as published, evening by evening, beside the two indexes, and what each share it chose has made. */
-export function LiveRecord({ track, record: r }: Pick<Ideas, "track" | "record">) {
+/** A strategy as published, evening by evening, beside two indexes, and what each share it chose has made. */
+export function LiveRecord({ strategy: { key, short, trend, track, record: r } }: { strategy: FollowedStrategy }) {
+  const lines = track ? [{ key, label: short, ...lookOf({ key }), width: 3 as const, values: track.values }, ...track.indexes.map((i) => ({ key: i.key, label: INSTRUMENTS[i.key as InstrumentKey].name, ...lookOf(i), width: 2 as const, values: i.values }))] : []
   const picks = r.picks.slice(0, SHOWN).map((p) => ({ ...p, name: placeOf(p.market, p.ticker, p.name).name, id: `${p.market}-${p.ticker}-${p.listed}` }))
   return (
     <div className="flex flex-col gap-8">
       {track ? (
         <div className="flex flex-col gap-4">
-          <KpiList className="lg:grid-cols-3" items={LINES.map((line) => ({ label: line.name, value: <Signed value={track[line.key].at(-1)!} digits={2} /> }))} />
-          {track.dates.length >= ENOUGH && (
-            <TimeChart label="공개 후 전략과 지수의 누적 수익률" dates={track.dates} format="pct" series={LINES.map((line) => ({ key: line.key, label: line.name, color: line.color, width: line.width, values: track[line.key] }))} />
-          )}
+          <KpiList className="lg:grid-cols-3" items={lines.map((line) => ({ label: line.label, value: <Signed value={line.values.at(-1)!} digits={2} /> }))} />
+          {track.dates.length >= ENOUGH && <TimeChart label="공개 후 전략과 지수의 누적 수익률" dates={track.dates} format="pct" series={lines} />}
         </div>
       ) : <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">공개한 뒤 아직 거래일이 지나지 않았습니다. 다음 거래일부터 매일 쌓입니다.</p>}
       {picks.length > 0 && (
@@ -36,7 +31,7 @@ export function LiveRecord({ track, record: r }: Pick<Ideas, "track" | "record">
             <h3 id="picks" className="text-sm font-semibold">종목별 수익률</h3>
             <p className="text-xs/relaxed text-pretty text-muted-foreground tabular-nums">
               {r.scored > 0 && <>산 종목 {num(r.scored)}개의 평균 수익률은 <Signed value={r.avg_return_pct} className="font-semibold" />, 같은 기간 지수는 <Signed value={r.avg_index_pct} />입니다. {num(r.beat)}개가 지수보다 높았습니다. </>}
-              지수는 국내 종목이면 코스피, 미국 종목이면 S&P 500입니다.{r.picks.length > SHOWN && ` 최근에 고른 ${SHOWN}개를 보여 줍니다.`}
+              지수는 {trend ? "국내 종목이면 코스피, 미국 종목이면 S&P 500" : "S&P 500"}입니다.{r.picks.length > SHOWN && ` 최근에 고른 ${SHOWN}개를 보여 줍니다.`}
             </p>
           </div>
           <div className="hidden rounded-xl border md:block">
@@ -45,7 +40,7 @@ export function LiveRecord({ track, record: r }: Pick<Ideas, "track" | "record">
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col">종목</TableHead>
-                  <TableHead scope="col">고른 날</TableHead>
+                  <TableHead scope="col">알린 날</TableHead>
                   <TableHead scope="col">산 날</TableHead>
                   <TableHead scope="col">판 날</TableHead>
                   <TableHead scope="col" className="text-right">수익률</TableHead>

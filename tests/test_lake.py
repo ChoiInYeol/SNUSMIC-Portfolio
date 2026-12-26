@@ -16,7 +16,7 @@ import pytest
 from verdict import files, lake
 from verdict.files import publish_new, replace_atomic
 from verdict.prices import rebuild, store
-from verdict.prices.store import BronzePriceRecorder, SilverValidationError, validate_prices, write_silver_prices
+from verdict.prices.store import BronzePriceRecorder, SilverValidationError, row_problems, structural_problems, write_silver_prices
 from verdict.site import export
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,12 +39,12 @@ def leftovers(directory: Path) -> list[str]:
 # ── silver validation ───────────────────────────────────────────────────────
 
 def test_valid_frame_passes():
-    assert validate_prices(ohlcv(GOOD)) == []
+    assert structural_problems(ohlcv(GOOD)) == [] and (row_problems(ohlcv(GOOD)) == "").all()
 
 
 def test_duplicate_and_unsorted_dates_are_reported():
     df = ohlcv(GOOD + [("2024-01-03", 105, 108, 101, 102)])
-    problems = validate_prices(df)
+    problems = structural_problems(df)
     assert any(p.startswith("duplicate dates") for p in problems)
     assert "dates not increasing" in problems
 
@@ -75,8 +75,6 @@ def test_bad_rows_are_quarantined_not_dropped_silently(tmp_path, capsys):
     df = ohlcv(GOOD + [("2024-01-05", 100, 90, 95, 100),               # high below open/close
                        ("2024-01-08", 100, 101, 99, float("nan")),      # no close
                        ("2024-01-09", 100, 101, 99, -1)])               # non-positive close
-    problems = validate_prices(df)
-    assert {"high < max(open, close): 1", "NaN close: 1", "close <= 0: 1"} <= set(problems)
     out = write_silver_prices("KR_000001", df, out_dir=tmp_path, rejects_dir=tmp_path / "rej")
     assert len(out) == 3  # the refresh continues with the valid rows
     rejects = _rejects(tmp_path / "rej" / "KR_000001.jsonl")
@@ -91,7 +89,7 @@ def test_bad_rows_are_quarantined_not_dropped_silently(tmp_path, capsys):
 def test_adjustment_rounding_and_trading_halts_are_tolerated():
     df = ohlcv([("2024-01-02", 64698, 65963, 62981, 65964),  # pykrx adjusted: high 1 won under close
                 ("2024-01-03", 0, 0, 0, 35850)])              # halt: OHLC reported as 0
-    assert validate_prices(df) == []
+    assert (row_problems(df) == "").all()
 
 
 # ── atomic / concurrent writes ──────────────────────────────────────────────

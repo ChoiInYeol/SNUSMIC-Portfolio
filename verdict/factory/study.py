@@ -57,14 +57,18 @@ def market_on(plan: Plan, days: int, after: int = 0) -> np.ndarray:
     return on
 
 
-def run(plan: Plan) -> dict:
-    """Daily values from the first day on, with how the money was held."""
+def scored(plan: Plan) -> np.ndarray:
+    """What the plan ranks by, NaN where a share may not be held."""
     p, f = panels.load(plan.universe), formulas(plan.universe)
-    score = np.broadcast_to(f(plan.score), p.member.shape)
     ok = np.asarray(p.member)
     for test in plan.filters:
         ok = ok & f.test(test)
-    score = np.where(ok, score, np.nan)
+    return np.where(ok, np.broadcast_to(f(plan.score), ok.shape), np.nan)
+
+
+def run(plan: Plan) -> dict:
+    """Daily values from the first day on, with how the money was held."""
+    p, f, score = panels.load(plan.universe), formulas(plan.universe), scored(plan)
     shape = score.shape
     leave = np.broadcast_to(f.test(plan.when), shape) if plan.when else np.zeros(shape, bool)
     atr = in_won(p, f(plan.distance)) if plan.trail else np.zeros(shape)
@@ -72,7 +76,7 @@ def run(plan: Plan) -> dict:
     values, count, invested, turnover = combined([engine()(
         np.asarray(p.trade_open), np.asarray(p.trade_close), score, np.ascontiguousarray(leave), np.asarray(p.dead), np.ascontiguousarray(atr),
         np.ascontiguousarray(raw).astype(np.float64), ends(plan.universe, plan.rebalance, after), market_on(plan, shape[0], after), np.asarray(p.parked[plan.parked]),
-        plan.hold, plan.size, max(plan.hold, round(plan.hold * plan.keep)), plan.reweight, plan.refill, plan.stop, plan.trail, plan.longest, plan.cooldown,
+        plan.hold, plan.size, plan.stays, plan.reweight, plan.refill, plan.stop, plan.trail, plan.longest, plan.cooldown,
         costs.BASE.buy, costs.BASE.sell, 0.0 if plan.parked == "cash" else costs.BASE.park, p.first) for after in plan.after], p.days[p.first:])
     held = count[count > 0]
     return {"values": values, "count": float(held.mean()) if len(held) else 0.0, "invested": 100 * float(invested.mean()), "turnover": 100 * turnover, "exposure": invested}

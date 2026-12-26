@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
-import { ACCOUNT, byYear, heldFor, leadByStart, payIns, payLeadByStart, rateOf, worstFalls, worthOf } from "../lib/performance.ts"
+import { ACCOUNT, byYear, heldFor, leadByStart, pastOf, payIns, payLeadByStart, rateOf, worstFalls, worthOf } from "../lib/performance.ts"
 import { fallsFrom, measure, periodEnds } from "../lib/ranges.ts"
 
 const read = (file: string) => JSON.parse(readFileSync(new URL(`../data/${file}.json`, import.meta.url), "utf8"))
@@ -34,6 +34,15 @@ test("years follow the last trading day of the one before", () => {
   near(years["2023"]!, 10, 1e-9)
   near(years["2024"]!, 20, 1e-9)
   near(years["2025"]!, -50, 1e-9)
+})
+
+test("what a line did is told for 2020 to 2023 and since then, with its deepest fall and its days worse than -10%", () => {
+  const days = ["2019-12-31", "2020-12-31", "2023-12-29", "2024-06-28", "2024-07-01", "2025-12-31"], past = pastOf(days, [100, 120, 200, 400, 340, 392])
+  near(past.early, (2 ** (365.25 / 1459) - 1) * 100, 0.01) // from the end of 2019 to that of 2023, 1,459 days: from 100 to 200
+  near(past.late, (1.96 ** (365.25 / 733) - 1) * 100, 0.01) // 733 days more: from 200 to 392
+  near(past.mdd, -15, 1e-9)
+  near(past.now, -2, 1e-9)
+  assert.equal(past.crashes, 1)
 })
 
 test("falls end when the old high is back; the last one may still be open", () => {

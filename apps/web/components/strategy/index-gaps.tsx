@@ -10,9 +10,9 @@ import { gapNow, leaning } from "@/lib/gap"
 import { monthDay } from "@/lib/moments"
 import { INSTRUMENTS } from "@/lib/prices/instruments"
 import type { IndexState, Market } from "@/lib/schemas"
-import { marketText } from "@/lib/sizing"
+import { marketText } from "@/lib/todo"
 
-export type Level = IndexState & { /** What `gap` was measured at. */ close: number }
+type Level = IndexState & { /** What `gap` was measured at. */ close: number }
 
 /**
  * Both indexes against the average that decides for the shares of their country, on one scale: the price now as a dot, and

@@ -7,6 +7,7 @@ import pytest
 
 from verdict import lake
 from verdict.ops import health
+from verdict.prices.calendars import week_end
 
 
 def test_csv_health_count_handles_quoted_multiline_records(tmp_path):
@@ -45,23 +46,29 @@ def test_strict_publication_json_rejects_nonfinite_and_malformed(tmp_path, text)
     assert not health._strict_json(path)
 
 
-def evening(**changes) -> dict:
-    ideas = {"as_of": "2026-12-24", "trend": {"next": "2026-12-30"}, "items": [{"weight_pct": 60.0}, {"weight_pct": 40.0}]}
-    return {**ideas, **changes}
+def evening(as_of: str = "2026-12-24", top3=(33.33, 33.33, 33.33), **dual) -> dict:
+    def held(*weights) -> list[dict]:
+        return [{"weight_pct": weight} for weight in weights]
+    return {"as_of": as_of, "strategies": {"top3": {"as_of": "2026-12-23", "next": "2026-12-24", "items": held(*top3)},
+                                           "dual": {"as_of": "2026-12-24", "next": "2026-12-30", "items": held(60.0, 40.0)} | dual}}
 
 
-NAV = {"dates": ["2026-12-23", "2026-12-24"], "strategies": {"dual": [100, 101]}, "benchmarks": {"KOSPI": [100, 99]}}
+NAV = {"dates": ["2026-12-23", "2026-12-24"], "strategies": {"top3": [100, 103], "dual": [100, 101]}, "benchmarks": {"KOSPI": [100, 99]}}
 
 
 @pytest.mark.parametrize("ideas, nav, said", [
     (evening(), NAV, []),
-    (None, NAV, ["trend"]),
-    (evening(items="invalid"), NAV, ["trend"]),
-    (evening(as_of="soon"), NAV, ["ISO", "ends on"]),
-    (evening(as_of="2999-01-01"), NAV, ["future", "ends on"]),
-    (evening(items=[{"weight_pct": 60.0}]), NAV, ["whole portfolio"]),
-    (evening(items=[{"weight_pct": 60.0}, {"weight_pct": 60.0}]), NAV, ["whole portfolio"]),
-    (evening(items=[{"weight_pct": 110.0}, {"weight_pct": -10.0}]), NAV, ["positive"]),
+    (None, NAV, ["every followed strategy"]),
+    ({**evening(), "strategies": {"dual": evening()["strategies"]["dual"]}}, NAV, ["every followed strategy"]),
+    (evening(items="invalid"), NAV, ["every followed strategy"]),
+    (evening("soon"), NAV, ["ideas as_of is not ISO", "ends on"]),
+    (evening("2999-01-01"), NAV, ["ideas as_of is in the future", "ends on"]),
+    (evening(as_of="2026-12-24", items=[{"weight_pct": 60.0}, {"weight_pct": 60.0}]), NAV, ["dual items add up"]),
+    (evening(items=[{"weight_pct": 5.0}] * 15), NAV, ["dual items add up"]),
+    (evening(items=[{"weight_pct": 110.0}, {"weight_pct": -10.0}]), NAV, ["dual items need a positive"]),
+    (evening(items=[]), NAV, ["dual items need a positive"]),
+    (evening(top3=(33.33, 33.33)), NAV, []),  # one share of three without a price is told, not a reason to keep yesterday's page
+    (evening(top3=(33.33,)), NAV, ["top3 items add up"]),
     (evening(), None, ["every line"]),
     (evening(), {**NAV, "benchmarks": {"KOSPI": [100]}}, ["every line"]),
     (evening(), {"dates": ["2026-12-22", "2026-12-23"], "strategies": {"dual": [100, 101]}}, ["ends on"]),
@@ -114,9 +121,14 @@ def test_a_share_no_longer_asked_for_does_not_hold_its_market_back(tmp_path, mon
 
 def test_a_holding_with_an_old_price_is_named():
     share = {"market": "US", "name": "LATE", "quote_date": "2026-12-22"}
-    ideas = {"items": [share, {**share, "name": "NOW", "quote_date": "2026-12-23"}], "waiting": [{"market": "KR", "name": "가나", "quote_date": "2026-12-22"}]}
-    late = health.late_prices({"US": "2026-12-23", "KR": "2026-12-22"}, ideas)
-    assert late == ["LATE 2026-12-22"] and "LATE" in health.warnings_for({"late_prices": late}, None)[0]
+    dual = {"items": [share, {**share, "name": "NOW", "quote_date": "2026-12-23"}], "waiting": [{"market": "KR", "name": "가나", "quote_date": "2026-12-22"}]}
+    late = health.late_prices({"US": "2026-12-23", "KR": "2026-12-22"}, {"strategies": {"top3": {"items": [share], "waiting": []}, "dual": dual}})
+    assert late == ["LATE 2026-12-22"] and "LATE" in health.warnings_for({"late_prices": late}, None)[0]  # held by both, told once
+
+
+def test_a_holding_without_any_price_is_told():
+    assert health.without_price(evening()) == [] and health.without_price(evening(top3=(33.33, 33.33))) == ["미국 상승률 상위 3종목 66.7%"]
+    assert "66.7%" in health.warnings_for({"without_price": ["미국 상승률 상위 3종목 66.7%"]}, None)[0]
 
 
 def test_market_data_is_reported_from_the_second_missing_session():
@@ -131,7 +143,13 @@ def test_market_data_is_reported_from_the_second_missing_session():
     assert len(late) == 1 and late[0].startswith("한국 업종 ETF 순위 2거래일 지연 (마지막 2026-12-22)") and "sector fund" in late[0]
 
 
-def test_a_month_end_that_was_not_decided_is_reported_the_same_evening():
+def test_a_close_that_was_not_decided_on_is_reported_the_same_evening():
     due = {"trend_due": "2026-12-30"}
-    assert health.warnings_for(due, None, now=dt.datetime.fromisoformat("2026-12-29T09:40:00+00:00")) == []
-    assert len(health.warnings_for(due, None, now=dt.datetime.fromisoformat("2026-12-30T09:40:00+00:00"))) == 1
+    evenings = [dt.datetime.fromisoformat(f"{day}T09:40:00+00:00") for day in ("2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01")]
+    assert [len(health.warnings_for(due, None, now=now)) for now in evenings] == [0, 1, 1, 1]
+    # Each strategy by its own market: in Seoul's evening of December 31 New York has not closed on that day yet.
+    ideas = evening()
+    ideas["strategies"]["top3"]["next"] = week_end(dt.date(2026, 12, 24), "US").isoformat()
+    assert [health.undecided(ideas, now) for now in evenings] == [[], ["듀얼 모멘텀 2026-12-30"], ["듀얼 모멘텀 2026-12-30"], ["미국 상승률 상위 3종목 2026-12-31", "듀얼 모멘텀 2026-12-30"]]
+    (note,) = health.warnings_for({"undecided": ["듀얼 모멘텀 2026-12-30"], **due}, None, now=evenings[1])
+    assert "듀얼 모멘텀 2026-12-30, 지수 추세 2026-12-30" in note

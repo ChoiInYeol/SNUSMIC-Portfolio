@@ -21,7 +21,12 @@ from verdict import lake
 
 WEBHOOK_URL = "https://verdict-archive.vercel.app/api/telegram/webhook"
 PUBLIC_COMMANDS = [
-    {"command": "buy", "description": "전략의 보유 종목과 살 수량 (예: /buy 3000만)"},
+    {"command": "today", "description": "오늘 할 일: 두 전략이 사고파는 종목"},
+    {"command": "buy", "description": "두 전략의 종목과 수량 (예: /buy 3000만)"},
+    {"command": "top3", "description": "미국 상승률 상위 3종목의 종목과 수량 (예: /top3 3000만)"},
+    {"command": "dual", "description": "듀얼 모멘텀의 종목과 수량 (예: /dual 3000만)"},
+    {"command": "odds", "description": "목표 금액에 닿을 확률 (예: /odds 3000만 월 200만 10억 10년)"},
+    {"command": "stock", "description": "종목의 수익률과 학회 리포트 (예: /stock 삼성전자)"},
     {"command": "help", "description": "쓸 수 있는 명령 보기"},
 ]
 ADMIN_COMMANDS = PUBLIC_COMMANDS + [{"command": "refresh", "description": "시세와 리포트 새로 받기"}]

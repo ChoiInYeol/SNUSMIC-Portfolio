@@ -50,6 +50,38 @@ def test_weekday_closures_match_the_verified_exchange_calendars(market):
     assert closed == VERIFIED_CLOSURES[market] == set(calendars.unusual_days(market, 2026)["closed"])  # the last is the browser's list
 
 
+@pytest.mark.parametrize("today, ended, following", [
+    ("2026-12-23", "2026-12-18", "2026-12-24"),
+    ("2026-12-24", "2026-12-24", "2026-12-31"),  # Christmas is a Friday: the week ends a day early
+    ("2026-12-28", "2026-12-24", "2026-12-31"),
+    ("2026-12-31", "2026-12-31", "2027-01-08"),
+    ("2027-01-02", "2026-12-31", "2027-01-08"),  # a Saturday
+    ("2027-03-25", "2027-03-25", "2027-04-02"),  # before Good Friday
+])
+def test_a_week_ends_with_its_last_session(today, ended, following):
+    assert calendars.week_ended(D(today), "US") == D(ended) and calendars.week_end(D(today), "US") == D(following)
+
+
+@pytest.mark.parametrize("told, seoul, new_york", [
+    ("2026-12-26T19:00", "2026-12-28", "2026-12-28"),  # a Saturday
+    ("2026-12-28T18:35", "2026-12-29", "2026-12-28"),  # an evening: New York opens first
+    ("2026-12-28T23:29", "2026-12-29", "2026-12-28"),
+    ("2026-12-28T23:30", "2026-12-29", "2026-12-29"),  # the open itself is too late
+    ("2026-12-29T00:10", "2026-12-29", "2026-12-29"),
+    ("2026-12-30T18:35", "2027-01-04", "2026-12-30"),  # Seoul closes for the year
+    ("2027-01-04T09:30", "2027-01-04", "2027-01-04"),  # and opens an hour late in the new one
+    ("2027-01-04T10:00", "2027-01-05", "2027-01-04"),
+])
+def test_something_told_is_traded_at_the_first_open_after_it(told, seoul, new_york):
+    told = dt.datetime.fromisoformat(f"{told}+09:00")
+    assert (calendars.first_open(told, "KR"), calendars.first_open(told, "US")) == (D(seoul), D(new_york))
+
+
+def test_a_session_ends_with_its_close():
+    assert [calendars.market_close(D(day), market).isoformat() for market, day in (("KR", "2026-12-28"), ("US", "2026-12-28"), ("US", "2026-12-24"))] == [
+        "2026-12-28T06:30:00+00:00", "2026-12-28T21:00:00+00:00", "2026-12-24T18:00:00+00:00"]
+
+
 def test_sessions_with_other_hours():
     assert calendars.unusual_days("KR", 2026)["hours"]["2027-01-04"] == [600, 930]
     assert calendars.unusual_days("US", 2026)["hours"]["2026-12-24"] == [570, 780]

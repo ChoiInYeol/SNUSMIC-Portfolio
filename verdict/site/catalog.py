@@ -41,7 +41,7 @@ INDEXES: dict[str, str] = {"KOSPI200": "코스피 200", "KOSDAQ150": "코스닥 
 BENCHMARKS: dict[str, str] = {"KOSPI": "코스피", "KOSPI200": "코스피 200", "NASDAQ100": "나스닥 100", "SP500": "S&P 500",
                               "US_TOP10": "미국 시총 상위 10", "KR_TOP10": "한국 시총 상위 10"}
 
-STRATEGIES: dict[str, str] = {"dual": "듀얼 모멘텀"}
+STRATEGIES: dict[str, str] = {"top3": "미국 상승률 상위 3종목", "dual": "듀얼 모멘텀"}
 
 # Monthly relative-strength portfolios (verdict/market/backtest.py RULES): name, what it holds
 RS_RULES: dict[str, tuple[str, str]] = {
@@ -77,7 +77,7 @@ CONDITIONS: dict[str, tuple[str, dict[str, str], str]] = {
     "leave": ("교체일 전 매도", {"never": "하지 않음", "trend": "주가가 200일선 아래로 내려가면"}, "교체일을 기다리지 않고 다음 거래일에 팝니다."),
 }
 
-# Ways to decide what to hold next year (verdict/factory/windows.py): name, and what it does. The followed strategy has its own name.
+# Ways to decide what to hold next year (verdict/factory/windows.py): name, and what it does. Dual momentum stands beside them under its own name.
 WAYS: dict[str, tuple[str, str]] = {
     "five": ("최근 5년 성적으로 선택", "해마다 그 전 5년 동안 평균 성적이 가장 좋았던 조건을 골라 1년 동안 씁니다."),
     "three": ("최근 3년 성적으로 선택", "같은 방법으로 그 전 3년만 봅니다."),
@@ -87,13 +87,13 @@ WAYS: dict[str, tuple[str, str]] = {
     "mix": ("고르지 않고 모든 조합에 투자", "모든 조합에 같은 금액씩 나눠 넣습니다. 이보다 수익률이 높아야 고른 의미가 있습니다."),
     "KOSPI": (BENCHMARKS["KOSPI"], "배당을 포함한 수익률입니다."), "SP500": (BENCHMARKS["SP500"], "배당을 포함해 원화로 계산한 수익률입니다."),
 }
-FOLLOWED = "이 사이트가 따르는 전략입니다. 과거 성적을 보고 만든 규칙이라 실제보다 좋게 나왔을 수 있습니다."
+FOLLOWED = "이 사이트가 따르는 두 전략 중 하나입니다. 과거 성적을 보고 만든 규칙이라 실제보다 좋게 나왔을 수 있습니다."
 # States of the market at the start of a month: name, and how it is told.
 MARKET_STATES: dict[str, tuple[str, str]] = {
     "turned_up": ("막 오르기 시작한 시장", "코스피가 200일선 위로 올라온 지 3개월이 안 된 때"), "up": ("오르던 시장", "코스피가 200일선 위에 3개월 넘게 있던 때"),
     "turned_down": ("막 내리기 시작한 시장", "코스피가 200일선 아래로 내려온 지 3개월이 안 된 때"), "down": ("내리던 시장", "코스피가 200일선 아래에 3개월 넘게 있던 때"),
 }
-POOLS: dict[str, str] = {**INDEXES, "REPORTS": "학회 리포트 종목", "POOL": "한국·미국 대표 지수 종목과 학회 리포트 종목"}
+POOLS: dict[str, str] = {**INDEXES, "REPORTS": "학회 리포트 종목", "POOL": "한국·미국 대표 지수 종목과 학회 리포트 종목", "US": "S&P 500과 나스닥 100 종목"}
 
 # Retired strategies that the parameter tests still show, as the evidence for retiring them.
 RETIRED: dict[str, str] = {"W_allweather_chandelier": "리포트 종목을 사서 고점에서 크게 내리면 매도 (예전 전략)",

@@ -2,7 +2,7 @@
 
 Bronze (raw)   : source bytes as collected, append-only, with collected_at / source / version.
 Silver (clean) : validated, de-duplicated, schema-standardised derivations of bronze.
-Gold           : purpose-built outputs (scores, the strategy, market ranks, ops).
+Gold           : purpose-built outputs (scores, the strategies, market ranks, ops).
 Serving        : apps/web/data, page-shaped JSON written only by site/export.py from gold.
 
 See docs/DATA-LAYERS.md. Scripts must import paths from here instead of spelling literals,
@@ -48,11 +48,11 @@ GOLD_REPORT_PERFORMANCE = GOLD_REPORTS / "performance.csv"     # one row per rep
 GOLD_REPORT_DATASET = GOLD_REPORTS / "performance.json"        # same rows plus summaries (reports/build.py)
 GOLD_REPORT_STATS = GOLD_REPORTS / "stats.json"                # reports/stats.py
 GOLD_STRATEGY = GOLD / "strategy"
-GOLD_NAV = GOLD_STRATEGY / "nav.json"                          # portfolio/ideas.py: daily value of the strategy and each index
-GOLD_BACKTEST = GOLD_STRATEGY / "backtest.json"                # factory/history.py, once per rule: its daily value until it was published
+GOLD_NAV = GOLD_STRATEGY / "nav.json"                          # portfolio/ideas.py: daily value of each strategy and index
+GOLD_BACKTEST = GOLD_STRATEGY / "backtest.json"                # factory/history.py, once per rule: its daily value until it was published; of dual momentum, factory/followed.py names the others
 GOLD_BENCHMARKS = GOLD_STRATEGY / "benchmarks.csv"             # prices/benchmarks.py: indices and top-10 baskets to compare with
-GOLD_IDEAS = GOLD / "portfolio" / "ideas.json"                 # what the strategy holds and decided (portfolio/ideas.py)
-GOLD_IDEAS_LOG = GOLD / "portfolio" / "ideas"                  # {as_of}.json append-only: each day's decisions and shares
+GOLD_IDEAS = GOLD / "portfolio" / "ideas.json"                 # what each strategy holds and decided (portfolio/ideas.py)
+GOLD_IDEAS_LOG = GOLD / "portfolio" / "ideas"                  # {as_of}.json append-only: each day's decisions and shares; of dual momentum, factory/followed.py names the others
 GOLD_MARKET = GOLD / "market"                                  # market/publish.py: RS, industries, RS backtests
 GOLD_MARKET_RS = GOLD_MARKET / "rs.json"
 GOLD_MARKET_HISTORY = GOLD_MARKET / "history.json"             # market/history.py: weekly industries and share ranks
@@ -66,7 +66,7 @@ GOLD_HEALTH = GOLD / "ops" / "health.json"
 MARCAP_CACHE = ROOT / "cache" / "marcap"  # marcap-{year}.parquet through 2026-12-11, not downloadable again; listing/{date}.csv (git-ignored)
 NAVER_CACHE = ROOT / "cache" / "naver"    # naver-stock's database, private (git-ignored); verdict/market/naver.py
 US_MEMBER_BARS = ROOT / "cache" / "us-members" / "bars.parquet"  # bars of American index members naver-stock lacks (git-ignored); market/us_members.py
-RESEARCH_CACHE = ROOT / "cache" / "research"  # verdict/research: official filings, rates, daily values and run records of experiments (git-ignored)
+RESEARCH_CACHE = ROOT / "cache" / "research"  # verdict/research: tables, lists and the prices they asked for (git-ignored)
 GOLD_CACHE = GOLD / "_cache"                                   # parsed files, kept between runs (git-ignored)
 
 # ── Serving: page models for the website, written only by verdict/site/export.py ──

@@ -1,4 +1,4 @@
-"""nav.json: the strategy's daily line beside the indices, and the costs it pays."""
+"""nav.json: the daily line of each strategy beside the indices, and the costs they pay."""
 from __future__ import annotations
 
 from verdict.backtest import costs

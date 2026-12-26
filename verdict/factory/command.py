@@ -13,8 +13,10 @@ import argparse
 import json
 
 from verdict import lake
-from verdict.factory import expr, live, panel, spec, study, windows
+from verdict.factory import expr, panel, spec, study, windows
+from verdict.factory.followed import DUAL
 from verdict.files import replace_atomic
+from verdict.market.shares import FEWEST
 
 SWEPT = "pool-signals"
 
@@ -42,7 +44,8 @@ def check(key: str) -> int:
 
 
 def judge() -> int:
-    found = plain(windows.judge(spec.load(SWEPT), spec.load(live.FOLLOWED), [s for s in spec.every() if s.key != SWEPT], lambda done, of: print(f"  {done:,} / {of:,}", flush=True)))
+    files = [s for s in spec.every() if s.key != SWEPT and s.plan().hold >= FEWEST]  # the mean of fewer shares may not be published from the private prices
+    found = plain(windows.judge(spec.load(SWEPT), DUAL.spec, files, lambda done, of: print(f"  {done:,} / {of:,}", flush=True)))
     replace_atomic(lake.GOLD_FACTORY, lambda fh: json.dump(found, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
     print(f"wrote {lake.rel(lake.GOLD_FACTORY)}: {found['settings']:,} settings, {len(found['combos'])} on the map, {len(found['tested'])} years looked at, to {found['as_of']}")
     return 0

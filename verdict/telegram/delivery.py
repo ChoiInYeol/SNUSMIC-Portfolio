@@ -52,10 +52,6 @@ def _receipt_key(scope: str) -> str:
     return hashlib.sha256(f"{scope}:{os.environ.get('TELEGRAM_CHAT_ID', '').strip()}".encode()).hexdigest()
 
 
-def delivered(scope: str, receipt: Path) -> bool:
-    return _receipt_key(scope) in _receipts(receipt)["delivered"]
-
-
 def deliver(chunks: list, *, scope: str | list[str], receipt: Path, force: bool = False) -> int:
     """Send once per recipient and `scope` (several when one message covers several plans); store hashed
     receipts only after every chunk succeeded.

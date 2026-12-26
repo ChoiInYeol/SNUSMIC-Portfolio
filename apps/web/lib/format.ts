@@ -23,11 +23,10 @@ export function price(value: number | null | undefined, market: string | null): 
 
 export function krw(value: number | null | undefined): string {
   if (value == null) return DASH
-  const abs = Math.abs(value)
-  const sign = value < 0 ? "-" : ""
-  if (abs >= 1e8) return `${sign}${(abs / 1e8).toFixed(2)}억원`
-  if (abs >= 1e4) return `${sign}${Math.round(abs / 1e4).toLocaleString("ko-KR")}만원`
-  return `${sign}${Math.round(abs).toLocaleString("ko-KR")}원`
+  const abs = Math.abs(value), sign = value < 0 ? "-" : ""
+  if (abs >= 1e12) return `${sign}${num(abs / 1e12, 1)}조원`
+  if (abs >= 1e8) return `${sign}${num(abs / 1e8, abs >= 1e10 ? 0 : 2)}억원`
+  return abs >= 1e4 ? `${sign}${num(Math.round(abs / 1e4))}만원` : `${sign}${num(Math.round(abs))}원`
 }
 
 export function ratio(value: number | null | undefined, digits = 2): string {

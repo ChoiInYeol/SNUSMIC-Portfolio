@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { SITE } from "../links.ts";
+import { KEYS, STRATEGIES } from "../strategies.ts";
 
 const MessageSchema = z.object({
   message_id: z.number().int(), date: z.number().int(), text: z.string().optional(),
@@ -29,9 +30,15 @@ export function roleFor(update: TelegramUpdate, config: BotConfig): "admin" | "m
   return ["group", "supergroup"].includes(m.chat.type) ? "member" : null;
 }
 
-export function help(role: "admin" | "member"): string {
-  return ["금액을 보내면 듀얼 모멘텀 전략의 보유 종목을 몇 주씩 살지 알려 드립니다. 예: 3000만", "종목명을 보내면 수익률과 학회 리포트를 알려 드립니다. 예: 삼성전자",
-    ...(role === "admin" ? ["/refresh를 보내면 시세와 리포트를 새로 받습니다."] : []), "", `${SITE}/strategy`].join("\n");
+/** `personal`: in a chat of two, where words without a command are read as well. */
+export function help(role: "admin" | "member", personal: boolean): string {
+  return ["/today 오늘 할 일. 두 전략이 사고파는 종목",
+    "/buy 3000만 두 전략에 각각 그 금액을 넣을 때 살 종목과 수량",
+    ...KEYS.map((key) => `/${key} 3000만 ${STRATEGIES[key].name} 하나만`),
+    "/odds 3000만 월 200만 10억 10년 목표 금액에 닿을 확률",
+    "/stock 삼성전자 수익률과 학회 리포트, 두 전략이 보유하는지",
+    ...(role === "admin" ? ["/refresh 시세와 리포트 새로 받기"] : []), "",
+    ...(personal ? ["명령 없이 금액만 보내면 두 전략의 수량을, 종목명만 보내면 그 종목을 알려 드립니다."] : []), `${SITE}/strategy`].join("\n");
 }
 
 export function splitTelegram(text: string): string[] {

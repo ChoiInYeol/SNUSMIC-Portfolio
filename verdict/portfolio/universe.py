@@ -1,26 +1,26 @@
-"""Shares that need prices though no report names them: the ones the strategy chose, its funds and the members of the indexes."""
+"""Shares that need prices though no report names them: the ones a strategy chose, its funds and the members of the indexes."""
 from __future__ import annotations
 
 import datetime as dt
-import json
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
 
-from verdict import lake
 from verdict.backtest import allweather
-from verdict.factory import live, panel, spec
+from verdict.factory import live, panel
+from verdict.factory.followed import FOLLOWED
 from verdict.market import members, naver
-from verdict.portfolio.idea_record import LIST, decided, logs
-from verdict.prices.calendars import month_ended
+from verdict.portfolio.idea_record import decided, logs
+from verdict.prices.clock import closed_bar_end
 
 FUNDS = {("US", fund) for fund in {*allweather.WEIGHTS, *allweather.SMALLER.values()}}
-STRONGEST = 60  # a decision looks at the first 30; the prices it is made on order the shares a little differently
+STRONGEST = 150  # a decision looks at the first 30 at most, on closes a session newer than the private ones these are found on: of 895 since 2018 one would have missed a share
 
 
 def chosen_shares() -> set[tuple[str, str]]:
-    """Every share the strategy has listed: its record goes on though a report's ticker is corrected later."""
-    return {(row["market"], row["ticker"]) for path in lake.GOLD_IDEAS_LOG.glob("*.json") for row in json.loads(path.read_text(encoding="utf-8"))["lists"].get(LIST, [])}
+    """Every share a strategy has listed: its record goes on though a report's ticker is corrected later."""
+    return {(share["market"], share["ticker"]) for one in FOLLOWED for record in logs(one) for share in record["shares"]}
 
 
 def american_until() -> str:
@@ -38,25 +38,24 @@ def index_members(today: dt.date) -> set[tuple[str, str]]:
     """The index members a decision on `today` may pick from; none without the private database, which names them.
 
     All Korean ones. Of the American ones no report names 448, and Yahoo, asked share by share, shuts out a computer that
-    asks too much. So these are the STRONGEST by the strategy's own formulas on Naver's prices, on the last close and on every
-    deciding day a part of the money still waits for, and the few that have not been traded for a year in Naver's lists."""
+    asks too much. So these are the STRONGEST by each strategy's own score on Naver's prices, on the last close and on every
+    deciding day a part of the money still waits for, and the few that have not been traded for a year in Naver's lists.
+    Whether they pass its other conditions is not asked: a share that does not on the last private close may on the next."""
     if not members.known():
         return set()
-    lists, plan, bars = members.on(today), spec.load(live.FOLLOWED).plan(), naver.recent_daily("US")
+    lists, bars = members.on(today), naver.recent_daily("US")
     american, known = sorted(lists["SP500"] | lists["NASDAQ100"]), bars["close"].groupby(level="ticker").count()
     quotes, wanted = _quotes(bars, american, pd.Timestamp(today)), {share for share in american if known.get(share[3:], 0) <= 252}
-    settled = decided(logs(), today.isoformat())
-    for day in {today, *(day for after in plan.after if (day := month_ended(today, after)).isoformat() != settled.get(after, {}).get("day"))}:
-        wanted |= set(live.decide(plan, quotes.until(day)).ahead[:STRONGEST])
+    for one in FOLLOWED:
+        settled, closed = decided(logs(one), today.isoformat()), closed_bar_end(one.markets[0], today)
+        for day in {today, *(day for after in one.plan.after if (day := live.period_ended(one.plan, closed, after)).isoformat() != settled.get(after, {}).get("day"))}:
+            wanted |= set(live.decide(replace(one.plan, filters=()), quotes.until(day)).ranked[:STRONGEST])
     return {(share[:2], share[3:]) for share in wanted | lists["KOSPI200"] | lists["KOSDAQ150"]}
 
 
 def _quotes(bars: pd.DataFrame, shares: list[str], day: pd.Timestamp) -> live.Quotes:
-    """Naver's bars of these American shares, as far as the strategy's formulas ask for them."""
-    home = live.levels()[bars.index.levels[0][0]:day]
-    close, high = (bars[name].unstack("ticker").reindex(columns=[share[3:] for share in shares]) for name in ("close", "high"))
-    close = close.reindex(home.index.union(close.index)).ffill(limit=5).loc[home.index]
-    fields = {"close": close.to_numpy(np.float64), "high": high.reindex(home.index).fillna(close).to_numpy(np.float64)}
-    shape = close.shape
-    fields |= {"home": np.repeat(home[["US"]].to_numpy(), shape[1], axis=1), "in_index": np.ones(shape, bool), "report_age": np.full(shape, np.nan)}
-    return live.Quotes(home.index, shares, fields, np.isfinite(fields["close"]), fields["close"], fields["close"], np.zeros(shape, bool), panel.sessions(home.index, shares))
+    """Naver's closes of these American shares: all that the scores ask for."""
+    days = live.levels()[bars.index.levels[0][0]:day].index
+    close = bars["close"].unstack("ticker").reindex(columns=[share[3:] for share in shares])
+    close = close.reindex(days.union(close.index)).ffill(limit=5).loc[days].to_numpy(np.float64)
+    return live.Quotes(days, shares, {"close": close}, np.isfinite(close), close, close, np.zeros(close.shape, bool), panel.sessions(days, shares))

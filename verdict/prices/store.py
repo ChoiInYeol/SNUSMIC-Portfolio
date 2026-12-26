@@ -255,13 +255,6 @@ def row_problems(df: pd.DataFrame) -> pd.Series:
     return reasons
 
 
-def validate_prices(df: pd.DataFrame) -> list[str]:
-    """All violations of the silver price contract (empty = valid)."""
-    problems = structural_problems(df)
-    counts = row_problems(df).loc[lambda s: s != ""].value_counts()
-    return problems + [f"{reason}: {int(n)}" for reason, n in counts.sort_index().items()]
-
-
 def _json_cell(value):
     if value is None or (isinstance(value, float) and pd.isna(value)):
         return None

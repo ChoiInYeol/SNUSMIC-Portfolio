@@ -46,7 +46,7 @@ export default function GrowthPage() {
 
   return (
     <>
-      <SectionNav current="/strategy/growth" />
+      <SectionNav current="/lab/growth" />
       <PageHeader
         title="신호 조합"
         description={[

@@ -1,4 +1,4 @@
-import { A_YEAR } from "./ranges.ts"
+import { A_YEAR, fallsFrom, measure } from "./ranges.ts"
 
 /** What a line of daily values did, and how it compares with another one from any first day on. Rates are % a year, leads %p. */
 const DAY = 86_400_000
@@ -54,6 +54,16 @@ export function byYear(dates: string[], values: number[]): Record<string, number
     start = i
   })
   return out
+}
+
+export type Past = { early: number; late: number; mdd: number; now: number; /** On how many days it lost more than a tenth. */ crashes: number }
+/** What a daily line did in 2020~2023 and since: two markets that were nothing alike, told apart on every page. Yearly rates and falls in %. */
+export function pastOf(dates: string[], values: number[]): Past {
+  const last = dates.length - 1, turn = dates.findIndex((day) => day >= "2024") - 1, rate = (from: number, to: number) => measure(dates, values, from, to)!
+  return {
+    early: rate(0, turn).cagr!, late: rate(turn, last).cagr!, mdd: rate(0, last).mdd, now: fallsFrom(values, 0)[last]!,
+    crashes: values.filter((value, i) => i > 0 && value / values[i - 1]! < 0.9).length,
+  }
 }
 
 export type Fall = { peak: number; low: number; /** The day the old high was reached again; null while it is not. */ back: number | null; depth: number }

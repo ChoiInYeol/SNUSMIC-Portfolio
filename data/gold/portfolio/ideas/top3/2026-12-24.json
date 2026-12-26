@@ -1,0 +1,84 @@
+{
+ "as_of": "2026-12-24",
+ "recorded_at": "2026-12-26T09:38:41+00:00",
+ "decided": {
+  "top3": [
+   {
+    "after": 0,
+    "day": "2026-12-24",
+    "shares": [
+     "US_MRNA",
+     "US_PANW",
+     "US_OKTA"
+    ],
+    "ranked": [
+     "US_MRNA",
+     "US_PANW",
+     "US_OKTA",
+     "US_SN",
+     "US_P",
+     "US_FTNT",
+     "US_CRWD",
+     "US_CRL",
+     "US_DELL",
+     "US_HUM",
+     "US_ANET",
+     "US_NTAP",
+     "US_AMD",
+     "US_MU",
+     "US_HPE",
+     "US_VLO",
+     "US_MPC",
+     "US_BIIB",
+     "US_ROIV",
+     "US_RVTY",
+     "US_PSX",
+     "US_GEN",
+     "US_CBOE",
+     "US_CSCO",
+     "US_HPQ",
+     "US_CDW",
+     "US_ILMN",
+     "US_REGN",
+     "US_CPAY",
+     "US_NUE",
+     "US_PTC",
+     "US_LH",
+     "US_CNC",
+     "US_ADP",
+     "US_VTRS",
+     "US_BE",
+     "US_MSI",
+     "US_A",
+     "US_SHOP",
+     "US_PLTR"
+    ]
+   }
+  ]
+ },
+ "lists": {
+  "top3": [
+   {
+    "market": "US",
+    "ticker": "MRNA",
+    "name": "모더나",
+    "price": 250.86,
+    "reason": "S&P 500, 나스닥 100"
+   },
+   {
+    "market": "US",
+    "ticker": "PANW",
+    "name": "팔로 알토 네트웍스",
+    "price": 500.95,
+    "reason": "S&P 500, 나스닥 100"
+   },
+   {
+    "market": "US",
+    "ticker": "OKTA",
+    "name": "옥타",
+    "price": 230.47,
+    "reason": "S&P 500"
+   }
+  ]
+ }
+}

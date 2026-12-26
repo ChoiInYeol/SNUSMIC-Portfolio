@@ -3,7 +3,8 @@
 Lists: `POOL` (who was in the S&P 500, the Nasdaq 100, the KOSPI 200 or the KOSDAQ 150 that day, and the shares a club has
 written about, in won, from 2008; American ones from 2017), `REPORTS` (the latter alone, Korea and the US, in won, from
 2020), `REPORTS_OLD` (the same for 2008-2019, Korea only: no search looks at it, so it can check one), `KOSPI200` and
-`KOSDAQ150` (members of the time, delisted ones included). The arrays are private prices and stay in cache/factory.
+`KOSDAQ150` (members of the time, delisted ones included). The arrays are private prices and stay in cache/factory. `US` is
+no list of its own: the American shares of POOL on New York's sessions, from 2018.
 
 Fields a formula may use:
     open high low close volume value   the share's own prices in its own currency, adjusted for splits; value traded
@@ -164,13 +165,13 @@ def _on(raw: dict[str, pd.DataFrame], days: pd.DatetimeIndex) -> tuple:
 
 
 def sessions(days: pd.DatetimeIndex, shares: list[str]) -> list[tuple[np.ndarray, np.ndarray]]:
-    """In a list of two countries, for each the rows on which its market was open and the columns of its shares, Korea first.
-    Empty for a list of one country, whose days are its sessions. Before the indexes begin, in March 2007, every day counts."""
+    """In a list with American shares, for each country the rows on which its market was open and the columns of its shares, Korea
+    first. Empty for a Korean list, whose days are its sessions. Before the indexes begin, in March 2007, every day counts."""
     from verdict.prices.indices import load_kospi, load_sp500
     american = np.array([share.startswith("US_") for share in shares], bool)
     if not american.any():
         return []
-    return [(np.flatnonzero(days.isin(level.index) | (days < level.index[0])), np.flatnonzero(own)) for level, own in ((load_kospi(), ~american), (load_sp500(), american))]
+    return [(np.flatnonzero(days.isin(level.index) | (days < level.index[0])), np.flatnonzero(own)) for level, own in ((load_kospi(), ~american), (load_sp500(), american)) if own.any()]
 
 
 def fills(fields: dict[str, np.ndarray], close: pd.DataFrame, rate: pd.DataFrame, since: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -221,6 +222,25 @@ def _pool() -> Panel:
     opened, won, dead = fills(fields, close, rate, since)
     return Panel("POOL", days, shares, fields | _club_records(days, shares, opened, won, bench[:, 0]), member, opened, won, dead, bench[:, 0],
                  _parked(days, members.total("KOSPI200")), int(days.searchsorted(OLD[0])))
+
+
+def _american() -> Panel:
+    """What POOL knows of its American shares, on the sessions of New York."""
+    from verdict.prices.indices import load_sp500
+    p = load("POOL")
+    rows, own = p.days.isin(load_sp500().index) & (p.days >= "2016-01-01"), [s.startswith("US_") for s in p.shares]
+
+    def cut(x: np.ndarray) -> np.ndarray:
+        return np.asarray(x)[np.ix_(rows, own)]
+
+    def between(moves: np.ndarray) -> np.ndarray:
+        """What was earned on the days left out belongs to the next one."""
+        level = np.cumprod(1 + np.asarray(moves))[rows]
+        return level / np.concatenate([level[:1], level[:-1]]) - 1
+    days = p.days[rows]
+    return Panel("US", days, [s for s, ours in zip(p.shares, own) if ours], {k: cut(p.fields[k]) for k in ("open", "high", "low", "close", "volume", "value", "home", "in_index")},
+                 cut(p.member), cut(p.trade_open), cut(p.trade_close), cut(p.dead), np.asarray(p.bench)[rows], {k: between(v) for k, v in p.parked.items()},
+                 int(days.searchsorted(pd.Timestamp("2018-01-01"))), f"{p.id}-US")
 
 
 def _groups(shares: list[str], days: int) -> dict[str, np.ndarray]:
@@ -366,9 +386,11 @@ def build(name: str) -> Path:
 @functools.cache
 def load(name: str) -> Panel:
     """Mapped from disk, so many workers share one copy in memory."""
+    if name == "US":
+        return _american()
     folder = FOLDER / name
     if name not in UNIVERSES:
-        raise ValueError(f"no list named {name!r}; there are {', '.join(UNIVERSES)}")
+        raise ValueError(f"no list named {name!r}; there are {', '.join((*UNIVERSES, 'US'))}")
     if not (folder / "about.json").exists():
         raise FileNotFoundError(f"{lake.rel(folder)} is missing; run: uv run va factory build")
     about = json.loads((folder / "about.json").read_text(encoding="utf-8"))

@@ -15,7 +15,6 @@ import { monthDay } from "@/lib/moments"
 import { useOrder } from "@/lib/query"
 import { dayText, MARKET_NAME } from "@/lib/rotation"
 import type { Market, SectorFund, SectorFunds as Ranking } from "@/lib/schemas"
-import { STRATEGY } from "@/lib/sizing"
 
 const FIRST = 10
 type Column = "rs" | "return_1m" | "return_3m" | "return_12m"
@@ -52,7 +51,7 @@ export function SectorFunds({ market, ranking: { as_of, funds } }: { market: Mar
   return (
     <Section
       id="funds" title="업종 ETF 순위" action={<LiveStamps shares={shares} asOf={monthDay(as_of)} />}
-      description={`업종마다 규모가 큰 ETF를 하나씩 골라 ${dayText(as_of)} 종가로 RS 순위를 매겼습니다. 이미 오른 순서를 보여 줄 뿐이라, ${STRATEGY.name} 전략은 이 순위로 사고팔지 않습니다.`}
+      description={`업종마다 규모가 큰 ETF를 하나씩 골라 ${dayText(as_of)} 종가로 RS 순위를 매겼습니다. 이미 오른 순서를 보여 줄 뿐이고, 이 사이트의 두 전략은 이 순위로 사고팔지 않습니다.`}
     >
       <div ref={list} className="flex flex-col items-start gap-3">
         <SortPick value={sort} items={ORDERS.map((o) => ({ value: o.key, label: o.order }))} onSort={pick} />

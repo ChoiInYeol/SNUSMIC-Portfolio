@@ -3,7 +3,7 @@
  * search read them here, and tests/nav.test.ts fails when a page is left out. `also` holds other words people look for.
  */
 export const NAV = [
-  { href: "/", label: "오늘", note: "오늘 사고팔 종목과 학회 리포트 성적", pages: [] },
+  { href: "/", label: "오늘", note: "두 전략이 오늘 사고파는 종목과 학회 리포트 성적", pages: [] },
   {
     href: "/reports", label: "리포트",
     pages: [
@@ -16,10 +16,18 @@ export const NAV = [
   {
     href: "/strategy", label: "전략",
     pages: [
-      { href: "/strategy", label: "성과", note: "지금 보유할 종목과 과거 수익률", also: ["전략", "듀얼 모멘텀", "모의 계좌"] },
-      { href: "/strategy/trend", label: "지수 추세", note: "상승장에만 강한 종목을 보유한 결과", also: ["코스피 200", "코스닥 150", "200일선"] },
-      { href: "/strategy/growth", label: "신호 조합", note: "매수 조건에 따른 해마다의 성적", also: ["가계도"] },
-      { href: "/lab", label: "매매법 비교", note: "알려진 매매법이 지수를 이겼는지", also: ["실험", "과최적화", "눌림목"] },
+      { href: "/strategy", label: "두 전략 비교", note: "두 전략과 지수의 과거 수익률", also: ["전략", "성과", "백테스트", "모의 계좌"] },
+      { href: "/strategy/top3", label: "상위 3종목", note: "미국에서 수익률이 가장 높은 세 종목", also: ["미국 상승률 상위 3종목", "순위"] },
+      { href: "/strategy/dual", label: "듀얼 모멘텀", note: "지수가 오를 때 강한 20종목", also: ["올웨더", "100일선"] },
+      { href: "/strategy/goal", label: "목표 금액", note: "저축하며 투자할 때 목표에 닿을 확률", also: ["확률", "저축", "적립식"] },
+    ],
+  },
+  {
+    href: "/lab", label: "연구",
+    pages: [
+      { href: "/lab", label: "매매법 비교", note: "알려진 매매법이 지수를 이겼는지", also: ["실험", "연구", "과최적화", "눌림목"] },
+      { href: "/lab/growth", label: "신호 조합", note: "매수 조건에 따른 해마다의 성적", also: ["가계도"] },
+      { href: "/lab/trend", label: "지수 추세", note: "상승장에만 강한 종목을 보유한 결과", also: ["코스피 200", "코스닥 150", "200일선"] },
       { href: "/lab/factory", label: "알파 팩토리", note: "해마다 성적 좋던 전략으로 바꾼 결과" },
     ],
   },

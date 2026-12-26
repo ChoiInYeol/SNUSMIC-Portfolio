@@ -1,1 +1,1 @@
-"""What the strategy holds, what it would buy next, and the append-only record of what it said."""
+"""What each followed strategy holds and would buy next, and the append-only records of what it said."""

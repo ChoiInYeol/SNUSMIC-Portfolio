@@ -224,10 +224,12 @@ def _rows(spec: Spec, settings: list[tuple[int, ...]]) -> tuple:
     use, filters, numbers, switches = [], [], [], []
     for setting in settings:
         plan = spec.plan(setting)
+        if plan.reweight == 2:
+            raise SpecError(f'{spec.key}: reweight = "changes" is known to factory/engine.py alone')
         use.append((at("score", plan.score), at("leave", plan.when), at("end", plan.rebalance), at("market", (plan.market, plan.check, plan.rebalance)), at("parked", plan.parked),
                     at("swing", plan.distance if plan.trail else None), at("raw", plan.weight)))
         filters.append([at("test", t) for t in plan.filters])
-        numbers.append((plan.hold, plan.size, max(plan.hold, round(plan.hold * plan.keep)), plan.stop, plan.longest, plan.cooldown, plan.trail))
+        numbers.append((plan.hold, plan.size, plan.stays, plan.stop, plan.longest, plan.cooldown, plan.trail))
         switches.append((plan.reweight, plan.refill))
     widest = max(map(len, filters))
     return tables, np.array(use, np.int64), np.array([row + [-1] * (widest - len(row)) for row in filters], np.int64).reshape(len(filters), widest), np.array(numbers, np.float64), np.array(switches, bool)

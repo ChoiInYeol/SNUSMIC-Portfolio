@@ -1,4 +1,4 @@
-"""Read the private naver-stock database: minute and daily bars, RS scores, industries. Research only.
+"""Read the private naver-stock database: daily bars, RS scores, industries, index lists.
 
 A job in naver-stock loads about 1,000 Korean and 1,000 American shares every evening and keeps the database in its
 releases; main(), the `market` lane of `va collect`, fetches the newest copies into the git-ignored cache/naver. The rows
@@ -6,18 +6,12 @@ are Naver's: never write them, or anything a reader could rebuild them from, int
 public. publish.py writes what may be.
 Only publish.py and the price batch, which asks who is in an index, read it in the daily refresh; both go on without it.
 
-    naver.minutes("KR", "005930", 30)   # regular session, exchange-local start times
+    naver.recent_daily("US")            # adjusted daily bars of about the last 300 sessions
     naver.scores()                      # RS 1-99 and industry per share, by (market, ticker)
     naver.industries()                  # median RS and stage (주도/둔화/개선/부진) per industry
-
-Korean bars start on 2026-12-09, American ones on 2026-11-16; nothing older can be downloaded. The first American bar
-opens at the first trade, not the official open (0.07% apart in the median, 1.7% at the 99th percentile), and the closing
-auction prints in the 16:00 bar, outside the session returned here.
 """
 from __future__ import annotations
 
-import datetime as dt
-import functools
 import json
 import lzma
 import os
@@ -32,17 +26,12 @@ from pathlib import Path
 import pandas as pd
 
 from verdict import lake
-from verdict.prices.calendars import SPECIAL_HOURS
 
 REPO = "ChoiInYeol/naver-stock"
 DB = lake.NAVER_CACHE / "tables.sqlite"
 HISTORY = lake.NAVER_CACHE / "history.sqlite"  # daily bars since 2016, for backtests; loaded only on demand
 INDEX = lake.NAVER_CACHE / "index.sqlite"      # past members and levels of the KOSPI 200 and KOSDAQ 150
 BREAKS = Path(__file__).with_name("breaks.json")
-TIMEZONES = {"KR": "Asia/Seoul", "US": "America/New_York"}
-# First and last bar of the regular session, by start time. Korea's last bar is the closing auction.
-SESSIONS = {"KR": ("09:00", "15:30"), "US": ("09:30", "15:55")}
-BAR = pd.Timedelta(minutes=5)
 MAX_BASIS_GAP = 0.005  # a larger gap to the adjusted daily close means a split, not rounding
 
 
@@ -79,7 +68,6 @@ def pull(target: Path) -> str:
             shutil.copyfileobj(source, out, 1 << 20)
         os.replace(fresh, target)
     target.with_suffix(".version").write_text(newest_name, encoding="utf-8")
-    _codes.cache_clear()
     return newest_name
 
 
@@ -95,45 +83,6 @@ def ticker(code: str) -> str:
     """Naver's US symbol as this repo spells it: MU.O -> MU, BRKb -> BRK-B. Korean codes are the same."""
     name = code.split(".")[0]
     return re.sub(r"^([A-Z]+)([a-z])$", lambda m: f"{m[1]}-{m[2].upper()}", name)
-
-
-@functools.cache
-def _codes(market: str) -> dict[str, str]:
-    return {ticker(code): code for code in read("SELECT DISTINCT code FROM bars_1d WHERE market = ?", market)["code"]}
-
-
-def session(market: str, day: str) -> tuple[str, str]:
-    """First and last bar of that day's regular session: later on exam days, shorter before US holidays."""
-    hours = SPECIAL_HOURS.get((market, dt.date.fromisoformat(day)))
-    if hours is None:
-        return SESSIONS[market]
-    last = pd.Timestamp.combine(dt.date.fromisoformat(day), hours[1]) - (BAR if market == "US" else 0 * BAR)
-    return f"{hours[0]:%H:%M}", f"{last:%H:%M}"
-
-
-def minutes(market: str, symbol: str, interval: int = 5) -> pd.DataFrame:
-    """Regular-session bars of `interval` minutes, counted from the open; empty when the share is not loaded."""
-    code = _codes(market).get(symbol, "")
-    bars = read("SELECT time, open, high, low, close, volume FROM bars_5m WHERE market = ? AND code = ? ORDER BY time", market, code)
-    bars.index = pd.DatetimeIndex(pd.to_datetime(bars.pop("time"), utc=True), name="time").tz_convert(TIMEZONES[market])
-    days, clock = bars.index.strftime("%Y-%m-%d"), bars.index.strftime("%H:%M")
-    hours = {day: session(market, day) for day in days.unique()}
-    bars = bars[[hours[day][0] <= time <= hours[day][1] for day, time in zip(days, clock)]].astype(float)
-    if bars.empty:
-        return bars
-    if market == "KR":  # bars stored before a split keep the old basis; naver-stock rescales only US ones
-        daily = read("SELECT date, adj_close FROM bars_1d WHERE market = ? AND code = ?", market, code).set_index("date")["adj_close"]
-        day = pd.Index(bars.index.strftime("%Y-%m-%d"))
-        ratio = daily.reindex(day).to_numpy() / bars["close"].groupby(day).transform("last").to_numpy()
-        ratio = pd.Series(ratio, index=bars.index).where(lambda r: (r - 1).abs() > MAX_BASIS_GAP, 1.0)  # NaN -> 1
-        bars[["open", "high", "low", "close"]] = bars[["open", "high", "low", "close"]].mul(ratio, axis=0)
-        bars["volume"] /= ratio
-    if interval == 5:
-        return bars
-    opened = pd.Timedelta(SESSIONS[market][0] + ":00")
-    out = bars.resample(f"{interval}min", origin="start_day", offset=opened).agg(
-        {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"})
-    return out.dropna(subset=["close"])
 
 
 def _nightly(market: str) -> pd.DataFrame:

@@ -9,5 +9,5 @@ test("a change too small to show has no sign", () => {
 })
 
 test("won are written in the unit people say", () => {
-  assert.deepEqual([-1_234_567, 123_456_789, 950].map(krw), ["-123만원", "1.23억원", "950원"])
+  assert.deepEqual([-1_234_567, 123_456_789, 950, 12_345_678_901, 1_234_567_890_123].map(krw), ["-123만원", "1.23억원", "950원", "123억원", "1.2조원"])
 })

@@ -1,5 +1,5 @@
 name = "신호와 매매 방법의 조합"
-source = "조건마다 넣은 까닭은 docs/ALPHA-FACTORY.md에 있습니다"
+source = "조건마다 넣은 까닭은 docs/archive/ALPHA-FACTORY-2026-12.md에 있습니다"
 idea = "해마다 다시 고르는 조건의 목록입니다. 여기 적힌 값은 듀얼 모멘텀을 월말에만 판단하는 것과 같습니다."
 universe = "POOL"
 rebalance = "monthly"

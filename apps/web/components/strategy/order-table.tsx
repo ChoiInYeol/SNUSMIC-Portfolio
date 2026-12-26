@@ -5,11 +5,10 @@ import { IndustryLink } from "@/components/market/industry-link"
 import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
 import { num, price } from "@/lib/format"
+import type { Candidate } from "@/lib/data"
 import { monthDay } from "@/lib/moments"
-import type { Ideas, Stage } from "@/lib/schemas"
 import { groupsOf, reasonOf, thin, weightText, type Basis, type Group, type Sized } from "@/lib/sizing"
 
-export type Candidate = Ideas["items"][number] & { industry: string | null; stage: Stage | null }
 type Row = Sized<Candidate>
 
 const idOf = (row: Row) => `${row.market}-${row.ticker}`
@@ -27,8 +26,8 @@ const GroupName = ({ group }: { group: Group<Row> }) => (
 )
 
 /** What to hold and how many shares of it, by country with the funds last: a table, and cards on a phone. */
-export function OrderTable({ rows, basis, caption }: { rows: Row[]; basis: Basis; caption: string }) {
-  const groups = groupsOf(rows), ranked = rows.some((r) => r.rs !== null), columns = ranked ? 7 : 5
+export function OrderTable({ rows, basis, byRank, caption }: { rows: Row[]; basis: Basis; byRank: boolean; caption: string }) {
+  const placeOf = (r: Row) => (byRank ? r.rank && `${r.rank}위` : r.rs), groups = groupsOf(rows), ranked = rows.some((r) => r.rs !== null), columns = ranked ? 7 : 5
   return (
     <>
       <div className="hidden md:block">
@@ -38,7 +37,7 @@ export function OrderTable({ rows, basis, caption }: { rows: Row[]; basis: Basis
             <TableRow>
               <TableHead scope="col" className="ps-5">종목</TableHead>
               {ranked && <TableHead scope="col">업종</TableHead>}
-              {ranked && <TableHead scope="col" className="text-right">RS</TableHead>}
+              {ranked && <TableHead scope="col" className="text-right">{byRank ? "지금 순위" : "RS"}</TableHead>}
               <TableHead scope="col" className="w-44 text-right">{basis === "now" ? "현재가" : "종가"}</TableHead>
               <TableHead scope="col" className="w-24 text-right">비중</TableHead>
               <TableHead scope="col" className="w-28 text-right">수량</TableHead>
@@ -55,7 +54,7 @@ export function OrderTable({ rows, basis, caption }: { rows: Row[]; basis: Basis
                     <Reason row={r} />
                   </th>
                   {ranked && <TableCell className="max-w-48 truncate text-muted-foreground">{r.industry && <IndustryLink market={r.market} name={r.industry} stage={r.stage} />}</TableCell>}
-                  {ranked && <TableCell className="text-right text-sm">{r.rs}</TableCell>}
+                  {ranked && <TableCell className="text-right text-sm">{placeOf(r)}</TableCell>}
                   <TableCell className="text-right"><Tick value={r.price} className="text-sm">{price(r.price, r.market)}</Tick><span className="block text-muted-foreground"><Moved row={r} basis={basis} /></span></TableCell>
                   <TableCell className="text-right text-sm">{weightText(r.weight_pct)}</TableCell>
                   <TableCell className="text-right text-lg font-semibold"><Shares row={r} /></TableCell>
@@ -78,7 +77,7 @@ export function OrderTable({ rows, basis, caption }: { rows: Row[]; basis: Basis
                   <span className="text-pretty"><Reason row={r} /></span>
                   <span className="text-right tabular-nums">{r.shares > 0 && `${num(r.cost_krw)}원`}</span>
                   <span className="tabular-nums"><Tick value={r.price}>{price(r.price, r.market)}</Tick>, <Moved row={r} basis={basis} /></span>
-                  <span className="text-right tabular-nums">비중 {weightText(r.weight_pct)}{r.rs !== null && `, RS ${r.rs}`}</span>
+                  <span className="text-right tabular-nums">비중 {weightText(r.weight_pct)}{placeOf(r) && `, ${byRank ? "지금" : "RS"} ${placeOf(r)}`}</span>
                 </li>
               ))}
             </ul>

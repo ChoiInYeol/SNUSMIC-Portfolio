@@ -1,18 +1,22 @@
 import { Today } from "@/components/today/today"
 import { VerdictWall } from "@/components/verdict-wall"
-import { clubsData, ideasData, NEXT_SESSION, reportsData, shareOf } from "@/lib/data"
+import { candidateOf, clubsData, ideasData, reportsData, shareOf, strategiesData } from "@/lib/data"
 import { date } from "@/lib/format"
 import { storiesOf } from "@/lib/report-filter"
 import { industriesOf } from "@/lib/report-industries"
+import { slippedText } from "@/lib/todo"
 import { seedOf, tally, wallRows } from "@/lib/wall"
 
 export default function Home() {
-  const { decision, trend, items, as_of, usdkrw } = ideasData, wall = wallRows(reportsData.reports)
+  const wall = wallRows(reportsData.reports)
   return (
     <>
       <Today
-        decision={decision} trend={trend} asOf={as_of} next={NEXT_SESSION} usdkrw={usdkrw}
-        holdings={items.map(({ market, ticker, price, weight_pct, rs }) => ({ market, ticker, price, weight_pct, rs }))}
+        usdkrw={ideasData.usdkrw}
+        strategies={strategiesData.map((s) => {
+          const { key, name, market, as_of, next, trades, news, trend } = s
+          return { key, name, market, as_of, next, trades, news, trend, slipped: slippedText(s), holdings: s.items.map(candidateOf).map(({ market, ticker, name, price, weight_pct, rs }) => ({ market, ticker, name, price, weight_pct, rs })) }
+        })}
       />
       <VerdictWall
         heading={

@@ -6,18 +6,15 @@ import { LiveDayChange, LivePrice } from "@/components/live/live"
 import { IndustryLink } from "@/components/market/industry-link"
 import { ShowAll } from "@/components/market/show-all"
 import { StockName } from "@/components/stock/stock-name"
+import type { Candidate } from "@/lib/data"
 import { PLACE } from "@/lib/moments"
 import type { IndexState } from "@/lib/schemas"
-import { waitingText } from "@/lib/sizing"
-
-import type { Candidate } from "./order-table"
-
-export type Waiting = Pick<Candidate, "market" | "ticker" | "name" | "price" | "rs" | "industry" | "stage" | "reason">
+import { waitingText } from "@/lib/todo"
 
 const FIRST = 5
 
 /** The shares of one country the strategy would buy next, strongest first, with why each may be bought and how it trades now. */
-export function WaitingList({ state, average, items }: { state: IndexState; average: number; items: Waiting[] }) {
+export function WaitingList({ state, average, items }: { state: IndexState; average: number; items: Candidate[] }) {
   const [all, setAll] = useState(false), list = useRef<HTMLOListElement>(null), title = `${PLACE[state.market]} 종목`
   return (
     <section aria-label={`매수 대기 ${title}`} className="flex flex-col overflow-hidden rounded-xl border bg-card">

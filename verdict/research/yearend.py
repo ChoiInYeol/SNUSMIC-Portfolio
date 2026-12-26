@@ -1,12 +1,12 @@
 """Small Korean shares that fell most in December, bought when those who must sell before the year ends are done.
 
-    uv run va research yearend         # every year-end since 2007 beside all small shares, lots, the KOSPI, the strategy and the Nasdaq 100
-    uv run va research yearend list    # the coming list, from the last closes kept here; asks Yahoo for the shares near the cut
+    uv run va research yearend         # every year-end since 2007 beside all small shares, lots drawn from them and the KOSPI
+    uv run va research yearend list    # the coming list, from the last closes kept here; asks Yahoo for the shares near the cut. Written once
 
 Who holds much of one company on the year's last settlement day pays tax on its gains, so large private holders sell until the third-last
 session and buy back in January. Funds are too large for companies this small. The rule was written on 2026-12-26, before its first
 result, by an agent asked to look for forced sellers; the listing rules in fits() came after it, from outside. It is judged on the
-year-ends to come. Nothing here belongs to the followed strategy.
+year-ends to come (docs/ALPHA-FACTORY.md). Nothing here belongs to a followed strategy.
 """
 from __future__ import annotations
 
@@ -18,9 +18,9 @@ import pandas as pd
 
 from verdict import lake
 from verdict.prices import marcap, yahoo
-from verdict.research import funding, goal, manifest
+from verdict.prices.indices import load_kospi_total_return
 
-OUT = manifest.OUT / "yearend"
+OUT, SEED = lake.RESEARCH_CACHE / "out" / "yearend", 20261226
 MADE, FIRST, LAST = "2026-12-26", 2007, 2025
 FALLEN, SMALLEST, JANUARY = 0.2, 2e10, 10        # the fifth that fell most; won of market value; sessions of January until the sale
 PENNY, KOSPI_SMALLEST = 1_000, 3e10              # since 2026-07 thirty sessions below either put a share under supervision (KOSDAQ: 20 billion)
@@ -52,9 +52,7 @@ def season(year: int) -> dict[str, pd.DataFrame]:
 
 def rounds(first: int = FIRST, last: int = LAST) -> pd.DataFrame:
     """One row for each year-end, % before costs: decided on the close of the fourth-last session, bought at the close of the third-last."""
-    lots, rows = np.random.default_rng(manifest.plan()["seed"]), []
-    lines = funding.since_2008()[["dual", "QQQ"]]
-    lines["kospi"] = goal.kospi(lines.index)
+    lots, rows, kospi = np.random.default_rng(SEED), [], load_kospi_total_return()
     for year in range(first, last + 1):
         seen = season(year)
         days = seen["line"].index
@@ -66,9 +64,8 @@ def rounds(first: int = FIRST, last: int = LAST) -> pd.DataFrame:
         grew = seen["line"].loc[sold] / seen["line"].loc[bought] - 1
         some = np.array([grew[lots.choice(np.array(grew.index[chosen]), min(WIDTH, int(chosen.sum())), replace=False)].mean() for _ in range(LOTS)])
         like = np.array([grew[lots.choice(np.array(grew.index[small]), int(chosen.sum()), replace=False)].mean() for _ in range(LOTS)])
-        held = {name: line.asof(sold) / line.asof(bought) - 1 if line.index[0] <= bought else np.nan for name, line in lines.items()}
         rows.append({"year": year, "decided": eve.date(), "bought": bought.date(), "sold": sold.date(), "shares": int(chosen.sum()), "fell": fell[chosen].mean(), "list": grew[chosen].mean(), "middle_share": grew[chosen].median(),
-                     "worst_share": grew[chosen].min(), "fifty_unlucky_tenth": np.quantile(some, 0.1), "all_small": grew[small].mean(), "lots_behind": (like < grew[chosen].mean()).mean(), **held})
+                     "worst_share": grew[chosen].min(), "fifty_unlucky_tenth": np.quantile(some, 0.1), "all_small": grew[small].mean(), "lots_behind": (like < grew[chosen].mean()).mean(), "kospi": kospi.asof(sold) / kospi.asof(bought) - 1})
     table = pd.DataFrame(rows)
     share = [name for name in table if name not in ("year", "decided", "bought", "sold", "shares")]
     return table.assign(**{name: 100 * table[name] for name in share})
@@ -83,10 +80,15 @@ def day_of(day: dt.date) -> pd.DataFrame:
     return rows.assign(Stocks=rows["Marcap"] / rows["Close"])
 
 
-def coming(today: dt.date) -> tuple[dt.date, pd.DataFrame]:
-    """The list as of the last session kept before `today`. The listing's closes may be from before the bell, so shares near the cut take Yahoo's; one
-    whose base price was not the close before (a split, a rights issue) is left out."""
-    sessions = [day.date() for day in pd.bdate_range(dt.date(today.year, 11, 20), today - dt.timedelta(days=1)) if day_of(day.date()) is not None and len(day_of(day.date()))]
+def seen_before(today: dt.date) -> list[dt.date]:
+    """The sessions since the end of November that are kept here."""
+    days = [day.date() for day in pd.bdate_range(dt.date(today.year, 11, 20), today - dt.timedelta(days=1))]
+    return [day for day in days if (listed := day_of(day)) is not None and len(listed)]
+
+
+def coming(sessions: list[dt.date]) -> pd.DataFrame:
+    """The list as of the last of the sessions. The listing's closes may be from before the bell, so shares near the cut take Yahoo's; one whose base
+    price was not the close before (a split, a rights issue) is left out."""
     start, end = [day for day in sessions if day.month == 11][-1], sessions[-1]
     now, then = day_of(end), day_of(start)
     now = now[ordinary(now.index, now["Name"]) & now.index.isin(then.index)]
@@ -109,21 +111,24 @@ def coming(today: dt.date) -> tuple[dt.date, pd.DataFrame]:
     traded = pd.concat([day["Close"] * day["Volume"] for day in months if day["Volume"].notna().any()], axis=1).mean(axis=1).reindex(now.index)
     chosen = chosen.reindex(now.index, fill_value=False)
     table = pd.DataFrame({"종목": now["Name"], "시장": now["Market"].map(marcap.MARKETS), "12월 등락(%)": (100 * fell).round(1)})[chosen]
-    return end, table.loc[traded[chosen].sort_values(ascending=False).index]
+    return table.loc[traded[chosen].sort_values(ascending=False).index]
 
 
 def main(argv: list[str]) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     if argv[:1] == ["list"]:
-        end, table = coming(dt.date.today())
-        path = OUT / f"list_{end}.csv"
+        sessions = seen_before(dt.date.today())
+        path = OUT / f"list_{sessions[-1]}.csv"
+        if path.exists():  # the year-end is judged on this very list, so a second run must not replace it
+            print(f"{sessions[-1]} 종가까지 본 명단은 이미 있어 다시 만들지 않습니다: {lake.rel(path)}")
+            return 0
+        table = coming(sessions)
         table.to_csv(path, encoding="utf-8-sig", lineterminator="\n")
-        print(f"{end} 종가까지 본 명단 {len(table)}종목, 많이 거래된 순서: {lake.rel(path)}")
+        print(f"{sessions[-1]} 종가까지 본 명단 {len(table)}종목, 많이 거래된 순서: {lake.rel(path)}")
         return 0
     table = rounds()
     table.to_csv(OUT / "rounds.csv", index=False, float_format="%.6f", encoding="utf-8-sig", lineterminator="\n")
     print(table.drop(columns=["decided"]).round(1).to_string(index=False))
     after = table["list"] - 100 * COST
-    print(f"\nafter {100 * COST:.1f}%: {after.mean():.1f}% a round, up in {(after > 0).sum()} of {len(after)}; ahead of all small shares in {(table['list'] > table['all_small']).sum()}")
-    manifest.record("yearend", [OUT / "rounds.csv"], {"year_ends": len(table)}, [f"the rule was made on {MADE}: only later year-ends judge it"])
+    print(f"\nafter {100 * COST:.1f}%: {after.mean():.1f}% a round, up in {(after > 0).sum()} of {len(after)}; ahead of all small shares in {(table['list'] > table['all_small']).sum()}. The rule was made on {MADE}: only later year-ends judge it")
     return 0

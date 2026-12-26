@@ -190,8 +190,10 @@ const IdeaRecord = z.object({
 export type IdeaRecord = z.infer<typeof IdeaRecord>
 const IdeaItem = z.object({
   market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, reason: z.string(), weight_pct: num.positive(), rs: rs.nullable(),
+  rank: z.number().int().positive().nullable(), gain_pct: maybe, // its place in the strategy's own order and the mean return behind it; null for a fund, and for a share that no longer qualifies
   traded_krw: num.nullable(), // the middle day's trading value over 20 sessions
 })
+export type IdeaItem = z.infer<typeof IdeaItem>
 
 const Close = z.object({ day, close: num.positive() })
 export type Close = z.infer<typeof Close>
@@ -201,22 +203,37 @@ const TwoCloses = z.tuple([Close, Close]) // the last one second
 const IndexState = z.object({ market, index: z.enum(["KOSPI", "SP500"]), up: z.boolean(), gap: num, as_of: day })
 export type IndexState = z.infer<typeof IndexState>
 
-/** The strategy: what it holds, when it decides again, and what it has made. */
+/** For a rule that asks where the indexes stand. */
+const Trend = z.object({
+  average: z.number().int(),
+  markets: z.array(IndexState).length(2), // Korea first
+  parts: z.array(z.object({ next: day, stocks_pct: num.min(0).max(100) })).min(1), // equal parts of the money, each decided on its own day; the rest of a part is in the all-weather funds
+})
+export type Trend = z.infer<typeof Trend>
+
+/** What was decided for one market, told until the session is over that it is meant for. */
+const Trade = z.object({ market, day, lines: z.array(z.string()).min(1), sell: z.array(z.string()), buy: z.array(z.string()) }) // traded at the open of `day`; the shares that leave and join
+export type Trade = z.infer<typeof Trade>
+
+/** A followed strategy: what it holds, when it decides again, and what it has made. Its names and rules are in lib/strategies.ts. */
+const Followed = z.object({
+  as_of: day, // the last close of the market that decides
+  next: day, // the close that decides next; one that is not after `as_of` is still to be decided
+  trades: z.array(Trade), // the first open first
+  news: z.string().nullable(), // what a strategy's first evenings have to say
+  trend: Trend.nullable(),
+  items: z.array(IdeaItem).min(1), // with the trades done
+  waiting: z.array(IdeaItem), // the strongest not held, up to ten of each country it buys in; empty while the data for the ranks is missing
+  evidence: z.object({ made: day, low: num }), // the day the rule was made, and the low end of what its yearly lead over its index may be
+  record: IdeaRecord,
+  track: z.object({ since: day, dates: z.array(day), values: z.array(num), indexes: z.array(z.object({ key: z.string(), values: z.array(num) })).length(2) }).nullable(), // % since the first published decision, in won and with dividends
+})
+export type Followed = z.infer<typeof Followed>
 export const IdeasSchema = z.object({
   ...envelope,
   usdkrw: num.positive(),
-  trend: z.object({
-    average: z.number().int(), next: day, // the first day on which a part of the money is decided again
-    markets: z.array(IndexState).length(2), // Korea first
-    parts: z.array(z.object({ next: day, stocks_pct: num.min(0).max(100) })).min(1), // equal parts of the money, each decided on its own day; the rest of a part is in the all-weather funds
-  }),
-  decision: z.array(z.string()), // what to sell and buy, from the evening it is decided until Seoul has opened on it
-  items: z.array(IdeaItem).min(1),
-  waiting: z.array(IdeaItem), // the strongest not held, up to ten of each country: bought next, in a country whose index is above its average
-  evidence: z.object({ made: day, low: num }), // the day the rule was made, and the low end of what its yearly lead over the KOSPI may be
-  record: IdeaRecord,
-  track: z.object({ since: day, dates: z.array(day), rule: z.array(num), kospi: z.array(num), sp500: z.array(num) }).nullable(), // % since the first published decision, in won and with dividends
   indices: z.object({ KOSPI: TwoCloses, KOSDAQ: TwoCloses, SP500: TwoCloses, NASDAQ100: TwoCloses, USDKRW: TwoCloses }),
+  strategies: z.object({ top3: Followed, dual: Followed }),
 })
 export type Ideas = z.infer<typeof IdeasSchema>
 

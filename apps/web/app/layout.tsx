@@ -7,7 +7,7 @@ import { InlineScript } from "@/components/inline-script"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
-import { NEXT_SESSION } from "@/lib/data"
+import { strategiesData } from "@/lib/data"
 import { SITE } from "@/lib/links"
 import { endedAt } from "@/lib/moments"
 import { QuerySync } from "@/lib/query"
@@ -18,7 +18,7 @@ const pretendard = localFont({ src: "../fonts/pretendard.woff2", weight: "400 70
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: "Verdict Archive", template: "%s · Verdict Archive" },
-  description: "대학 투자학회의 주식 리포트가 실제로 맞았는지 주가로 확인하고, 한 가지 전략이 보유하는 종목을 매일 저녁 공개합니다.",
+  description: "두 가지 주식 전략이 지금 사고파는 종목을 매일 저녁 공개하고, 대학 투자학회의 리포트가 실제로 맞았는지 주가로 확인합니다.",
   // Each page's own title and description fill the link preview.
   openGraph: { type: "website", siteName: "Verdict Archive", locale: "ko_KR" },
 }
@@ -31,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className={pretendard.variable} suppressHydrationWarning>
       <body className="flex min-h-svh flex-col ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] font-sans antialiased">
         {/* For the `ended:` classes: long after the last update, no share is marked as one to hold or to buy. */}
-        <InlineScript html={`if(Date.now()>=${endedAt(NEXT_SESSION)})document.documentElement.dataset.ended=""`} />
+        <InlineScript html={`if(Date.now()>=${Math.min(...strategiesData.map(endedAt))})document.documentElement.dataset.ended=""`} />
         <Suspense><QuerySync /></Suspense>
         <ThemeProvider>
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring">

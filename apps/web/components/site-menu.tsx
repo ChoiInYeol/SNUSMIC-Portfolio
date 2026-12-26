@@ -1,6 +1,6 @@
 "use client"
 
-import { IconChartLine, IconChartTreemap, IconFileText, IconHome } from "@tabler/icons-react"
+import { IconChartLine, IconChartTreemap, IconFileText, IconFlask, IconHome } from "@tabler/icons-react"
 import {
   NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger,
 } from "@workspace/ui/components/navigation-menu"
@@ -10,7 +10,7 @@ import { usePathname } from "next/navigation"
 
 import { NAV, type NavItem, pagesOf } from "@/lib/nav"
 
-const ICONS: Record<NavItem["href"], typeof IconHome> = { "/": IconHome, "/reports": IconFileText, "/market": IconChartTreemap, "/strategy": IconChartLine }
+const ICONS: Record<NavItem["href"], typeof IconHome> = { "/": IconHome, "/reports": IconFileText, "/market": IconChartTreemap, "/strategy": IconChartLine, "/lab": IconFlask }
 
 export function CurrentMenu() {
   return <Menu pathname={usePathname()} />

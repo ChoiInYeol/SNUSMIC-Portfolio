@@ -11,11 +11,11 @@ import { fallsFrom } from "@/lib/ranges"
 import { Bands, stretchesOf } from "./bands"
 import { baseOptions, ink, useThemeClass, written } from "./canvas"
 import { markOn, paneName, startLine } from "./marks"
-import { formatOf, type TimeSeries } from "./series"
+import { formatOf, since, type TimeSeries } from "./series"
 import type { PlotProps } from "./time-chart"
 import type { Handle } from "./use-timeline"
 
-const MODES = { linear: PriceScaleMode.Normal, log: PriceScaleMode.Logarithmic, percent: PriceScaleMode.Percentage } as const
+const MODES = { linear: PriceScaleMode.Normal, log: PriceScaleMode.Logarithmic, percent: PriceScaleMode.Percentage, growth: PriceScaleMode.Logarithmic } as const
 const STYLES = { dashed: LineStyle.Dashed, dotted: LineStyle.Dotted, long: LineStyle.LargeDashed, sparse: LineStyle.SparseDotted } as const
 const GLIDE = 320 // ms
 const PLACE = 0.01 // The library takes the bar at or left of the edge as 0%: a hair past the first day makes that the first day.
@@ -91,22 +91,23 @@ export default function TimeChartCanvas({ timeline, series, format, scale = "lin
       if (marked >= 0) first?.attachPrimitive(markOn(marked, mark!.label, ink("--muted-foreground", 0.7), i ? undefined : font))
     })
 
-    // Falls are counted from the first day in view, so they are worked out again whenever that moves.
-    let filled: TimeSeries[] | null = null, fallen = -1
-    const drop = (from: number) => {
-      if (from === fallen) return
-      fallen = from
+    // Growth and falls are counted from the first day in view, so they are worked out again whenever that moves.
+    const grows = scale === "growth", moving = grows || falls
+    let filled: TimeSeries[] | null = null, begun = -1, drawn: (number | null)[][] = []
+    const fill = (from: number) => {
+      const other = filled !== latest.current.series
+      if (!other && (from === begun || !moving)) return
+      if (other || grows) {
+        drawn = latest.current.series.map((s) => (grows && !s.pane ? since(s.values, from) : s.values))
+        lines.forEach((line, i) => line.setData(points(drawn[i]!)))
+      }
       below.forEach((line, i) => line.setData(points(fallsFrom(valuesOf(measured[i]!), from))))
-    }
-    const fill = () => {
-      if (filled === latest.current.series) return
       filled = latest.current.series
-      lines.forEach((line, i) => line.setData(points(valuesOf(i))))
-      fallen = -1
+      begun = from
     }
-    fill()
+    fill(latest.current.timeline.view.from)
 
-    if (scale === "percent") lines[0]?.attachPrimitive(startLine(() => valuesOf(0).slice(first()).find((value) => value != null), ink("--muted-foreground", 0.55)))
+    if (grows || scale === "percent") lines[0]?.attachPrimitive(startLine(() => drawn[0]!.slice(first()).find((value) => value != null), ink("--muted-foreground", 0.55)))
 
     let gliding = 0, frame = 0
     const stop = () => { cancelAnimationFrame(gliding); gliding = 0 }
@@ -124,9 +125,9 @@ export default function TimeChartCanvas({ timeline, series, format, scale = "lin
       gliding = requestAnimationFrame(step)
     }
     const point = (day: number | null) => {
-      const at = day == null ? -1 : lines.findIndex((_, i) => valuesOf(i)[day] != null)
+      const at = day == null ? -1 : drawn.findIndex((values) => values[day] != null)
       if (day == null || at < 0) chart.clearCrosshairPosition()
-      else chart.setCrosshairPosition(valuesOf(at)[day]!, times[day]!, lines[at]!)
+      else chart.setCrosshairPosition(drawn[at]![day]!, times[day]!, lines[at]!)
     }
     // With every day in view there is nowhere to drag to: a finger moving sideways then reads values instead.
     let whole = false
@@ -135,12 +136,11 @@ export default function TimeChartCanvas({ timeline, series, format, scale = "lin
       if (!range || !element.clientWidth) return
       const all = range.from < 1 && range.to > last - 1
       if (all !== whole) chart.applyOptions({ handleScroll: { horzTouchDrag: !(whole = all) } })
-      if (falls) frame ||= requestAnimationFrame(() => { frame = 0; drop(first()) })
+      if (moving) frame ||= requestAnimationFrame(() => { frame = 0; fill(first()) })
       if (!gliding) latest.current.timeline.moved(first(), Math.min(last, Math.floor(range.to + PLACE)))
     }
     const { view } = latest.current.timeline
     place(view.from, view.to)
-    drop(view.from)
     watch()
     time.subscribeVisibleLogicalRangeChange(watch)
     time.subscribeSizeChange((width) => latest.current.timeline.setWidth(width))
@@ -173,7 +173,7 @@ export default function TimeChartCanvas({ timeline, series, format, scale = "lin
     })
     size.observe(element)
 
-    refill.current = () => { fill(); drop(first()) }
+    refill.current = () => fill(first())
     handle.current = { show, point, picture: () => { const canvas = chart.takeScreenshot(); return { canvas, ratio: canvas.width / element.clientWidth } } }
     return () => {
       stop()

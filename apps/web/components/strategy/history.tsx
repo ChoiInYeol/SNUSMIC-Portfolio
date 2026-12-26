@@ -6,12 +6,13 @@ import { memo } from "react"
 import { reachOf, Spread } from "@/components/charts/spread"
 import { Section } from "@/components/section"
 import { date, num, pct } from "@/lib/format"
+import { josa } from "@/lib/josa"
 import type { Fall, Held } from "@/lib/performance"
 
-export const HeldTable = memo(function HeldTable({ held, index }: { held: Held[]; index: string }) {
+export const HeldTable = memo(function HeldTable({ held, name, index }: { held: Held[]; name: string; index: string }) {
   const reach = reachOf(held.flatMap((h) => [h.low, h.high])), short = held[0], long = held.at(-1)
   return (
-    <Section id="held" title="보유 기간별 결과" description={`아무 날에나 시작해 그 기간만큼 보유했을 때 수익률이 ${index}보다 높았던 비율과 그 차이입니다.`} className="mt-0">
+    <Section id="held" title="보유 기간별 결과" description={`아무 날에나 시작해 그 기간만큼 ${josa(name, "을/를")} 따랐을 때 수익률이 ${index}보다 높았던 비율과 그 차이입니다.`} className="mt-0">
       <div className="rounded-xl border">
         <Table>
           <TableCaption className="sr-only">보유 기간별로 수익률이 {index}보다 높았던 비율과 그 차이</TableCaption>
@@ -37,7 +38,7 @@ export const HeldTable = memo(function HeldTable({ held, index }: { held: Held[]
       </div>
       {short && long && (
         <p className="mt-2 text-xs/relaxed text-pretty text-muted-foreground">
-          막대는 결과 10번 중 8번이 들어간 범위, 점은 가운데 값입니다. 기간이 대부분 겹쳐서 보기보다 근거가 적습니다. 겹치지 않게 세면 {short.years}년 보유는 {short.apart}번, {long.years}년 보유는 {long.apart}번입니다.
+          막대는 결과 10번 중 8번이 들어간 범위, 점은 가운데 값입니다. 기간이 대부분 겹쳐서 보기보다 근거가 적습니다. 서로 겹치지 않는 기간은 {short.years}년이 {short.apart}번, {long.years}년이 {long.apart}번뿐입니다.
         </p>
       )}
     </Section>

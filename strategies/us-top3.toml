@@ -1,0 +1,19 @@
+name = "미국 상승률 상위 3종목"
+source = "상대강도 순위 매매를 가장 많이 오른 세 종목으로 좁혔습니다"
+idea = "S&P 500과 나스닥 100 구성 종목 중 3·6·9·12개월 수익률의 평균이 가장 높은 3종목을 같은 금액씩 보유합니다. 매주 마지막 거래일에 순위를 다시 매기고, 6위 밖으로 밀린 종목만 바꿉니다."
+note = "결과를 본 뒤에 만든 규칙이다. 여기 적힌 과거 성과는 증거가 아니고 2026-12-26 이후의 기록만 증거다"
+made = "2026-12-26"
+universe = "US"
+rebalance = "weekly"
+
+[signal]
+score = "0.25 * change(close, 63) + 0.25 * change(close, 126) + 0.25 * change(close, 189) + 0.25 * change(close, 252)"
+
+[filters]
+pool = "in_index"
+
+[portfolio]
+hold = 3
+keep = 2.0
+parked = "cash"
+reweight = "changes"

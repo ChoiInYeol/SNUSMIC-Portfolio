@@ -10,6 +10,7 @@ Telegram으로 운영 알림을 보낸다. "조용한 데이터 부패" 방지�
     데이터 손실 (append-only 파이프라인에서 감소는 버그).
   * 파싱 이슈 급증 (경고, 비차단) — data/silver/reports/parse_issues.csv +15행 이상이면 소스 포맷 변경 의심.
   * 전략 신선도 — 보유 종목과 일별 평가액이 완료 거래일 기준으로 2세션 넘게 밀리면 갱신 실패.
+  * 전략별 판단 (경고, 비차단) — 판단일의 종가가 나왔는데 판단하지 못했거나, 보유 종목의 시세가 없거나 늦음.
   * 시장 자료 (경고, 비차단) — RS와 업종 자료가 2세션 이상 밀리면 토큰 만료나 적재 실패, 업종 ETF 순위가 밀리면 Yahoo 시세 실패.
   * 수집기 실패 (경고, 비차단) — 워크플로가 FAILED_COLLECTORS 로 넘긴 학회 이름.
 
@@ -34,8 +35,10 @@ from pathlib import Path
 import requests
 
 from verdict import lake
+from verdict.factory.followed import FOLLOWED
 from verdict.prices.calendars import is_trading_day, previous_trading_day
 from verdict.prices.clock import closed_bar_end
+from verdict.site.catalog import STRATEGIES
 
 HEALTH_PATH = lake.GOLD_HEALTH
 MANIFEST_PATH = lake.BRONZE_REPORT_MANIFEST
@@ -47,7 +50,7 @@ REPORT_PERFORMANCE_PATH = lake.GOLD_REPORT_DATASET
 
 PARSE_ISSUE_SPIKE = 15   # 직전 대비 이 행수 이상 증가하면 경고
 RECENT_REPORT_DAYS = 14   # how long a new report with a doubtful price stays in the message
-LEAST_HELD = 80          # %: a share without a price is left out of the holdings; more missing than this is a failure
+LEAST_HELD = 80          # %: a share without a price is left out of the holdings; more missing than this, and than one share, is a failure
 MAX_MISSED_SESSIONS = 2  # distinct completed KR/US trading dates, excluding holidays
 MARKET_LATE = 2  # sessions the market data may not lag; it lags one every evening, as naver-stock loads later
 
@@ -88,20 +91,23 @@ def _strict_json(path: Path) -> bool:
 
 
 def _strategy_issues(ideas: object, nav: object) -> list[str]:
-    """What the strategy holds must be a whole portfolio of today's, and its daily line must end on the same day."""
-    if not isinstance(ideas, dict) or not isinstance(ideas.get("items"), list) or not isinstance(ideas.get("trend"), dict):
-        return ["ideas.json must hold the strategy's items and trend"]
+    """What each strategy holds must be a whole portfolio of today's, and the daily lines must end on the same day."""
+    followed = ideas.get("strategies") if isinstance(ideas, dict) else None
+    if not isinstance(followed, dict) or followed.keys() != {one.key for one in FOLLOWED} or not all(isinstance(own, dict) and isinstance(own.get("items"), list) for own in followed.values()):
+        return ["ideas.json must hold the items of every followed strategy"]
     issues = []
-    try:
-        if dt.date.fromisoformat(ideas["as_of"]) > dt.date.today():
-            issues.append("ideas as_of is in the future")
-    except (KeyError, TypeError, ValueError):
-        issues.append("ideas as_of is not ISO date")
-    weights = [item.get("weight_pct") if isinstance(item, dict) else None for item in ideas["items"]]
-    if any(not isinstance(w, (int, float)) or w <= 0 for w in weights):
-        issues.append("ideas items need a positive weight")
-    elif not LEAST_HELD <= sum(weights) <= 100.5:
-        issues.append(f"ideas items add up to {sum(weights):.1f}%, not a whole portfolio")
+    for key, own in {"ideas": ideas, **followed}.items():
+        try:
+            if dt.date.fromisoformat(own["as_of"]) > dt.date.today():
+                issues.append(f"{key} as_of is in the future")
+        except (KeyError, TypeError, ValueError):
+            issues.append(f"{key} as_of is not ISO date")
+    for key, own in followed.items():
+        weights = [item.get("weight_pct") if isinstance(item, dict) else None for item in own["items"]]
+        if not weights or any(not isinstance(w, (int, float)) or w <= 0 for w in weights):
+            issues.append(f"{key} items need a positive weight")
+        elif not min(LEAST_HELD, 100 - max(weights) - 0.5) <= sum(weights) <= 100.5:
+            issues.append(f"{key} items add up to {sum(weights):.1f}%, not a whole portfolio")
     lines = {**nav.get("strategies", {}), **nav.get("benchmarks", {})} if isinstance(nav, dict) else {}
     if not lines or not nav.get("strategies") or any(len(values) != len(nav["dates"]) for values in lines.values()):
         issues.append("nav.json needs a value of every line on every day")
@@ -164,8 +170,19 @@ def _reported() -> dict[str, set[str]]:
 
 
 def late_prices(newest: dict[str, str | None], ideas: dict) -> list[str]:
-    """What the strategy holds or would buy whose last price is older than its market's: its size would be wrong."""
-    return [f"{i['name']} {i['quote_date']}" for i in [*ideas["items"], *ideas["waiting"]] if i["quote_date"] < (newest.get(i["market"]) or "")]
+    """What a strategy holds or would buy whose last price is older than its market's: its size would be wrong."""
+    rows = [i for own in ideas["strategies"].values() for i in (*own["items"], *own["waiting"])]
+    return list(dict.fromkeys(f"{i['name']} {i['quote_date']}" for i in rows if i["quote_date"] < (newest.get(i["market"]) or "")))
+
+
+def without_price(ideas: dict) -> list[str]:
+    """The strategies of whose money a part is missing from the list: a share they hold had no price at all."""
+    return [f"{STRATEGIES[key]} {held:g}%" for key, own in ideas["strategies"].items() if (held := round(sum(i["weight_pct"] for i in own["items"]), 1)) < 99]
+
+
+def undecided(ideas: dict, now: dt.datetime) -> list[str]:
+    """The strategies whose deciding close is in without a decision. Each goes by the market of its shares."""
+    return [f"{STRATEGIES[one.key]} {day}" for one in FOLLOWED if dt.date.fromisoformat(day := ideas["strategies"][one.key]["next"]) <= closed_bar_end(one.markets[0], now=now)]
 
 
 def _priced_rows() -> int | None:
@@ -222,9 +239,10 @@ def collect_metrics() -> dict:
     ideas = _load_strict(IDEAS_PATH) or {}
     metrics["strategy_as_of"] = ideas.get("as_of")
     try:
-        metrics["late_prices"] = late_prices(metrics["latest_bar"], ideas)
-    except (KeyError, TypeError):
-        metrics["late_prices"] = None
+        metrics["late_prices"], metrics["without_price"] = late_prices(metrics["latest_bar"], ideas), without_price(ideas)
+        metrics["undecided"] = undecided(ideas, dt.datetime.now(dt.timezone.utc))
+    except (KeyError, TypeError, ValueError):
+        metrics["late_prices"] = metrics["without_price"] = metrics["undecided"] = None
     try:
         metrics["market_as_of"] = json.loads(lake.GOLD_MARKET_RS.read_text(encoding="utf-8"))["as_of"]
     except Exception:
@@ -233,8 +251,8 @@ def collect_metrics() -> dict:
         metrics["sector_funds_as_of"] = {market: own["as_of"] for market, own in json.loads(lake.GOLD_SECTOR_FUNDS.read_text(encoding="utf-8")).items()}
     except Exception:
         metrics["sector_funds_as_of"] = None
-    try:  # the next closes the index rule and the strategy decide on
-        metrics["trend_due"] = min([i["next"] for i in json.loads(lake.GOLD_INDEX_TREND.read_text(encoding="utf-8"))["indexes"].values()] + [ideas["trend"]["next"]])
+    try:  # the next close the index rule decides on
+        metrics["trend_due"] = min(i["next"] for i in json.loads(lake.GOLD_INDEX_TREND.read_text(encoding="utf-8"))["indexes"].values())
     except Exception:
         metrics["trend_due"] = None
     return metrics
@@ -293,7 +311,7 @@ def diagnose(metrics: dict, prev: dict | None, *, now: dt.datetime | None = None
     else:
         issues.append("전략 자료의 as_of 없음, ideas.json 점검 필요")
 
-    # The strategy's as_of is the newest day of either market, so one stalled feed hid behind the other.
+    # The as_of of ideas.json is the newest day of either market, so one stalled feed hid behind the other.
     for market, last in (metrics.get("latest_bar") or {}).items():
         if last and missed_sessions(last, (market,), instant) > MAX_MISSED_SESSIONS:
             issues.append(f"{'한국' if market == 'KR' else '미국'} 시세가 {last} 이후 갱신되지 않음")
@@ -324,8 +342,11 @@ def warnings_for(metrics: dict, prev: dict | None, *, now: dt.datetime | None = 
         for market, last in (metrics.get(key) or {}).items():
             if (behind := missed_sessions(last, (market,), instant)) >= MARKET_LATE:
                 notes.append(f"{'한국' if market == 'KR' else '미국'} {name} {behind}거래일 지연 (마지막 {last}), {look}")
-    if metrics.get("trend_due") and dt.date.fromisoformat(metrics["trend_due"]) <= closed_bar_end("KR", now=instant):
-        notes.append(f"판단일({metrics['trend_due']})의 종가로 아직 판단하지 않음, 저녁 갱신 로그의 'nothing is decided'와 NAVER_STOCK_TOKEN 확인")
+    waits = [*(metrics.get("undecided") or []), *([f"지수 추세 {due}"] if (due := metrics.get("trend_due")) and dt.date.fromisoformat(due) <= closed_bar_end("KR", now=instant) else [])]
+    if waits:
+        notes.append(f"판단일이 지났는데 아직 판단하지 않음: {', '.join(waits)}. 저녁 갱신 로그의 'nothing is decided'와 NAVER_STOCK_TOKEN 확인")
+    if metrics.get("without_price"):
+        notes.append("보유 종목 일부의 시세가 없어 목록에서 빠짐, 남은 비중: " + ", ".join(metrics["without_price"]))
     if metrics.get("late_prices"):
         notes.append("전략 종목의 시세 누락, 이전 종가로 수량 계산: " + ", ".join(metrics["late_prices"]))
     if metrics.get("doubtful_reports"):

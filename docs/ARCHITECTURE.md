@@ -9,7 +9,7 @@ flowchart LR
     yahoo[Yahoo 시세<br/>KRX 기준가] --> prices[시세 배치]
     ns[비공개 naver-stock<br/>RS · 업종 · 지수 구성] --> market[시장 자료]
     collect --> reports[파싱 · 채점]
-    prices --> reports --> strategy[전략의 판단 · 기록 · 일별 값]
+    prices --> reports --> strategy[두 전략의 판단 · 기록 · 일별 값]
     prices --> market
     market --> strategy --> site[페이지 모델<br/>apps/web/data] --> web[사이트 · 텔레그램]
     yahoo -. 요청할 때 .-> web
@@ -23,14 +23,15 @@ flowchart LR
 | 같은 종류의 오독이 반복된다 | `verdict/reports/` | 정답셋: `uv run va evaluate` |
 | 학회 사이트가 바뀌었다 | `verdict/collect/` | `uv run va collect` |
 | 새 전략을 시험한다 | `strategies/*.toml` (코드가 아니라 파일) | [ALPHA-FACTORY.md](ALPHA-FACTORY.md) |
-| 실적 자료나 빌린 돈으로 실험한다 | `verdict/research/`. 전략과 사이트는 읽기만 하고 결과는 `cache/research/`에 쓴다 | `uv run va research --help`, [RESEARCH.md](RESEARCH.md) |
-| 사이트가 따르는 전략을 바꾼다 | `verdict/factory/live.py`의 `FOLLOWED`와 `verdict/site/catalog.py`의 이름 | `uv run python -m verdict.factory.history` 뒤에 `uv run va refresh --from ideas --to export` |
+| 크게 벌었던 방법들의 표나 연말 급락주 목록을 다시 만든다 | `verdict/research/`. 결과는 `cache/research/`에만 쓰고 전략과 사이트는 읽지 않는다 | `uv run va research --help` |
+| 따르는 전략을 더하거나 뺀다 | `verdict/factory/followed.py`. 나머지는 [STRATEGY.md](STRATEGY.md#전략을-바꿀-때)의 순서대로 | `tests/test_strategy_words.py`가 화면의 말과 전략 파일을 대조한다 |
 | 업종 ETF 순위의 ETF를 바꾼다 | `verdict/site/catalog.py`의 `SECTOR_FUNDS` | `uv run va refresh --from sector-funds --to sector-funds` 뒤에 `uv run va refresh --from export --to export` |
 | 미국 지수의 구성 종목이 종목 코드를 바꿨다 | `data/silver/reference/us_index_members.json` | `uv run va factory build POOL`이 시세 없는 종목을 알려 준다 |
 | 화면에 값을 하나 더한다 | `verdict/site/` → `apps/web/lib/schemas.ts` → 화면, 한 번에 | `uv run va refresh --from export --to export` |
 | 전략, 학회, 업종의 표시 이름 | `verdict/site/catalog.py` | 이름이 없으면 export가 실패한다 |
 | 텔레그램 저녁 알림 | `verdict/telegram/` | `--dry-run`이 그림을 파일로 남긴다 |
 | 텔레그램 봇의 답 | `apps/web/lib/telegram/` | `npm test` |
+| 할 일, 개장 시각, 늦은 갱신을 알리는 말 | `apps/web/lib/todo.ts`와 `lib/moments.ts`(화면과 봇이 함께 쓴다), 저녁 알림은 `verdict/telegram/orders.py` | `npm test`, `tests/test_strategy_words.py` |
 | 페이지를 더하거나 메뉴 이름을 바꾼다 | `apps/web/lib/nav.ts` 한 곳 | `npm test`. 메뉴에 없는 페이지가 있으면 실패한다 |
 | 색, 글자 크기 | `packages/ui/src/styles/globals.css` | 밝은 화면과 어두운 화면 둘 다 본다 |
 | 예약 시각 | `apps/web/vercel.json`의 `schedules` | [OPS.md](OPS.md) |
@@ -41,8 +42,8 @@ flowchart LR
 
 | 시각 (KST) | 작업 | 하는 일 |
 |---|---|---|
-| 평일 18:30 | `refresh-daily` | 새 리포트, 시세, 채점, 전략의 판단과 기록, 사이트 배포. 약 3분 |
-| 이어서 | `evening-message` | 저녁 알림: 사고팔 종목, 보유 비중과 수량 |
+| 평일 18:30 | `refresh-daily` | 새 리포트, 시세, 채점, 두 전략의 판단과 기록, 사이트 배포. 약 4분 |
+| 이어서 | `evening-message` | 저녁 알림: 두 전략이 사고팔 종목과 수량, 다음 판단일 |
 | 밤 21시~2시와 6시 | `refresh-market` | naver-stock이 그날 자료를 적재했으면 RS와 업종을 새로 싣는다. 없으면 바로 끝난다 |
 
 `refresh-daily`의 순서는 `uv run va steps`가 보여 준다. 시세를 받는 것은 앞의 시세 배치뿐이고, 그 뒤는 저장된 시세만 읽어서 몇 번을 돌려도 결과가 같다.
@@ -54,7 +55,7 @@ flowchart LR
 | 파일 | 왜 |
 |---|---|
 | `data/bronze/**` | 수집 이력, 닫은 모의 계좌의 관측. 추가만 한다 |
-| `data/gold/signals/{날짜}.json`, `data/gold/portfolio/ideas/{날짜}.json` | 그날 공개한 신호와 판단. 다시 쓰지 않는다 |
+| `data/gold/signals/{날짜}.json`, `data/gold/portfolio/ideas/{날짜}.json`, `ideas/top3/{날짜}.json` | 그날 공개한 신호와 두 전략의 판단. 다시 쓰지 않는다 |
 | `data/gold/market/report_trials.jsonl` | 2026-12-23까지 시험한 가설의 기록. 더 쓰지 않고 지우지도 않는다 |
 | `data/silver/reference/corrections.json` | 사람이 원문과 대조한 교정 |
 | `cache/marcap/` (git 밖) | 2026-12-11까지의 국내 시세. 원본이 삭제됐다. 비공개 백업이 있다([OPS.md](OPS.md)) |
@@ -80,7 +81,8 @@ flowchart LR
 - **차트**: 시간에 따른 선과 캔들은 TradingView Lightweight Charts(`components/charts/time-chart.tsx`, 로고는 라이선스 조건이라 지우지 않는다). 나머지 작은 그림은 SVG다.
 - **큰 목록**: 리포트와 종목 표는 `public/data/`의 열 단위 파일로 한 번만 받는다(`lib/download.ts`).
 - **글꼴**: `scripts/font.ts`가 빌드 전에 소스와 데이터에 나오는 글자만 골라 Pretendard를 파일 하나(약 120KB)로 만든다. 새 글자는 다음 빌드에 들어간다.
-- **늦은 자료**: 갱신이 늦으면 화면과 봇이 그렇다고 적고, 일주일 넘게 멈추면 사고팔 종목과 수량을 내리고 마지막 기록만 보여 준다(`lib/moments.ts`의 `ageOf`). 종목마다 붙는 "전략 보유", "매수 대기" 표시는 `ended:hidden` 클래스로 함께 사라진다.
+- **할 일과 늦은 자료**: 무엇을 언제 사고파는지, 갱신이 늦었는지를 화면과 봇이 같은 코드(`lib/todo.ts`)로 말한다. 늦으면 그렇다고 적고, 일주일 넘게 멈추면 할 일과 수량을 내린다([STRATEGY.md](STRATEGY.md#화면과-봇이-하는-말)).
+  시각에 따라 바뀌는 글은 `components/live/stages.tsx` 안에 둔다. 바뀔 때마다의 모습이 HTML에 모두 들어가므로 작은 부분만 감싼다. 종목마다 붙는 "전략 보유", "매수 대기" 표시는 `ended:hidden` 클래스로 함께 사라진다.
 
 ## 되풀이된 문제와 지금의 장치
 
@@ -99,7 +101,7 @@ flowchart LR
 
 ## 배포 전에 저녁 작업을 미리 돌리기
 
-시세나 채점을 고친 날은 테스트만으로 부족하다. 저녁과 같은 순서로 한 번 돌리고, 바뀐 값을 본 다음 되돌린다. 아래 명령은 텔레그램으로 보내지 않고 커밋도 하지 않는다.
+시세, 채점, 전략을 고친 날은 테스트만으로 부족하다. 저녁과 같은 순서로 한 번 돌리고, 바뀐 값을 본 다음 되돌린다. 2026-12-26에는 이 연습이 휴일 다음 날의 저녁 갱신을 멈추게 했을 오류를 찾았다. 아래 명령은 텔레그램으로 보내지 않고 커밋도 하지 않는다.
 
 ```bash
 uv run va collect && uv run va refresh --from benchmarks --to health   # 약 2분
@@ -113,5 +115,5 @@ git status --short data apps/web/data                                  # 다 봤
 
 - **채점 기준**: 국내는 배당을 뺀 수익률, 미국은 배당을 포함한 수익률이고 비교 지수는 가격지수다. 두 시장의 숫자를 나란히 비교할 수 없다. 전략 화면의 비교 지수는 모두 배당을 재투자한 값이다.
 - **발간일**: 표지 날짜와 업로드 날짜 중 늦은 쪽이다. 실제로 처음 공개된 시각은 알 수 없다. 2026-12부터는 처음 받은 날을 따로 적는다(`first_seen.json`).
-- **전략의 배당**: 백테스트는 국내 종목도 미국 종목도 배당을 빼고 계산해 배당만큼 낮게 나온다. 올웨더 ETF와 비교 지수에는 배당을 넣는다.
-- **생존 편향**: 미국 지수의 구성 종목은 그날그날의 목록이지만, 2017년부터의 745종목 가운데 인수되거나 파산한 109종목은 시세를 구하지 못해 전략의 백테스트에서 빠졌다([DATA-LAYERS.md](DATA-LAYERS.md)). 미국 시장 전체로 계산한 곳(`/lab`의 미국 성적)은 지금 남아 있는 큰 회사만 있어 과거 성적이 실제보다 좋게 나온다. 업종 분류도 지금의 것을 과거에 그대로 쓴다.
+- **전략의 배당**: 듀얼 모멘텀의 백테스트는 산 종목의 배당을 빼고 계산해 배당만큼 낮게 나온다. 상위 3종목, 올웨더 ETF, 비교 지수에는 배당을 넣는다.
+- **생존 편향**: 미국 지수의 구성 종목은 그날그날의 목록이지만, 2017년부터의 745종목 가운데 인수되거나 파산한 109종목은 시세를 구하지 못해 두 전략의 백테스트에서 빠졌다([DATA-LAYERS.md](DATA-LAYERS.md)). 미국 시장 전체로 계산한 곳(`/lab`의 미국 성적)은 지금 남아 있는 큰 회사만 있어 과거 성적이 실제보다 좋게 나온다. 업종 분류도 지금의 것을 과거에 그대로 쓴다.

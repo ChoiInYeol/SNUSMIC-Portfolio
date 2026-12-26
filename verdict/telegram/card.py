@@ -13,23 +13,25 @@ from dataclasses import dataclass
 from verdict import lake
 
 FONTS = lake.ROOT / "node_modules" / "pretendard" / "dist" / "web" / "static" / "woff2"
-WIDTH = 760  # CSS pixels; drawn at twice that
+WIDTH, SCALE = 760, 2  # CSS pixels, and how many of the picture's stand for each
+LARGEST = 10_000  # width and height together: Telegram refuses a larger photo
 CSS = """
 *{box-sizing:border-box;margin:0}
-body{background:#fbfaf7;color:#1d2430;font:400 17px/1.45 Pretendard;font-variant-numeric:tabular-nums;width:%dpx}
+body{background:#fbfaf7;color:#1d2430;font:400 17px/1.45 Pretendard;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;width:%dpx}
 main{padding:28px 30px 24px}
 h1{font-size:28px;font-weight:700;letter-spacing:-.01em}
 .sub{color:#5f6673;margin-top:2px}
-.lead{font-size:22px;font-weight:700;margin-top:18px}
-table{width:100%%;border-collapse:collapse;margin-top:18px}
+section{margin-top:22px;padding-top:16px;border-top:2px solid #1d2430}
+h2{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;font-weight:700;margin-bottom:6px}
+h2 span{font-size:24px}
+.todo{background:#fde5b3;color:#614220;border-radius:10px;padding:10px 14px;margin:10px 0}
+table{width:100%%;border-collapse:collapse;margin:12px 0}
 th{font-size:14px;color:#5f6673;font-weight:400;text-align:left;padding:0 6px 6px;border-bottom:1px solid #1d2430}
 td{padding:9px 6px;border-bottom:1px solid #e6e3dc;vertical-align:top}
 td b{white-space:nowrap}
 .num{text-align:right;white-space:nowrap}
 td small{display:block;color:#5f6673;font-size:14px;margin-top:2px}
 .muted{color:#5f6673}
-table+.muted{margin-top:10px}
-h2{font-size:15px;font-weight:700;margin-top:20px}
 footer{margin-top:20px;color:#5f6673;font-size:14px}
 """ % WIDTH
 
@@ -53,7 +55,7 @@ def table(columns: list[tuple[str, bool]], rows: list[list[str]]) -> str:
 
 
 def render(cards: list[str]) -> list[bytes]:
-    """Each card's HTML body as a PNG. Raises if the browser or the typeface is missing."""
+    """Each card's HTML body as a PNG. Raises if the browser or the typeface is missing, or if Telegram would refuse the picture."""
     from playwright.sync_api import sync_playwright
 
     faces = "".join(
@@ -64,11 +66,14 @@ def render(cards: list[str]) -> list[bytes]:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         try:
-            page = browser.new_page(viewport={"width": WIDTH, "height": 600}, device_scale_factor=2)
+            page = browser.new_page(viewport={"width": WIDTH, "height": 600}, device_scale_factor=SCALE)
             for body in cards:
+                body = body.replace("S&amp;P 500", "S&amp;P&nbsp;500")  # one name, never over two lines
                 page.set_content(f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>{faces}{CSS}</style></head><body><main>{body}</main></body></html>')
                 if not page.evaluate("document.fonts.ready.then(() => document.fonts.check('700 16px Pretendard'))"):
                     raise RuntimeError("Pretendard did not load")
+                if (size := SCALE * sum(page.locator("main").bounding_box()[side] for side in ("width", "height"))) > LARGEST:
+                    raise RuntimeError(f"{size:,.0f} pixels wide and high, more than the {LARGEST:,} that Telegram takes")
                 out.append(page.locator("main").screenshot(type="png"))
         finally:
             browser.close()

@@ -150,6 +150,24 @@ def month_ended(today: dt.date, after: int = 0) -> dt.date:
     return [day for month in _months(today) if (day := _decision(month, after)) <= today][-1]
 
 
+def _last_of_week(day: dt.date, market: Market) -> dt.date:
+    return previous_trading_day(day + dt.timedelta(days=6 - day.weekday()), market, inclusive=True)
+
+
+def week_end(today: dt.date, market: Market) -> dt.date:
+    """The next close that decides a weekly rule: the last session of a week in `market`. Never `today`."""
+    week = today
+    while (day := _last_of_week(week, market)) <= today:
+        week += dt.timedelta(days=7)
+    return day
+
+
+def week_ended(today: dt.date, market: Market) -> dt.date:
+    """The last close that decided one, `today` included."""
+    day = _last_of_week(today, market)
+    return day if day <= today else _last_of_week(today - dt.timedelta(days=7), market)
+
+
 def unusual_days(market: Market, since: int) -> dict:
     """What a clock cannot guess about the covered years from `since` on: weekdays without trading, and sessions with
     other hours as [open, close] in minutes of the exchange's day."""
@@ -159,7 +177,21 @@ def unusual_days(market: Market, since: int) -> dict:
                       for (where, day), hours in SPECIAL_HOURS.items() if where == market and day.year >= since}}
 
 
+_ZONE = {"KR": ZoneInfo("Asia/Seoul"), "US": ZoneInfo("America/New_York")}
+_HOURS = {"KR": (dt.time(9, 0), dt.time(15, 30)), "US": (dt.time(9, 30), dt.time(16, 0))}
+
+
 def market_open(day: dt.date, market: str) -> dt.datetime:
-    local = dt.datetime.combine(day, dt.time(9, 0) if market == "KR" else dt.time(9, 30),
-                                ZoneInfo("Asia/Seoul" if market == "KR" else "America/New_York"))
-    return local.astimezone(dt.timezone.utc)
+    return dt.datetime.combine(day, SPECIAL_HOURS.get((market, day), _HOURS[market])[0], _ZONE[market]).astimezone(dt.timezone.utc)
+
+
+def market_close(day: dt.date, market: str) -> dt.datetime:
+    return dt.datetime.combine(day, SPECIAL_HOURS.get((market, day), _HOURS[market])[1], _ZONE[market]).astimezone(dt.timezone.utc)
+
+
+def first_open(told: dt.datetime, market: str) -> dt.date:
+    """The first session at whose open something told at this moment can be traded."""
+    day = told.astimezone(_ZONE[market]).date()
+    while not is_trading_day(day, market) or market_open(day, market) <= told:
+        day += dt.timedelta(days=1)
+    return day

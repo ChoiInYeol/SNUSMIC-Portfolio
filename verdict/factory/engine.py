@@ -27,7 +27,8 @@ def _simulate(opened, close, score, leave, dead, atr, raw, rebalance, on, parked
 
     score: NaN is not eligible. raw: relative weights, NaN where equal weights are used. on: part of the money that may be in
     shares. size: the part of the money one share gets, 1 / hold as a rule. keep_rank: a held share stays while its place is
-    within it. stop, trail, longest: 0 is none. The trailing stop only ever rises.
+    within it. reweight: a rebalance sets every share to its size again never (0), always (1) or when it buys or sells one (2).
+    stop, trail, longest: 0 is none. The trailing stop only ever rises.
     """
     days, shares = close.shape
     quantity, paid, peak, floor = np.zeros(shares), np.zeros(shares), np.zeros(shares), np.zeros(shares)
@@ -124,21 +125,21 @@ def _simulate(opened, close, score, leave, dead, atr, raw, rebalance, on, parked
         for k in range(len(order)):
             place[order[k]] = k
         chosen = np.zeros(shares, np.bool_)
-        filled = 0
+        filled, changed = 0, False
         for i in range(shares):  # what is held and still good enough
             if quantity[i] > 0 and not (goal[i] == 0.0):
                 if not fresh or place[i] < keep_rank:
                     chosen[i] = True
                     filled += 1
                 else:
-                    goal[i] = 0.0
+                    goal[i], changed = 0.0, True
         while filled > hold:  # more kept than places (the list was shortened): the lowest go
             worst = -1
             for i in range(shares):
                 if chosen[i] and (worst < 0 or place[i] > place[worst]):
                     worst = i
             chosen[worst] = False
-            goal[worst] = 0.0
+            goal[worst], changed = 0.0, True
             filled -= 1
         for i in order:
             if filled >= hold:
@@ -146,8 +147,8 @@ def _simulate(opened, close, score, leave, dead, atr, raw, rebalance, on, parked
             if not chosen[i] and quantity[i] == 0 and barred[i] < t and not dead[t, i]:
                 chosen[i] = True
                 filled += 1
-                goal[i], asked[i] = on[t] * size, 0
-        if fresh and (reweight or on[t] != on[t - 1]):
+                goal[i], asked[i], changed = on[t] * size, 0, True
+        if fresh and (reweight == 1 or (reweight == 2 and changed) or on[t] != on[t - 1]):
             weigh = 0.0
             for i in range(shares):
                 if chosen[i] and raw[t, i] > 0:

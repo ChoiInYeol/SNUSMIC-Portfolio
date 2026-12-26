@@ -5,16 +5,15 @@ import { IndustryLink } from "@/components/market/industry-link"
 import { Signed } from "@/components/signed"
 import { WatchButton } from "@/components/watch/watch-button"
 import { date } from "@/lib/format"
-import { STRATEGY } from "@/lib/sizing"
 
 import { PriceNow } from "./price-now"
 import type { SharePage } from "./share-page"
 
 const VENUE: Record<string, string> = { KS: "코스피", KQ: "코스닥" }
 
-/** What the share is, what it costs now, and whether the strategy holds it. */
+/** What the share is, what it costs now, and whether a strategy holds it. */
 export function ShareHead({ page }: { page: SharePage }) {
-  const { share, stock, industry, strategy, reports, fund } = page, ranked = fund?.ranked
+  const { share, stock, industry, strategies, reports, fund } = page, ranked = fund?.ranked
   const venue = share.market === "US" ? "미국" : VENUE[share.symbol?.split(".").at(-1) ?? ""] ?? "국내"
   const targeted = reports.filter((r) => r.target_hit != null)
   const facts = [
@@ -52,11 +51,15 @@ export function ShareHead({ page }: { page: SharePage }) {
           </dl>
         )}
       </div>
-      {strategy && (
-        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs tabular-nums ended:hidden">
-          <Link href="/strategy" className="tap-area shrink-0 rounded-md bg-accent px-2 py-1 font-semibold text-accent-foreground underline-offset-4 hover:underline">{strategy.state}</Link>
-          <span>{STRATEGY.name} 전략이 {strategy.text} {date(strategy.as_of)} 기준</span>
-        </p>
+      {strategies.length > 0 && (
+        <ul className="flex flex-col gap-2 text-xs tabular-nums ended:hidden">
+          {strategies.map((s) => (
+            <li key={s.key} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <Link href={s.href} className="tap-area shrink-0 rounded-md bg-accent px-2 py-1 font-semibold text-accent-foreground underline-offset-4 hover:underline">{s.state}</Link>
+              <span>{s.text} {date(s.as_of)} 기준</span>
+            </li>
+          ))}
+        </ul>
       )}
     </header>
   )

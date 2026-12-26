@@ -6,7 +6,7 @@ import { IndexStrip } from "@/components/live/index-strip"
 import { MarketBoard } from "@/components/market/market-board"
 import { PageHeader } from "@/components/page-header"
 import { WatchList } from "@/components/watch/watch-list"
-import { clubsData, ideasData, marketData, sectorsData, shareOf, stocksData } from "@/lib/data"
+import { clubsData, heldItems, ideasData, marketData, sectorsData, shareOf, stocksData } from "@/lib/data"
 import { date } from "@/lib/format"
 import { marks } from "@/lib/marks"
 import { rotationOf, RS_TEXT } from "@/lib/rotation"
@@ -46,7 +46,7 @@ export default function MarketPage() {
       <WatchList className="mb-10" />
       <MarketBoard
         years={both(yearOf)}
-        heldIndustries={both((market) => [...new Set(ideasData.items.flatMap((i) => (i.market === market && shareOf(i.ticker)?.industry) || []))])}
+        heldIndustries={both((market) => [...new Set(heldItems.flatMap((i) => (i.market === market && shareOf(i.ticker)?.industry) || []))])}
         funds={m.funds}
         overall={clubsData.all.hit_rate_pct}
         initial={both((market) => stocksData.stocks.filter((s) => s.market === market).slice(0, STOCK_PAGE))}

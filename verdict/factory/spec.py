@@ -3,7 +3,7 @@
     name = "12개월 모멘텀"
     source = "Jegadeesh & Titman (1993)"
     idea = "지난 1년 많이 오른 종목이 다음 달에도 오른다"
-    universe = "KOSPI200"                     # REPORTS, KOSPI200, KOSDAQ150, POOL (four indexes and the reports)
+    universe = "KOSPI200"                     # REPORTS, KOSPI200, KOSDAQ150, POOL (four indexes and the reports), US (its American shares)
     rebalance = "monthly"                     # daily, weekly, monthly, quarterly
     made = "2026-12-23"                       # only for a rule thought of after seeing results: its past is no evidence, only
                                               # the days after this one are
@@ -30,6 +30,7 @@
     keep = 1.0                                # a held share stays while it ranks within hold x keep; "always": until an exit
     weight = "equal"                          # or a formula: money in proportion to it
     parked = "cash"                           # cash, allweather, four, index
+    reweight = true                           # equal parts again at every rebalance; "changes": only when it buys or sells a share
 
     [exit]                                    # between rebalances; leave out what is not used
     stop = 0.08
@@ -65,6 +66,7 @@ KNOWN = {"": {"name", "source", "idea", "note", "made", "universe", "rebalance",
 ALWAYS = 1e6  # times `hold`: more places than any list has, so that even a share without a rank stays
 REBALANCE = ("daily", "weekly", "monthly", "quarterly")
 PARKED = ("cash", "allweather", "four", "index")
+REWEIGHT = {False: 0, True: 1, "changes": 2}  # as factory/engine.py counts them
 
 
 class SpecError(ValueError):
@@ -85,7 +87,7 @@ class Plan:
     keep: float
     weight: str | None
     parked: str
-    reweight: bool
+    reweight: int
     stop: float
     trail: float
     atr: int | str
@@ -94,6 +96,11 @@ class Plan:
     refill: bool
     cooldown: int
     after: tuple[int, ...] = (0,)  # equal parts of the money, each decided this many sessions after the period's end
+
+    @property
+    def stays(self) -> int:
+        """A held share stays while its place is within this one."""
+        return max(self.hold, round(self.hold * self.keep))
 
     @property
     def distance(self) -> str:
@@ -191,12 +198,14 @@ def _plan(key: str, doc: dict) -> Plan:
         raise SpecError(f"{key}: after lists different sessions from 0 to 20, first to last, for a monthly or quarterly rule")
     weight = book.get("weight", "equal")
     slow = rebalance in ("monthly", "quarterly", "weekly")
+    if (again := book.get("reweight", slow)) not in REWEIGHT:
+        raise SpecError(f"{key}: reweight is true, false or \"changes\"")
     return Plan(
         universe=doc["universe"], score=_fill(signal["score"], params),
         filters=tuple(_fill(text, params) for text in doc.get("filters", {}).values()), rebalance=rebalance,
         market=_fill(market["on"], params) if market.get("on") else None, check=market.get("check", "rebalance"),
         hold=int(book.get("hold", 20)), size=float(book.get("size", 1 / int(book.get("hold", 20)))), keep=ALWAYS if book.get("keep") == "always" else float(book.get("keep", 1.0)), weight=None if weight == "equal" else _fill(weight, params), parked=parked,
-        reweight=bool(book.get("reweight", slow)), stop=float(leave.get("stop", 0)), trail=float(leave.get("trail", 0)), atr=_fill(leave["atr"], params) if isinstance(leave.get("atr"), str) else int(leave.get("atr", 42)),
+        reweight=REWEIGHT[again], stop=float(leave.get("stop", 0)), trail=float(leave.get("trail", 0)), atr=_fill(leave["atr"], params) if isinstance(leave.get("atr"), str) else int(leave.get("atr", 42)),
         when=_fill(leave["when"], params) if leave.get("when") else None, longest=int(leave.get("days", 0)),
         refill=bool(leave.get("refill", rebalance == "daily")), cooldown=int(leave.get("cooldown", 0)), after=after)
 

@@ -23,7 +23,6 @@ type Drawing = {
   label: string
   series: TimeSeries[]
   format: TimeFormat
-  /** `percent` restarts every line at 0% on the first day in view, to compare from any day. */
   scale?: Scale
   /** A pane below with how far each line stands under its highest value since the first day in view. */
   falls?: boolean
@@ -68,7 +67,7 @@ export function TimeChart({ label, dates, series, format, scale = "linear", stat
       <figcaption className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-xs text-muted-foreground tabular-nums">
-            {point == null && scale === "percent" ? `${date(dates[view.from])}부터 ${date(dates[at])}까지` : date(dates[at])}
+            {point == null && (scale === "percent" || scale === "growth") ? `${date(dates[view.from])}부터 ${date(dates[at])}까지` : date(dates[at])}
           </span>
           {stats || falls ? <>
             <table className="w-fit text-xs [&_td]:ps-3 [&_td]:text-right [&_th]:ps-3 [&_th]:text-right [&_th]:font-normal [&_thead]:text-muted-foreground">

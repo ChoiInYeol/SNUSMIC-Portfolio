@@ -1,13 +1,15 @@
 import "server-only"
 
-import { ideasData, universeData } from "@/lib/data"
+import { strategiesData, universeData } from "@/lib/data"
 import type { Marks } from "@/lib/screen"
+import { standingOf } from "@/lib/todo"
 
-const { items, waiting } = ideasData
-/** Shares with club reports, shares the strategy holds, and shares it would buy next. */
+const stands = strategiesData.flatMap((s) => [...s.items, ...s.waiting].map((i) => i.ticker).concat(s.trades.flatMap((t) => t.sell)).map((ticker) => ({ ticker, state: standingOf(s, ticker)!.state })))
+const held = new Set(stands.flatMap(({ ticker, state }) => (state === "next" || state === "listed" ? [] : ticker)))
+/** Shares with club reports, shares that one of the strategies holds or is about to trade, and others that one would buy next. */
 export const marks: Marks = {
   reports: new Set(universeData.shares.flatMap((s) => (s.reports ? s.ticker : []))),
-  held: new Set(items.map((i) => i.ticker)), waiting: new Set(waiting.map((i) => i.ticker)),
+  held, waiting: new Set(stands.flatMap(({ ticker, state }) => (state === "next" && !held.has(ticker) ? ticker : []))),
 }
 
 /** The same for a few shares: a page sends no more than it shows. */

@@ -55,7 +55,7 @@ STEPS = (
     Step("reports", "verdict.reports.build", ("--cached-prices-only",), "parse reports, score them on stored prices"),
     Step("first-seen", "verdict.reports.first_seen", (), "date each report was first held"),
     Step("market", "verdict.market.publish", (), "ranks, industries and index lists from the private data, where it is", optional=True),
-    Step("ideas", "verdict.portfolio.ideas", (), "the strategy: what it holds now, its record, its daily line since 2020"),
+    Step("ideas", "verdict.portfolio.ideas", (), "both strategies: what they hold now, their records, their daily lines since 2020"),
     Step("stats", "verdict.reports.stats", (), "publication-time factor statistics"),
     Step("export", "verdict.site.export", (), "gold → apps/web/data page models"),
     Step("health", "verdict.ops.health", ("--dry-run",), "publication gates (no Telegram, no baseline change)"),
@@ -76,7 +76,7 @@ COLLECT_LANES = (
 JOBS = {
     "transcribe": ("verdict.collect.transcribe", "Transcribe PDFs that have no current markdown (needs tools/kordoc)."),
     "factory": ("verdict.factory.command", "Strategies as files: see how one did, choose anew for each year (docs/ALPHA-FACTORY.md)."),
-    "research": ("verdict.research.command", "Experiments beside the followed strategy: earnings and borrowed money (docs/RESEARCH.md)."),
+    "research": ("verdict.research.command", "Studies beside the followed strategies: bold options and their odds, small shares at the year's end."),
     "orders": ("verdict.telegram.orders", "Send the evening's picture to Telegram; --dry-run draws it only."),
     "refreshed": ("verdict.telegram.refreshed", "Answer the Telegram command that started a refresh."),
     "webhook": ("verdict.telegram.webhook", "Set up the Telegram bot's webhook on Vercel."),

@@ -5,29 +5,31 @@
 
 The strongest shares: of the members of the S&P 500 and the Nasdaq 100 of that day, the few whose mean gain over 3, 6, 9 and 12 months is highest. Looked at
 every fifth session, bought at the next open in equal parts, kept while among the first 2 x N. Every start day of the five is counted, so no lucky
-one is picked. The chip fund moves twice as much as American chip makers each day. Nothing here belongs to the followed strategy, and the
-rules were made on 2026-12-26 with these years in view: only later days judge them (docs/ALPHA-FACTORY.md).
+one is picked. The chip fund moves twice as much as American chip makers each day. Beside them stand the two strategies that the site follows, as its
+pages show them; one is this rule with three shares, decided at the end of each week. All was made on 2026-12-26 with these years in view: only
+later days judge it (docs/ALPHA-FACTORY.md).
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 
 import numpy as np
 import pandas as pd
 from numba import njit
 
 from verdict import lake
-from verdict.research import funding, manifest
+from verdict.site.catalog import STRATEGIES
 
-OUT, KEPT = manifest.OUT / "bold", lake.RESEARCH_CACHE / "bold"   # tables; prices asked from Yahoo
+OUT, KEPT = lake.RESEARCH_CACHE / "out" / "bold", lake.RESEARCH_CACHE / "bold"  # tables; prices asked from Yahoo
 SPANS, LOOK = (63, 126, 189, 252), 5                              # sessions the gain is taken over; sessions between two looks
 COST, IDLE = 0.002, 0.025                                         # of what is bought or sold, with the exchange of won; interest a year on money not in use
 TAX, FREE = 0.22, 250                                             # of a year's gain abroad above so many 만 원
 FROM, MIDDLE, LAST = "2019-12-31", "2023-12-31", "2026-11-30"     # the two stretches; the odds draw months from both
 FUNDS = ["QQQ", "USD"]                                            # the Nasdaq 100; twice the American chip makers
 SWING = 0.5                                                       # a year; the part of the money in the fund is this over its swing of 40 sessions
-RUN, PATHS = 3, 20_000                                            # months drawn in a row; lives
+RUN, PATHS, SEED = 3, 20_000, 20261226                            # months drawn in a row; lives
 LEADS = {"지난 7년처럼": 1.0, "앞선 폭 절반": 0.5, "나스닥만큼": 0.0}   # of the lead over the Nasdaq 100; the swings stay as they were
 
 
@@ -135,15 +137,25 @@ def steady(close: pd.Series, open_: pd.Series) -> pd.Series:
     return ((1 + old * night + (1 - old) * IDLE / 252) * (1 - COST / 2 * (new - old).abs()) * (1 + new * day)).cumprod()
 
 
+def followed() -> dict[str, pd.DataFrame]:
+    """The strategies of the site as its pages show them, from 100 on the evening before 2020 began."""
+    kept = json.loads(lake.GOLD_NAV.read_text(encoding="utf-8"))
+    days = pd.DatetimeIndex([FROM, *kept["dates"][1:]])
+    return {STRATEGIES[key]: pd.DataFrame({key: values}, days) for key, values in kept["strategies"].items()}
+
+
 def options() -> dict[str, tuple[pd.DataFrame, bool]]:
     """Every option's account in won, a column for each start day, and whether its gain is taxed only at the end."""
     bars, inside, won = american()
     fund = funds()
-    held = {"나스닥 100 보유": (fund["close"][["QQQ"]], True), "지금 전략": (funding.since_2008()[["dual"]], True)}
-    share = {f"미국 강한 종목 {count}개": (lines(bars, inside, won, count), False) for count in (5, 3, 2)}
-    stopped = {"미국 강한 종목 4개, -8%에 손절": (lines(bars, inside, won, 4, stop=0.08), False)}
-    chips = {"반도체 2배 ETF 보유": (fund["close"][["USD"]], True), "반도체 2배 ETF, 출렁임만큼 줄여서": (steady(fund["close"]["USD"], fund["open"]["USD"]).to_frame(), False)}
-    return held | share | stopped | chips
+    return {
+        "나스닥 100 보유": (fund["close"][["QQQ"]], True),
+        **{name: (line, False) for name, line in followed().items()},
+        **{f"미국 상승률 상위 {count}종목": (lines(bars, inside, won, count), False) for count in (5, 2)},
+        "미국 상승률 상위 4종목, -8%에 손절": (lines(bars, inside, won, 4, stop=0.08), False),
+        "반도체 2배 ETF 보유": (fund["close"][["USD"]], True),
+        "반도체 2배 ETF, 출렁임만큼 줄여서": (steady(fund["close"]["USD"], fund["open"]["USD"]).to_frame(), False),
+    }
 
 
 # ── The odds ────────────────────────────────────────────────────────────────
@@ -184,13 +196,13 @@ def lives(log_growth: np.ndarray, start: float, save: float, goal: float, years:
 
 
 def table(start: float, save: float, goal: float, years: int) -> pd.DataFrame:
-    seed, found = manifest.plan()["seed"], options()
+    found = options()
     index, rows = months(found["나스닥 100 보유"][0]).mean(), []
     for name, (line, late) in found.items():
         own = months(line)
         row = {"방법": name, "2020~2023년 연 %": yearly(line, FROM, MIDDLE), "2024년부터 연 %": yearly(line, MIDDLE, str(line.index[-1].date())), "가장 깊은 낙폭 %": fall(line)}
         for lead, kept in LEADS.items():
-            told = lives(own - (1 - kept) * (own.mean() - index), start, save, goal, years, late, seed)
+            told = lives(own - (1 - kept) * (own.mean() - index), start, save, goal, years, late, SEED)
             row |= {f"{lead}: 목표에 닿을 확률 %": told["reached"], f"{lead}: 가운데": told["middle"], f"{lead}: 운 나쁜 열째": told["unlucky"], f"{lead}: 넣은 돈보다 적을 확률 %": told["below_paid"]}
         rows.append(row)
     return pd.DataFrame(rows).set_index("방법")
@@ -214,7 +226,7 @@ def now(money: float) -> str:
     first, chips = ranking(), funds()["close"]["USD"]
     told = [f"{first.attrs['day']} 종가까지 보고, {money:,.0f}만 원을 넣을 때\n"]
     for count in (5, 3, 2):
-        told.append(f"미국 강한 종목 {count}개: " + ", ".join(f"{name} {money / count:,.0f}만 원" for name in first.index[:count]) + f"\n  이미 들고 있다면 {2 * count}등 안에 있는 동안 둔다: {', '.join(first.index[:2 * count])}")
+        told.append(f"미국 상승률 상위 {count}종목: " + ", ".join(f"{name} {money / count:,.0f}만 원" for name in first.index[:count]) + f"\n  이미 들고 있다면 {2 * count}등 안에 있는 동안 둔다: {', '.join(first.index[:2 * count])}")
     told.append(f"반도체 2배 ETF(USD), 출렁임만큼 줄여서: {100 * part(chips).iloc[-1]:.0f}%, {money * part(chips).iloc[-1]:,.0f}만 원")
     told.append("\n닷새에 한 번(거래일로) 다시 본다. 순위는 3·6·9·12개월 수익률의 평균이다.\n" + first.head(10).assign(gain=100 * first["gain"], stop=0.92 * first["close"]).rename(columns={"gain": "평균 수익률 %", "close": "종가 달러", "stop": "8% 아래"}).round(2).to_string())
     return "\n".join(told)
@@ -235,5 +247,4 @@ def main(argv: list[str]) -> int:
     path = OUT / "odds.csv"
     found.to_csv(path, float_format="%.4f", encoding="utf-8-sig", lineterminator="\n")
     print(found.round(0).astype(int).T.to_string())
-    manifest.record("bold", [path], {"start": asked.start, "save": asked.save, "goal": asked.goal, "years": asked.years}, ["the rules were made on 2026-12-26: only later days judge them"])
     return 0

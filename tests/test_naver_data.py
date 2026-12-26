@@ -16,22 +16,7 @@ from verdict.site import market as market_page
 @pytest.fixture(autouse=True)
 def database(tmp_path, monkeypatch):
     path = tmp_path / "tables.sqlite"
-    bars = [  # UTC start times
-        # 08:55, 09:00, 09:05, 09:30, the 15:30 closing auction and an after-market bar in Seoul
-        ("KR", "000001", "2026-12-14T23:55:00Z", 9, 9, 9, 9, 1),
-        ("KR", "000001", "2026-12-15T00:00:00Z", 100, 110, 95, 105, 10),
-        ("KR", "000001", "2026-12-15T00:05:00Z", 105, 120, 105, 118, 30),
-        ("KR", "000001", "2026-12-15T00:30:00Z", 118, 119, 90, 100, 5),
-        ("KR", "000001", "2026-12-15T06:30:00Z", 100, 100, 100, 100, 7),
-        ("KR", "000001", "2026-12-15T06:40:00Z", 500, 500, 500, 500, 9),
-        # 09:25, 09:30 and 10:25 in New York
-        ("US", "BRKb", "2026-12-15T14:25:00Z", 1, 1, 1, 1, 1),
-        ("US", "BRKb", "2026-12-15T14:30:00Z", 50, 52, 49, 51, None),
-        ("US", "BRKb", "2026-12-15T15:25:00Z", 51, 53, 51, 53, 4),
-    ]
     with closing(sqlite3.connect(path)) as db, db:
-        db.execute("CREATE TABLE bars_5m (market, code, time, open, high, low, close, volume)")
-        db.executemany("INSERT INTO bars_5m VALUES (?,?,?,?,?,?,?,?)", bars)
         db.execute("CREATE TABLE bars_1d (market, code, date, adj_close, close DEFAULT 123.45, volume DEFAULT 1000)")
         db.executemany("INSERT INTO bars_1d (market, code, date, adj_close) VALUES (?,?,?,?)",
                        [("KR", "000001", "2026-12-15", 100), ("US", "BRKb", "2026-12-15", 53)])
@@ -51,50 +36,11 @@ def database(tmp_path, monkeypatch):
         db.execute("INSERT INTO market_groups_latest VALUES ('industry', '1', '제약')")
         db.executemany("INSERT INTO market_group_members_latest VALUES ('industry', '1', ?, ?)", [("000009", "작은제약"), ("000008", "안 쓴 회사")])
     monkeypatch.setattr(naver, "DB", path)
-    naver._codes.cache_clear()
-    yield path
-    naver._codes.cache_clear()
+    return path
 
 
 def test_tickers_are_spelled_as_in_this_repo():
     assert [naver.ticker(c) for c in ("MU.O", "BRKb", "UHALb.K", "005930")] == ["MU", "BRK-B", "UHAL-B", "005930"]
-
-
-def test_minutes_keep_the_regular_session_in_local_time():
-    bars = naver.minutes("KR", "000001")
-    assert [t.strftime("%H:%M") for t in bars.index] == ["09:00", "09:05", "09:30", "15:30"]
-    assert naver.minutes("KR", "999999").empty
-
-
-def test_longer_bars_are_counted_from_the_open():
-    bars = naver.minutes("KR", "000001", 30)
-    assert [t.strftime("%H:%M") for t in bars.index] == ["09:00", "09:30", "15:30"]
-    assert bars.iloc[0].tolist() == [100, 120, 95, 118, 40]
-    hour = naver.minutes("US", "BRK-B", 60)  # 09:30-10:30, not 09:00-10:00
-    assert [t.strftime("%H:%M") for t in hour.index] == ["09:30"]
-    assert hour.iloc[0].tolist() == [50, 53, 49, 53, 4]
-
-
-def test_special_hours_replace_the_regular_session():
-    assert naver.session("US", "2026-12-23") == ("09:30", "15:55")
-    assert naver.session("US", "2026-12-24") == ("09:30", "12:55")  # closes at 13:00; what follows is after hours
-    assert naver.session("KR", "2026-11-19") == ("10:00", "16:30")  # the closing auction prints at the close
-
-
-def test_after_hours_bars_of_a_short_day_are_left_out(database):
-    with closing(sqlite3.connect(database)) as db, db:
-        db.executemany("INSERT INTO bars_5m VALUES ('US', 'BRKb', ?, 60, 60, 60, 60, 1)",
-                       [("2026-12-24T17:55:00Z",), ("2026-12-24T18:00:00Z",)])
-    bars = naver.minutes("US", "BRK-B")
-    assert [t.strftime("%d %H:%M") for t in bars.index][-1] == "24 12:55"
-
-
-def test_korean_bars_stored_before_a_split_take_the_adjusted_basis(database):
-    with closing(sqlite3.connect(database)) as db, db:
-        db.execute("UPDATE bars_1d SET adj_close = 20 WHERE market = 'KR'")  # 5:1 split since
-    bars = naver.minutes("KR", "000001")
-    assert bars["open"].iloc[0] == pytest.approx(20)
-    assert bars["volume"].iloc[0] == pytest.approx(50)
 
 
 def test_a_share_is_placed_in_its_market_by_rank_only():

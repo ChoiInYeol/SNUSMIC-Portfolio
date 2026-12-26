@@ -63,7 +63,7 @@ export function Combinations({ combos, axes, calendar, until, all, learned, plac
     }
   }, [combos, axes])
 
-  // In a year the setting chosen for it is the one to look at, else the one closest to the strategy the site follows.
+  // In a year the setting chosen for it is the one to look at, else the one closest to dual momentum.
   const chosen = useMemo(() => years.map((year) => combos.findIndex((c) => c.picked.includes(year))), [combos, years])
   const own = when.kind === "year" ? chosen[when.at]! : -1, home = own >= 0 ? own : rule
   const lit = useMemo(() => combos.map((c) => trait === "none" || c.at[axis] === value), [combos, trait, axis, value])

@@ -90,7 +90,7 @@ export default function TrendPage() {
   const { indexes, parked, as_of } = trendData
   return (
     <>
-      <SectionNav current="/strategy/trend" />
+      <SectionNav current="/lab/trend" />
       <PageHeader
         title="지수 추세"
         description="코스피 200이나 코스닥 150이 상승장일 때만 그 지수에서 가장 강한 종목을 보유하는 방법입니다. 매월 마지막 거래일에 지수가 200일선보다 높으면 강한 종목을 최대 20개, 5%씩 보유하고, 낮으면 올웨더(미국 주식, 채권, 금, 원자재 ETF)로 바꿉니다."

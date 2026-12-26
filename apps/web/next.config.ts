@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: "/lab/overfit", destination: "/lab#overfit", permanent: true },
     { source: "/ideas", destination: "/strategy", permanent: true },
+    { source: "/strategy/growth", destination: "/lab/growth", permanent: true },
+    { source: "/strategy/trend", destination: "/lab/trend", permanent: true },
     { source: "/portfolio", destination: "/strategy#account", permanent: true },
   ],
   // The daily refresh commits data only, on code that tests.yml already type-checked when it was pushed;

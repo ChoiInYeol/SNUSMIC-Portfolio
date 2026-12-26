@@ -6,11 +6,11 @@
 
 | 워크플로 | 시작 | 하는 일 |
 |---|---|---|
-| `refresh-daily` | Vercel Schedules 평일 18:30 KST, GitHub 예약(예비), 수동, 텔레그램 `/refresh` | 수집, 시세, 채점, 전략의 판단과 기록, 상태 검사, 빌드, 커밋, 배포 |
-| `evening-message` | `refresh-daily`가 성공한 뒤, 수동 | 저녁 알림([STRATEGY.md](STRATEGY.md#저녁-알림)) |
+| `refresh-daily` | Vercel Schedules 평일 18:30 KST, GitHub 예약(예비), 수동, 텔레그램 `/refresh` | 수집, 시세, 채점, 두 전략의 판단과 기록, 상태 검사, 빌드, 커밋, 배포 |
+| `evening-message` | `refresh-daily`가 성공한 뒤, 수동 | 두 전략의 저녁 알림([STRATEGY.md](STRATEGY.md#저녁-알림)) |
 | `refresh-market` | Vercel Schedules 매일 21시~2시와 6시(KST), 수동 | naver-stock의 새 적재를 확인하고, 있으면 시장 자료만 다시 계산해 배포 |
 | `tests` | `main` push, PR | `uv run va check`와 같은 검사: pytest, 웹 테스트, ruff와 ESLint, 타입, 빌드 |
-| `telegram-webhook-setup` | 수동 | 봇 주소와 Vercel 환경변수 등록 |
+| `telegram-webhook-setup` | 수동. 봇의 명령을 바꾼 뒤에도 | 봇 주소, 명령 메뉴, Vercel 환경변수 등록 |
 | `prune-deployments` | Vercel 배포 성공, 수동 | 라이브 배포 하나만 남김 |
 
 - 예약은 `apps/web/vercel.json`의 `schedules`에 있다. 시각은 서울 기준이고 무료 요금제라 최대 15분 늦게 시작한다. 라우트 `/api/cron/[job]`이 워크플로를 시작하고,
@@ -65,8 +65,8 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
   지수에서는 며칠 전 종가를 전일 종가로 알려 준 적이 있다. 그래서 이미 저장한 날은 다시 만들지 않고, 처음 만드는 날에 그런 값이 오면 마지막 체결가를 쓴다.
 - 시간봉 요청이 거절되면 20초와 90초 뒤 다시 묻는다. 끝내 못 받은 종목은 그날을 비워 둔다. 직전 종가를 그날 가격으로 쓰지 않는다. 다음 실행이 종목마다
   마지막으로 가진 날부터 채우고, 전략의 종목이면 상태 경고에 이름이 나온다. 국내 거래정지는 KRX 목록의 거래량이 0일 때만 인정한다.
-- Yahoo는 짧은 시간의 많은 요청을 막는다(약 2,000건에서 확인). 저녁마다 묻는 것은 국내 약 700종목과 미국 약 140종목이고(새 전략의 첫 저녁은 약 180종목), 마지막 일봉이 비어 있으면 한 번씩 더 묻는다.
-  그래서 미국 지수의 구성 종목은 강한 종목만 받는다([STRATEGY.md](STRATEGY.md#규칙)). 지수를 먼저 받고, 국내 종목이 5% 넘게 빠지면 1분과 3분 뒤 다시 받는다. 그래도 안 되면 저장된
+- Yahoo는 짧은 시간의 많은 요청을 막는다(약 2,000건에서 확인). 저녁마다 묻는 것은 국내 약 800종목과 미국 약 270종목이고, 마지막 일봉이 비어 있으면 한 번씩 더 묻는다.
+  그래서 미국 지수의 구성 종목은 강한 종목만 받는다([STRATEGY.md](STRATEGY.md#자료가-모자란-날)). 지수를 먼저 받고, 국내 종목이 5% 넘게 빠지면 1분과 3분 뒤 다시 받는다. 그래도 안 되면 저장된
   시세를 유지하고 알린다. 국내는 상장 종목의 95%에 값이 있는 날만 쓴다. 일부만 섞지 않는다.
 
 ## 장애 대응
@@ -77,7 +77,7 @@ uv run va health --dry-run     # 보내지 않고 기준선도 바꾸지 않는 
 | 텔레그램 "갱신 실패" | 알림의 `실패 단계` | 위와 같다 |
 | "한국(미국) 시세 N거래일 지연" | 시세 배치 로그의 `KR prices:`, `US prices:`, `Yahoo left …`와 `::warning::` | Yahoo 제한이면 나중에 다시. `KRX listing … unavailable`이 이어지면 `fdr_krx_data_cache` 저장소가 살아 있는지 확인 |
 | "전략 종목의 시세 누락" | 시세 배치 로그의 `Yahoo refused …` | `refresh-daily`를 다시 실행하면 빠진 종목만 채운다. 며칠 이어지면 그 종목이 거래정지인지 확인 |
-| "판단일(…)의 종가로 아직 판단하지 않음" | 갱신 로그의 `nothing is decided …`에 무엇이 모자란지 적혀 있다 | 토큰이 만료됐으면 새로 등록. naver-stock이 늦었거나 Yahoo가 막았으면 나중에 `refresh-daily`를 다시 실행. 두어도 다음 저녁에 다시 판단하고, 그때도 원래 판단일의 종가를 쓴다([STRATEGY.md](STRATEGY.md#자료가-모자란-날)) |
+| "판단일이 지났는데 아직 판단하지 않음" | 알림이 전략의 이름과 판단일을 적는다. 갱신 로그의 `nothing is decided …`에 무엇이 모자란지 있다 | 토큰이 만료됐으면 새로 등록. naver-stock이 늦었거나 Yahoo가 막았으면 나중에 `refresh-daily`를 다시 실행. 두어도 다음 저녁에 다시 판단하고, 그때도 원래 판단일의 종가를 쓴다([STRATEGY.md](STRATEGY.md#자료가-모자란-날)) |
 | "RS와 업종 자료 N거래일 지연" | 갱신 로그의 `[market]` 줄, naver-stock의 `daily` 실행 | 토큰이 만료됐으면 새로 등록. 적재가 실패했으면 naver-stock에서 다시 실행 |
 | "업종 ETF 순위 N거래일 지연" | 시세 배치 로그의 `sector fund` 줄 | Yahoo 제한이면 다음 저녁에 풀린다. 이름이 바뀌거나 상장폐지된 ETF가 여럿이면 `catalog.py`의 `SECTOR_FUNDS`를 고친다 |
 | `marcap-…parquet is missing` | Actions 캐시가 지워짐 | 개발 PC에 백업을 복원하고 캐시를 다시 채운다 |

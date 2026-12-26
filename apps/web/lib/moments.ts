@@ -10,37 +10,43 @@ const FIRST = 20, PATIENT = 45 // minutes after the Korean open: when a first pr
 const clock = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`
 /** 12.30 */
 export const monthDay = (day: string) => day.slice(5).replace("-", ".")
-export const weekday = (day: string) => "일월화수목금토"[new Date(day).getUTCDay()]!
+const weekday = (day: string) => "일월화수목금토"[new Date(day).getUTCDay()]!
+/** 12.30(수) */
+export const dayText = (day: string) => `${monthDay(day)}(${weekday(day)})`
 /** The market's own calendar day at a moment, given in seconds as quotes have it. */
 export const dayOf = (market: Market, seconds: number) => localTime(market, new Date(seconds * 1000)).day
 
 /** Whether the session of `day` is behind us, and with it a trade meant for its open. */
 export const isOver = (market: Market, day: string, now: Date) => now.getTime() >= closing(market, day)
 
-/** 어제, 오늘, 내일, or the date when it is further away or the time now is not known. */
+/** 어제, 오늘, 내일, or 12.30(수) when it is further away or the time now is not known. */
 export function dayWord(day: string, now: Date | null): string {
   const away = now && Math.round((Date.parse(day) - Date.parse(localTime("KR", now).day)) / DAY)
-  return away === -1 ? "어제" : away === 0 ? "오늘" : away === 1 ? "내일" : monthDay(day)
+  return away === -1 ? "어제" : away === 0 ? "오늘" : away === 1 ? "내일" : dayText(day)
 }
 
-/** When the markets open on a decision made from these closes, the first one first: "미국 오늘 23:30, 국내 내일 09:00". Without one that has opened. */
-export function opensText(closes: { market: Market; as_of: string }[], now: Date | null): string {
-  return closes.map(({ market, as_of }) => ({ market, at: opening(market, sessionAfter(market, as_of)) }))
-    .filter(({ at }) => !now || at > now.getTime()).sort((a, b) => a.at - b.at)
-    .map(({ market, at }) => {
-      const { day, minute } = localTime("KR", new Date(at)), word = dayWord(day, now)
-      return `${PLACE[market]} ${word === monthDay(day) ? `${word}(${weekday(day)})` : word} ${clock(minute)}`
-    }).join(", ")
+/** When a market opens on one of its days: "오늘 23:30", "12.28(월) 23:30". */
+export function openWord(market: Market, day: string, now: Date | null): string {
+  const here = localTime("KR", new Date(opening(market, day)))
+  return `${dayWord(here.day, now)} ${clock(here.minute)}`
 }
 
-/** `next` is the first Korean session after the data on the page. At this moment (ms) its evening's update has long been out. */
-export const lateAt = (next: string) => Date.parse(`${next}T21:30:00+09:00`)
-/** A week later nothing is late any more: the updates have ended, and what the page holds is a record, not advice. */
-export const endedAt = (next: string) => lateAt(next) + 7 * DAY
-export type Age = "fresh" | "late" | "ended"
-/** For a page that waits for the evening of `next` and still shows the one of `asOf`. */
-export const lateText = (next: string, asOf: string) => `${monthDay(next)} 종가로 한 판단이 아직 올라오지 않았습니다. 지금 보이는 것은 ${monthDay(asOf)} 종가까지의 내용입니다.`
-export const ageOf = (next: string, now: Date): Age => (now.getTime() >= endedAt(next) ? "ended" : now.getTime() >= lateAt(next) ? "late" : "fresh")
+/** A list that stands on this close of this market, which is the one that decides. */
+type Closed = { market: Market; as_of: string }
+/** The day, in Korea, whose evening brings the update with this market's close of `day`: a weekday, and for New York, which closes in the morning here, a later one. */
+export function eveningOf(market: Market, day: string): string {
+  let evening = day
+  if (market === "US") do evening = new Date(Date.parse(evening) + DAY).toISOString().slice(0, 10)
+  while (isWeekend(evening))
+  return evening
+}
+/** When (ms) a day begins in Korea, and when the update of its evening has long been out. */
+export const midnight = (day: string) => Date.parse(`${day}T00:00:00+09:00`)
+export const outBy = (evening: string) => midnight(evening) + 21.5 * 3_600_000
+/** When the update with the market's next close has long been out. */
+export const lateAt = ({ market, as_of }: Closed) => outBy(eveningOf(market, sessionAfter(market, as_of)))
+/** A week later the updates have ended, and what the page holds is a record, not advice. */
+export const endedAt = (list: Closed) => lateAt(list) + 7 * DAY
 
 /**
  * What a market's latest price is: one from the running session, a close, or one from before a close that this page has

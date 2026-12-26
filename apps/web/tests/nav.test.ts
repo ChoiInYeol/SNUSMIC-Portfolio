@@ -24,5 +24,5 @@ test("the search finds a page by its name, by the entry it is under and by what 
   const places = PAGES.map((page) => ({ href: page.href, name: page.label, note: page.note, also: page.also && [...page.also] }))
   const found = (typed: string) => findPlaces(places, typed).places[0]?.href
   for (const page of PAGES) assert.equal(found(page.label), page.href, page.label)
-  for (const [typed, href] of [["전략", "/strategy"], ["리포트", "/reports"], ["업종", "/market"], ["ETF", "/market"], ["가계도", "/strategy/growth"], ["과최적화", "/lab"], ["실험", "/lab"], ["코스피 200", "/strategy/trend"], ["듀얼 모멘텀", "/strategy"], ["두 배", "/stats"]]) assert.equal(found(typed!), href, typed)
+  for (const [typed, href] of [["전략", "/strategy"], ["리포트", "/reports"], ["업종", "/market"], ["ETF", "/market"], ["가계도", "/lab/growth"], ["과최적화", "/lab"], ["실험", "/lab"], ["코스피 200", "/lab/trend"], ["듀얼 모멘텀", "/strategy/dual"], ["미국 상승률", "/strategy/top3"], ["확률", "/strategy/goal"], ["두 배", "/stats"]]) assert.equal(found(typed!), href, typed)
 })

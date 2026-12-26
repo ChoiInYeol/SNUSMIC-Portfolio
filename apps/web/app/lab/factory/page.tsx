@@ -77,7 +77,7 @@ export default function FactoryPage() {
               <div className="flex flex-col gap-2 text-xs/relaxed text-pretty text-muted-foreground">
                 {turned && <p><b className="font-medium text-foreground">{until.year}년까지는 코스피보다 연 {pct(until.gap, 1, false)}p 높았습니다.</b> 그러나 그래프에서 회색으로 칠한 {since}에 고른 조건은 {times("five", turn)}에서 {times("five", -1)}가 됐고, 코스피는 {times("KOSPI", turn)}에서 {times("KOSPI", -1)}가 됐습니다.</p>}
                 {worst && <p><b className="font-medium text-foreground">코스피에 가장 크게 뒤진 해는 {worst.year}년입니다.</b> 코스피는 {moved(d.index_years[d.years.indexOf(worst.year)]!)}고, 고른 조건은 {moved(d.index_years[d.years.indexOf(worst.year)]! + worst.gap)}습니다.{out && out.index > 0 && ` 그해 ${out.months}개월은 주식을 보유하지 않았고, 그동안 코스피는 ${moved(out.index)}습니다.`}</p>}
-                {late && <p>이 사이트가 따르는 &#39;{rule.name}&#39; 전략은 이 기간의 성적을 본 뒤에 만들어 실제보다 좋게 나왔을 수 있습니다.</p>}
+                {late && <p>이 사이트가 따르는 두 전략 중 &#39;{rule.name}&#39;은 이 기간의 성적을 본 뒤에 만들어 실제보다 좋게 나왔을 수 있습니다.</p>}
               </div>
             </div>
             <TimeChart

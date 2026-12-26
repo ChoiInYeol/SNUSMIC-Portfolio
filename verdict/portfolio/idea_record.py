@@ -1,55 +1,81 @@
-"""What the strategy decided each evening, and how the shares it chose have really done since they were first published.
+"""What each followed strategy decided, and how the shares it chose have really done since they were first published.
 
-An evening's decisions and shares are kept in data/gold/portfolio/ideas/{as_of}.json, written once and never changed, with
-the instant they were recorded; portfolio/ideas.py goes on from them. A pick starts the first time a share is listed. It
-is bought at the first open after that instant (never one that had already passed) and sold at the first open after the day
-no part of the money wants it any more. While it is held, being listed again changes nothing. Costs are taken both ways.
-Each pick is compared with its own market's index over the same days. The index is kept at the close only, so at an open it
+An evening's decisions and shares are kept in data/gold/portfolio/ideas/, one folder for a strategy (factory/followed.py), as
+{as_of}.json, written once and never changed, with the instant they were told; portfolio/ideas.py goes on from them. What a later
+run decides on the same close, because a source came late, is a file of its own ({as_of}_2.json). A pick starts the first time a
+share is listed. It is bought at the first open after that instant (never one that had already passed) and sold at the first open
+after the day no part of the money wants it any more. While it is held, being listed again changes nothing. Costs are taken both
+ways. Each pick is compared with its own market's index over the same days. The index is kept at the close only, so at an open it
 stands at the close before.
 
-Records until 2026-12-24 are of the rule before this one (`steady`, never in shares) and of lists that are no longer published.
+Dual momentum's records until 2026-12-24 are of the rule before it (`steady`, never in shares) and of lists that are no longer published.
 """
 from __future__ import annotations
 
 import datetime as dt
+import itertools
 import json
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
 from verdict import lake
-from verdict.prices.calendars import market_open
+from verdict.factory.followed import DUAL, Followed
+from verdict.prices.calendars import first_open, market_close, market_open
 
-LIST, BEFORE = "dual", "steady"  # the strategy's name in the records, and that of the one it took over from
+BEFORE = "steady"     # the rule that dual momentum took over from
 COST = 0.003          # each way, as the share counts assume
 INDEX = {"KR": "IDX_KOSPI", "US": "IDX_US"}
+KST = ZoneInfo("Asia/Seoul")
 
 
-def keep(ideas: dict, parts: list[dict], now: dt.datetime) -> None:
-    """Record today's decisions and shares, unless this close has been recorded before or a decision is still to come: a later
-    run on the same close could not add it."""
-    path = lake.GOLD_IDEAS_LOG / f"{ideas['as_of']}.json"
-    if path.exists() or ideas["trend"]["next"] <= ideas["as_of"]:
+def keep(one: Followed, ideas: dict, parts: list[dict], now: dt.datetime) -> None:
+    """Record what stands this evening, unless a part of the money has never been decided, or the last record is of a later close or says
+    the same of this one."""
+    if not all(part["day"] for part in parts):
+        return
+    if (last := logs(one)[-1:]) and (last[0]["as_of"] > ideas["as_of"] or (last[0]["as_of"], [*last[0]["parts"].values()]) == (ideas["as_of"], parts)):
         return
     wanted = {share for part in parts for share in part["shares"]}
     chosen = [{k: i[k] for k in ("market", "ticker", "name", "price", "reason")} for i in ideas["items"] if f"{i['market']}_{i['ticker']}" in wanted]
+    path = next(path for n in itertools.count(1) if not (path := one.log / f"{ideas['as_of']}{f'_{n}' if n > 1 else ''}.json").exists())
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"as_of": ideas["as_of"], "recorded_at": now.isoformat(timespec="seconds"), "decided": {LIST: parts}, "lists": {LIST: chosen}},
+    path.write_text(json.dumps({"as_of": ideas["as_of"], "recorded_at": now.isoformat(timespec="seconds"), "decided": {one.key: parts}, "lists": {one.key: chosen}},
                                ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def logs() -> list[dict]:
-    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(lake.GOLD_IDEAS_LOG.glob("*.json"))]
+def logs(one: Followed) -> list[dict]:
+    """Every evening on which a strategy was recorded: the close, the instant, the standing decision of each part of its money, its shares."""
+    kept = (json.loads(path.read_text(encoding="utf-8")) for path in sorted(one.log.glob("*.json")))
+    return [{"as_of": r["as_of"], "recorded_at": r["recorded_at"], "parts": {part["after"]: part for part in r["decided"][one.key]}, "shares": r["lists"][one.key]}
+            for r in kept if one.key in r.get("decided", {})]
 
 
-def decided(records: list[dict], until: str) -> dict[int, dict]:
-    """The newest decision of each part of the money, recorded by `until`."""
-    return {part["after"]: part for record in records if record["as_of"] <= until for part in record.get("decided", {}).get(LIST, [])}
+def decided(records: list[dict], until: str = "9999") -> dict[int, dict]:
+    """The newest decision of each part of the money, on a close up to `until`."""
+    return {after: part for record in records if record["as_of"] <= until for after, part in record["parts"].items()}
 
 
-def taken_over(records: list[dict]) -> dict[int, dict]:
-    """What the rule before this one decided last: what a follower holds until this one's first evening. Without a day, so that
-    it is never taken for a decision of this one."""
-    last = [record["decided"][BEFORE] for record in records if BEFORE in record.get("decided", {})]
+def _instant(record: dict) -> dt.datetime:
+    return dt.datetime.fromisoformat(record["recorded_at"])
+
+
+def told(records: list[dict], parts: list[dict]) -> dt.datetime | None:
+    """When what stands now was first told; None while no record says it."""
+    days = {part["after"]: part["day"] for part in parts}
+    return next((_instant(r) for r in records if {after: part["day"] for after, part in r["parts"].items()} == days), None)
+
+
+def traded(records: list[dict], market: str, now: dt.datetime) -> dict[int, dict]:
+    """The decisions that a follower has traded in this market: those whose first open after they were told is behind us, with its whole session."""
+    return decided([r for r in records if market_close(first_open(_instant(r), market), market) <= now])
+
+
+def taken_over(one: Followed) -> dict[int, dict]:
+    """What the rule before dual momentum decided last: what a follower holds until its first evening. Without a day, so that it is
+    never taken for a decision of this one."""
+    kept = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(one.log.glob("*.json"))] if one == DUAL else []
+    last = [record["decided"][BEFORE] for record in kept if BEFORE in record.get("decided", {})]
     return {part["after"]: {**part, "day": ""} for part in last[-1]} if last else {}
 
 
@@ -64,13 +90,12 @@ def _bars(name: str) -> pd.DataFrame | None:
 def follow(share: dict, recorded_at: dt.datetime, bars: pd.DataFrame, index: pd.DataFrame, left: dt.datetime | None = None) -> dict:
     """One pick from its first possible open to its sale or the last close. left: when a list first went without it."""
     market = share["market"]
-    pick = {**{k: share[k] for k in ("market", "ticker", "name")}, "listed": recorded_at.date().isoformat(), "status": "waiting",
+    pick = {**{k: share[k] for k in ("market", "ticker", "name")}, "listed": recorded_at.astimezone(KST).date().isoformat(), "status": "waiting",
             "entry_date": None, "exit_date": None, "return_pct": None, "index_pct": None}
 
     def opens(after: dt.datetime) -> pd.DataFrame:
-        later = bars[bars.index >= pd.Timestamp(after.date()) - pd.Timedelta(days=1)]
-        later = later[[market_open(day.date(), market) > after for day in later.index]]
-        return later[later["open"] > 0]
+        later = bars[(bars.index >= pd.Timestamp(after.date()) - pd.Timedelta(days=1)) & (bars["open"] > 0)]
+        return later.loc[[day for day in later.index if market_open(day.date(), market) > after]]
     held = opens(recorded_at)
     if held.empty:
         return pick
@@ -89,23 +114,23 @@ def follow(share: dict, recorded_at: dt.datetime, bars: pd.DataFrame, index: pd.
 
 
 def score(records: list[dict]) -> dict:
+    """How every share a strategy listed has done, newest first, and what they come to."""
     index = {market: _bars(name) for market, name in INDEX.items()}
     picks: list[dict] = []
     open_until: dict[tuple[str, str], str | None] = {}  # exit date of the last pick; None while it is held
-    own = [r for r in records if LIST in r["lists"]]
-    for at, record in enumerate(own):
-        for share in record["lists"][LIST]:
+    for at, record in enumerate(records):
+        for share in record["shares"]:
             code = share["market"], share["ticker"]
             if code in open_until and (open_until[code] is None or record["as_of"] < open_until[code]):
                 continue
             bars = _bars("_".join(code))
             if bars is None or index[share["market"]] is None:
                 continue
-            left = next((dt.datetime.fromisoformat(r["recorded_at"]) for r in own[at + 1:] if code not in {(s["market"], s["ticker"]) for s in r["lists"][LIST]}), None)
-            pick = follow(share, dt.datetime.fromisoformat(record["recorded_at"]), bars, index[share["market"]], left)
+            left = next((_instant(r) for r in records[at + 1:] if code not in {(s["market"], s["ticker"]) for s in r["shares"]}), None)
+            pick = follow(share, _instant(record), bars, index[share["market"]], left)
             open_until[code] = pick["exit_date"]
             picks.append(pick)
     done = [p for p in picks if p["return_pct"] is not None and p["index_pct"] is not None]
     mean = lambda name: round(sum(p[name] for p in done) / len(done), 2) if done else None  # noqa: E731
-    return {"since": own[0]["as_of"] if own else None, "scored": len(done), "avg_return_pct": mean("return_pct"), "avg_index_pct": mean("index_pct"),
+    return {"since": records[0]["as_of"] if records else None, "scored": len(done), "avg_return_pct": mean("return_pct"), "avg_index_pct": mean("index_pct"),
             "beat": sum(p["return_pct"] > p["index_pct"] for p in done), "picks": picks[::-1]}

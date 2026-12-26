@@ -6,8 +6,8 @@ it with zod (apps/web/lib/schemas.ts), so a bad file fails the build. The same g
   reports.json   every report, one compact row each (home archive, club pages)
   clubs.json     club scorecards and yearly results
   stats.json     what the reports looked like before they doubled
-  ideas.json     what the strategy holds now, what it decided, and how that has done
-  nav.json       daily value of the strategy and of every index beside it, and what trading costs
+  ideas.json     what each strategy holds now, what it decided, and how that has done
+  nav.json       daily value of each strategy and of every index beside them, and what trading costs
   market.json    industries and one ETF for each sector, by relative strength
   stocks.json    every ranked share, one compact row each
   sectors.json   three years of weeks per industry, and how the clubs' calls on its shares did

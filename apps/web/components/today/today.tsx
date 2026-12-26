@@ -4,101 +4,118 @@ import { IconAlertTriangle, IconCalendarEvent, IconInfoCircle } from "@tabler/ic
 import { cn } from "@workspace/ui/lib/utils"
 import Link from "next/link"
 
-import { LiveStamps, Tick, useFreshQuotes } from "@/components/live/live"
+import { LiveDayChange, LivePrice, LiveStamps, Tick, useFreshQuotes } from "@/components/live/live"
 import { Stages } from "@/components/live/stages"
 import { Signed } from "@/components/signed"
+import { StockName } from "@/components/stock/stock-name"
 import { bookNow, type Holding } from "@/lib/book"
+import type { FollowedStrategy } from "@/lib/data"
 import { date } from "@/lib/format"
 import { gapNow, leaning } from "@/lib/gap"
-import { ageOf, dayWord, endedAt, isOver, lateAt, lateText, monthDay, opensText, weekday } from "@/lib/moments"
-import { closing } from "@/lib/prices/session"
-import type { Ideas } from "@/lib/schemas"
-import { holdsShares, holdsText, isNews, isQuiet, marketText, missingText, STRATEGY } from "@/lib/sizing"
+import { dayText, dayWord, eveningOf, monthDay } from "@/lib/moments"
+import { sessionAfter } from "@/lib/prices/session"
+import { holdsShares, holdsText, weightText } from "@/lib/sizing"
+import { strategyPath } from "@/lib/strategies"
+import { dueOf, marketText, phaseOf, turnsOf, warningOf } from "@/lib/todo"
+
+import { Notice, Trades } from "./trades"
 
 const LINK = "tap-area font-medium text-primary underline-offset-4 hover:underline"
+const FEW = 5 // so many shares are named one by one
 
-/**
- * What to do today, largest; beside it what the strategy holds, how that is doing and when it decides again; below, why.
- * The decision is the last evening's and stays; only what is measured against it moves.
- */
-export function Today({ decision, trend: { average, markets, parts, next: decides }, holdings, asOf, next, usdkrw }: Pick<Ideas, "decision" | "trend" | "usdkrw"> & {
-  holdings: (Holding & { rs: number | null })[]
-  asOf: string
-  /** The Korean session after `asOf`: its open is the one to trade at, its evening brings the next update. */
-  next: string
-}) {
-  const quotes = useFreshQuotes([...holdings.map((h) => h.ticker), ...markets.map((m) => m.index), "USDKRW"])
-  const trades = decision.filter((line) => !isQuiet(line)), missing = missingText(decides, asOf), deciding = parts.filter((p) => p.next === next).length, moved = bookNow(holdings, quotes, usdkrw)?.today
+export type Evening = Pick<FollowedStrategy, "key" | "name" | "market" | "as_of" | "next" | "trades" | "news" | "trend"> & { slipped: string | null; holdings: (Holding & { name: string; rs: number | null })[] }
 
-  function todo(at: Date, now: Date | null) {
-    const age = ageOf(next, at), due = trades.length > 0 && !isOver("KR", next, at), opens = opensText(markets, now)
-    if (age === "ended") {
-      return (
-        <>
-          <Headline label={`${STRATEGY.name} 전략, 마지막 보유`} title={holdsText(holdings)} />
-          <p className="text-sm/relaxed text-muted-foreground">{date(asOf)} 종가까지의 기록입니다. 그 뒤로는 새 판단이 없으니 매매에 쓰지 마세요.</p>
-          <p className="text-sm"><Link href="/strategy" className={LINK}>전략 성과 보기</Link></p>
-        </>
-      )
-    }
-    return (
-      <>
-        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
-          <Headline label={`${STRATEGY.name} 전략, 오늘 할 일`} title={due ? "매매 있음" : age === "late" ? "갱신 지연" : "매매 없음"} />
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 max-sm:w-full sm:flex sm:gap-x-10">
-            <Fact label="보유" className="max-sm:col-span-2" hint={holdings.some((h) => h.rs === null) ? "올웨더는 미국 주식, 채권, 금, 원자재 ETF" : null}>{holdsText(holdings)}</Fact>
-            <Fact label="보유 종목의 하루 수익률" hint="원화 기준"><Tick value={moved ?? null}><Signed value={moved} digits={2} /></Tick></Fact>
-            <Fact label="다음 판단일" hint="종목을 다시 고르는 날">{missing ? "자료 대기 중" : `${monthDay(decides)}(${weekday(decides)})`}</Fact>
-          </dl>
-        </div>
-        {due && (
-          <div className="flex flex-col gap-0.5 rounded-xl bg-highlight px-4 py-3 text-sm/relaxed text-highlight-foreground">
-            {trades.map((line) => <p key={line}>{line}</p>)}
-            {opens && <p>{opens}에 시가로 사고팝니다.</p>}
-          </div>
-        )}
-        {decision.filter(isNews).map((line) => <Notice key={line} icon={<IconInfoCircle aria-hidden />}>{line}</Notice>)}
-        {missing && <Notice icon={<IconAlertTriangle aria-hidden />}>{missing}</Notice>}
-        {age === "late" && <Notice icon={<IconAlertTriangle aria-hidden />}>{lateText(next, asOf)}</Notice>}
-        {deciding > 0 && age === "fresh" && (
-          <Notice icon={<IconCalendarEvent aria-hidden />}>{dayWord(next, now)} 종가로 자금의 {parts.length}분의 {deciding}을 다시 판단합니다. 결과는 저녁 7시쯤 여기에 나옵니다.</Notice>
-        )}
-        <ul className="flex flex-col gap-0.5 text-sm/relaxed text-pretty">
-          {markets.map((m) => {
-            const gap = gapNow(m, quotes[m.index], m.market)?.gap ?? m.gap, side = leaning(gap)
-            const [start, by, rest] = marketText(m, gap, average, holdsShares(holdings, m.market))
-            return <li key={m.index}>{start}<Tick value={gap} className={cn("font-semibold", side === "up" ? "text-up" : side === "down" && "text-down")}>{by}</Tick>{rest}</li>
-          })}
-        </ul>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5 text-xs text-muted-foreground tabular-nums">
-          <span className="flex flex-wrap gap-x-4 gap-y-0.5">
-            <span>{monthDay(asOf)} 종가 기준입니다. 평일 저녁 7시쯤 갱신합니다.</span>
-            <span className="flex gap-x-1">시세:<LiveStamps shares={markets.map((m) => ({ market: m.market, ticker: m.index }))} asOf={monthDay(asOf)} /></span>
-          </span>
-          <Link href="/strategy#orders" className={cn(LINK, "text-sm")}>보유 종목과 수량 보기</Link>
-        </div>
-      </>
-    )
-  }
-
-  return <Stages turns={[...(trades.length ? [closing("KR", next)] : []), lateAt(next), endedAt(next)]} className="mb-6 flex flex-col gap-4">{todo}</Stages>
+/** What each strategy asks for today, one beside the other in the same order, so that nothing is overlooked. */
+export function Today({ strategies, usdkrw }: { strategies: Evening[]; usdkrw: number }) {
+  return (
+    <section aria-labelledby="today" className="mb-12 flex flex-col gap-4">
+      <header className="flex flex-col gap-1">
+        <h1 id="today" className="text-3xl font-bold tracking-tight sm:text-4xl">오늘 할 일</h1>
+        <p className="max-w-3xl text-sm/relaxed text-pretty text-muted-foreground">서로 다른 두 전략이 지금 사고파는 종목입니다. 둘은 따로 움직이니 하나만 골라 따라도 됩니다. 평일 저녁 7시쯤 갱신합니다.</p>
+      </header>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {strategies.map((s) => <article key={s.key} aria-label={`${s.name} 전략`} className="min-w-0 rounded-xl border bg-card"><Card strategy={s} usdkrw={usdkrw} /></article>)}
+      </div>
+    </section>
+  )
 }
 
-const Headline = ({ label, title }: { label: string; title: string }) => (
-  <h1 className="flex flex-col gap-1">
-    <span className="text-sm font-medium text-muted-foreground">{label}</span>
-    <span className="text-4xl font-bold tracking-tight sm:text-5xl">{title}</span>
-  </h1>
+/** The decision is the last evening's and stays; only what is measured against it moves. */
+function Card({ strategy, usdkrw }: { strategy: Evening; usdkrw: number }) {
+  const { key, name, market, as_of, next, trades, news, trend, slipped, holdings } = strategy, evening = eveningOf(market, next)
+  const quotes = useFreshQuotes([...holdings.map((h) => h.ticker), ...(trend?.markets.map((m) => m.index) ?? []), "USDKRW"]), moved = bookNow(holdings, quotes, usdkrw)?.today
+  const deciding = next !== sessionAfter(market, as_of) ? 0 : trend ? trend.parts.filter((p) => p.next === next).length : 1
+
+  return (
+    <Stages turns={turnsOf(strategy)} className="flex h-full flex-col gap-4 p-4 sm:p-5">{(at, now) => {
+      const phase = phaseOf(strategy, at), due = dueOf(trades, at).length > 0, warning = warningOf(strategy, phase), coming = phase !== "lacking" && phase !== "overdue"
+      if (phase === "ended") {
+        return (
+          <>
+            <Head href={strategyPath(key)} name={name} state="갱신 끝남" />
+            <p className="text-sm font-medium">마지막 보유: {holdsText(holdings)}</p>
+            <p className="text-sm/relaxed text-muted-foreground">{date(as_of)} 종가까지의 기록입니다. 그 뒤로는 새 판단이 없으니 매매에 쓰지 마세요.</p>
+          </>
+        )
+      }
+      return (
+        <>
+          <Head href={strategyPath(key)} name={name} state={due ? "매매 있음" : phase === "overdue" ? "갱신 지연" : "매매 없음"} strong={due} />
+          <Trades trades={trades} at={at} now={now} />
+          {warning && <Notice icon={<IconAlertTriangle aria-hidden />}>{warning}</Notice>}
+          {holdings.length <= FEW && holdings.every((h) => h.rs !== null) ? (
+            <ul aria-label={due ? "매매 뒤 보유할 종목" : "보유 종목"} className="divide-y border-y text-sm">
+              {holdings.map((h) => (
+                <li key={h.ticker} className="grid grid-cols-[minmax(0,1fr)_auto_3.5rem] items-baseline gap-x-3 py-2">
+                  <span className="truncate font-medium"><StockName name={h.name} ticker={h.ticker} /></span>
+                  <span className="flex items-baseline gap-2"><LivePrice ticker={h.ticker} market={h.market} close={h.price} className="text-muted-foreground" /><LiveDayChange ticker={h.ticker} /></span>
+                  <span className="text-right font-semibold tabular-nums">{weightText(Math.round(h.weight_pct))}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-lg/7 font-semibold tabular-nums">{holdsText(holdings)}{holdings.some((h) => h.rs === null) && <span className="block text-xs/relaxed font-normal text-muted-foreground">올웨더는 미국 주식, 채권, 금, 원자재 ETF에 나눠 담는 방법입니다.</span>}</p>}
+          <dl className="grid grid-cols-2 gap-x-6">
+            <Fact label="하루 수익률" hint={due ? "매매 뒤 보유할 종목 전체, 원화 기준" : "보유 종목 전체, 원화 기준"}><Tick value={moved ?? null}><Signed value={moved} digits={2} /></Tick></Fact>
+            <Fact label="다음 판단일" hint={coming ? `${dayWord(evening, now)} 저녁에 결과가 나옵니다` : null}>{coming ? dayText(next) : phase === "lacking" ? "자료 대기 중" : "결과 지연"}</Fact>
+          </dl>
+          {trend && (
+            <ul className="flex flex-col gap-0.5 text-sm/relaxed text-pretty">
+              {trend.markets.map((m) => {
+                const gap = gapNow(m, quotes[m.index], m.market)?.gap ?? m.gap, side = leaning(gap)
+                const [start, by, rest] = marketText(m, gap, trend.average, holdsShares(holdings, m.market))
+                return <li key={m.index}>{start}<Tick value={gap} className={cn("font-semibold", side === "up" ? "text-up" : side === "down" && "text-down")}>{by}</Tick>{rest}</li>
+              })}
+            </ul>
+          )}
+          {slipped && <Notice icon={<IconAlertTriangle aria-hidden />}>{slipped}</Notice>}
+          {news && <Notice icon={<IconInfoCircle aria-hidden />}>{news}</Notice>}
+          {deciding > 0 && coming && (
+            <Notice icon={<IconCalendarEvent aria-hidden />}>{dayWord(evening, now)} 저녁에 {trend ? `자금의 ${trend.parts.length}분의 ${deciding}을` : "이번 주 순위로"} 다시 판단한 결과가 나옵니다.</Notice>
+          )}
+          <footer className="mt-auto flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5 pt-1">
+            <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">
+              <span>판단: {monthDay(as_of)} 종가</span>
+              <span className="flex gap-x-1">시세: <LiveStamps shares={trend ? trend.markets.map((m) => ({ market: m.market, ticker: m.index })) : holdings} asOf={monthDay(as_of)} /></span>
+            </span>
+            <Link href={`${strategyPath(key)}#orders`} className={cn(LINK, "text-sm")}>몇 주씩 살지 계산하기</Link>
+          </footer>
+        </>
+      )
+    }}</Stages>
+  )
+}
+
+const Head = ({ href, name, state, strong = false }: { href: `/strategy/${string}`; name: string; state: string; strong?: boolean }) => (
+  <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <h2 className="text-base font-semibold tracking-tight"><Link href={href} className="tap-area underline-offset-4 hover:underline">{name}</Link></h2>
+    <p className={cn("text-2xl font-bold tracking-tight", !strong && "text-muted-foreground")}>{state}</p>
+  </header>
 )
 
-const Fact = ({ label, hint, className, children }: { label: string; hint: string | null; className?: string; children: React.ReactNode }) => (
-  <div className={cn("flex flex-col gap-0.5", className)}>
+const Fact = ({ label, hint, children }: { label: string; hint: string | null; children: React.ReactNode }) => (
+  <div className="flex flex-col gap-0.5">
     <dt className="text-xs text-muted-foreground">{label}</dt>
     <dd className="text-lg/7 font-semibold tabular-nums">{children}</dd>
-    {hint && <dd className="text-xs text-muted-foreground">{hint}</dd>}
+    {hint && <dd className="text-xs/snug text-pretty text-muted-foreground">{hint}</dd>}
   </div>
-)
-
-export const Notice = ({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) => (
-  <p className="flex gap-2 text-sm/relaxed [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">{icon}<span>{children}</span></p>
 )

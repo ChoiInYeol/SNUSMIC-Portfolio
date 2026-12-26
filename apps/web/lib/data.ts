@@ -15,9 +15,10 @@ import stocksJson from "@/data/stocks.json"
 import trendJson from "@/data/trend.json"
 import { CONTRACT } from "@/lib/contract"
 import { ideasData } from "@/lib/ideas"
-import { sessionAfter } from "@/lib/prices/session"
+import { monthsOf, type MonthLine } from "@/lib/odds"
 import { defaultView, REPORT_PAGE } from "@/lib/report-rows"
-import type { Market, Report, Stage } from "@/lib/schemas"
+import type { IdeaItem, Market, Report, Stage } from "@/lib/schemas"
+import { KEYS, STRATEGIES, type StrategyKey } from "@/lib/strategies"
 import { shareOf, universeData } from "@/lib/universe"
 
 export { ideasData, shareOf, universeData }
@@ -56,8 +57,26 @@ export function placeOf(market: Market, ticker: string, name: string): { name: s
   return { name: share?.name ?? name, rs: share?.rs ?? null, industry: share?.industry ?? null, stage: industryOf(market, share?.industry)?.stage ?? null }
 }
 
-/** The Korean session after the strategy's last decision: trades are made at its open, and its evening brings the next update. */
-export const NEXT_SESSION = sessionAfter("KR", ideasData.as_of)
+/** A followed strategy, its words and its last evening together. */
+export const strategyOf = (key: StrategyKey) => ({ key, ...STRATEGIES[key], ...ideasData.strategies[key] })
+export type FollowedStrategy = ReturnType<typeof strategyOf>
+export const strategiesData = KEYS.map(strategyOf)
+/** Every share or fund one of them holds, once. */
+export const heldItems = [...new Map(strategiesData.flatMap((s) => s.items).map((i) => [i.ticker, i])).values()]
+
+/** The finished months of the strategies and of the indices people hold, for the odds of reaching a sum (lib/odds.ts). */
+export const oddsLines = {
+  from: navData.dates[1]!, to: navData.dates.filter((day) => day.slice(0, 7) < navData.as_of.slice(0, 7)).at(-1)!,
+  lines: [...strategiesData.map((s) => ({ key: s.key, name: s.short, index: s.index })), ...["NASDAQ100", "SP500", "KOSPI"].map((key) => ({ key, name: navData.lines.find((l) => l.key === key)!.name, index: key }))]
+    .map((line): MonthLine => ({ ...line, months: monthsOf(navData.dates, navData.lines.find((l) => l.key === line.key)!.values) })),
+}
+
+/** A line of a strategy as a page shows it. A fund is known by what it holds, which is also why it is here: its code leads. */
+export function candidateOf(i: IdeaItem) {
+  const place = placeOf(i.market, i.ticker, i.name)
+  return { ...i, ...place, rs: i.rs, name: place.name === i.reason ? i.ticker : place.name }
+}
+export type Candidate = ReturnType<typeof candidateOf>
 
 /** The report table's server-rendered first page and the size of its default view; the rest loads in the browser. */
 export function reportPreview(rows: Report[]) {
