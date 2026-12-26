@@ -66,6 +66,7 @@ GOLD_HEALTH = GOLD / "ops" / "health.json"
 MARCAP_CACHE = ROOT / "cache" / "marcap"  # marcap-{year}.parquet through 2026-12-11, not downloadable again; listing/{date}.csv (git-ignored)
 NAVER_CACHE = ROOT / "cache" / "naver"    # naver-stock's database, private (git-ignored); verdict/market/naver.py
 US_MEMBER_BARS = ROOT / "cache" / "us-members" / "bars.parquet"  # bars of American index members naver-stock lacks (git-ignored); market/us_members.py
+RESEARCH_CACHE = ROOT / "cache" / "research"  # verdict/research: official filings, rates, daily values and run records of experiments (git-ignored)
 GOLD_CACHE = GOLD / "_cache"                                   # parsed files, kept between runs (git-ignored)
 
 # ── Serving: page models for the website, written only by verdict/site/export.py ──

@@ -65,6 +65,7 @@ uv run va refresh --from reports  # 저장된 시세로 채점부터 다시
 | [OPS](docs/OPS.md) | 예약, 배포, 비밀 값, 장애 대응 |
 | [DATA-LAYERS](docs/DATA-LAYERS.md) | 데이터 배치 |
 | [ALPHA-FACTORY](docs/ALPHA-FACTORY.md) | 새 전략을 파일로 적어 시험하는 법과 그 결과 |
+| [RESEARCH](docs/RESEARCH.md) | 실적으로 비중을 바꾸는 실험, 빌린 돈으로 더 사는 실험 |
 | [STRATEGY](docs/STRATEGY.md), [TELEGRAM-COMMANDS](docs/TELEGRAM-COMMANDS.md) | 전략의 규칙과 증거, 모의 계좌, 저녁 알림, 봇 |
 | [CHANGELOG](docs/CHANGELOG.md) | 변경 이력 |
 

@@ -61,6 +61,7 @@ apps/web/public/data/ *                브라우저가 한 번에 받는 목록.
 cache/marcap/ *                        2026-12-11까지의 국내 시세. 다시 받을 수 없다 (OPS.md)
 cache/naver/ *                         비공개 naver-stock 자료 (아래)
 cache/us-members/ *                    naver-stock에 없는 미국 구성 종목의 일봉 (아래)
+cache/research/ *                      실험이 받은 공시와 금리, 표, 실행 기록 (RESEARCH.md)
 ```
 
 ## 리포트

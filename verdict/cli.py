@@ -76,6 +76,7 @@ COLLECT_LANES = (
 JOBS = {
     "transcribe": ("verdict.collect.transcribe", "Transcribe PDFs that have no current markdown (needs tools/kordoc)."),
     "factory": ("verdict.factory.command", "Strategies as files: see how one did, choose anew for each year (docs/ALPHA-FACTORY.md)."),
+    "research": ("verdict.research.command", "Experiments beside the followed strategy: earnings and borrowed money (docs/RESEARCH.md)."),
     "orders": ("verdict.telegram.orders", "Send the evening's picture to Telegram; --dry-run draws it only."),
     "refreshed": ("verdict.telegram.refreshed", "Answer the Telegram command that started a refresh."),
     "webhook": ("verdict.telegram.webhook", "Set up the Telegram bot's webhook on Vercel."),
