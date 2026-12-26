@@ -117,3 +117,33 @@ why = "Thought of after the tables showed that a loan kept at half of the accoun
 date = "2026-12-26T06:11:59+09:00"
 what = "turns: the growth, the rate and the month at which each conclusion about borrowing turns round, with months drawn three and twelve in a row; what the swings take from a loan; the closes at which cash beside futures was short."
 why = "The brief asks for the assumptions that reverse a conclusion. Nothing was chosen by these tables."
+
+[[later]]
+date = "2026-12-26T12:17:17+09:00"
+what = "earnings: three more lines for Korea, from the days of receipt in OpenDART's list of disclosures (2016-01-01 to 2026-12-22, the owner's free key). F3-KR is the one hypothesis docs/RESEARCH.md had named as the next test; no number of F3-US is changed. F4-KR and F5-KR are F1-KR and F2-KR counted from the day the numbers were told instead of the legal deadline: a check of the two lines already read, not new candidates. Each also with -low, as the others. The lots, the harder lots, the windows and the reading stay those of earnings."
+why = "Written before the list was asked for anything. F3-KR is dropped if any one of three holds: behind E0 over the whole window after costs; ahead of fewer than 900 of the 1,000 lots that last as long as the news; good news less the rest among held shares 21 sessions after not above zero. The list gives a day and no hour, so results count as told during that day's session, the slowest of the three cases of F3-US."
+
+[[later.variant]]
+id = "F3-KR"
+rule = "Korea. The share beat the KOSPI from the last close before its results (fair disclosure, I002, titled 영업(잠정)실적, the company's own, not a correction; by the day of receipt) to the first close after a whole session with them. Known at that close. near_high before the results"
+[[later.variant]]
+id = "F4-KR"
+rule = "F1-KR, known at the close of the first session after the day the quarter was told: the last consolidated 영업(잠정)실적 received after the quarter's end and before its periodic report, else the periodic report itself, also when it came after the deadline. A quarter whose report the list does not have keeps the deadline of F1-KR. near_high before that day"
+[[later.variant]]
+id = "F5-KR"
+rule = "F4-KR without near_high"
+
+[[later]]
+date = "2026-12-26T12:33:06+09:00"
+what = "earnings: what came after Korean results in 2008 to 2015 (later_2008_2015.csv), years whose disclosures had never been asked for. Only the look at prices after the news of F3-KR, nothing changed in it: shares of the pool, near_high before the results, 5, 21 and 63 sessions from the first open after them. No line and no account."
+why = "Thought of after F3-KR was dropped. In 2016 to 2026 the shares that beat the KOSPI through their results went on to beat it by 0.18% in 21 sessions, less than the 0.4% of one purchase and sale; the gap of 1.33 came from the others, which fell 1.14 behind (held ones 2.21). So the news might be of use for selling a held share at the next open, not for holding more of one. Written before the list was asked for those years. Dropped if the shares that had not beaten the KOSPI through their results did not fall more than 0.6% behind it in the 21 sessions after, which is what selling one share and buying another costs. If they did, selling at once is worth building into the evening account."
+
+[[later]]
+date = "2026-12-26T12:35:56+09:00"
+what = "earnings: the evening account with one thing more (later_sold.csv). A held Korean share that was near its high and did not beat the KOSPI through its results, both as in F3-KR, is sold at the first open after that is known, by every part of the money that holds it. The money waits where idle money waits until that part decides again, and the share may then be bought like any other."
+why = "The look at 2008 to 2015 passed the bar written for it, but only just: those that disappointed fell 0.71% behind in 21 sessions, against 0.6%. It also showed that those the strategy held had gone 1.44% ahead in those years, after 2.21% behind since 2016, so the account is expected to gain in one span and lose in the other. Written before any account was reckoned. Dropped if it is behind E0 after costs in either span, 2008 to 2015 or 2016 to 2026-12-22: what helps in one and hurts in the other is not a rule to follow."
+
+[[later]]
+date = "2026-12-26T12:49:54+09:00"
+what = "earnings: later_sold.csv also has 1,000 lots that sell as many held shares with results in the same calendar quarter, whatever those results were."
+why = "Added after the account had passed the rule above, which asked whether it was ahead and not whether the news was the reason. Lots of 100 drawn by a second program had done as well by then. The rule should have asked for this from the start."

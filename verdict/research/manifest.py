@@ -27,6 +27,11 @@ def plan() -> dict:
     return tomllib.loads(PLAN.read_text(encoding="utf-8"))
 
 
+def variants() -> list[dict]:
+    """Every line of the earnings study: those fixed at the start, then those written down later, each with its day."""
+    return [*plan()["earnings"]["variant"], *({"status": f"{entry['date'][:16].replace('T', ' ')}에 더함"} | v for entry in plan()["later"] for v in entry.get("variant", []))]
+
+
 def digest(path: Path) -> str:
     """Of a file, or of a folder's files and their names."""
     if path.is_dir():
@@ -62,7 +67,7 @@ def main(argv: list[str]) -> int:
     p = plan()
     print(f"실험 조건: {lake.rel(PLAN)}, {p['created']}에 고정, 기준 커밋 {p['revision'][:9]}, 자료 끝 {p['as_of']}, 난수 {p['seed']}\n")
     print("실적 연구")
-    for v in p["earnings"]["variant"]:
+    for v in variants():
         print(f"  {v['id']:<6} {v['status']}")
     print(f"차입 연구\n  조합 {', '.join(p['funding']['portfolios'])}  (스트레스만: {', '.join(p['funding']['stress_only'])})\n  고정 금리 연 {', '.join(map(str, p['funding']['fixed']))}%")
     print(f"목표 금액\n  {p['goal']['paths']:,}개 경로, {' / '.join(map(str, p['goal']['blocks']))}개월씩 묶음\n\n자료")

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import zipfile
 from dataclasses import replace
 
@@ -88,6 +89,43 @@ def test_results_are_measured_over_the_first_whole_session_with_them(accepted, l
     assert filings.clock(dt.datetime.fromisoformat(accepted), DAYS) == (day(last), day(known))
 
 
+OWN = "연결재무제표기준영업(잠정)실적(공정공시)"
+
+
+def disclosed(folder, monkeypatch, told=(), filed=()):
+    """A made-up list of disclosures: code, day of receipt, title."""
+    for kind, papers in (("told", told), ("filed", filed)):
+        (folder / kind).mkdir()
+        rows = [{"stock_code": code, "rcept_dt": received.replace("-", ""), "report_nm": title} for code, received, title in papers]
+        (folder / kind / "2024Q2_001.json").write_text(json.dumps({"status": "000", "list": rows}), encoding="utf-8")
+    monkeypatch.setattr(filings, "LISTS", folder)
+    monkeypatch.setattr(filings, "load_kospi", lambda: pd.DataFrame(index=DAYS))
+
+
+def test_results_are_a_companys_own_and_the_first_it_told(tmp_path, monkeypatch):
+    disclosed(tmp_path, monkeypatch, told=[("000001", "2024-04-25", f"{OWN}     "), ("000001", "2024-04-25", "영업(잠정)실적(공정공시)"), ("000001", "2024-04-26", f"[기재정정]{OWN}"), ("000001", "2024-04-29", f"{OWN} (자회사의 주요경영사항)"),
+                                           ("000002", "2024-04-25", "영업실적 등에 대한 전망(공정공시)"), ("", "2024-04-25", OWN), ("000002", "2024-05-04", "영업(잠정)실적(공정공시)")])
+    found = filings.korean_results.__wrapped__()
+    assert found[["share", "accepted", "last", "known"]].to_numpy().tolist() == [
+        ["KR_000001", *map(day, ("2024-04-25", "2024-04-24", "2024-04-26"))], ["KR_000002", *map(day, ("2024-05-04", "2024-05-03", "2024-05-06"))]]  # the second on a Saturday
+    assert filings.korean_results.__wrapped__("2024-05-01")["share"].tolist() == ["KR_000002"]
+
+
+@pytest.mark.parametrize("told, filed, by, known", [
+    ([("2024-02-07", OWN), ("2024-04-05", OWN), ("2024-04-26", OWN)], "2024-05-14", "results", "2024-04-29"),  # an early guess, then the results: the later of the two
+    ([("2024-02-07", OWN)], "2024-05-14", "report", "2024-05-16"),                                            # the disclosure was about the quarter before
+    ([("2024-04-10", f"{OWN}(월별)"), ("2024-04-11", "영업(잠정)실적(공정공시)")], "2024-05-14", "report", "2024-05-16"),  # one month, and the parent alone
+    ([], "2024-06-20", "report", "2024-06-21"),                                                                 # late
+    ([("2024-04-26", OWN)], None, "deadline", "2024-05-17")])
+def test_a_korean_quarter_counts_from_the_day_it_was_told(tmp_path, monkeypatch, told, filed, by, known):
+    disclosed(tmp_path, monkeypatch, [("000001", *paper) for paper in told], [("000001", filed, "분기보고서 (2024.03)"), ("000001", "2024-08-20", "[기재정정]분기보고서 (2024.03)")] if filed else [])
+    quarter = {"share": "KR_000001", "end": day("2024-03-31"), "news": day("2024-05-16"), "last": day("2024-05-14"), "known": day("2024-05-17"), "why": ""}
+    monkeypatch.setattr(filings, "korean", lambda: pd.DataFrame([quarter]))
+    found = filings.korean_told.__wrapped__()
+    assert found[["by", "known"]].to_numpy().tolist() == [[by, day(known)]]
+    assert found["last"][0] < found["news"][0] < found["known"][0]
+
+
 # ── Evenings and weights ─────────────────────────────────────────────────────
 
 def small(shares=("KR_000001", "KR_000002", "US_AA", "US_BB"), days=60, seed=1) -> evening.Table:
@@ -117,6 +155,19 @@ def test_the_plain_account_is_the_engine():
     own, held, chosen = evening.account(t, 0, raw)
     assert np.array_equal(own.to_numpy(), values) and held == count.tolist()
     assert all(len(mine) == 2 for mine in chosen.values())
+
+
+def test_a_share_given_up_early_is_out_at_the_next_open_until_the_money_is_decided_again():
+    t = small()
+    _, _, chosen = evening.account(t, 0)
+    leave = np.zeros(t.score.shape, bool)
+    leave[23, chosen[19][0]] = True
+    plain, sold = evening.run(t), evening.run(t, leave=leave)
+    counts = [run["each"][0][1][20 - t.first:31 - t.first].tolist() for run in (plain, sold)]
+    assert counts == [[2] * 11, [2] * 4 + [1] * 6 + [2]]
+    assert np.array_equal(plain["values"][:24 - t.first], sold["values"][:24 - t.first]) and plain["values"].iloc[24 - t.first] != sold["values"].iloc[24 - t.first]
+    with pytest.raises(ValueError):
+        evening.run(evening.cut(t, [chosen])[0], leave=leave)
 
 
 def deal(good, judged=None) -> tilt.Deal:
@@ -181,6 +232,11 @@ def test_a_share_below_its_high_is_not_judged_or_counts_as_not_good(monkeypatch)
                                            ((1, 95, 0.5, 0.5, [1, -1, 1]), "open"), ((-1, 40, -2, -2, [1, 1, 1]), "useless"), ((-1, 60, -2, -2, [1, 1, 1]), "open")])
 def test_the_result_is_read_by_the_rule_written_before(numbers, said):
     assert tilt.reading(*numbers) == said
+
+
+@pytest.mark.parametrize("numbers, reasons", [((0.1, 900, 0.1), 0), ((0.0, 950, 1.0), 1), ((0.5, 899, 1.0), 1), ((0.5, 950, 0.0), 1), ((-1, 100, -1), 3)])
+def test_the_next_line_is_dropped_for_any_one_of_the_three_reasons_written_before(numbers, reasons):
+    assert len(tilt.dropped(*numbers)) == reasons
 
 
 # ── Forecasts ────────────────────────────────────────────────────────────────

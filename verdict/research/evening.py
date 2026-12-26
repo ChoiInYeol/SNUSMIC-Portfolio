@@ -47,6 +47,7 @@ class Table:
     ends: tuple[np.ndarray, ...]    # for each part of the money, the rows that decide
     first: int
     plan: spec.Plan
+    whole: bool = True              # every share that may be bought is in it
 
 
 def down(x: np.ndarray, american: np.ndarray) -> np.ndarray:
@@ -73,17 +74,20 @@ def table(moved: bool = True) -> Table:
                  tuple(study.ends(plan.universe, plan.rebalance, after) for after in plan.after), p.first, plan)
 
 
-def runner(t: Table) -> Callable[[np.ndarray], list[tuple]]:
-    """The engine on this table, waiting for weights: one array serves all parts, for no two of them decide on one row."""
+def runner(t: Table, leave: np.ndarray | None = None) -> Callable[[np.ndarray], list[tuple]]:
+    """The engine on this table, waiting for weights: one array serves all parts, for no two of them decide on one row. `leave`: the
+    evenings on which a share, if held, is given up at the next open whatever its place."""
+    if leave is not None and not t.whole:
+        raise ValueError("after an early sale the strategy may buy a share that a cut table does not have")
     plan, no, on = t.plan, np.zeros(t.score.shape), np.ones(len(t.days))
-    never = no.astype(bool)
-    return lambda raw: [engine()(t.opened, t.close, t.score, never, t.dead, no, raw, ends, on, t.parked, plan.hold, plan.size, keep(plan), plan.reweight, plan.refill, plan.stop, plan.trail, plan.longest,
+    leave = no.astype(bool) if leave is None else leave
+    return lambda raw: [engine()(t.opened, t.close, t.score, leave, t.dead, no, raw, ends, on, t.parked, plan.hold, plan.size, keep(plan), plan.reweight, plan.refill, plan.stop, plan.trail, plan.longest,
                                  plan.cooldown, costs.BASE.buy, costs.BASE.sell, costs.BASE.park, t.first) for ends in t.ends]
 
 
-def run(t: Table, raw: np.ndarray | None = None) -> dict:
+def run(t: Table, raw: np.ndarray | None = None, leave: np.ndarray | None = None) -> dict:
     """What study.run does, on this table: four parts side by side, made equal each new year. `each`: the parts alone."""
-    each = runner(t)(np.full(t.score.shape, np.nan) if raw is None else raw)
+    each = runner(t, leave)(np.full(t.score.shape, np.nan) if raw is None else raw)
     values, _, invested, turnover = study.combined(each, t.days[t.first:])
     return {"values": pd.Series(values, index=t.days[t.first:]), "each": each, "turnover": 100 * turnover, "invested": 100 * float(invested.mean())}
 
@@ -170,7 +174,7 @@ def cut(t: Table, chosen: list[dict[int, np.ndarray]]) -> tuple[Table, list[dict
     for mine in small:
         for row, own in mine.items():
             score[row, own] = t.score[row, columns[own]]
-    return replace(t, shares=[t.shares[j] for j in columns], american=t.american[columns], score=score,
+    return replace(t, whole=False, shares=[t.shares[j] for j in columns], american=t.american[columns], score=score,
                    **{k: np.ascontiguousarray(getattr(t, k)[:, columns]) for k in ("opened", "close", "dead")}), small
 
 

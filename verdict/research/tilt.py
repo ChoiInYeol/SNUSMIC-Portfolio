@@ -1,6 +1,6 @@
 """More money in the held shares with good news on profits: does it earn more than equal money, after costs?
 
-    uv run va research earnings                 # the five variants that official filings allow
+    uv run va research earnings                 # the variants that official filings allow
     uv run va research earnings FILE ...        # and A1, A2 from files of forecasts and results (va research input)
 
 The shares held never change, only how the money is split among those of them that can be judged, so whatever differs from E0
@@ -34,29 +34,33 @@ NEXT_TO_NOTHING = 1e-9      # a share that gets no money stays on the list of th
 NEAR = "0.85 * max(high, 252)"
 THREADS = min(12, os.cpu_count() or 1)
 ROUND_TRIP = costs.BASE.buy + costs.BASE.sell + 2 * costs.BASE.park  # of selling one share and buying another, the way through the funds included
-RULES = {v["id"]: v["rule"] for v in PLAN["variant"]}
+RULES = {v["id"]: v["rule"] for v in manifest.variants()}
 COLUMNS = ["share", "end", "last", "known", "good", "why"]
 START = {"KR": "2016-01-01", "US": "2017-01-01"}
-NOTHING, OLD, BELOW, NO_HIGH, FOREIGN, NO_ITEM, NO_RESULTS, NO_NUMBER = (
-    "아직 알려진 실적이 없음", "알려진 지 63거래일이 지남", "실적 직전 종가가 1년 최고가의 85%에 못 미침", "1년 치 고가가 없음", "미국에 분기 보고서를 내지 않는 외국 회사", "영업이익을 따로 신고하지 않음", "실적 발표(8-K 2.02)가 없음", "SEC 번호를 찾지 못함")
+NOTHING, OLD, BELOW, NO_HIGH, FOREIGN, NO_ITEM, NO_RESULTS, NO_NUMBER, NEVER_TOLD = (
+    "아직 알려진 실적이 없음", "알려진 지 63거래일이 지남", "실적 직전 종가가 1년 최고가의 85%에 못 미침", "1년 치 고가가 없음", "미국에 분기 보고서를 내지 않는 외국 회사", "영업이익을 따로 신고하지 않음", "실적 발표(8-K 2.02)가 없음", "SEC 번호를 찾지 못함",
+    "잠정실적을 공시한 적이 없음")
+SOURCE = {"F3-US": filings.results, "F3-KR": filings.korean_results, "F4-KR": filings.korean_told, "F5-KR": filings.korean_told}  # the others: korean() and american()
+LISTED = ("F3-KR", "F4-KR", "F5-KR")  # need the list of disclosures, which takes a key
 
 
 # ── What is good news ────────────────────────────────────────────────────────
 
-def news(variant: str) -> pd.DataFrame:
+def news(variant: str, table: pd.DataFrame | None = None) -> pd.DataFrame:
     """share, end (of the quarter, or the moment of the results), last (the close before the news), known (the close at which it
-    counts), good (1, 0, or none) and why there is none.
+    counts), good (1, 0, or none) and why there is none. `table`: other news than the variant's own, judged by the same rule.
 
     A share that was not near its high before the news cannot be judged and keeps its weight. The conditions can also be read so that
     it is judged and its news is not good; `variant` with -low at its end takes them that way, and both are reported."""
     kind, market, *low = variant.split("-")
-    table = filings.korean() if market == "KR" else filings.results() if kind == "F3" else filings.american()
+    if table is None:
+        table = SOURCE.get(f"{kind}-{market}", filings.korean if market == "KR" else filings.american)()
     table = table[table["share"].isin(set(whole().shares)) & (table["known"] <= whole().days[-1])].reset_index(drop=True)
     if kind == "F3":
         good, table = beat(table), table.assign(end=table["accepted"], why="")
     else:
         good = (table["now"] > table["before"]).astype(float).where(table["why"] == "")
-    return require_high(table.assign(good=good), bool(low)) if kind != "F2" else table.assign(good=good)[COLUMNS]
+    return require_high(table.assign(good=good), bool(low)) if kind not in ("F2", "F5") else table.assign(good=good)[COLUMNS]
 
 
 def require_high(table: pd.DataFrame, low: bool) -> pd.DataFrame:
@@ -278,7 +282,7 @@ def held_and_judged(t: evening.Table, chosen: list[dict[int, np.ndarray]], e: Ev
     @functools.cache
     def silent(share: str) -> str:
         if share in seen or market == "KR":
-            return NOTHING
+            return NEVER_TOLD if kind == "F3" and share not in seen else NOTHING
         if share not in filings.ciks():
             return NO_NUMBER
         kinds = filings.forms(share)
@@ -333,7 +337,7 @@ def power(own: pd.Series, base: pd.Series) -> dict:
 
 # ── The study ────────────────────────────────────────────────────────────────
 
-LINES = ("F1-KR", "F1-KR-low", "F2-KR", "F1-US", "F1-US-low", "F2-US", "F3-US", "F3-US-low")
+LINES = ("F1-KR", "F1-KR-low", "F2-KR", "F1-US", "F1-US-low", "F2-US", "F3-US", "F3-US-low", "F3-KR", "F3-KR-low", "F4-KR", "F4-KR-low", "F5-KR")
 STRETCH = {"F3": "last close before the results to the first open after", "A2": "that evening's close to the next open"}
 
 
@@ -454,6 +458,51 @@ def harder(found: list[dict], base: pd.Series) -> list[dict]:
     return out
 
 
+def never_seen() -> list[dict]:
+    """What came after Korean results in 2008 to 2015, judged as in F3-KR: whether those that disappoint fall far enough behind for
+    selling them at once to be worth it. The drop rule is in the manifest, written before these years were asked for."""
+    t, chosen, _ = evening.baseline()
+    told = filings.korean_results("2008-01-01")
+    came = moves(news("F3-KR", told[told["accepted"] < START["KR"]].reset_index(drop=True)), owned(t, chosen))
+    return [{"shares": sample, "sessions": h, **by_quarter(own, h)} for sample, own in (("pool", came), ("held", came[came["held"]])) for h in PLAN["sessions"]]
+
+
+def sold_at_once() -> list[dict]:
+    """E0 beside the same account when it gives up a held Korean share at the first open after disappointing results. The rule, and
+    when it is dropped, stand in the manifest, written before any account was reckoned. The lots, added after it, sell as many held
+    shares that had results in the same calendar quarter, whatever those were."""
+    (small, chosen, base), t = evening.baseline(), evening.table()
+    known, rng = {share: j for j, share in enumerate(small.shares)}, np.random.default_rng([manifest.plan()["seed"], 12])
+    told = news("F3-KR", filings.korean_results("2008-01-01"))
+    told = told[told["good"].notna()].reset_index(drop=True)
+    row, j, bad = t.days.searchsorted(told["known"]), told["share"].map({share: j for j, share in enumerate(t.shares)}).to_numpy(), (told["good"] == 0).to_numpy()
+    own = owned(small, chosen)
+    held = np.flatnonzero([share in known and own[r, known[share]] for share, r in zip(told["share"], row)])
+    season = pd.factorize(told["known"].iloc[held].dt.to_period("Q"), sort=True)[0]
+
+    def account(sold: np.ndarray) -> dict:
+        leave = np.zeros(t.score.shape, bool)
+        leave[row[sold], j[sold]] = True
+        return evening.run(t, leave=leave)
+
+    def drawn(order: np.ndarray) -> pd.Series:
+        sold = bad.copy()
+        sold[held[np.argsort(season, kind="stable")]] = bad[held][order]
+        return account(sold)["values"]
+    orders, line, out = [np.lexsort((rng.random(len(held)), season)) for _ in range(PLAN["lots"])], account(bad), []
+    with ThreadPoolExecutor(THREADS) as pool:
+        lots = list(pool.map(drawn, orders))
+    for name, since, until in (("2008-2015", "2008-01-01", "2015-12-31"), ("2016-2026", "2016-01-01", None)):
+        def span(values: pd.Series) -> pd.Series:
+            return values.iloc[max(values.index.searchsorted(pd.Timestamp(since)) - 1, 0):].loc[:until]
+        a, b = measure(span(base["values"])), measure(span(line["values"]))
+        others = np.array([100 * ((x.iloc[-1] / x.iloc[0]) ** (YEAR / (x.index[-1] - x.index[0]).days) - 1) for x in map(span, lots)]) - a["cagr"]
+        inside = told["known"].iloc[held].between(since, until or t.days[-1]).to_numpy()
+        out.append({"years": name, "news of held shares": int(inside.sum()), "sold": int(bad[held][inside].sum()), "E0 cagr": a["cagr"], "cagr": b["cagr"], "ahead": b["cagr"] - a["cagr"], "E0 mdd": a["mdd"], "mdd": b["mdd"],
+                    "place": 100 * float((others < b["cagr"] - a["cagr"]).mean()), **dict(zip(("lots 5%", "lots 50%", "lots 95%"), np.percentile(others, [5, 50, 95]))), "turnover added": line["turnover"] - base["turnover"]})
+    return out
+
+
 def needed(found: list[dict], base: pd.Series) -> list[dict]:
     """How often news must be right to be worth it. In each decision take one share with good news and one without: how often did the
     first do better until the next decision? Beside the real news stand invented ones that hand out as many doubled weights with a
@@ -496,6 +545,19 @@ def covered(f: dict, seen: pd.DataFrame, d: Deal, market: str) -> list[dict]:
     return out
 
 
+def three_numbers(result: dict[str, pd.DataFrame]) -> dict[str, float]:
+    """F3-KR by the three numbers on which it was to be dropped, written before its data were asked for (manifest.toml): the lead over
+    E0, how many of 1,000 lasting lots it beats, and what good news was worth 21 sessions later among held shares."""
+    def one(table: str, **where) -> pd.Series:
+        t = result[table]
+        return t[np.logical_and.reduce([t[k] == v for k, v in {"line": "F3-KR", **where}.items()])].iloc[0]
+    return {"ahead": float(one("lines", window="whole")["ahead"]), "lots": 10 * float(one("later_lots", window="whole", size="double")["place"]), "after": float(one("after", shares="held", sessions=21)["gap"])}
+
+
+def dropped(ahead: float, lots: float, after: float) -> list[str]:
+    return [why for why, so in ((f"비교 대상보다 연 {-ahead:.2f}%p 뒤짐", ahead <= 0), (f"더 엄격한 1,000번 중 {lots:.0f}번만 이김", lots < 900), (f"보유 종목의 21거래일 뒤 차이가 {after:+.2f}%p", after <= 0)) if so]
+
+
 def share_names() -> dict[str, str]:
     """As the site calls them."""
     from verdict.site.page import load
@@ -505,7 +567,7 @@ def share_names() -> dict[str, str]:
 
 def asked(files: list[str]) -> dict[str, pd.DataFrame]:
     """The news of every line: the filings, and forecasts where somebody has them."""
-    out = {v: news(v) for v in LINES}
+    out = {v: news(v) for v in LINES if v[:5] not in LISTED or filings.LISTS.exists()}
     if files:
         from verdict.research import earnings
         t, chosen, _ = evening.baseline()
@@ -529,6 +591,8 @@ def main(argv: list[str]) -> int:
     found, (t, _, base) = [f for v, own in asked(argv).items() if (f := examine(v, own))], evening.baseline()
     result, paths = tables(found, base["turnover"]) | evening.beside(), []
     result |= {"later_lots": pd.DataFrame(harder(found, base["values"])), "later_needed": pd.DataFrame(needed([f for f in found if "low" not in f["variant"]], base["values"]))}
+    if filings.LISTS.exists():
+        result |= {"later_2008_2015": pd.DataFrame(never_seen()), "later_sold": pd.DataFrame(sold_at_once())}
     FOLDER.mkdir(parents=True, exist_ok=True)
     for name, table in result.items():
         paths.append(FOLDER / f"{name}.csv")
@@ -540,5 +604,11 @@ def main(argv: list[str]) -> int:
         paths += evening.save(f"tilt_{f['variant']}", f["values"], f["turnover"], counts[f["variant"]])
     manifest.record("earnings", paths, {"proof": proof, **counts}, ["later_*.csv: thought of after the results were seen, no part of the reading"])
     print(result["lines"][["line", "window", "from", "E0 cagr", "tilt cagr", "ahead", "tilt mdd", "place", "decisions changed", "without best share", "without best year", "visible", "reading"]].round(2).to_string(index=False))
+    if "F3-KR" in counts:
+        numbers = three_numbers(result)
+        print(f"\nF3-KR, 미리 정한 세 기준: 앞선 폭 연 {numbers['ahead']:+.2f}%p, 더 엄격한 1,000번 중 {numbers['lots']:.0f}번, 보유 종목의 21거래일 뒤 차이 {numbers['after']:+.2f}%p"
+              f"\n  {'버린다: ' + ', '.join(why) if (why := dropped(**numbers)) else '셋 다 넘겼다'}")
+    else:
+        print(f"\n{', '.join(LISTED)}: 공시 목록이 없어 건너뜀. OpenDART 인증키를 .env의 DART_API_KEY에 적고 `uv run va research fetch`")
     print(f"\n표 {len(result)}개: {lake.rel(FOLDER)}")
     return 0

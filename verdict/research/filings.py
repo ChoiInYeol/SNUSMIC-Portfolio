@@ -1,13 +1,16 @@
 """Operating profits as companies filed them, and the evening each was known.
 
 OpenDART's bulk page has the income statements of every listed company, one zip per quarterly report. It gives no day of filing, so a
-report counts from the first session after its legal deadline. The SEC's data.sec.gov has every figure with the day it was filed, and
-every filing with the moment it was accepted. Both are asked once (`va research fetch`) and kept in cache/research/sources.
+report counts from the first session after its legal deadline. OpenDART's list of disclosures has the day each paper was received, for
+those with a free key (DART_API_KEY). The SEC's data.sec.gov has every figure with the day it was filed, and every filing with the
+moment it was accepted. All are asked once (`va research fetch`) and kept in cache/research/sources.
 
-    fetch()       ask for what is not there yet
-    korean()      one row for each company and quarter: the profit of the quarter alone, that of a year before, when it was known
-    american()    the same from 10-Q and 10-K
-    results()     American press releases of results (8-K, item 2.02) with the time they were accepted
+    fetch()           ask for what is not there yet
+    korean()          one row for each company and quarter: the profit of the quarter alone, that of a year before, when it was known
+    korean_told()     the same, known from the day it was told instead of the deadline
+    korean_results()  Korean disclosures of results (영업(잠정)실적) by the day they were received
+    american()        the profits of korean(), from 10-Q and 10-K
+    results()         American press releases of results (8-K, item 2.02) with the time they were accepted
 
 A row that cannot be used stays in the table and says why.
 """
@@ -19,20 +22,24 @@ import functools
 import json
 import re
 import time
+import urllib.parse
 import zipfile
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 
 from verdict.prices.indices import load_kospi, load_sp500
 from verdict.research import sources
-from verdict.research.manifest import PLAN, SOURCES
+from verdict.research.manifest import PLAN, SOURCES, plan
 
-DART, SEC, CIKS = SOURCES / "dart", SOURCES / "sec", PLAN.with_name("ciks.csv")
+DART, LISTS, SEC, CIKS = SOURCES / "dart", SOURCES / "dart_lists", SOURCES / "sec", PLAN.with_name("ciks.csv")
 PAGE = "https://opendart.fss.or.kr/disclosureinfo/fnltt/dwld/main.do"
+LIST = "https://opendart.fss.or.kr/api/list.json"
+PAPERS = {"told": ("2008-01-01", {"pblntf_detail_ty": "I002"}), "filed": ("2016-01-01", {"pblntf_ty": "A"})}  # fair disclosures, and reports of a quarter, a half or a year
 FACTS = "https://data.sec.gov/api/xbrl/companyconcept/CIK{:010d}/us-gaap/OperatingIncomeLoss.json"
 FILED = "https://data.sec.gov/submissions/"
 SINCE = "2016-01-01"
@@ -42,6 +49,7 @@ SINCE = "2016-01-01"
 
 def fetch() -> Iterator[str]:
     yield from _ask_dart()
+    yield from _ask_dart_lists()
     yield from _ask_sec()
 
 
@@ -64,6 +72,36 @@ def _ask_dart() -> Iterator[str]:
             yield f"  {name}"
             time.sleep(2)
         browser.close()
+
+
+def _ask_dart_lists() -> Iterator[str]:
+    """A calendar quarter at a time, for the list allows no more, and a hundred papers a page: some 1,900 questions in all. A key
+    may ask 1,000 a minute and 20,000 a day. Two at a time, each after a quarter of a second, stay below 480 a minute."""
+    if not (key := sources.own_key("DART_API_KEY")):
+        yield "OpenDART's list: not asked, no DART_API_KEY in the environment or in .env (free at opendart.fss.or.kr)"
+        return
+
+    def one(job: tuple[str, pd.Period]) -> int:
+        kind, quarter = job
+        said, number, pages = 0, 0, 1
+        last = min(quarter.end_time, pd.Timestamp(plan()["as_of"]))
+        while number < pages:
+            number += 1
+            question = {"crtfc_key": key, "bgn_de": f"{quarter.start_time:%Y%m%d}", "end_de": f"{last:%Y%m%d}", **PAPERS[kind][1], "sort": "date", "sort_mth": "asc", "page_no": number, "page_count": 100}
+            page = json.loads(sources.get(f"{LIST}?{urllib.parse.urlencode(question)}", f"dart_lists/{kind}/{quarter}_{number:03}.json", pause=0.25, refusal=_refusal))
+            pages, said = page.get("total_page", 0), said + len(page.get("list", []))
+        return said
+    jobs = [(kind, quarter) for kind, (since, _) in PAPERS.items() for quarter in pd.period_range(since, plan()["as_of"], freq="Q")]
+    yield f"OpenDART's list: {len(jobs)} quarters of papers"
+    with ThreadPoolExecutor(2) as pool:
+        for (kind, quarter), said in zip(jobs, pool.map(one, jobs)):
+            yield f"  {kind} {quarter}: {said:,}"
+
+
+def _refusal(body: bytes) -> str:
+    """OpenDART answers every question with 200 and tells inside whether it was one: 000 yes, 013 nothing found."""
+    answer = json.loads(body)
+    return "" if answer["status"] in ("000", "013") else f"OpenDART: {answer['status']} {answer['message']}"
 
 
 def ciks() -> dict[str, list[int]]:
@@ -184,6 +222,52 @@ def korean() -> pd.DataFrame:
     table["news"] = pd.to_datetime([deadline(end, quarter, sessions) for end, quarter in zip(table["end"], table["quarter"])])
     table = table.join(around(table["news"], sessions)).dropna(subset="known")
     return table.assign(share="KR_" + table["code"]).sort_values(["share", "known", "end"]).reset_index(drop=True)
+
+
+# ── Korea, by the day a paper was received ───────────────────────────────────
+
+RESULTS, GROUP, MONTH, DAUGHTER = "영업(잠정)실적(공정공시)", "연결재무제표기준", r"\((?:월별|monthly)\)", "자회사의주요경영사항"
+PERIOD = r"^(?:사업|반기|분기)보고서\((?P<year>\d{4})\.(?P<month>\d{2})\)"
+
+
+def listed(kind: str) -> pd.DataFrame:
+    """share, day, title (without blanks): the papers of one kind as they were first handed in, in the order of receipt. A mark in
+    brackets before the title, such as [기재정정], is a later correction or addition."""
+    rows = [(f"KR_{row['stock_code']}", row["rcept_dt"], re.sub(r"\s", "", row["report_nm"]))
+            for path in sorted((LISTS / kind).glob("*.json")) for row in json.loads(path.read_bytes()).get("list", []) if row["stock_code"]]
+    table = pd.DataFrame(rows, columns=["share", "day", "title"])
+    return table[~table["title"].str.startswith("[")].assign(day=pd.to_datetime(table["day"])).reset_index(drop=True)
+
+
+def told() -> pd.DataFrame:
+    """Fair disclosures of a company's own results, not of a subsidiary's."""
+    table = listed("told")
+    return table[table["title"].str.contains(RESULTS, regex=False) & ~table["title"].str.contains(DAUGHTER, regex=False)]
+
+
+@functools.cache
+def korean_results(since: str = SINCE) -> pd.DataFrame:
+    """share, accepted (a day, for the list tells no hour), last, known: as results() for America, with the news taken to have come
+    during that day's session."""
+    table = told()[["share", "day"]].drop_duplicates().rename(columns={"day": "accepted"})
+    table = table[table["accepted"] >= since].reset_index(drop=True)
+    return table.join(around(table["accepted"], load_kospi().index)).dropna(subset="known").sort_values(["share", "accepted"]).reset_index(drop=True)
+
+
+@functools.cache
+def korean_told() -> pd.DataFrame:
+    """korean(), but known from the day the quarter was told: by the last disclosure of the group's results before its report, else by
+    the report itself, however late. A quarter whose report the list does not have keeps its deadline. `by` says which it was."""
+    table, filed, group = korean().drop(columns=["last", "known"]), listed("filed"), told()
+    filed = filed.join(filed["title"].str.extract(PERIOD)).dropna().drop_duplicates(["share", "year", "month"]).rename(columns={"day": "filed"})
+    group = group[group["title"].str.startswith(GROUP) & ~group["title"].str.contains(MONTH)].rename(columns={"day": "told"})[["share", "told"]]
+    table = table.assign(year=table["end"].dt.strftime("%Y"), month=table["end"].dt.strftime("%m")).merge(filed[["share", "year", "month", "filed"]], how="left")
+    table = pd.merge_asof(table.assign(until=table["filed"].fillna(table["end"])).sort_values("until"), group.sort_values("told"), left_on="until", right_on="told", by="share")
+    early = table["filed"].notna() & (table["told"] > table["end"])
+    table["by"] = np.select([early, table["filed"].notna()], ["results", "report"], "deadline")
+    table["news"] = table["told"].where(early, table["filed"].fillna(table["news"]))
+    table = table.join(around(table["news"], load_kospi().index)).dropna(subset="known")
+    return table.drop(columns=["year", "month", "filed", "told", "until"]).sort_values(["share", "known", "end"]).reset_index(drop=True)
 
 
 # ── America ──────────────────────────────────────────────────────────────────
