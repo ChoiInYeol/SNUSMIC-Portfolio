@@ -5,7 +5,7 @@ import { josa } from "../josa.ts"
 import { PLACE } from "../moments.ts"
 import { INSTRUMENTS } from "../prices/instruments.ts"
 import { RS_TEXT } from "../rotation.ts"
-import { dayBy, earnedText, elsewhere, grown } from "../signals.ts"
+import { earnedText, elsewhere, grown, sinceText } from "../signals.ts"
 import { amountText, groupsOf, holdsShares, holdsText, LIMITS, order, parseAmount, reasonOf, thin, weightText } from "../sizing.ts"
 import { KEYS, STRATEGIES } from "../strategies.ts"
 import { countsText, decidesText, dueOf, marketText, phaseOf, slippedText, todoOf, UNRANKED, warningOf } from "../todo.ts"
@@ -98,10 +98,10 @@ const FEWEST = 5 // an average of fewer picks says nothing
 const WAITING = 5
 
 /** This much money in the strategy since the first of what it holds now came in, and kept elsewhere meanwhile. */
-function costBlock({ signal, as_of }: FollowedStrategy, capital: number): Block[] {
+function costBlock({ signal, as_of, record }: FollowedStrategy, capital: number): Block[] {
   if (!signal) return []
   return [{
-    kind: "table", title: `기회비용 (${amountText(capital)} 기준, ${dayBy(signal.entry_date, as_of)} 편입 이후)`, heads: ["", "수익률", "평가금액", "전략 대비"],
+    kind: "table", title: `기회비용 (${amountText(capital)} 기준, ${sinceText(signal, as_of, record.since ?? as_of)})`, heads: ["", "수익률", "평가금액", "전략 대비"],
     rows: [
       { name: "전략", figures: [change(signal.return_pct), { text: amountText(grown(capital, signal.return_pct)) }, { text: "–" }] },
       ...elsewhere(signal, capital).map(({ name, made, worth, against }) => ({ name: `${name} 보유 시`, figures: [change(made), { text: amountText(worth) }, { text: krwChange(against), way: direction(Math.round(against)) }] })),

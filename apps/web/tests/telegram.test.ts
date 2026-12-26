@@ -161,7 +161,7 @@ test("the sheet of the three strongest goes by rank and names what has slipped",
 test("a sheet sets the money in the strategy beside the same money kept as cash or in the index's ETFs", () => {
   const quiet = { ...top3, as_of: "2026-12-24", next: "2026-12-31", trades: [], items: [share], signal: earned }, text = (s: Parameters<typeof sheetCard>[2]) => wordsOf(sheetCard(3e7, true, s, 1400, evening))
   assert.ok(text(quiet).includes([
-    "기회비용 (3,000만원 기준, 08.24 편입 이후)",
+    "기회비용 (3,000만원 기준, 08.24 편입 이후, 백테스트 포함)",
     "전략: 수익률 +9.6%, 평가금액 3,287만원, 전략 대비 –",
     "현금 보유 시: 수익률 0.0%, 평가금액 3,000만원, 전략 대비 -287만원",
     "나스닥 100 ETF 보유 시: 수익률 -7.6%, 평가금액 2,773만원, 전략 대비 -514만원",
@@ -202,7 +202,7 @@ test("the portfolio carries what each share has made since it came in on to the 
   assert.deepEqual([card!.aside!.figure.text, card!.caption[1]], ["+5.00%", "하루 수익률 +5.00%"])
   assert.ok(text.includes("엔비디아: 비중 50%, 편입가 $90.00 (12.21), 현재가 $110.00 (하루 +10.0%), 현재 수익률 +21.0% (나스닥 100 ETF +3.0%)\n  지금 1위") && text.includes("팔로 알토: 비중 50%, 편입가 – (편입 예정), 현재가 $100.00, 현재 수익률 –\n  지금 2위"), text)
   assert.ok(text.includes("누적 수익률 +9.6% (08.24 편입 이후)\n나스닥 100 ETF -7.6% (벤치마크)\nS&P 500 ETF -6.5% (벤치마크)\n초과 수익률 +17.1%p (나스닥 100 ETF 대비)\n"), text)
-  assert.equal(card!.caption.at(-1), "누적 수익률 +9.6%(08.24 편입 이후). 벤치마크 나스닥 100 ETF -7.6%, S&P 500 ETF -6.5%")
+  assert.equal(card!.caption.at(-1), "누적 수익률 +9.6%(08.24 편입 이후, 백테스트 포함). 벤치마크 나스닥 100 ETF -7.6%, S&P 500 ETF -6.5%")
   // What is sold next, up to the price now. What has been sold is a picture of its own, for both strategies.
   assert.ok(text.includes("\n편출 예정 종목\n찰스 리버: 편입가 $90.00 (12.07), 현재가 $86.50, 현재 수익률 -4.2% (나스닥 100 ETF +3.0%)\n") && !text.includes("인텔"), text)
   const six = wordsOf(bookCards({ ...s, leaving: Array(6).fill(leaving) }, nav, {}, levels, at)[0]!)

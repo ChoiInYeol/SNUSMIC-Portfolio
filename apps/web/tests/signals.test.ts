@@ -46,10 +46,12 @@ test("the shares sold with a gain are told as a part of all that were sold", () 
 const earned = (return_pct: number, kospi: number | null = 11.01): Earned => ({ day: "2026-11-20", entry_date: "2026-11-23", return_pct, indexes: [{ key: "KOSPI", return_pct: kospi }, { key: "SP500", return_pct: 2.64 }] })
 
 test("a strategy's return is told with the day it is counted from and beside the ETFs that have a price", () => {
-  const say = (signal: Earned | null) => earnedText({ as_of: "2026-12-24", signal })
+  const say = (signal: Earned | null, since: string | null = "2026-11-20") => earnedText({ as_of: "2026-12-24", signal, record: { since } })
   assert.equal(say(earned(9.57)), "누적 수익률 +9.6%(11.23 편입 이후). 벤치마크 코스피 ETF +11.0%, S&P 500 ETF +2.6%")
   assert.equal(say(earned(-0.03, null)), "누적 수익률 0.0%(11.23 편입 이후). 벤치마크 S&P 500 ETF +2.6%")
   assert.equal(say(null), null)
+  // Counted from a purchase that nobody was told of, it is the backtest's in part.
+  for (const since of ["2026-11-21", null]) assert.ok(say(earned(9.57), since)!.startsWith("누적 수익률 +9.6%(11.23 편입 이후, 백테스트 포함). "))
 })
 
 test("the cost of an opportunity is counted in won: the same money as cash, and in the index's ETFs", () => {

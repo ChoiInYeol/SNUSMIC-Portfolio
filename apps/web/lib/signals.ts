@@ -44,11 +44,13 @@ export function entryText(p: Purchase, { as_of, record: { since } }: Pick<Follow
 export const earlyText = (days: (string | null | undefined)[], since: string) =>
   days.some((day) => day && day < since) ? `${date(since)} 공개 전의 편입과 편출은 같은 규칙을 과거 시세에 적용한 백테스트입니다.` : null
 
+/** From when on the whole is counted, and that a part of it is the backtest when that was before the strategy was published. */
+export const sinceText = ({ day, entry_date }: Earned, asOf: string, published: string) => `${dayBy(entry_date, asOf)} 편입 이후${day < published ? ", 백테스트 포함" : ""}`
 /** What a strategy has made since the first of what it holds now came in, beside ETFs of its indexes, in a line; null before the first open. */
-export function earnedText({ as_of, signal }: { as_of: string; signal: Earned | null }): string | null {
+export function earnedText({ as_of, signal, record: { since } }: { as_of: string; signal: Earned | null; record: Pick<Followed["record"], "since"> }): string | null {
   if (!signal) return null
   const beside = signal.indexes.flatMap(({ key, return_pct }) => (return_pct === null ? [] : [`${fundOf(key)} ${pct(return_pct)}`]))
-  return `누적 수익률 ${pct(signal.return_pct)}(${dayBy(signal.entry_date, as_of)} 편입 이후)${beside.length ? `. 벤치마크 ${beside.join(", ")}` : ""}`
+  return `누적 수익률 ${pct(signal.return_pct)}(${sinceText(signal, as_of, since ?? as_of)})${beside.length ? `. 벤치마크 ${beside.join(", ")}` : ""}`
 }
 /** What the shares sold within a year have brought. */
 export const winsOf = ({ scored, won }: Sold) => ({ rate: `${num((100 * won) / scored)}%`, of: `${num(scored)}종목 중 ${num(won)}종목`, count: num(scored) })
