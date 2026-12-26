@@ -54,8 +54,10 @@ def test_one_message_covers_several_plans_and_only_a_new_one_sends_again(tmp_pat
 
 def evening(**strategies):
     """What the evening left behind: dual momentum on Seoul's close, the three strongest on New York's."""
-    top3 = {"as_of": "2026-12-23", "next": "2026-12-24", "told": "2026-12-21", "trades": [], "news": None, "trend": None, "items": [], "waiting": []}
-    dual = {"as_of": "2026-12-24", "next": "2026-12-30", "told": "2026-12-21", "trades": [], "news": None, "items": [], "waiting": [],
+    none = {"told": "2026-12-21", "trades": [], "news": None, "items": [], "waiting": [], "signal": None, "leaving": [],
+            "sold": {"day": None, "scored": 0, "won": 0, "avg_return_pct": None, "avg_index_pct": None, "picks": []}, "record": {"since": "2026-12-21"}}
+    top3 = none | {"as_of": "2026-12-23", "next": "2026-12-24", "trend": None}
+    dual = none | {"as_of": "2026-12-24", "next": "2026-12-30",
             "trend": {"average": 100, "parts": [{"next": "2026-12-30", "stocks_pct": 0}] * 4, "markets": [
                 {"market": "KR", "index": "KOSPI", "up": False, "gap": -12.9, "as_of": "2026-12-24"}, {"market": "US", "index": "SP500", "up": True, "gap": 1.2, "as_of": "2026-12-23"}]}}
     both = {"top3": top3 | strategies.get("top3", {}), "dual": dual | strategies.get("dual", {})}
@@ -110,7 +112,7 @@ def test_a_message_is_sent_again_only_when_a_close_or_a_decision_is_new(tmp_path
 def test_the_picture_tells_both_strategies_what_to_trade_and_when(monkeypatch):
     drawn = []
     monkeypatch.setattr(card, "render", lambda cards: drawn.extend(cards) or [b"png"])
-    fund = {"market": "US", "ticker": "SPYM", "name": "SPYM", "price": 100.0, "reason": "미국 주식", "weight_pct": 30, "rs": None, "rank": None}
+    fund = {"market": "US", "ticker": "SPYM", "name": "SPYM", "price": 100.0, "reason": "미국 주식", "weight_pct": 30, "rs": None, "rank": None, "signal": None}
     korean = {**fund, "market": "KR", "ticker": "000001", "name": "가나", "price": 1000.0, "reason": "코스피 200", "weight_pct": 5, "rs": 91, "rank": 1}
     american = {**korean, "market": "US", "name": "라", "price": 100.0, "reason": "S&P 500"}
     calm = {"items": [fund, {**fund, "name": "TLT", "weight_pct": 70}], "waiting": [korean, american]}
@@ -143,7 +145,7 @@ def test_the_picture_tells_both_strategies_what_to_trade_and_when(monkeypatch):
     assert f"<p>미국 12월 28일(월) 23:30에 시가로 사고팝니다.</p><p>{new}</p>" in first and news in first and "결과는 1월 1일(금) 저녁" in first
     # Each market with its own hour, and what is sold and bought there.
     assert "<p>미국 12월 24일(목) 23:30에 시가로 사고팝니다.</p><p>올웨더를 100%에서 90%로 줄입니다.</p><p>새로 살 종목: 라</p><p>국내 12월 28일(월) 09:00에 시가로 사고팝니다.</p><p>새로 살 종목: 가나</p>" in second
-    assert "매매 뒤 보유: 국내 종목 5%, 미국 종목 5%, 올웨더 90%" in second and "RS 91, 코스피 200" in second and orders.RS in second and orders.TRADED in second and orders.KEPT not in second
+    assert "매매 후 보유: 국내 종목 5%, 미국 종목 5%, 올웨더 90%" in second and "RS 91, 코스피 200" in second and orders.RS in second and orders.TRADED in second and orders.KEPT not in second
     assert "코스피가 100일선보다 12.9% 낮습니다. 판단일 종가에도 낮으면 국내 종목을 팝니다." in second and "높아 미국 종목을 보유합니다." in second
     assert "1주 미만" in second and "미국 주식 ETF" in second  # a share at $4,000 costs more than 5% of 1억원
 
@@ -159,8 +161,71 @@ def test_the_picture_tells_both_strategies_what_to_trade_and_when(monkeypatch):
     assert "[듀얼 모멘텀] 매매 없음" in words and "마 237주 (33.33%, 지금 1위, S&P 500)" in words
 
 
+def test_the_message_tells_what_the_shares_have_made_since_they_came_in(monkeypatch):
+    monkeypatch.setattr(card, "render", lambda cards: cards)
+    monkeypatch.setattr(card, "Photo", lambda png, caption: png)
+    bought = {"day": "2026-08-21", "entry_date": "2026-08-24", "price": 142.7, "return_pct": 68.73, "index": "NASDAQ100", "index_pct": -7.57}
+    share = {"market": "US", "ticker": "MRNA", "name": "모더나", "price": 250.0, "reason": "S&P 500", "weight_pct": 50, "rs": 99, "rank": 1, "signal": bought}
+    waiting = share | {"name": "팔로", "rank": 2, "signal": bought | {"day": "2026-12-23", "entry_date": None, "price": None, "return_pct": None, "index_pct": None}}
+    fund = share | {"name": "SPYM", "reason": "미국 주식", "weight_pct": 100, "rs": None, "rank": None, "signal": bought | {"index": "SP500"}}
+    indexes = [{"key": "NASDAQ100", "return_pct": -7.57}, {"key": "SP500", "return_pct": None}]
+    leaving = [{"name": "찰스 리버", "day": "2026-11-06", "exit_date": None, "return_pct": 3.25}]
+    sold = {"day": "2026-03-27", "scored": 8, "won": 5, "avg_return_pct": 34.47, "avg_index_pct": 2.98, "picks": [
+        {"name": name, "day": "2026-03-27", "exit_date": day, "return_pct": made} for name, day, made in (*((f"팔린 {i}", "2026-12-21", 10.0 * i) for i in range(6)), ("루멘텀", "2026-12-17", -32.39), ("샌디스크", "2026-12-16", 19.46))]}
+    three = {"items": [share, waiting], "waiting": [share], "signal": {"day": "2026-08-21", "entry_date": "2026-08-24", "return_pct": 9.57, "indexes": indexes}, "leaving": leaving, "sold": sold}
+    calm = {"items": [fund], "waiting": [share], "signal": {
+        "day": "2025-11-20", "entry_date": "2025-11-21", "return_pct": -0.03, "indexes": [{"key": "KOSPI", "return_pct": 11.01}, {"key": "SP500", "return_pct": 2.65}]}}
+    ideas, now = evening(top3=three, dual=calm), seoul("2026-12-24T19:00")
+    [drawn], [words] = orders.card(ideas, now), orders.text(ideas, now)
+    assert '<b class="up">+68.7%</b><small>나스닥 100 ETF -7.6%</small>' in drawn and "08.24 편입, 지금 1위" in drawn and "편입 예정, 지금 2위" in drawn
+    assert "모더나 142주 (50%, 08.24 편입, 지금 1위, S&P 500): 현재 수익률 +68.7% (나스닥 100 ETF -7.6%)" in words and "편입 예정, 지금 2위, S&P 500)\n" in words
+    # The whole beside its index funds, and what was sold within a year. The words are those of the bot (apps/web/lib/telegram/book.ts).
+    assert "누적 수익률 +9.6% (08.24 편입 이후), 벤치마크 -7.6% (나스닥 100 ETF), S&P 500 ETF –, 평균 실현 수익률 +34.5% (최근 1년 편출 8종목), 승률 63% (8종목 중 5종목)" in words
+    assert "누적 수익률 0.0% (2025.11.21 편입 이후), 벤치마크 +11.0% (코스피 ETF), S&P 500 ETF +2.6%\n" in words
+    assert '<dt>평균 실현 수익률</dt><dd><b class="up">+34.5%</b><small>최근 1년 편출 8종목</small></dd>' in drawn and '<dt>승률</dt><dd><b class="">63%</b><small>8종목 중 5종목</small></dd>' in drawn
+    # Of what was sold the last week is news. Six of the seven would be too many to name.
+    for said in ("편출 예정 종목의 현재 수익률: 찰스 리버 +3.3%", "최근 1주 편출 종목의 실현 수익률: 팔린 0 0.0%, 팔린 1 +10.0%, 팔린 2 +20.0%, 팔린 3 +30.0%, 팔린 4 +40.0% 외 2종목", orders.BASIS, f"2026.12.21 {orders.EARLY}"):
+        assert said in words and said in drawn, said
+    # An evening without anything bought says nothing of it. When all shares are sold for others, what they have made is told still.
+    quiet = orders.text(evening(top3={"items": [share | {"signal": None}]}), now)[0]
+    assert "편입" not in quiet and "수익률" not in quiet
+    turned = evening(top3={"items": [waiting], "leaving": leaving})
+    [drawn], [words] = orders.card(turned, now), orders.text(turned, now)
+    assert "편출 예정 종목의 현재 수익률: 찰스 리버 +3.3%\n" in words and "편입 예정, 지금 2위" in words and ">현재 수익률</th>" not in drawn and orders.EARLY in words
+    # Only what was bought before anybody was told is a backtest.
+    later = {**share, "signal": bought | {"day": "2026-12-21"}}
+    assert orders.EARLY not in orders.text(evening(top3={"items": [later], "signal": three["signal"] | {"day": "2026-12-21"}, "sold": sold | {"day": "2026-12-22"}}), now)[0]
+
+
+def test_a_long_list_stands_on_a_picture_of_its_own(monkeypatch):
+    """Telegram makes a high picture small: twenty-five shares under each other could not be read."""
+    monkeypatch.setattr(card, "render", lambda cards: cards)
+    bought = {"day": "2026-12-22", "entry_date": "2026-12-23", "price": 90.0, "return_pct": 11.0, "index": "SP500", "index_pct": 1.0}
+    share = {"market": "US", "ticker": "A", "name": "가", "price": 100.0, "reason": "S&P 500", "weight_pct": 5, "rs": 99, "rank": 1, "signal": bought}
+    coming = {"signal": bought | {"entry_date": None, "price": None, "return_pct": None, "index_pct": None}}
+    items = [*(share | {"name": f"미국{n}"} for n in range(5)), share | coming | {"name": "새 종목"}, *(share | coming | {"market": "KR", "name": f"국내{n}"} for n in range(3)), share | {"name": "SPYM", "rs": None, "rank": None, "weight_pct": 55}]
+
+    def pictures(shares):
+        dual = {"items": shares, "trades": [trade("US", "2026-12-24", "새로 살 종목: 새 종목")]}
+        return orders.card(evening(dual=dual), seoul("2026-12-24T19:00"))
+    first, second = pictures(items)
+    assert "새로 살 종목: 새 종목" in first.png and "매매 후 보유: 국내 종목 15%, 미국 종목 30%, 올웨더 55%" in first.png and not any(note in first.png for note in ("미국0", orders.RS, orders.TRADED))
+    assert "/buy 3000만" in first.caption and second.caption == "듀얼 모멘텀: 매매 후 보유할 종목과 수량"
+    assert all(second.png.count(f">{i['name']}</td>") == 1 for i in items) and orders.COUNTED in second.png and orders.TRADED in second.png
+    # Each country and the funds by themselves. Where nothing is held yet there is no column of dashes.
+    korean, rest = second.png[second.png.index("<h3>국내"):].split("<h3>미국")
+    assert korean.startswith("<h3>국내 종목 15%, 3종목 편입 예정</h3>") and orders.RETURN not in korean
+    assert rest.startswith(" 종목 30%, 6종목</h3>") and rest.count(">편입 예정</td>") == 1 and '<b class="up">+11.0%</b>' in rest and "<h3>올웨더 55%, 1종목</h3>" in rest
+    [only] = pictures(items[2:])  # eight can stand in the first one
+    assert "미국2" in only.png and orders.RS in only.png and orders.COUNTED in only.png
+
+
+def test_a_return_is_rounded_as_the_site_rounds_it():
+    assert [orders.pct_text(v) for v in (3.25, -3.25, 1.15, 0.04, -0.04, 1234.56, None)] == ["+3.3%", "-3.3%", "+1.1%", "0.0%", "0.0%", "+1,234.6%", "–"]
+
+
 def test_a_picture_that_telegram_would_refuse_goes_out_as_text(monkeypatch):
-    """Width and height together may come to 10,000 pixels. On an evening with sixty shares to trade they are more."""
+    """Width and height together may come to 10,000 pixels."""
     monkeypatch.undo()  # the real card.render, in a browser
     try:
         assert card.render(["<h1>오늘 할 일</h1>"])[0].startswith(b"\x89PNG")

@@ -5,10 +5,11 @@ import { PageHeader } from "@/components/page-header"
 import { Section } from "@/components/section"
 import { SectionNav } from "@/components/section-nav"
 import { Signed } from "@/components/signed"
-import { candidateOf, ideasData, navData, strategyOf } from "@/lib/data"
+import { candidateOf, ideasData, navData, placeOf, strategyOf } from "@/lib/data"
 import { date, num, pct } from "@/lib/format"
 import { pastOf } from "@/lib/performance"
 import { INSTRUMENTS } from "@/lib/prices/instruments"
+import type { Purchase } from "@/lib/schemas"
 import { strategyPath, type StrategyKey } from "@/lib/strategies"
 
 import { LiveRecord } from "./live-record"
@@ -16,17 +17,21 @@ import { Now } from "./now"
 import { Terms } from "./terms"
 
 const LINK = "tap-area text-sm font-medium text-primary underline-offset-4 hover:underline"
+const named = (p: Purchase) => ({ ...p, name: placeOf(p.market, p.ticker, p.name).name })
 
 /** One followed strategy: what to do with it now, what it did, and its rules. Both have the same page. */
 export function StrategyPage({ of }: { of: StrategyKey }) {
-  const strategy = strategyOf(of), { key, name, what, market, as_of, next, trades, trend, items, waiting, rules, cautions, evidence, record } = strategy
+  const strategy = strategyOf(of), { key, name, what, market, as_of, next, trades, trend, items, signal, leaving, sold, waiting, rules, cautions, evidence, record } = strategy
   const lineOf = (line: string) => pastOf(navData.dates, navData.lines.find((l) => l.key === line)!.values), own = lineOf(key), index = lineOf(strategy.index), beside = INSTRUMENTS[strategy.index].name
   const first = navData.dates[0]!.slice(0, 4)
   return (
     <>
       <SectionNav current={strategyPath(of)} />
       <PageHeader title={name} description={what} meta={<>{date(as_of)} 종가 기준. <a href="#rules" className="tap-area underline underline-offset-4">규칙 전체 보기</a></>} />
-      <Now strategy={{ key, market, as_of, next, trades, trend, items: items.map(candidateOf), waiting: waiting.map(candidateOf), indices: ideasData.indices, usdkrw: ideasData.usdkrw }} />
+      <Now strategy={{
+        key, market, as_of, next, trades, trend, items: items.map(candidateOf), waiting: waiting.map(candidateOf), indices: ideasData.indices, usdkrw: ideasData.usdkrw,
+        signal, leaving: leaving.map(named), sold: { ...sold, picks: sold.picks.map(named) }, published: record.since ?? as_of,
+      }} />
 
       <Section
         id="past" title={`${first}년부터의 백테스트`} action={<Link href={`/strategy?of=${key}#performance`} className={LINK}>차트로 비교하기</Link>}

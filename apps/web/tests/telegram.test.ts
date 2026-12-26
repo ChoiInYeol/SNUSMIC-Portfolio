@@ -4,12 +4,12 @@ import test from "node:test"
 
 import type { History } from "../lib/prices/contract.ts"
 import { monthsOf, USUAL } from "../lib/odds.ts"
-import { IdeasSchema, NavSchema, UniverseSchema } from "../lib/schemas.ts"
+import { IdeasSchema, NavSchema, UniverseSchema, type Earned, type IdeaItem } from "../lib/schemas.ts"
 import { indexOf } from "../lib/search.ts"
 import type { SharePage } from "../lib/share-page.ts"
 import { amountText, order, parseAmount } from "../lib/sizing.ts"
 import { KEYS, STRATEGIES } from "../lib/strategies.ts"
-import { bookCards } from "../lib/telegram/book.ts"
+import { bookCards, soldCard } from "../lib/telegram/book.ts"
 import { help, dispatchScheduled, messageOf, requestRefresh, roleFor, secretMatches, splitTelegram, type TelegramUpdate } from "../lib/telegram/bot.ts"
 import { LONG, wordsOf } from "../lib/telegram/card.ts"
 import { oddsAnswer, readPlan } from "../lib/telegram/odds.ts"
@@ -119,14 +119,17 @@ test("share counts fit the money, and every line of a sheet can be read", () => 
   assert.equal(order({ market: "US", price: 5000 }, 5, 10_000_000, 1400).shares, 0)
   for (const s of strategies) for (const capital of [1e6, 3e7, 1e9]) {
     const card = sheetCard(capital, true, s, ideas.usdkrw, now), text = wordsOf(card)
-    assert.equal(card.blocks.reduce((sum, block) => sum + (block.kind === "table" ? block.rows.length : 0), 0), s.items.length)
+    assert.equal(card.blocks.reduce((sum, block) => sum + (block.kind === "table" && block.heads.includes("수량") ? block.rows.length : 0), 0), s.items.length)
     assert.ok(Number(/매수 금액 ([\d,]+)원/.exec(text)![1]!.replaceAll(",", "")) <= capital)
     assert.doesNotMatch(`${card.caption} ${text}`, FLAWS)
   }
 })
 
-const share = { market: "US" as const, ticker: "NVDA", name: "엔비디아", price: 100, quote_date: "2026-12-24", reason: "S&P 500, 나스닥 100", weight_pct: 25, rs: 99, rank: 1, gain_pct: 90, traded_krw: null }
-const named = (name: string, over: Partial<typeof share> | { market: "KR" } = {}) => ({ ...share, ticker: name, name, ...over })
+const share: IdeaItem = { market: "US", ticker: "NVDA", name: "엔비디아", price: 100, quote_date: "2026-12-24", reason: "S&P 500, 나스닥 100", weight_pct: 25, rs: 99, rank: 1, gain_pct: 90, traded_krw: null, signal: null }
+const named = (name: string, over: Partial<IdeaItem> = {}): IdeaItem => ({ ...share, ticker: name, name, ...over })
+/** Asked for on a Friday and bought on the Monday, as was the index's ETF. */
+const signal = { day: "2026-12-18", entry_date: "2026-12-21", price: 90, return_pct: 10, index: "NASDAQ100", index_pct: 1 } satisfies IdeaItem["signal"]
+const earned: Earned = { day: "2026-08-21", entry_date: "2026-08-24", return_pct: 9.57, indexes: [{ key: "NASDAQ100", return_pct: -7.57 }, { key: "SP500", return_pct: -6.47 }] }
 const evening = new Date("2026-12-28T19:10:00+09:00")
 
 test("the sheet of dual momentum tells what to trade, what each index means and which shares come next in each country", () => {
@@ -138,7 +141,7 @@ test("the sheet of dual momentum tells what to trade, what each index means and 
   }, 1400, evening))
   assert.ok(text.includes([
     "미국 오늘 23:30에 시가로 사고팝니다.", "새로 살 종목: 엔비디아", "국내 내일 09:00에 시가로 사고팝니다.", "팔 종목: 한화",
-    "매매 뒤 보유: 미국 종목 25%", "코스피가 100일선보다 12.9% 낮아 국내 종목은 사지 않습니다.", "S&P 500이 100일선보다 2.4% 높아 미국 종목을 보유합니다.", "자금의 4분의 1을 새로 판단했습니다.", "다음 판단일: 12.30(수), 결과는 그날 저녁",
+    "매매 후 보유: 미국 종목 25%", "코스피가 100일선보다 12.9% 낮아 국내 종목은 사지 않습니다.", "S&P 500이 100일선보다 2.4% 높아 미국 종목을 보유합니다.", "자금의 4분의 1을 새로 판단했습니다.", "다음 판단일: 12.30(수), 결과는 그날 저녁",
   ].join("\n")), text)
   assert.ok(text.includes("코스피가 100일선보다 높아지면 살 국내 종목: 삼성전자\n다음에 살 미국 종목: 모더나") && text.includes("\n  RS 99, S&P 500, 나스닥 100"), text)
 })
@@ -148,11 +151,23 @@ test("the sheet of the three strongest goes by rank and names what has slipped",
   assert.ok(text.includes("지금은 사고팔 것이 없습니다.\n지금 6위 밖에 있는 종목: 옥타(8위). 판단일에도 그러면 팝니다.\n다음 판단일: 12.31(목), 결과는 01.01(금) 저녁"), text)
   assert.ok(text.includes("\n  지금 8위, S&P 500, 나스닥 100") && text.includes("수량은 지금 시작할 때 살 수량입니다.") && text.includes("다음 순위: 2위 모더나") && !text.includes("RS"), text)
   // The evening the ranks could not be counted, and the one on which the next decision should have come.
-  const blind = wordsOf(sheetCard(3e7, true, { ...quiet, items: [named("옥타", { rank: undefined })], waiting: [] }, 1400, evening))
+  const blind = wordsOf(sheetCard(3e7, true, { ...quiet, items: [named("옥타", { rank: null })], waiting: [] }, 1400, evening))
   assert.ok(blind.includes(UNRANKED) && !blind.includes("팝니다"), blind)
   const overdue = sheetCard(3e7, true, quiet, 1400, new Date("2027-01-01T22:00:00+09:00"))
   assert.match(overdue.caption[1]!, /^12\.31\(목\) 종가로 한 판단이 아직 올라오지 않았습니다\. 사고팔 종목이 있을 수 있습니다\./)
   assert.doesNotMatch(wordsOf(overdue), /사고팔 것이 없습니다|다음 판단일/)
+})
+
+test("a sheet sets the money in the strategy beside the same money kept as cash or in the index's ETFs", () => {
+  const quiet = { ...top3, as_of: "2026-12-24", next: "2026-12-31", trades: [], items: [share], signal: earned }, text = (s: Parameters<typeof sheetCard>[2]) => wordsOf(sheetCard(3e7, true, s, 1400, evening))
+  assert.ok(text(quiet).includes([
+    "기회비용 (3,000만원 기준, 08.24 편입 이후)",
+    "전략: 수익률 +9.6%, 평가금액 3,287만원, 전략 대비 –",
+    "현금 보유 시: 수익률 0.0%, 평가금액 3,000만원, 전략 대비 -287만원",
+    "나스닥 100 ETF 보유 시: 수익률 -7.6%, 평가금액 2,773만원, 전략 대비 -514만원",
+    "S&P 500 ETF 보유 시: 수익률 -6.5%, 평가금액 2,806만원, 전략 대비 -481만원",
+  ].join("\n")), text(quiet))
+  assert.doesNotMatch(text({ ...quiet, signal: null }), /편입|기회비용/, "nothing has been bought yet")
 })
 
 test("today's card names both strategies and what each asks for", () => {
@@ -177,21 +192,37 @@ test("a list that is late says so, and one whose updates have ended gives no sha
 
 const quote = (price: number, previous: number) => ({ price, previous, at: Date.parse("2026-12-28T21:00:00Z") / 1000, day: [] })
 
-test("the portfolio carries each share's return on to the price now, and says so when there is none", () => {
-  const held = { market: "US" as const, ticker: "NVDA", name: "엔비디아", listed: "2026-12-19", status: "held" as const, entry_date: "2026-12-21", exit_date: null, return_pct: 10, index_pct: 1 }
-  const sold = { ...held, ticker: "INTC", name: "인텔", status: "sold" as const, entry_date: "2026-12-07", exit_date: "2026-12-21", return_pct: -4.2 }
-  const s = { ...top3, as_of: "2026-12-24", next: "2026-12-31", trades: [], items: [{ ...share, weight_pct: 100 }], record: { ...top3.record, picks: [held, sold] } }, at = new Date("2026-12-29T08:00:00+09:00")
-  const [card] = bookCards(s, nav, { NVDA: quote(110, 100), USDKRW: quote(1400, 1400) }, 1400, at), text = wordsOf(card!)
-  assert.deepEqual([card!.aside!.figure.text, card!.caption[1]], ["+10.00%", "하루 수익률 +10.00%"])
-  assert.ok(text.includes("엔비디아: 비중 100%, 현재가 $110.00, 하루 +10.0%, 산 뒤 +21.0%\n  지금 1위, 12.21 매수") && text.includes("인텔: 수익률 -4.2%, 같은 기간 지수 +1.0%"), text)
-  const [silent] = bookCards(s, nav, {}, 1400, at)
-  assert.ok(!silent!.aside && wordsOf(silent!).includes("지금 시세를 받지 못해 2026.12.24 종가로 적었습니다.") && wordsOf(silent!).includes("현재가 $100.00, 하루 –, 산 뒤 +10.0%"), wordsOf(silent!))
+const levels = { usdkrw: 1400, indices: { ...ideas.indices, NASDAQ100: [{ day: "2026-12-23", close: 990 }, { day: "2026-12-24", close: 1000 }] as typeof ideas.indices.NASDAQ100 } }
+
+test("the portfolio carries what each share has made since it came in on to the price now, and says so when there is none", () => {
+  const sold = { market: "US" as const, ticker: "INTC", name: "인텔", status: "sold" as const, ...signal, day: "2026-12-04", entry_date: "2026-12-07", exit_date: "2026-12-21", last: 86.5, return_pct: -4.2 }
+  const before = { ...sold, ticker: "AMD", name: "에이엠디", exit_date: "2026-12-14" }, leaving = { ...sold, ticker: "CRL", name: "찰스 리버", status: "held" as const, exit_date: null }
+  const s = { ...top3, as_of: "2026-12-24", next: "2026-12-31", trades: [], items: [{ ...share, weight_pct: 50, signal }, named("팔로 알토", { weight_pct: 50, rank: 2, signal: { ...signal, day: "2026-12-24", entry_date: null, price: null, return_pct: null, index_pct: null } })], signal: earned, leaving: [leaving], sold: { day: "2026-12-04", scored: 2, won: 1, avg_return_pct: 34.47, avg_index_pct: 1, picks: [sold, before] } }
+  const at = new Date("2026-12-29T08:00:00+09:00"), [card] = bookCards(s, nav, { NVDA: quote(110, 100), NASDAQ100: quote(1020, 1000), USDKRW: quote(1400, 1400) }, levels, at), text = wordsOf(card!)
+  assert.deepEqual([card!.aside!.figure.text, card!.caption[1]], ["+5.00%", "하루 수익률 +5.00%"])
+  assert.ok(text.includes("엔비디아: 비중 50%, 편입가 $90.00 (12.21), 현재가 $110.00 (하루 +10.0%), 현재 수익률 +21.0% (나스닥 100 ETF +3.0%)\n  지금 1위") && text.includes("팔로 알토: 비중 50%, 편입가 – (편입 예정), 현재가 $100.00, 현재 수익률 –\n  지금 2위"), text)
+  assert.ok(text.includes("누적 수익률 +9.6% (08.24 편입 이후)\n나스닥 100 ETF -7.6% (벤치마크)\nS&P 500 ETF -6.5% (벤치마크)\n초과 수익률 +17.1%p (나스닥 100 ETF 대비)\n"), text)
+  assert.equal(card!.caption.at(-1), "누적 수익률 +9.6%(08.24 편입 이후). 벤치마크 나스닥 100 ETF -7.6%, S&P 500 ETF -6.5%")
+  // What is sold next, up to the price now. What has been sold is a picture of its own, for both strategies.
+  assert.ok(text.includes("\n편출 예정 종목\n찰스 리버: 편입가 $90.00 (12.07), 현재가 $86.50, 현재 수익률 -4.2% (나스닥 100 ETF +3.0%)\n") && !text.includes("인텔"), text)
+  const six = wordsOf(bookCards({ ...s, leaving: Array(6).fill(leaving) }, nav, {}, levels, at)[0]!)
+  assert.ok(six.includes("\n편출 예정 종목 (6종목 중 5종목)\n"), six)
+  const gone = soldCard([s, { ...dual, sold: { ...s.sold, scored: 0, picks: [] } }])!
+  assert.deepEqual(gone.caption, ["최근 1년 편출 종목", `${top3.name}: 승률 50%(2종목 중 1종목), 평균 실현 수익률 +34.5%, 벤치마크 평균 +1.0%`])
+  assert.ok(wordsOf(gone).includes([
+    `[${top3.name}]`, "", "평균 실현 수익률 +34.5% (편출 2종목)", "벤치마크 평균 +1.0% (같은 기간 지수 ETF)", "승률 50% (2종목 중 1종목)", "",
+    "인텔: 편입가 $90.00 (12.07), 편출가 $86.50 (12.21), 실현 수익률 -4.2% (나스닥 100 ETF +1.0%)", "에이엠디: 편입가 $90.00 (12.07), 편출가 $86.50 (12.14), 실현 수익률 -4.2% (나스닥 100 ETF +1.0%)\n",
+  ].join("\n")) && /백테스트입니다\.$/.test(wordsOf(gone)), wordsOf(gone))
+  assert.equal(soldCard([{ ...s, sold: { ...s.sold, scored: 0, picks: [] } }]), null)
+  assert.doesNotMatch(wordsOf(soldCard(strategies)!), FLAWS)
+  const [silent] = bookCards(s, nav, {}, levels, at)
+  assert.ok(!silent!.aside && wordsOf(silent!).includes("지금 시세를 받지 못해 2026.12.24 종가로 적었습니다.") && wordsOf(silent!).includes("현재가 $100.00, 현재 수익률 +10.0% (나스닥 100 ETF +1.0%)"), wordsOf(silent!))
   // Many holdings have a picture of their own: one with everything would be too high to read.
-  const many = bookCards({ ...s, items: Array.from({ length: LONG + 1 }, (_, i) => named(`종목${i}`)) }, nav, {}, 1400, at)
+  const many = bookCards({ ...s, items: Array.from({ length: LONG + 1 }, (_, i) => named(`종목${i}`)) }, nav, {}, levels, at)
   assert.deepEqual(many.map((c) => c.blocks.filter((b) => b.kind === "chart" || (b.kind === "table" && b.dense)).map((b) => b.kind)), [["table"], ["chart"]])
   for (const s of strategies) {
-    for (const card of bookCards(s, nav, {}, ideas.usdkrw, now)) assert.doesNotMatch(`${card.caption} ${wordsOf(card)}`, FLAWS)
-    assert.match(wordsOf(bookCards(s, nav, {}, ideas.usdkrw, long)[0]!), /\n마지막 포트폴리오\n[^]*갱신이 끝났습니다/)
+    for (const card of bookCards(s, nav, {}, ideas, now)) assert.doesNotMatch(`${card.caption} ${wordsOf(card)}`, FLAWS)
+    assert.match(wordsOf(bookCards(s, nav, {}, ideas, long)[0]!), /\n마지막 포트폴리오\n[^]*갱신이 끝났습니다/)
   }
 })
 
@@ -213,13 +244,19 @@ const past = (price: (i: number) => number): History => { const close = days.map
 
 test("the analysis of a share says how its price runs and what either strategy does with it", () => {
   const page = { share: { market: "US", ticker: "NVDA", name: "엔비디아", symbol: "NVDA", industry: "반도체", reports: 0, rs: 99 }, title: "엔비디아", venue: "미국", reports: [], places: [], fund: null, close: null } as unknown as SharePage
-  const ask = (strategies: Parameters<typeof shareCard>[2]["strategies"], over = {}) => { const card = shareCard(page, past((i) => 100 + i), { range: "1Y", capital: 3e7, strategies, usdkrw: 1400, now: evening, ...over }); return { card, text: wordsOf(card) } }
+  const ask = (strategies: Parameters<typeof shareCard>[2]["strategies"], over = {}) => { const card = shareCard(page, past((i) => 100 + i), { range: "1Y", capital: 3e7, strategies, levels, quotes: {}, now: evening, ...over }); return { card, text: wordsOf(card) } }
   const none = ask([]), both = ask([{ ...top3, items: [share], trades: [] }, { ...dual, waiting: [share], trades: [] }])
   assert.deepEqual([none.card.aside!.figure.text, none.card.aside!.lines[0]!.text, none.card.caption[1]], ["$399.00", "+1.00 (+0.25%)", "주가가 50일선과 200일선보다 높아 오르는 흐름입니다."])
   assert.ok(none.text.includes("두 전략이 보유하거나 사려는 종목이 아닙니다.") && none.text.includes("가격 조건(50일선보다 높고 52주 최고가의 85% 이상)에는 맞습니다."), none.text)
   assert.match(both.text, /상위 3종목 전략이 보유한 종목입니다\. 지금 1위입니다\. 비중 25%, 3,000만원이면 [\d,]+주입니다\.\n듀얼 모멘텀 전략의 매수 대기 종목입니다\. .*순서대로 삽니다\./)
   assert.doesNotMatch(`${both.card.caption} ${both.text}`, FLAWS)
   assert.doesNotMatch(ask([{ ...top3, items: [share], trades: [] }, { ...dual, waiting: [share], trades: [] }], { now: long }).text, /매수 대기|이면 [\d,]+주/)
+  // The day it came into the portfolio stands in the text and, in the strategy's colour, over the candle of that day.
+  const entered = { ...top3, as_of: "2026-12-24", items: [{ ...share, signal }], trades: [], record: { ...top3.record, since: "2026-12-24" } }, bought = ask([entered], { quotes: { NVDA: quote(110, 100) } }), [marked] = bought.card.blocks.flatMap((block) => (block.kind === "chart" ? [block.chart] : []))
+  assert.ok(bought.text.includes("주입니다.\n\n상위 3종목 편입일 12.21 (백테스트)\n편입가 $90.00\n현재 수익률 +21.0% (원화 기준)\n벤치마크 +1.0% (나스닥 100 ETF)"), bought.text)
+  assert.equal(bought.card.caption.at(-1), "상위 3종목: 편입일 12.21(백테스트), 편입가 $90.00, 현재 수익률 +21.0%, 벤치마크(나스닥 100 ETF) +1.0%")
+  assert.deepEqual(marked!.entries!.map(({ at, name }) => [marked!.dates[at], name]), [["2026-12-21", "편입 12.21"]])
+  assert.doesNotMatch(ask([entered], { now: long }).text, /편입/, "the updates have ended: nobody knows whether it is still held")
   // A share that is sold tonight stays on the list of the strongest: it is no share to buy.
   const sells = ask([{ ...top3, items: [named("모더나")], waiting: [{ ...share, rank: 7 }], trades: [{ market: "US" as const, day: "2026-12-28", lines: ["팔 종목: 엔비디아"], sell: ["NVDA"], buy: ["모더나"] }] }])
   assert.match(sells.text, /상위 3종목 전략이 미국 오늘 23:30 시가에 팔기로 한 종목입니다\. 지금 7위입니다\.$/)

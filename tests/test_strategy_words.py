@@ -1,10 +1,13 @@
 """What the site and the bot say about the followed strategies is what their files do."""
 
+import re
+
 from verdict import lake
 from verdict.backtest import allweather
 from verdict.factory import live
 from verdict.factory.followed import DUAL, FOLLOWED, TOP3
 from verdict.factory.spec import REWEIGHT
+from verdict.prices.indices import INDEX_FUNDS, KOSPI_TR_ETF
 from verdict.site.catalog import STRATEGIES
 from verdict.telegram import orders
 
@@ -42,5 +45,11 @@ def test_the_rule_of_dual_momentum():
 
 
 def test_the_evening_message_and_the_bot_share_their_sentences():
-    said = (WEB / "todo.ts").read_text(encoding="utf-8")
-    assert all(text in said for text in (orders.TRADED, orders.KEPT, orders.UNRANKED))
+    said = (WEB / "todo.ts").read_text(encoding="utf-8") + (WEB / "signals.ts").read_text(encoding="utf-8")
+    assert all(text in said for text in (orders.TRADED, orders.KEPT, orders.UNRANKED, orders.RETURN, orders.EARLY))
+
+
+def test_the_index_funds_are_those_the_returns_were_counted_on():
+    said = (WEB / "signals.ts").read_text(encoding="utf-8")
+    assert {index: name for index, name in re.findall(r'(\w+): "([^"]+)"', said[said.index("ETFS"):].split("}")[0])} == {"KOSPI": "KODEX 코스피TR", "SP500": INDEX_FUNDS["SP500"][0], "NASDAQ100": INDEX_FUNDS["NASDAQ100"][0]}
+    assert KOSPI_TR_ETF == "359210.KS" and set(orders.FUND) == set(INDEX_FUNDS)  # KODEX 코스피TR

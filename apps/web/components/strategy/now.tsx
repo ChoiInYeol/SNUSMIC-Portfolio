@@ -19,9 +19,11 @@ import { IndexGaps } from "./index-gaps"
 import { OrderSizer } from "./order-sizer"
 import { Quarters } from "./quarters"
 import { Ranking } from "./ranking"
+import { Returns } from "./returns"
 import { WaitingList } from "./waiting-list"
 
-export type NowProps = Pick<FollowedStrategy, "key" | "market" | "as_of" | "next" | "trades" | "trend"> & Pick<Ideas, "indices" | "usdkrw"> & { items: Candidate[]; waiting: Candidate[] }
+/** `published`: the close of its first published decision. */
+export type NowProps = Pick<FollowedStrategy, "key" | "market" | "as_of" | "next" | "trades" | "trend" | "signal" | "leaving" | "sold"> & Pick<Ideas, "indices" | "usdkrw"> & { items: Candidate[]; waiting: Candidate[]; published: string }
 
 /**
  * What a strategy holds, how many shares that is, and what comes next. Once the updates have ended, only what it held
@@ -39,6 +41,7 @@ export function Now({ strategy }: { strategy: NowProps }) {
         {slipped && <Notice icon={<IconAlertTriangle aria-hidden />}>{slipped}</Notice>}
         {trend && <WhereItStands trend={trend} indices={indices} items={items} asOf={as_of} now={now} />}
         <OrderSizer strategy={strategy} />
+        <Returns strategy={strategy} />
         {trend ? <NextByCountry trend={trend} items={items} waiting={waiting} asOf={as_of} /> : <Ranking strategy={strategy} at={at} />}
       </div>
     )}</Stages>

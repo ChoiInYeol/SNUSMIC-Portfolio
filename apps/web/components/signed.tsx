@@ -1,6 +1,6 @@
 import { cn } from "@workspace/ui/lib/utils"
 
-import { direction, pct, rounded } from "@/lib/format"
+import { direction, krwChange, pct, rounded } from "@/lib/format"
 
 // The sign is written out, so direction never depends on color alone.
 /** `points`: a difference of two returns, counted in %p. */
@@ -12,3 +12,6 @@ export function Signed({ value, digits = 1, points = false, className }: { value
     </span>
   )
 }
+
+/** The same for a sum of money. */
+export const SignedWon = ({ value }: { value: number }) => <span className={cn("tabular-nums", value > 0 ? "text-up" : value < 0 && "text-down")}>{krwChange(value)}</span>

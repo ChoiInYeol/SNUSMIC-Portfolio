@@ -180,20 +180,27 @@ export const RsHistorySchema = z.object({
   ...envelope, weeks: z.object({ KR: z.array(day), US: z.array(day) }), shares: z.record(z.string(), z.string().regex(/^(\d\d)+$/)),
 })
 
+const fund = z.enum(["KOSPI", "SP500", "NASDAQ100"]) // the index whose ETF a purchase is compared with
+/** A share asked for on the close of `day` and bought at the next open: at which price, and what that has made up to its sale or the last close (`last`, in its own currency), beside the ETF bought at the same open. In won, after costs. */
+const Bought = { day, entry_date: day.nullable(), price: num.positive().nullable(), return_pct: maybe, index: fund, index_pct: maybe }
+const Purchase = z.object({ market, ticker: z.string(), name: z.string(), status: z.enum(["waiting", "held", "sold"]), exit_date: day.nullable(), last: num.positive().nullable(), ...Bought })
+export type Purchase = z.infer<typeof Purchase>
 const IdeaRecord = z.object({
-  since: day.nullable(), scored: z.number().int(), avg_return_pct: maybe, avg_index_pct: maybe, beat: z.number().int(),
-  picks: z.array(z.object({
-    market, ticker: z.string(), name: z.string(), listed: day, status: z.enum(["waiting", "held", "sold"]),
-    entry_date: day.nullable(), exit_date: day.nullable(), return_pct: maybe, index_pct: maybe,
-  })),
+  since: day.nullable(), scored: z.number().int(), avg_return_pct: maybe, avg_index_pct: maybe, beat: z.number().int(), picks: z.array(Purchase),
 })
-export type IdeaRecord = z.infer<typeof IdeaRecord>
 const IdeaItem = z.object({
   market, ticker: z.string(), name: z.string(), price: num.positive(), quote_date: day, reason: z.string(), weight_pct: num.positive(), rs: rs.nullable(),
   rank: z.number().int().positive().nullable(), gain_pct: maybe, // its place in the strategy's own order and the mean return behind it; null for a fund, and for a share that no longer qualifies
   traded_krw: num.nullable(), // the middle day's trading value over 20 sessions
+  signal: z.object(Bought).nullable(), // its purchase, published or not: the first without a break since. Null for one that is not held
 })
 export type IdeaItem = z.infer<typeof IdeaItem>
+/** What following a strategy has made since the first of what it holds now was bought, up to the last close, and the ETFs of its indexes meanwhile. */
+const Earned = z.object({ day, entry_date: day, return_pct: num, indexes: z.array(z.object({ key: fund, return_pct: maybe })).length(2) })
+export type Earned = z.infer<typeof Earned>
+/** The shares sold within a year, each from its own purchase: how many, how many of them with a gain, the averages, and the last ones, the newest first. `day`: the first close that asked for one of them. */
+const Sold = z.object({ day: day.nullable(), scored: z.number().int(), won: z.number().int(), avg_return_pct: maybe, avg_index_pct: maybe, picks: z.array(Purchase) })
+export type Sold = z.infer<typeof Sold>
 
 const Close = z.object({ day, close: num.positive() })
 export type Close = z.infer<typeof Close>
@@ -223,6 +230,9 @@ const Followed = z.object({
   news: z.string().nullable(), // what a strategy's first evenings have to say
   trend: Trend.nullable(),
   items: z.array(IdeaItem).min(1), // with the trades done
+  signal: Earned.nullable(), // null until its first open, or without the price of a share it held
+  leaving: z.array(Purchase), // held until the next open
+  sold: Sold,
   waiting: z.array(IdeaItem), // the strongest not held, up to ten of each country it buys in; empty while the data for the ranks is missing
   evidence: z.object({ made: day, low: num }), // the day the rule was made, and the low end of what its yearly lead over its index may be
   record: IdeaRecord,

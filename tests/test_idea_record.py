@@ -7,16 +7,22 @@ import pandas as pd
 import pytest
 
 from verdict import lake
+from verdict.backtest import costs
 from verdict.factory.followed import DUAL, FOLLOWED, TOP3
 from verdict.portfolio import idea_record
 
 UTC = dt.timezone.utc
+BUY, SELL = 1 - costs.BASE.buy, 1 - costs.BASE.sell
 
 
 @pytest.fixture
 def prices(tmp_path, monkeypatch):
+    """Shares at 100 but for the days named, a dollar at 1,000 won, and funds of the indexes that end 2% higher."""
     monkeypatch.setattr(lake, "SILVER_PRICES", tmp_path)
     monkeypatch.setattr(lake, "GOLD_IDEAS_LOG", tmp_path / "ideas")
+    flat = pd.Series(100.0, index=pd.bdate_range("2026-08-03", "2026-12-30"))
+    monkeypatch.setattr(idea_record, "index_fund", lambda index: pd.DataFrame({"open": flat, "close": flat.where(flat.index < "2026-12-30", 102.0)}))
+    monkeypatch.setattr(idea_record, "load_usdkrw", lambda: flat * 10)
 
     def write(name, changes=None, last="2026-12-30"):
         days = pd.bdate_range("2026-08-03", last)
@@ -24,33 +30,40 @@ def prices(tmp_path, monkeypatch):
         for day, row in (changes or {}).items():
             frame.loc[day, list(row)] = list(row.values())
         frame.to_csv(tmp_path / f"{name}.csv", index_label="date")
-    for name in ("IDX_KOSPI", "IDX_US"):  # closes only, flat at 100 but for the last day
-        write(name, {"2026-12-30": {"close": 102.0}})
-        pd.read_csv(tmp_path / f"{name}.csv", index_col=0)[["close"]].to_csv(tmp_path / f"{name}.csv")
     return write
 
 
-def listed(day, at, *tickers):
-    return {"as_of": day, "recorded_at": at, "parts": {}, "shares": [{"market": "KR", "ticker": t, "name": t, "price": 1} for t in tickers]}
+def listed(day, at, *tickers, market="KR"):
+    return {"as_of": day, "recorded_at": at, "parts": {}, "shares": [{"market": market, "ticker": t, "name": t, "price": 1} for t in tickers]}
 
 
 def test_an_open_that_had_passed_is_never_used(prices):
     prices("KR_000001", {"2026-12-22": {"open": 50.0}, "2026-12-30": {"close": 110.0}})
     # Recorded at 12:25 in Seoul on the 22nd: that day's open is history.
-    (pick,) = idea_record.score([listed("2026-12-21", "2026-12-22T03:25:00+00:00", "000001")])["picks"]
-    assert pick["entry_date"] == "2026-12-23" and pick["status"] == "held"
-    assert pick["return_pct"] == pytest.approx((1.1 * 0.997 - 1) * 100, abs=0.01) and pick["index_pct"] == 2
+    (pick,) = idea_record.score(DUAL, [listed("2026-12-21", "2026-12-22T03:25:00+00:00", "000001")])["picks"]
+    assert (pick["day"], pick["entry_date"], pick["status"]) == ("2026-12-21", "2026-12-23", "held")
+    assert pick["return_pct"] == pytest.approx((1.1 * BUY - 1) * 100, abs=0.01) and pick["index_pct"] == 2
+
+
+def test_an_american_share_is_counted_in_won(prices, monkeypatch):
+    """Bought at the dollar of the day before, for the won's rate of a day is only known after New York has opened."""
+    prices("US_A", {"2026-12-30": {"close": 110.0}})
+    dollar = pd.Series({"2026-12-21": 1000.0, "2026-12-22": 1250.0, "2026-12-30": 1100.0}).rename(pd.Timestamp)
+    monkeypatch.setattr(idea_record, "load_usdkrw", lambda: dollar)
+    (pick,) = idea_record.score(TOP3, [listed("2026-12-21", "2026-12-22T09:40:00+00:00", "A", market="US")])["picks"]
+    assert pick["entry_date"] == "2026-12-22" and pick["return_pct"] == pytest.approx((1.1 * 1.1 * BUY - 1) * 100, abs=0.01)
+    assert pick["index_pct"] == pytest.approx((1.02 * 1.1 - 1) * 100, abs=0.01)  # its fund at the same open and the same dollar
 
 
 def test_a_share_is_sold_when_a_list_goes_without_it_and_may_return(prices):
     prices("KR_000001", {"2026-12-23": {"close": 80.0}, "2026-12-24": {"open": 120.0}})
     prices("KR_000002")
     evening = "T11:00:00+00:00"
-    out = idea_record.score([listed(d, d + evening, *shares) for d, shares in
-                             (("2026-12-21", ["000001"]), ("2026-12-22", ["000001"]), ("2026-12-23", ["000002"]), ("2026-12-28", ["000001", "000002"]))])
+    out = idea_record.score(DUAL, [listed(d, d + evening, *shares) for d, shares in
+                                   (("2026-12-21", ["000001"]), ("2026-12-22", ["000001"]), ("2026-12-23", ["000002"]), ("2026-12-28", ["000001", "000002"]))])
     again, other, first = out["picks"]
     assert (first["entry_date"], first["exit_date"], first["status"]) == ("2026-12-22", "2026-12-24", "sold")  # a fall alone sells nothing
-    assert first["return_pct"] == pytest.approx((1.2 * 0.997**2 - 1) * 100, abs=0.01)
+    assert first["return_pct"] == pytest.approx((1.2 * BUY * SELL - 1) * 100, abs=0.01) and first["index_pct"] == 0
     assert (other["ticker"], other["entry_date"], other["status"]) == ("000002", "2026-12-24", "held")
     assert again["entry_date"] == "2026-12-29" and (out["since"], out["scored"]) == ("2026-12-21", 3)
 
@@ -58,7 +71,7 @@ def test_a_share_is_sold_when_a_list_goes_without_it_and_may_return(prices):
 def test_a_share_told_after_a_holiday_waits_for_its_first_open(prices):
     """On Monday evening in Seoul New York's last bar is that of Christmas Eve: there is no open to buy at yet."""
     prices("KR_000001", last="2026-12-24")
-    out = idea_record.score([listed("2026-12-24", "2026-12-28T09:40:00+00:00", "000001")])
+    out = idea_record.score(DUAL, [listed("2026-12-24", "2026-12-28T09:40:00+00:00", "000001")])
     assert out["scored"] == 0 and [(p["status"], p["entry_date"]) for p in out["picks"]] == [("waiting", None)]
 
 
@@ -73,7 +86,7 @@ def test_what_stands_on_a_close_is_written_once(prices):
     (kept,) = idea_record.logs(DUAL)
     assert kept["recorded_at"].startswith("2026-12-21T09") and kept["parts"] == {0: parts[0], 5: parts[1]}
     assert kept["shares"] == [{"market": "US", "ticker": "A", "name": "A", "price": 1, "reason": "S&P 500"}]
-    assert idea_record.score([kept]) == {"since": "2026-12-21", "scored": 0, "avg_return_pct": None, "avg_index_pct": None, "beat": 0, "picks": []}
+    assert idea_record.score(DUAL, [kept]) == {"since": "2026-12-21", "scored": 0, "avg_return_pct": None, "avg_index_pct": None, "beat": 0, "picks": []}
     idea_record.keep(DUAL, day | {"as_of": "2026-12-18"}, parts, dt.datetime(2026, 12, 21, 12, tzinfo=UTC))
     assert idea_record.logs(DUAL) == [kept]  # on older prices nothing new is known
 

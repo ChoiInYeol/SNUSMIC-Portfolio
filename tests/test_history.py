@@ -11,7 +11,7 @@ from verdict import lake
 from verdict.backtest import allweather
 from verdict.factory import history, live, panel, study, track
 from verdict.factory.followed import DUAL, TOP3
-from verdict.portfolio.idea_record import decided
+from verdict.portfolio.idea_record import decided, standing
 from verdict.portfolio.universe import FUNDS
 from verdict.prices import indices
 from verdict.prices.calendars import is_trading_day
@@ -119,8 +119,8 @@ def test_three_shares_keep_their_weights_where_the_backtest_ends(world, monkeypa
     monkeypatch.setattr(history, "_on_yahoo", lambda shares, end: world(f"{end:%Y-%m-%d}")[1])
     world("2025-02-07")
     past = history.backtest(TOP3)
-    (part,) = past["parts"]
-    weeks = [record["parts"][0] for record in evenings(world("2025-02-07")[1], part["day"], past["parts"], one=TOP3)]
+    part = past["parts"][-1]
+    weeks = [record["parts"][0] for record in evenings(world("2025-02-07")[1], part["day"], [part], one=TOP3)]
     assert part["day"] < "2025-02-01" and weeks[-1]["day"] == "2025-02-07" and set(weeks[-1]["shares"]) == set(part["shares"])  # looked at again since, with the same answer
     _, quotes = world("2025-06-30")
     whole = history.backtest(TOP3)
@@ -133,13 +133,32 @@ def test_the_line_goes_on_where_the_backtest_ends(world):
     p, _ = world("2025-01-31")  # both indexes are down and the parts were made equal at new year
     past = history.backtest(DUAL)
     assert past["dates"][:2] == ["2024-06-30", "2024-07-01"] and past["values"][0] == 100 and past["dates"][-1] == "2025-01-31" and past["panel"] == p.id
-    assert [(part["after"], part["day"]) for part in past["parts"]] == [(0, "2025-01-31"), (5, "2025-01-08"), (10, "2025-01-15"), (15, "2025-01-22")]
+    stands = decided(history.decisions(past))
+    assert {after: part["day"] for after, part in stands.items()} == {0: "2025-01-31", 5: "2025-01-08", 10: "2025-01-15", 15: "2025-01-22"}
     _, quotes = world("2025-12-30")
     whole = history.backtest(DUAL)
     shown(pd.Series([100.0, 101.0], index=pd.to_datetime(["2024-06-30", "2024-07-01"])))  # the line of the rule before this one
-    line = history.line(DUAL, past, evenings(quotes, "2025-01-31", past["parts"]), quotes)
+    line = history.line(DUAL, past, evenings(quotes, "2025-01-31", [*stands.values()]), quotes)
     assert [f"{day:%Y-%m-%d}" for day in line.index] == whole["dates"]  # no session is lost, though the first evening comes later
     assert line.to_numpy() == pytest.approx(whole["values"], abs=0.03) and max(whole["values"][-200:]) > 1.1 * min(whole["values"][-200:])
+
+
+def test_the_decisions_kept_tell_when_each_share_of_the_last_year_was_bought(world, monkeypatch):
+    """A share's return counts from its own purchase, however long before."""
+    monkeypatch.setattr(history, "TOLD", pd.DateOffset(months=6))
+    world("2025-12-30")
+
+    def held(records) -> set[tuple]:
+        """Every share with the closes that asked for it and gave it up again."""
+        since, out = {}, set()
+        for record, now in standing(DUAL, records):
+            out |= {(share, since.pop(share), record["as_of"]) for share in since.keys() - now}
+            since |= {share: record["as_of"] for share in now - since.keys()}
+        return {(share, day, end) for share, day, end in out | {(share, day, "9999") for share, day in since.items()} if end > "2025-06-30"}
+    everything, kept = history.choices(DUAL), history.decisions(history.backtest(DUAL))
+    assert held(kept) == held(everything) and len(kept) < len(everything) - 10 and {"", "KR", "US"} == {share[:2] for share, *_ in held(kept)}
+    assert min(day for _, day, _ in held(kept)) == max(part["day"] for part in history.backtest(DUAL)["parts"][:4])  # no further back than the oldest needs
+    assert held(kept[8:]) != held(everything)
 
 
 def test_the_shares_held_at_the_end_are_the_engines(world):
@@ -170,7 +189,7 @@ def test_a_session_once_shown_keeps_its_value(world):
     assert history.line(DUAL, past, records, later).equals(second)  # the same evening again
 
 
-def test_a_new_backtest_is_refused_once_the_rule_has_been_followed(world, capsys):
+def test_a_backtest_that_changes_the_line_is_refused_once_the_rule_has_been_followed(world, capsys):
     world("2025-01-31")
     lake.GOLD_IDEAS_LOG.mkdir()
     TOP3.log.mkdir()
@@ -178,10 +197,12 @@ def test_a_new_backtest_is_refused_once_the_rule_has_been_followed(world, capsys
     (lake.GOLD_IDEAS_LOG / "2025-01-30.json").write_text(json.dumps(old), encoding="utf-8")
     (TOP3.log / "2025-01-30.json").write_text(json.dumps({**old, "decided": {"top3": []}, "lists": {"top3": []}}), encoding="utf-8")
     assert history.main(["dual"]) == 0 and history.past(DUAL)["made"] == DUAL.spec.doc["made"]
-    lake.GOLD_BACKTEST.unlink()
     (lake.GOLD_IDEAS_LOG / "2025-01-31.json").write_text(json.dumps({**old, "as_of": "2025-01-31", "decided": {"dual": []}, "lists": {"dual": []}}), encoding="utf-8")
-    assert history.main(["dual"]) == 1 and not lake.GOLD_BACKTEST.exists() and "goes on" in capsys.readouterr().out
-    assert history.main(["top3"]) == 1 and not TOP3.backtest.exists()
+    kept = history.past(DUAL)
+    lake.GOLD_BACKTEST.write_text(json.dumps({**kept, "parts": []}), encoding="utf-8")
+    assert history.main(["dual"]) == 0 and history.past(DUAL) == kept  # the decisions behind the same line may be written anew
+    world("2025-02-07")
+    assert history.main(["dual"]) == 1 and history.past(DUAL) == kept and "goes on" in capsys.readouterr().out
 
 
 def test_what_was_followed_stands_beside_its_two_indexes():
@@ -208,6 +229,14 @@ def test_what_was_told_after_an_open_is_bought_at_the_next_one(world):
     assert (on_time.index[0], late.index[0]) == (friday, monday) and on_time[friday] == late[monday] == 1
     assert on_time[tuesday] / on_time[monday] - 1 == pytest.approx((price[tuesday] / price[monday] - 1) / 3, abs=2e-3) and on_time[monday] != 1
     assert late[tuesday] < 1 and late[tuesday] == pytest.approx(1, abs=2e-3)  # the costs of that day's open alone
+
+
+def test_new_money_is_in_nothing_until_the_first_open(world):
+    """The account of what was published is in the funds on its first evening. A reader who begins is not: what they do until that open is not theirs."""
+    _, quotes = world("2025-06-30")
+    out = [{"as_of": "2025-06-13", "recorded_at": "2025-06-13T18:40:00+09:00", "parts": {after: {"after": after, "day": "2025-06-13", "shares": []} for after in DUAL.plan.after}, "shares": []}]
+    kept, new = track.follow(DUAL, out, quotes), track.follow(DUAL, out, quotes, new=True)
+    assert new.iloc[:2].tolist() == [1, 1] != kept.iloc[:2].tolist() and (kept / new).iloc[1:].to_numpy() == pytest.approx(kept.iloc[1])
 
 
 @pytest.fixture

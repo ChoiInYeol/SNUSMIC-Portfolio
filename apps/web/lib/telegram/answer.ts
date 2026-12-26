@@ -4,6 +4,7 @@ import { ideasData, largest, navData, oddsLines, strategiesData, universeData, t
 import type { History } from "@/lib/prices/contract"
 import { knownOf, latest } from "@/lib/prices/latest"
 import { history, UnknownSymbol } from "@/lib/prices/yahoo"
+import type { IdeaItem, Purchase } from "@/lib/schemas"
 import { sharePage } from "@/lib/share-page"
 import { shareOf } from "@/lib/universe"
 
@@ -14,7 +15,7 @@ import { indexOf, type Index } from "../search.ts"
 import { amountText, DEFAULT_CAPITAL } from "../sizing.ts"
 import { strategyPath } from "../strategies.ts"
 import { dueOf, phaseOf } from "../todo.ts"
-import { bookCards } from "./book.ts"
+import { bookCards, soldCard } from "./book.ts"
 import type { Card } from "./card.ts"
 import { oddsAnswer } from "./odds.ts"
 import { endedText, sheetCard, todayCard, unreadText, type Intent } from "./orders.ts"
@@ -59,9 +60,15 @@ async function pricesOf(ticker: string, symbol: string, since: Date): Promise<Hi
   }
 }
 
+/** What prices of today are needed for besides the shares: the indices they are compared with, and the won. */
+const besides = (items: IdeaItem[], leaving: Purchase[] = []) => [...new Set([...items.flatMap((i) => i.signal?.index ?? []), ...leaving.map((p) => p.index)]), "USDKRW"]
+
 async function portfolio(strategies: FollowedStrategy[], now: Date): Promise<Answer[]> {
-  const quotes = await pricesNow([...new Set(strategies.flatMap((s) => s.items.map((i) => i.ticker))), "USDKRW"])
-  return strategies.flatMap((s) => bookCards(s, navData, quotes, ideasData.usdkrw, now).map((card, i) => (i ? { card } : { card, press: [...choices(followed([s])), onSite(strategyPath(s.key))] })))
+  const held = strategies.flatMap((s) => s.items), leaving = strategies.flatMap((s) => s.leaving)
+  const quotes = await pricesNow([...new Set([...held, ...leaving].map((i) => i.ticker)), ...besides(held, leaving)])
+  const books: Answer[] = strategies.flatMap((s) => bookCards(s, navData, quotes, ideasData, now).map((card, i) => (i ? { card } : { card, press: [...choices(followed([s])), onSite(strategyPath(s.key))] })))
+  const card = soldCard(strategies)
+  return card ? [...books, { card, press: [strategies.map((s) => ({ text: `${s.short} 더 보기`, url: `${SITE}${strategyPath(s.key)}#returns` }))] }] : books
 }
 
 let index: Index | undefined
@@ -91,8 +98,10 @@ async function stock({ query, capital }: Intent, strategies: FollowedStrategy[],
     const about = { title: past.name ?? code, sub: `${code}, ${korean ? "국내" : "미국"}`, market: korean ? "KR" as const : "US" as const, index: false }
     return { card: priceCard(about, past, range, ["이 사이트가 다루지 않는 종목이라 시세만 보여 드립니다."], now), press: [periods(code)] }
   }
-  const page = sharePage(sought.ticker)!, past = page.share.symbol ? await pricesOf(sought.ticker, page.share.symbol, since) : null, known = past === "unknown" ? null : past
-  return { card: shareCard(page, known, { range, capital, strategies, usdkrw: ideasData.usdkrw, now }), press: [...(known ? [periods(sought.ticker)] : []), onSite(stockPath(sought.ticker))] }
+  const page = sharePage(sought.ticker)!, held = strategies.flatMap((s) => s.items.filter((i) => i.ticker === sought.ticker && i.signal))
+  const [past, others] = await Promise.all([page.share.symbol ? pricesOf(sought.ticker, page.share.symbol, since) : null, held.length ? pricesNow(besides(held)) : {}]), known = past === "unknown" ? null : past
+  const quotes = known ? { ...others, [sought.ticker]: { ...known, day: [] } } : {} // the return stands at the price the picture shows, or at the published close
+  return { card: shareCard(page, known, { range, capital, strategies, levels: ideasData, quotes, now }), press: [...(known ? [periods(sought.ticker)] : []), onSite(stockPath(sought.ticker))] }
 }
 
 /** The answer to a question, one entry a message; null for words that ask nothing of the site. */

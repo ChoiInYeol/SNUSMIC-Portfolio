@@ -29,6 +29,12 @@ export function krw(value: number | null | undefined): string {
   return abs >= 1e4 ? `${sign}${num(Math.round(abs / 1e4))}만원` : `${sign}${num(Math.round(abs))}원`
 }
 
+/** A gain or a loss: +957만원, -1,714만원. */
+export function krwChange(value: number): string {
+  const won = Math.round(value) || 0
+  return `${won > 0 ? "+" : ""}${krw(won)}`
+}
+
 export function ratio(value: number | null | undefined, digits = 2): string {
   return value == null ? DASH : `${value.toFixed(digits)}배`
 }

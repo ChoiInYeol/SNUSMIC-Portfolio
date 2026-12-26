@@ -40,7 +40,7 @@ def with_dividends(symbol: str) -> pd.Series:
 def fetch_yahoo_index(ticker: str, cache_name: str) -> pd.Series:
     """Daily closes of an index, a fund or the dollar, stored as IDX_{cache_name} and brought up to the last finished session."""
     key, market = f"IDX_{cache_name}", yahoo.market_of(ticker)
-    path, end = lake.SILVER_PRICES / f"{key}.csv", closed_bar_end(market)
+    path, end, columns = lake.SILVER_PRICES / f"{key}.csv", closed_bar_end(market), ["open", "close"] if (ticker, cache_name) in INDEX_FUNDS.values() else ["close"]
     stored = read_price_csv(path) if path.exists() else pd.DataFrame()
     stored = stored.loc[stored.index <= pd.Timestamp(end)] if len(stored) else stored
     held = {ticker: stored.index[-1].date()} if len(stored) else {}  # only the sessions after it are built from hours
@@ -50,11 +50,10 @@ def fetch_yahoo_index(ticker: str, cache_name: str) -> pd.Series:
         # A Korean holiday unknown to Yahoo repeats the close before, without volume. A real session may lack its volume too.
         return days[(days["volume"] > 0) | (days["close"] != days["close"].shift())] if market == "KR" else days
 
-    if stored.empty:
-        whole = ask(FIRST_DAY)
-        if whole.empty:
-            raise RuntimeError(f"Yahoo returned nothing for {ticker}")
-        stored = write_silver_prices(key, whole[["close"]], out_dir=lake.SILVER_PRICES)
+    if not set(columns) <= set(stored.columns) and len(whole := ask(FIRST_DAY)):  # nothing is stored, or a fund's closes alone
+        stored = write_silver_prices(key, whole[columns], out_dir=lake.SILVER_PRICES)
+    elif stored.empty:
+        raise RuntimeError(f"Yahoo returned nothing for {ticker}")
     elif stored.index[-1].date() < end:
         stored = topped_up(key, stored, FIRST_DAY, ask)
     known = pd.Series(KRX_CLOSES.get(cache_name, {}), dtype=float).rename(pd.Timestamp)
@@ -90,6 +89,8 @@ def load_nasdaq() -> pd.Series:
 # series that reinvest dividends. Regime filters and parking keep the price indices above.
 KOSPI_TR_ETF = "359210.KS"  # KODEX 코스피TR: tracks the KOSPI total-return index, listed 2020-07-21
 KOSPI_TR_LISTED_BY = dt.date(2020, 8, 1)
+# A fund to buy in place of each index, and its name in the store. Kept with its opens, for that is when a share is bought.
+INDEX_FUNDS = {"KOSPI": (KOSPI_TR_ETF, "KOSPI_TR"), "SP500": ("SPY", "SPY"), "NASDAQ100": ("QQQ", "QQQ")}
 # Before that: what KODEX 200 (069500) paid out, in % of its price on the day it went ex (Yahoo; nothing on record before
 # 2009). The KOSPI's own dividends are not published as a series; the 200 stand in for it.
 KOSPI_PAID = {
@@ -114,6 +115,13 @@ def load_kospi_total_return() -> pd.Series:
     before = before * [float((1 + paid[paid.index <= day] / 100).prod()) for day in before.index]
     anchor = float(price.loc[:etf.index[0]].iloc[-1]) * float((1 + paid / 100).prod())
     return pd.concat([before * (float(etf.iloc[0]) / anchor), etf]).sort_index()
+
+
+def index_fund(index: str) -> pd.DataFrame:
+    """Opens and closes of the fund that is bought in place of an index, dividends reinvested, in its own currency."""
+    ticker, name = INDEX_FUNDS[index]
+    fetch_yahoo_index(ticker, name)
+    return read_price_csv(lake.SILVER_PRICES / f"IDX_{name}.csv")
 
 
 def load_kosdaq150_fund() -> pd.Series:

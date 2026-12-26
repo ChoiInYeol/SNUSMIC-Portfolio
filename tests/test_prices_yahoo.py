@@ -159,11 +159,24 @@ def test_the_official_bar_replaces_the_built_one_and_a_held_day_is_not_built_aga
 
 
 def test_a_fund_that_paid_out_is_fetched_whole_again(vendor, monkeypatch):
-    pd.DataFrame({"close": [100.0, 101.0]}, index=[D18, D21]).to_csv(lake.SILVER_PRICES / "IDX_SPY.csv")
+    pd.DataFrame({"open": [99.0, 100.0], "close": [100.0, 101.0]}, index=[D18, D21]).to_csv(lake.SILVER_PRICES / "IDX_SPY.csv")
     monkeypatch.setattr(indices, "closed_bar_end", lambda market: D22.date())
     vendor.daily = {"SPY": {D18: 99.7, D21: 100.7, D22: 102}}  # 0.3% went ex on the 22nd
     assert indices.fetch_yahoo_index("SPY", "SPY").tolist() == [99.7, 100.7, 102]
     assert [start for _, start, _ in vendor.asked] == ["2026-12-18", "2007-01-01"]
+
+
+def test_the_opens_of_an_index_fund_are_asked_for_once(vendor, monkeypatch):
+    """Files of the time before 2026-12-26 hold its closes alone. Of an index itself nobody buys an open."""
+    for name in ("SPY", "US"):
+        pd.DataFrame({"close": [100.0, 101.0]}, index=[D18, D21]).to_csv(lake.SILVER_PRICES / f"IDX_{name}.csv")
+    monkeypatch.setattr(indices, "closed_bar_end", lambda market: D21.date())
+    assert indices.index_fund("SP500")["close"].tolist() == [100, 101]  # Yahoo does not answer: the closes that are held stay
+    vendor.daily = {"SPY": {D18: 100, D21: 101}}
+    vendor.asked.clear()
+    for _ in range(2):
+        assert indices.index_fund("SP500").columns.tolist() == ["open", "close"]
+    assert indices.load_sp500().tolist() == [100, 101] and [(symbols, start) for symbols, start, _ in vendor.asked] == [(("SPY",), "2007-01-01")]
 
 
 def test_a_held_korean_session_that_the_answer_lacks_fakes_no_corporate_action():

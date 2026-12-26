@@ -30,6 +30,11 @@ class Followed:
         return ("US",) if self.plan.universe == "US" else ("KR", "US")
 
     @property
+    def index(self) -> dict[str, str]:
+        """What the shares of each of these countries are compared with."""
+        return dict(zip(self.markets, self.against))
+
+    @property
     def log(self) -> Path:
         """What it decided each evening, {as_of}.json, never changed."""
         return lake.GOLD_IDEAS_LOG / self.folder

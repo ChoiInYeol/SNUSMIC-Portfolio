@@ -1,14 +1,15 @@
 import type { FollowedStrategy } from "@/lib/data"
 
-import { date, num, pct, price } from "../format.ts"
+import { date, direction, krwChange, num, pct, price } from "../format.ts"
 import { josa } from "../josa.ts"
 import { PLACE } from "../moments.ts"
 import { INSTRUMENTS } from "../prices/instruments.ts"
 import { RS_TEXT } from "../rotation.ts"
+import { dayBy, earnedText, elsewhere, grown } from "../signals.ts"
 import { amountText, groupsOf, holdsShares, holdsText, LIMITS, order, parseAmount, reasonOf, thin, weightText } from "../sizing.ts"
 import { KEYS, STRATEGIES } from "../strategies.ts"
 import { countsText, decidesText, dueOf, marketText, phaseOf, slippedText, todoOf, UNRANKED, warningOf } from "../todo.ts"
-import { LONG, urgentIn, type Block, type Card } from "./card.ts"
+import { change, LONG, urgentIn, type Block, type Card } from "./card.ts"
 
 /** `query`: the words that are no amount: a share, or what /odds is asked. */
 export type Intent = { command: string; capital: number | null; query: string; textOnly: boolean }
@@ -75,8 +76,10 @@ export function askedOf(s: FollowedStrategy, now: Date) {
     /** To be set off: what to do, market by market, then what is wrong. */
     urgent: [...todo, ...(warning ? [[warning]] : [])].map((lines): Block => ({ kind: "todo", lines })),
     trading: todo.length > 0,
-    holds: holds ? `${todo.length ? "매매 뒤 보유" : "보유"}: ${holds}` : null,
+    holds: holds ? `${todo.length ? "매매 후 보유" : "보유"}: ${holds}` : null,
     how: [...how, s.news].filter((line) => line !== null), next: decidesText(s, phase, now),
+    /** What it has made since the first of what it holds now came in. */
+    earned: earnedText(s),
   }
 }
 
@@ -85,14 +88,26 @@ export const todayCard = (strategies: FollowedStrategy[], now: Date): Card => ({
   title: "오늘 할 일", sub: "두 전략이 지금 사고파는 종목입니다.",
   caption: ["오늘 할 일", ...strategies.flatMap((s) => { const { state, urgent } = askedOf(s, now); return [`${s.name}: ${state}`, ...urgentIn(urgent)] })],
   blocks: strategies.flatMap((s): Block[] => {
-    const { phase, state, urgent, trading, holds, how, next } = askedOf(s, now), part: Block = { kind: "part", title: s.name, state, strong: trading }
+    const { phase, state, urgent, trading, holds, how, next, earned } = askedOf(s, now), part: Block = { kind: "part", title: s.name, state, strong: trading }
     if (phase === "ended") return [part, ...urgent, { kind: "text", lines: [lastText(s)] }]
-    return [part, ...urgent, ...(holds ? [{ kind: "text" as const, tone: "strong" as const, lines: [holds] }] : []), { kind: "text", lines: [...how, ...(next ? [next] : [])] }]
+    return [part, ...urgent, ...(holds ? [{ kind: "text" as const, tone: "strong" as const, lines: [holds] }] : []), { kind: "text", lines: [...how, ...(earned ? [earned] : []), ...(next ? [next] : [])] }]
   }),
 })
 
 const FEWEST = 5 // an average of fewer picks says nothing
 const WAITING = 5
+
+/** This much money in the strategy since the first of what it holds now came in, and kept elsewhere meanwhile. */
+function costBlock({ signal, as_of }: FollowedStrategy, capital: number): Block[] {
+  if (!signal) return []
+  return [{
+    kind: "table", title: `기회비용 (${amountText(capital)} 기준, ${dayBy(signal.entry_date, as_of)} 편입 이후)`, heads: ["", "수익률", "평가금액", "전략 대비"],
+    rows: [
+      { name: "전략", figures: [change(signal.return_pct), { text: amountText(grown(capital, signal.return_pct)) }, { text: "–" }] },
+      ...elsewhere(signal, capital).map(({ name, made, worth, against }) => ({ name: `${name} 보유 시`, figures: [change(made), { text: amountText(worth) }, { text: krwChange(against), way: direction(Math.round(against)) }] })),
+    ],
+  }]
+}
 
 /** What a strategy holds, as whole shares for this much money, with why and what comes next. `given`: the amount was named in the message. */
 export function sheetCard(capital: number, given: boolean, s: FollowedStrategy, usdkrw: number, now: Date): Card {
@@ -117,9 +132,10 @@ export function sheetCard(capital: number, given: boolean, s: FollowedStrategy, 
         })),
       })),
       { kind: "text", tone: "strong", lines: [`매수 금액 ${num(spent)}원, 남는 금액 ${num(capital - spent)}원`] },
+      ...costBlock(s, capital),
       { kind: "text", tone: "quiet", lines: [
         `${countsText(dueOf(s.trades, now).length > 0, phase)} ${date(s.as_of)} 종가로 셌고 손절가는 없습니다.`,
-        ...(r.scored < FEWEST ? [] : [`${date(r.since)}부터 산 ${r.scored}종목의 평균 수익률 ${pct(r.avg_return_pct)}, 같은 기간 지수 ${pct(r.avg_index_pct)}`]),
+        ...(r.scored < FEWEST ? [] : [`${date(r.since)}부터 편입한 ${r.scored}종목의 평균 수익률 ${pct(r.avg_return_pct)}, 벤치마크 ${pct(r.avg_index_pct)}`]),
         ...(waiting.length ? coming : [UNRANKED]),
         ...(trend && !dense && items.some((i) => i.rs !== null) ? [RS_TEXT] : []),
       ] },

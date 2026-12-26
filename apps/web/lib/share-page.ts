@@ -3,6 +3,7 @@ import "server-only"
 import { clubLabel, industryOf, marketData, reportsData, rsHistoryData, sectorOf, sectorsData, shareOf, stockOf, stocksData, strategiesData } from "@/lib/data"
 import { compareReports, DEFAULT_SORT } from "@/lib/report-rows"
 import { isFund } from "@/lib/search"
+import { entryOf, entryText } from "@/lib/signals"
 import { weightText } from "@/lib/sizing"
 import { placesOf } from "@/lib/standing"
 import { strategyPath } from "@/lib/strategies"
@@ -22,10 +23,11 @@ export function sharePage(ticker: string) {
   const strategies = strategiesData.flatMap((s) => {
     const standing = standingOf(s, ticker)
     if (!standing) return []
-    const { state, item } = standing, place = `지금 ${item?.rank}위`
+    const { state, item } = standing, place = `지금 ${item?.rank}위`, entry = item && entryOf(item)
     return {
       key: s.key, href: strategyPath(s.key), as_of: s.as_of, item, state: { sell: "매도 예정", buy: "매수 예정", held: "전략 보유", next: s.trend ? "매수 대기" : place, listed: place }[state],
-      text: standingText(s, standing, null) + (item && (state === "buy" || state === "held") ? ` 비중은 ${weightText(item.weight_pct)}입니다.` : ""),
+      text: `${standingText(s, standing, null)}${item && (state === "buy" || state === "held") ? ` 비중은 ${weightText(item.weight_pct)}입니다.` : ""}`,
+      entry: entry ? entryText(entry, s) : null,
     }
   })
   const priced = strategies.find((s) => s.item)?.item, sector = sectorOf(market, share.industry), history = rsHistoryData.shares[ticker]

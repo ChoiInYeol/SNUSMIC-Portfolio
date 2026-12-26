@@ -62,7 +62,7 @@ test("counts are for the whole holding while there is a trade, and for a first p
   assert.match(countsText(false, "overdue"), /바뀔 수 있습니다\.$/)
 })
 
-const row = (ticker: string, rank: number | null, over: Partial<IdeaItem> = {}): IdeaItem => ({ market: "US", ticker, name: ticker, price: 1, quote_date: "2026-12-24", reason: "S&P 500", weight_pct: 33.33, rs: 90, rank, gain_pct: 50, traded_krw: null, ...over })
+const row = (ticker: string, rank: number | null, over: Partial<IdeaItem> = {}): IdeaItem => ({ market: "US", ticker, name: ticker, price: 1, quote_date: "2026-12-24", reason: "S&P 500", weight_pct: 33.33, rs: 90, rank, gain_pct: 50, traded_krw: null, signal: null, ...over })
 const trend: Trend = { average: 100, parts: [], markets: [{ market: "KR", index: "KOSPI", up: false, gap: -12.5, as_of: "2026-12-28" }, { market: "US", index: "SP500", up: true, gap: 3.2, as_of: "2026-12-24" }] }
 
 test("a strategy that goes by rank warns of a share that would be sold, but not while there are no ranks", () => {

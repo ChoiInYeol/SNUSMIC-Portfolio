@@ -53,7 +53,7 @@ export function ShareHead({ page }: { page: SharePage }) {
           {strategies.map((s) => (
             <li key={s.key} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <Link href={s.href} className="tap-area shrink-0 rounded-md bg-accent px-2 py-1 font-semibold text-accent-foreground underline-offset-4 hover:underline">{s.state}</Link>
-              <span>{s.text} {date(s.as_of)} 기준</span>
+              <span className="text-pretty">{s.text} {date(s.as_of)} 기준{s.entry && <span className="block text-muted-foreground">{s.entry}</span>}</span>
             </li>
           ))}
         </ul>

@@ -1,10 +1,12 @@
-import type { Direction } from "../format.ts"
+import { direction, pct, rounded, type Direction } from "../format.ts"
 
 /**
  * An answer of the bot, described once: image.tsx makes a picture of it, and `wordsOf` says the same in text, for a reader
  * who asks for text and for when no picture can be drawn or sent.
  */
 export type Figure = { text: string; /** Red for up, blue for down; plain without it. */ way?: Direction | undefined; /** Small, under it. */ note?: string | undefined }
+/** A change in %, in its colour. */
+export const change = (value: number | null | undefined, digits = 1): Figure => ({ text: pct(value, digits), way: value == null ? undefined : direction(rounded(value, digits)) })
 export type Row = { name: string; note?: string | undefined; figures: Figure[] }
 /** More holdings than this make a picture too high to be read on a phone, unless their tables are dense. */
 export const LONG = 8
@@ -21,6 +23,8 @@ export type Chart = {
   /** Reports of the clubs, by the index of their day, and the prices they expected. */
   reports?: { at: number; name: string }[]
   targets?: { from: number; to: number; price: number }[]
+  /** The day the share came into a strategy's portfolio, in that strategy's colour. */
+  entries?: { at: number; name: string; color: string }[]
   /** How the axis writes a value; `digits`: how many decimals its steps need. */
   write: (value: number, digits: number) => string
 }

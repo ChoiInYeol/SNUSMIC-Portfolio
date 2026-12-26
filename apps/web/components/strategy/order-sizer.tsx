@@ -6,11 +6,12 @@ import { LiveStamps, useFreshQuotes } from "@/components/live/live"
 import { Stages } from "@/components/live/stages"
 import { Trades } from "@/components/today/trades"
 import { crowded } from "@/lib/book"
+import { useCapital } from "@/lib/capital"
 import { num } from "@/lib/format"
 import { monthDay } from "@/lib/moments"
 import { useRemembered } from "@/lib/remember"
 import { RS_TEXT } from "@/lib/rotation"
-import { amountText, DEFAULT_CAPITAL, parseAmount, sized } from "@/lib/sizing"
+import { amountText, sized } from "@/lib/sizing"
 import { closingsOf, countsText, dueOf, phaseOf, turnsOf } from "@/lib/todo"
 
 import { AmountInput } from "./amount-input"
@@ -20,11 +21,10 @@ import { OrderTable } from "./order-table"
 
 const BASES = { now: "현재가", close: "종가" } as const
 
-/** Whole shares of what a strategy holds, for the amount the reader puts into that one. The amount given for one strategy is the first offered for the other. */
+/** Whole shares of what a strategy holds, for the amount the reader puts into that one. */
 export function OrderSizer({ strategy }: { strategy: NowProps }) {
   const { key, as_of, trades, trend, items, usdkrw } = strategy, byRank = !trend
-  const [any, keepAny] = useRemembered("va:capital", String(DEFAULT_CAPITAL)), [kept, keep] = useRemembered(`va:capital:${key}`, any), capital = parseAmount(`${kept}원`) ?? DEFAULT_CAPITAL
-  const [basis, setBasis] = useRemembered("va:basis", "now"), at = basis === "close" ? "close" : "now"
+  const [capital, setCapital] = useCapital(key), [basis, setBasis] = useRemembered("va:basis", "now"), at = basis === "close" ? "close" : "now"
   const quotes = useFreshQuotes([...items.map((i) => i.ticker), "USDKRW"])
   const abroad = items.some((i) => i.market === "US"), rate = (at === "now" && quotes.USDKRW?.price) || usdkrw
   const rows = sized(items, capital, usdkrw, quotes, at), spent = rows.reduce((sum, r) => sum + r.cost_krw, 0), one = crowded(items)
@@ -38,7 +38,7 @@ export function OrderSizer({ strategy }: { strategy: NowProps }) {
         </div>
         <Stages turns={closingsOf(trades)} className="empty:hidden">{(at, now) => <Trades trades={trades} at={at} now={now} />}</Stages>
         <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-          <AmountInput id="capital" label="이 전략에 넣을 돈" value={capital} onValue={(won) => { keep(String(won)); keepAny(String(won)) }} />
+          <AmountInput id="capital" label="이 전략에 넣을 돈" value={capital} onValue={setCapital} />
           <div className="flex flex-col gap-1.5">
             <span id="basis-label" className="text-xs text-muted-foreground">계산에 쓸 가격</span>
             <SegmentedControl aria-labelledby="basis-label" value={at} onValueChange={(value) => value && setBasis(String(value))}>

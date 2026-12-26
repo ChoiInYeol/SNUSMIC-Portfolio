@@ -24,15 +24,17 @@ from verdict.prices.calendars import is_trading_day, market_open
 from verdict.prices.indices import load_usdkrw
 
 
-def follow(one: Followed, records: list[dict], quotes: Quotes) -> pd.Series:
+def follow(one: Followed, records: list[dict], quotes: Quotes, new: bool = False) -> pd.Series:
     """What 1 has been worth each day since the evening of the first of `records` (portfolio/idea_record.py). It starts outside shares, in
-    equal parts, and each part buys what is recorded for it at the next open."""
+    equal parts, and each part buys what is recorded for it at the next open. `new`: with money that is in nothing until that open."""
     plan, days, shape = one.plan, quotes.days, quotes.won.shape
     at, idle, zero = {share: j for j, share in enumerate(quotes.shares)}, outside(plan, days), np.zeros(shape)
     evening = [_evening(record, days, one.markets) for record in records]
     first, runs = evening[0] + 1, []
     if first == len(days):  # its first evening: no session has followed yet
         return pd.Series([1.0], index=days[-1:])
+    if new:
+        idle = np.where(np.arange(len(days)) == first, 0.0, idle)
     for after in plan.after:
         decides, chosen, stands = np.zeros(len(days), bool), np.full(shape, np.nan), None
         for t, record in zip(evening, records):

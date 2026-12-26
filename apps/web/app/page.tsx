@@ -14,8 +14,8 @@ export default function Home() {
       <Today
         usdkrw={ideasData.usdkrw}
         strategies={strategiesData.map((s) => {
-          const { key, name, market, as_of, next, trades, news, trend } = s
-          return { key, name, market, as_of, next, trades, news, trend, slipped: slippedText(s), holdings: s.items.map(candidateOf).map(({ market, ticker, name, price, weight_pct, rs }) => ({ market, ticker, name, price, weight_pct, rs })) }
+          const { key, name, market, as_of, next, trades, news, trend, signal } = s
+          return { key, name, market, as_of, next, trades, news, trend, signal, slipped: slippedText(s), holdings: s.items.map(candidateOf).map(({ market, ticker, name, price, weight_pct, rs }) => ({ market, ticker, name, price, weight_pct, rs })) }
         })}
       />
       <VerdictWall

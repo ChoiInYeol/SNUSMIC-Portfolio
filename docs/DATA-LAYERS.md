@@ -27,7 +27,7 @@ data/silver/
   reports/markdown/{school}/*.md       전사본
   reports/parsed.csv, parse_issues.csv 리포트마다 한 행, 읽다가 생긴 문제
   reports/first_seen.json              리포트를 처음 받은 날
-  prices/{KR|US|IDX}_{코드}.csv *      일봉
+  prices/{KR|US|IDX}_{코드}.csv *      일봉. 지수(IDX)는 종가만, 벤치마크로 쓰는 QQQ, SPY, KODEX 코스피TR은 시가도 있다
   reference/corrections.json           사람이 원문과 대조한 교정
   reference/kr_boards.json             코스피인지 코스닥인지. 시세 배치가 쓰고 export가 읽는다
   reference/kr_name_ticker.json        종목명으로 찾은 코드
@@ -37,9 +37,9 @@ data/silver/
 data/gold/
   reports/performance.csv, .json       리포트마다 한 행의 성적. stats.json은 발간 시점의 특징과 1년 뒤 성과
   strategy/nav.json, benchmarks.csv    두 전략과 지수의 일별 값
-  strategy/backtest.json, backtest-top3.json  2020년부터의 백테스트. 전략을 더할 때 한 번만 만든다 (STRATEGY.md)
+  strategy/backtest.json, backtest-top3.json  2020년부터의 백테스트와 마지막 1년의 판단. 전략을 더할 때 한 번만 만든다 (STRATEGY.md)
   signals/{날짜}.json                  2026-12-24까지 공개한 예전 전략의 신호. 다시 쓰지 않는다
-  portfolio/ideas.json                 두 전략이 지금 보유할 것과 사고팔 것
+  portfolio/ideas.json                 두 전략이 지금 보유할 것과 사고팔 것, 편입하고 편출한 종목의 수익률
   portfolio/ideas/{날짜}, ideas/top3/{날짜}  그날의 판단(듀얼 모멘텀, 상위 3종목). 다시 쓰지 않고, 같은 종가로 다시 판단하면 {날짜}_2에 쓴다
   market/rs.json, history.json         종목과 업종의 RS와 순위, 3년의 주별 이력
   market/strengths.json                다른 종목의 RS를 매길 때 견주는 값

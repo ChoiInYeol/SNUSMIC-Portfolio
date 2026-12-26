@@ -32,6 +32,19 @@ td b{white-space:nowrap}
 .num{text-align:right;white-space:nowrap}
 td small{display:block;color:#5f6673;font-size:14px;margin-top:2px}
 .muted{color:#5f6673}
+.facts{display:grid;grid-template-columns:repeat(5,1fr);gap:0 10px;margin:12px 0}
+.facts dt{font-size:14px;color:#5f6673;height:20px}
+.facts dd{margin:0;font-size:19px}
+.facts small{display:block;color:#5f6673;font-size:13px}
+h3{font-size:18px;font-weight:700;margin-top:18px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:start;font-size:16px}
+.pair table{margin:6px 0}
+.pair th,.pair td{padding:0 0 5px}
+.pair td{padding-top:5px}
+.pair .num{padding-left:14px}
+.pair td:first-child{width:100%%;max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up{color:#cc2827}
+.down{color:#1d60bc}
 footer{margin-top:20px;color:#5f6673;font-size:14px}
 """ % WIDTH
 

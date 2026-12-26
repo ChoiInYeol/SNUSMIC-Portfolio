@@ -111,7 +111,7 @@ test("the portfolio shows what each strategy holds at the latest price, with a b
   assert.deepEqual(first.buttons.slice(0, 3).map((b) => b.callback_data).sort(), strategies.top3!.items.map((i) => `/stock ${i.ticker}`).slice(0, 3).sort())
   assert.equal(first.buttons.at(-1)!.url, "https://verdict-archive.vercel.app/strategy/top3")
   const words = (await ask("/portfolio 텍스트")).sent.map((m) => m.text).join("\n")
-  assert.match(words, /최근 1년 수익률: 상위 3종목[^]*비중 [\d.]+%, 현재가 \$999\.00, 하루 \+11\.0%/)
+  assert.match(words, /최근 1년 수익률: 상위 3종목[^]*비중 [\d.]+%, [^\n]*현재가 \$999\.00 \(하루 \+11\.0%\), 현재 수익률 [+–\d-]/)
   // Without prices it stands on the published closes, and says so.
   const silent = await ask("/portfolio 텍스트", { priced: false })
   assert.ok(silent.status === 200 && silent.sent[0]!.text.includes("지금 시세를 받지 못해"), silent.sent[0]!.text)

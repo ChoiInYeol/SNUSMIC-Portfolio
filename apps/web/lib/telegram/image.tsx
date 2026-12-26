@@ -83,11 +83,19 @@ function facts(list: (Figure & { label: string })[], inline: boolean) {
   )
 }
 
-/** Each figure's column is as wide as its longest entry, and the names have the rest. */
+/** Cut to a width by hand: the "…" that Satori sets stands half behind the edge. */
+function cut(text: string, size: number, width: number) {
+  let kept = text
+  while (kept && widthOf(kept === text ? text : `${kept}가`, size) > width) kept = kept.slice(0, -1)
+  return kept === text ? text : `${kept.trimEnd()}…`
+}
+
+/** Each figure's column is as wide as its longest entry, and the names have the rest. The first figure leads where none has a colour. */
 function table(title: string | undefined, heads: string[], rows: Row[], dense: boolean) {
+  const plain = !rows.some((r) => r.figures.some((f) => f.way))
   const noted = !dense && rows.some((r) => r.note ?? r.figures.some((f) => f.note)), height = dense ? 50 : noted ? 92 : 66, size = dense ? 26 : BODY, small = SMALL - 1
-  const gap = 40, width = dense ? (ROOM - gap) / 2 : ROOM, half = dense ? Math.ceil(rows.length / 2) : rows.length
-  const widths = heads.slice(1).map((head, k) => (dense ? 14 : 28) + Math.max(widthOf(head, small), ...rows.map(({ figures }) => Math.max(widthOf(figures[k]?.text ?? "", size), noted ? widthOf(figures[k]?.note ?? "", small) : 0)))), rest = width - widths.reduce((sum, w) => sum + w, 0)
+  const gap = 40, width = dense ? (ROOM - gap) / 2 : ROOM, half = dense ? Math.ceil(rows.length / 2) : rows.length, apart = dense ? 14 : 28
+  const widths = heads.slice(1).map((head, k) => apart + Math.max(widthOf(head, small), ...rows.map(({ figures }) => Math.max(widthOf(figures[k]?.text ?? "", size), noted ? widthOf(figures[k]?.note ?? "", small) : 0)))), rest = width - widths.reduce((sum, w) => sum + w, 0), room = rest + 0.6 * apart
   const part = (rows: Row[]) => (
     <div style={column({ width })}>
       <div style={flex({ width, height: 42, alignItems: "center", fontSize: small, color: QUIET, borderBottom: `2px solid ${INK}` })}>
@@ -96,12 +104,12 @@ function table(title: string | undefined, heads: string[], rows: Row[], dense: b
       {rows.map(({ name, note, figures }, i) => (
         <div key={i} style={flex({ width, height, alignItems: "center", borderBottom: i === rows.length - 1 ? "none" : `1px solid ${RULE}` })}>
           <div style={column({ width: rest })}>
-            <span style={{ width: rest, fontSize: size, fontWeight: 700, ...ONE_LINE }}>{name}</span>
-            {noted && note && <span style={{ width: rest, fontSize: small, color: QUIET, ...ONE_LINE }}>{note}</span>}
+            <span style={{ width: rest, fontSize: size, fontWeight: 700, whiteSpace: "nowrap" }}>{cut(name, size, room)}</span>
+            {noted && note && <span style={{ width: rest, fontSize: small, color: QUIET, whiteSpace: "nowrap" }}>{cut(note, small, room)}</span>}
           </div>
           {widths.map((w, k) => (
             <div key={k} style={column({ width: w, alignItems: "flex-end" })}>
-              <span style={{ fontSize: size, fontWeight: k === 0 || figures[k]?.way ? 700 : 400, color: colorOf(figures[k]?.way), whiteSpace: "nowrap" }}>{figures[k]?.text ?? ""}</span>
+              <span style={{ fontSize: size, fontWeight: figures[k]?.way || (plain && k === 0) ? 700 : 400, color: colorOf(figures[k]?.way), whiteSpace: "nowrap" }}>{figures[k]?.text ?? ""}</span>
               {noted && figures[k]?.note && <span style={{ fontSize: small, color: QUIET, whiteSpace: "nowrap" }}>{figures[k].note}</span>}
             </div>
           ))}
@@ -138,14 +146,14 @@ function bars(list: Bar[]) {
 const PLOT = { width: ROOM - 112, height: 360 } // the rest of the width is the axis
 const PILL = 30
 
-/** Candles or lines over time with their values at the right, and reports as small tags under their day. */
-function chart({ title, dates, lines, candles, reports = [], targets: expected = [], write }: Chart) {
+/** Candles or lines over time with their values at the right, reports as small tags under their day and the entry into a portfolio as a flag above its own. */
+function chart({ title, dates, lines, candles, reports = [], targets: expected = [], entries = [], write }: Chart) {
   const { width, height } = PLOT, step = width / dates.length, x = (i: number) => (i + 0.5) * step
   const seen = [...(candles ? [...candles.high, ...candles.low] : []), ...lines.flatMap((line) => line.values)].filter((v) => v !== null)
   let low = Math.min(...seen), high = Math.max(...seen)
   const reach = 0.6 * (high - low), targets = expected.filter((t) => t.price < high + reach && t.price > low - reach) // a target far away would flatten the price
   low = Math.min(low, ...targets.map((t) => t.price)); high = Math.max(high, ...targets.map((t) => t.price))
-  const pad = 0.05 * (high - low || Math.abs(high) || 1), floor = Math.max(low - pad * (reports.length ? 2.6 : 1), candles ? 0 : -Infinity), top = high + pad
+  const pad = 0.05 * (high - low || Math.abs(high) || 1), floor = Math.max(low - pad * (reports.length ? 2.6 : 1), candles ? 0 : -Infinity), top = high + pad * (entries.length ? 2.6 : 1)
   const y = (value: number) => height * (1 - (value - floor) / (top - floor)), at = (i: number, value: number) => `${x(i).toFixed(1)},${y(value).toFixed(1)}`
   const drawn = (values: (number | null)[]) => values.reduce<string>((d, value, i) => (value === null ? d : `${d}${i && values[i - 1] !== null && d ? "L" : "M"}${at(i, value)}`), "")
   const body = Math.max(1, step * 0.62), side = (up: boolean) => {
@@ -160,6 +168,12 @@ function chart({ title, dates, lines, candles, reports = [], targets: expected =
     const group = reports.slice(first, last + 1), middle = (x(group[0]!.at) + x(group.at(-1)!.at)) / 2, span = candles?.low.slice(Math.max(0, group[0]!.at - 9), group.at(-1)!.at + 10) ?? []
     return { text: group.length > 1 ? `${group.length}건` : group[0]!.name, x: middle, y: Math.min(y(Math.min(...span)) + 12, height - PILL - 2) }
   })
+  const flags: { name: string; color: string; x: number; left: number; wide: number; top: number; to: number }[] = []
+  for (const { at: i, name, color } of entries) {
+    const wide = 18 + widthOf(name, 21), left = Math.min(Math.max(x(i) - wide / 2, 0), width - wide), under = candles?.high.slice(Math.max(0, Math.floor(left / step)), Math.ceil((left + wide) / step)) ?? []
+    const above = Math.max(y(Math.max(...under)) - PILL - 14, 0), meets = flags.some((f) => left < f.left + f.wide && f.left < left + wide && Math.abs(f.top - above) < PILL)
+    flags.push({ name, color, x: x(i), left, wide, top: !meets ? above : above >= PILL + 4 ? above - PILL - 4 : above + PILL + 4, to: y(candles?.high[i] ?? low) - 3 })
+  }
   const said = (name: string, tag: boolean) => ({ name, color: "--highlight-foreground", dashed: true, last: null, tag })
   const legend = [...lines.map((line) => ({ ...line, tag: false })), ...(tags.length ? [said("학회 리포트", true)] : []), ...(targets.length ? [said("목표가", false)] : [])]
   return (
@@ -180,10 +194,12 @@ function chart({ title, dates, lines, candles, reports = [], targets: expected =
           {targets.map((t, i) => <path key={i} d={`M${x(t.from).toFixed(1)},${y(t.price).toFixed(1)}H${x(t.to).toFixed(1)}`} stroke={c("--highlight-foreground")} strokeWidth={2.5} strokeDasharray="9 7" />)}
           {candles && [true, false].map((up) => { const { wicks, bodies } = side(up), color = c(up ? "--up" : "--down"); return <g key={String(up)}><path d={wicks} stroke={color} strokeWidth={Math.max(1, step * 0.16)} /><path d={bodies} fill={color} /></g> })}
           {lines.map((line) => <path key={line.name} d={drawn(line.values)} fill="none" stroke={c(line.color)} strokeWidth={candles ? 3 : 4} strokeLinejoin="round" strokeDasharray={line.dashed ? "10 7" : undefined} />)}
+          {flags.map((flag, i) => <path key={i} d={`M${flag.x.toFixed(1)},${flag.top + PILL}V${Math.max(flag.to, flag.top + PILL).toFixed(1)}`} stroke={c(flag.color)} strokeWidth={3} />)}
         </svg>
         {steps.filter((value) => !candles || Math.abs(y(value) - y(candles.close.at(-1)!)) > PILL + 2).map((value) => <span key={value} style={{ position: "absolute", left: width + 14, top: y(value) - 16, fontSize: SMALL - 1, lineHeight: "32px", color: QUIET }}>{write(value, digits)}</span>)}
         {candles && <div style={flex({ position: "absolute", left: width + 6, top: y(candles.close.at(-1)!) - PILL / 2, height: PILL, padding: "0 8px", alignItems: "center", borderRadius: 6, fontSize: SMALL - 1, fontWeight: 700, background: INK, color: PAPER })}>{candles.now}</div>}
         {times.map(({ at: i, text }) => <span key={i} style={{ position: "absolute", left: Math.min(x(i), width - 60), top: height + 6, fontSize: SMALL - 1, color: QUIET }}>{text}</span>)}
+        {flags.map(({ name, color, left, wide, top }) => <div key={name} style={flex({ position: "absolute", left, top, width: wide, height: PILL, alignItems: "center", justifyContent: "center", borderRadius: 6, fontSize: 21, fontWeight: 700, background: c(color), color: PAPER })}>{name}</div>)}
         {tags.map((tag, i) => {
           const wide = 18 + widthOf(tag.text, 21)
           return <div key={i} style={flex({ position: "absolute", left: Math.min(Math.max(tag.x - wide / 2, 0), width - wide), top: tag.y, width: wide, height: PILL, alignItems: "center", justifyContent: "center", borderRadius: 6, fontSize: 21, fontWeight: 700, background: c("--highlight"), color: c("--highlight-foreground"), border: `1px solid ${c("--highlight-foreground")}` })}>{tag.text}</div>

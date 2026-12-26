@@ -10,10 +10,12 @@ import { Signed } from "@/components/signed"
 import { StockName } from "@/components/stock/stock-name"
 import { bookNow, type Holding } from "@/lib/book"
 import type { FollowedStrategy } from "@/lib/data"
-import { date } from "@/lib/format"
+import { date, pct } from "@/lib/format"
 import { gapNow, leaning } from "@/lib/gap"
 import { dayText, dayWord, eveningOf, monthDay } from "@/lib/moments"
 import { sessionAfter } from "@/lib/prices/session"
+import type { Earned } from "@/lib/schemas"
+import { dayBy, fundOf } from "@/lib/signals"
 import { holdsShares, holdsText, weightText } from "@/lib/sizing"
 import { strategyPath } from "@/lib/strategies"
 import { dueOf, marketText, phaseOf, turnsOf, warningOf } from "@/lib/todo"
@@ -23,7 +25,9 @@ import { Notice, Trades } from "./trades"
 const LINK = "tap-area font-medium text-primary underline-offset-4 hover:underline"
 const FEW = 5 // so many shares are named one by one
 
-export type Evening = Pick<FollowedStrategy, "key" | "name" | "market" | "as_of" | "next" | "trades" | "news" | "trend"> & { slipped: string | null; holdings: (Holding & { name: string; rs: number | null })[] }
+export type Evening = Pick<FollowedStrategy, "key" | "name" | "market" | "as_of" | "next" | "trades" | "news" | "trend"> & {
+  slipped: string | null; holdings: (Holding & { name: string; rs: number | null })[]; signal: Earned | null
+}
 
 /** What each strategy asks for today, one beside the other in the same order, so that nothing is overlooked. */
 export function Today({ strategies, usdkrw }: { strategies: Evening[]; usdkrw: number }) {
@@ -42,7 +46,7 @@ export function Today({ strategies, usdkrw }: { strategies: Evening[]; usdkrw: n
 
 /** The decision is the last evening's and stays; only what is measured against it moves. */
 function Card({ strategy, usdkrw }: { strategy: Evening; usdkrw: number }) {
-  const { key, name, market, as_of, next, trades, news, trend, slipped, holdings } = strategy, evening = eveningOf(market, next)
+  const { key, name, market, as_of, next, trades, news, trend, slipped, holdings, signal } = strategy, evening = eveningOf(market, next)
   const quotes = useFreshQuotes([...holdings.map((h) => h.ticker), ...(trend?.markets.map((m) => m.index) ?? []), "USDKRW"]), moved = bookNow(holdings, quotes, usdkrw)?.today
   const deciding = next !== sessionAfter(market, as_of) ? 0 : trend ? trend.parts.filter((p) => p.next === next).length : 1
 
@@ -64,7 +68,7 @@ function Card({ strategy, usdkrw }: { strategy: Evening; usdkrw: number }) {
           <Trades trades={trades} at={at} now={now} />
           {warning && <Notice icon={<IconAlertTriangle aria-hidden />}>{warning}</Notice>}
           {holdings.length <= FEW && holdings.every((h) => h.rs !== null) ? (
-            <ul aria-label={due ? "매매 뒤 보유할 종목" : "보유 종목"} className="divide-y border-y text-sm">
+            <ul aria-label={due ? "매매 후 보유할 종목" : "보유 종목"} className="divide-y border-y text-sm">
               {holdings.map((h) => (
                 <li key={h.ticker} className="grid grid-cols-[minmax(0,1fr)_auto_3.5rem] items-baseline gap-x-3 py-2">
                   <span className="truncate font-medium"><StockName name={h.name} ticker={h.ticker} /></span>
@@ -74,9 +78,10 @@ function Card({ strategy, usdkrw }: { strategy: Evening; usdkrw: number }) {
               ))}
             </ul>
           ) : <p className="text-lg/7 font-semibold tabular-nums">{holdsText(holdings)}{holdings.some((h) => h.rs === null) && <span className="block text-xs/relaxed font-normal text-muted-foreground">올웨더는 미국 주식, 채권, 금, 원자재 ETF에 나눠 담는 방법입니다.</span>}</p>}
-          <dl className="grid grid-cols-2 gap-x-6">
-            <Fact label="하루 수익률" hint={due ? "매매 뒤 보유할 종목 전체, 원화 기준" : "보유 종목 전체, 원화 기준"}><Tick value={moved ?? null}><Signed value={moved} digits={2} /></Tick></Fact>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
+            <Fact label="하루 수익률" hint={due ? "매매 후 보유할 종목 전체, 원화 기준" : "보유 종목 전체, 원화 기준"}><Tick value={moved ?? null}><Signed value={moved} digits={2} /></Tick></Fact>
             <Fact label="다음 판단일" hint={coming ? `${dayWord(evening, now)} 저녁에 결과가 나옵니다` : null}>{coming ? dayText(next) : phase === "lacking" ? "자료 대기 중" : "결과 지연"}</Fact>
+            {signal && <Returned signal={signal} asOf={as_of} />}
           </dl>
           {trend && (
             <ul className="flex flex-col gap-0.5 text-sm/relaxed text-pretty">
@@ -97,11 +102,25 @@ function Card({ strategy, usdkrw }: { strategy: Evening; usdkrw: number }) {
               <span>판단: {monthDay(as_of)} 종가</span>
               <span className="flex gap-x-1">시세: <LiveStamps shares={trend ? trend.markets.map((m) => ({ market: m.market, ticker: m.index })) : holdings} asOf={monthDay(as_of)} /></span>
             </span>
-            <Link href={`${strategyPath(key)}#orders`} className={cn(LINK, "text-sm")}>몇 주씩 살지 계산하기</Link>
+            <span className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+              {signal && <Link href={`${strategyPath(key)}#returns`} className={LINK}>편입 종목 수익률</Link>}
+              <Link href={`${strategyPath(key)}#orders`} className={LINK}>몇 주씩 살지 계산하기</Link>
+            </span>
           </footer>
         </>
       )
     }}</Stages>
+  )
+}
+
+/** What the strategy has made since the first of what it holds now came in, beside the index funds: up to the last close, as the evening counted it. */
+function Returned({ signal, asOf }: { signal: Earned; asOf: string }) {
+  const [index, other] = signal.indexes
+  return (
+    <>
+      <Fact label="누적 수익률" hint={`${dayBy(signal.entry_date, asOf)} 편입 이후`}><Signed value={signal.return_pct} /></Fact>
+      <Fact label={`벤치마크(${fundOf(index!.key)})`} hint={`${fundOf(other!.key)} ${pct(other!.return_pct)}`}><Signed value={index!.return_pct} /></Fact>
+    </>
   )
 }
 

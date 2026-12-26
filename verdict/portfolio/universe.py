@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from verdict.backtest import allweather
-from verdict.factory import live, panel
+from verdict.factory import history, live, panel
 from verdict.factory.followed import FOLLOWED
 from verdict.market import members, naver
 from verdict.portfolio.idea_record import decided, logs
@@ -19,8 +19,10 @@ STRONGEST = 150  # a decision looks at the first 30 at most, on closes a session
 
 
 def chosen_shares() -> set[tuple[str, str]]:
-    """Every share a strategy has listed: its record goes on though a report's ticker is corrected later."""
-    return {(share["market"], share["ticker"]) for one in FOLLOWED for record in logs(one) for share in record["shares"]}
+    """Every share a strategy has listed, for its record goes on though a report's ticker is corrected later, and those behind what it
+    held when it was published."""
+    return {(share["market"], share["ticker"]) for one in FOLLOWED for record in logs(one) for share in record["shares"]} | \
+        {(share[:2], share[3:]) for one in FOLLOWED for part in history.past(one)["parts"] for share in part["shares"]}
 
 
 def american_until() -> str:

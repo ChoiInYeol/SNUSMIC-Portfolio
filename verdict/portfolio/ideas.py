@@ -11,7 +11,10 @@ is the sum of four decisions. Of each:
     told       the day in Korea on which what stands now was first told
     trades     what to sell and buy in each market, from the evening it is told until the session has ended at whose open it is done
     news       what else to know on a strategy's first evenings
-    items      what to hold from the next open, with a price to size it by
+    items      what to hold from the next open, with a price to size it by; `signal`: when it was bought, and what it has made since
+    signal     what the whole has made since the first of what is held now was bought (portfolio/signals.py)
+    leaving    what is held until the next open
+    sold       what was sold within a year, and what that brought
     waiting    the strongest shares not held: bought next, of `dual` once their country's index is above its average. Empty while the
                prices of too many index members are missing to rank them; then no share has a rank either
     trend      where the indexes and the four parts stand, for a rule that asks for the average
@@ -44,7 +47,7 @@ from verdict.factory.followed import FOLLOWED, Followed
 from verdict.factory.spec import Plan
 from verdict.files import replace_atomic
 from verdict.market import members
-from verdict.portfolio import idea_record
+from verdict.portfolio import idea_record, signals
 from verdict.portfolio.universe import american_until, chosen_shares, index_members, listed_names
 from verdict.prices.calendars import first_open, market_open, previous_trading_day
 from verdict.prices.clock import closed_bar_end
@@ -147,7 +150,7 @@ def item(market: str, ticker: str, name: str, reason: str, weight: float, bars: 
     value = (bars["close"] * bars["volume"]).tail(20).median() if "volume" in bars else np.nan
     return {"market": market, "ticker": ticker, "name": name, "price": round(float(bars["close"].iloc[-1]), 4), "quote_date": f"{bars.index[-1]:%Y-%m-%d}",
             "reason": reason, "weight_pct": round(100 * weight, 2), "rs": rs, "rank": rank, "gain_pct": None if gain is None else round(100 * gain, 1),
-            "traded_krw": round(float(value) * (dollar if market == "US" else 1), -6) if value > 0 else None}
+            "traded_krw": round(float(value) * (dollar if market == "US" else 1), -6) if value > 0 else None, "signal": None}
 
 
 def shares(weights: dict[str, float], ahead: tuple[str, ...], score: dict[str, float], known: Known, today: dt.date) -> list[dict]:
@@ -223,8 +226,7 @@ def build(one: Followed, records: list[dict], quotes: live.Quotes, known: Known,
 def main() -> int:
     day, pasts, moment = max(load_kospi().index[-1], load_sp500().index[-1]), {one.key: history.past(one) for one in FOLLOWED}, dt.datetime.now(dt.timezone.utc)
     today, pool = day.date(), {"_".join(share) for share in index_members(day.date())}
-    stood = {share for past in pasts.values() for part in past["parts"] for share in part["shares"]}
-    quotes = live.recent(day, min(day - pd.DateOffset(years=2), *(pd.Timestamp(past["dates"][-1]) for past in pasts.values())), pool | stood | {"_".join(share) for share in chosen_shares()})
+    quotes = live.recent(day, min(day - pd.DateOffset(years=2), *(pd.Timestamp(past["parts"][0]["day"]) for past in pasts.values())), pool | {"_".join(share) for share in chosen_shares()})
     ranks, dollar = _json(lake.GOLD_MARKET_RS), float(load_usdkrw().dropna()[:day].iloc[-1])
     records = [record for one in FOLLOWED for record in idea_record.logs(one)]
     known = Known(described(today, records, ranks), ranks, {market: np.array(values) for market, values in _json(lake.GOLD_MARKET_STRENGTHS)["strengths"].items()}, dollar, pool, american_until(),
@@ -237,7 +239,8 @@ def main() -> int:
     others = history.rivals(lines[FOLLOWED[0].key].index)
     for one in FOLLOWED:
         records, line = idea_record.logs(one), lines[one.key]
-        out[one.key] |= {"record": idea_record.score(records), "track": track.beside(track.follow(one, records, quotes), others, one.against) if records else None,
+        out[one.key] |= {**signals.of(one, out[one.key]["items"], [*history.decisions(pasts[one.key]), *records], known.names, quotes),
+                         "record": idea_record.score(one, records), "track": track.beside(track.follow(one, records, quotes), others, one.against) if records else None,
                          "evidence": history.evidence(line, others[one.against[0]], one.spec.doc["made"])}
         print(f"{one.key} as of {out[one.key]['as_of']}: {len(out[one.key]['items'])} to hold; 100 on {line.index[0]:%Y-%m-%d} is {line.iloc[-1]:.2f} now ({one.against[0]} {others[one.against[0]].iloc[-1]:.2f})")
     # The last two closes: what the first page shows until a price arrives, and what it measures that price against.

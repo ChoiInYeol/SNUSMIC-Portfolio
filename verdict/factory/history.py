@@ -8,7 +8,7 @@ one, on which New York had not closed yet.
 A line of a handful of shares would tell the private prices themselves. So the shares of a rule that holds fewer than FEWEST
 are chosen on the private ones and valued on Yahoo's, dividends included.
 
-    uv run python -m verdict.factory.history top3    # once, before the first evening of a new rule
+    uv run python -m verdict.factory.history top3    # before the first evening of a new rule; later the line must come out the same
 """
 from __future__ import annotations
 
@@ -24,18 +24,20 @@ from verdict.factory import live, panel, study, track
 from verdict.factory.followed import FOLLOWED, Followed
 from verdict.files import replace_atomic
 from verdict.market.shares import FEWEST
-from verdict.portfolio.idea_record import decided, logs
+from verdict.portfolio.idea_record import decided, logs, standing
 from verdict.prices.fetch import fetch_prices_cached, prefetch_us_prices
 from verdict.prices.indices import load_kospi_total_return, load_usdkrw
 
 IN_DOLLARS = ("NASDAQ100", "SP500", "US_TOP10")
 BEGIN = pd.Timestamp(SIM_START) - pd.Timedelta(days=1)  # 100 on this evening
+TOLD = pd.DateOffset(months=13)  # what was sold within a year is told, and it was sold up to a week after it was decided
 
 
 def backtest(one: Followed) -> dict:
-    """The line at 100 the day before SIM_START, and what each part of the money holds at its end."""
+    """The line at 100 the day before SIM_START, and the decisions that tell when each share was bought that it has held within its last
+    year (portfolio/signals.py): what every part of the money held at the first of these, and all after that."""
     p, records = panel.load(one.plan.universe), choices(one)
-    end = f"{p.days[-1]:%Y-%m-%d}"
+    since = _asked(one, records, f"{p.days[-1] - TOLD:%Y-%m-%d}") + 1
     if one.plan.hold < FEWEST:
         begun = {"as_of": f"{BEGIN:%Y-%m-%d}", "parts": decided(records, f"{BEGIN:%Y-%m-%d}")}
         later = [r for r in records if r["as_of"] > begun["as_of"]]
@@ -43,8 +45,18 @@ def backtest(one: Followed) -> dict:
     else:
         values = pd.Series(study.run(one.plan)["values"], index=p.days[p.first:])
     own = 100 * values[pd.Timestamp(SIM_START):] / values[:BEGIN].iloc[-1]
-    return {"made": one.spec.doc["made"], "panel": p.id, "parts": [part for _, part in sorted(decided(records, end).items())],
+    return {"made": one.spec.doc["made"], "panel": p.id, "parts": [*sorted(decided(records[:since]).values(), key=lambda part: part["day"]), *(part for r in records[since:] for part in r["parts"].values())],
             "dates": [f"{own.index[0] - pd.Timedelta(days=1):%Y-%m-%d}", *(f"{d:%Y-%m-%d}" for d in own.index)], "values": [100.0, *(round(float(v), 2) for v in own)]}
+
+
+def _asked(one: Followed, records: list[dict], day: str) -> int:
+    """Which of `records` first asked for the share that had been held longest of all that were held on `day` or later."""
+    first, found, known = {}, [len(records) - 1], [*standing(one, records)]
+    for n, (_, held) in enumerate(known, len(records) - len(known)):
+        first = {share: first.get(share, n) for share in held}
+        if n + 1 == len(records) or records[n + 1]["as_of"] > day:
+            found += first.values()
+    return min(found)
 
 
 def choices(one: Followed) -> list[dict]:
@@ -77,16 +89,20 @@ def past(one: Followed) -> dict:
     return json.loads(one.backtest.read_text(encoding="utf-8"))
 
 
+def decisions(past: dict) -> list[dict]:
+    """Those that were kept, told as `choices` tells them."""
+    return [{"as_of": part["day"], "parts": {part["after"]: part}} for part in past["parts"]]
+
+
 def line(one: Followed, past: dict, records: list[dict], quotes: live.Quotes) -> pd.Series:
     """The backtest to its end, then what followed. The sessions shown before stay as they were. The account of the end is built up
-    again from the days its parts were last decided on, so that it goes on with the same shares at the same weights."""
+    again from its last decisions, so that it goes on with the same shares at the same weights."""
     nav, frozen = json.loads(lake.GOLD_NAV.read_text(encoding="utf-8")), pd.Series(past["values"], index=pd.to_datetime(past["dates"]))
     shown = pd.Series(nav["strategies"].get(one.key), index=pd.to_datetime(nav["dates"]), dtype=float)
     kept = shown[shown.index < min(shown.index[-1], quotes.days[-1])]
     if len(kept) < len(frozen) or not kept.iloc[:len(frozen)].equals(frozen):  # the line of another rule, or of this one's first evening
         kept = frozen
-    ends = [{"as_of": part["day"], "parts": {part["after"]: part}} for part in sorted(past["parts"], key=lambda part: part["day"])]
-    earned = track.follow(one, [*ends, *(r for r in records if r["as_of"] > past["dates"][-1])], quotes)
+    earned = track.follow(one, [*decisions(past), *(r for r in records if r["as_of"] > past["dates"][-1])], quotes)
     return pd.concat([kept, (kept.iloc[-1] * earned[earned.index > kept.index[-1]] / earned[:kept.index[-1]].iloc[-1]).round(2)])
 
 
@@ -123,12 +139,12 @@ def page(lines: dict[str, pd.Series], others: dict[str, pd.Series]) -> dict:
 
 def main(argv: list[str]) -> int:
     one = {one.key: one for one in FOLLOWED}[argv[0]]
-    if logs(one):
-        print("the published line goes on from this backtest; a new one would change what has been shown")
-        return 1
     doc = backtest(one)
+    if logs(one) and any(doc[name] != past(one)[name] for name in ("dates", "values")):
+        print("the published line goes on from the backtest that is kept; this one would change what has been shown")
+        return 1
     replace_atomic(one.backtest, lambda fh: json.dump(doc, fh, ensure_ascii=False, allow_nan=False))
-    print(f"{one.file} on {doc['panel']}: {doc['dates'][1]} to {doc['dates'][-1]}, 100 became {doc['values'][-1]}, {sum(len(part['shares']) for part in doc['parts'])} places in shares at the end")
+    print(f"{one.file} on {doc['panel']}: {doc['dates'][1]} to {doc['dates'][-1]}, 100 became {doc['values'][-1]}")
     return 0
 
 
